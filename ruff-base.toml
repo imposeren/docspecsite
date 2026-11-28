@@ -1,0 +1,17 @@
+# From docs-driven-template (PYCHK-0001). Rules: docs/architecture/ruff-rules.md.
+# Written for Ruff 0.17.3. Do not edit: a project's own settings go in pyproject.toml.
+required-version = ">=0.17.3"
+line-length = 120
+
+[lint]
+extend-select = ["E", "F", "W", "I", "UP", "B", "S101", "BLE001", "PLW0603", "N", "ISC", "TID252",
+    "D1", "D205", "D212", "D417", "PLC0415", "ERA001", "TD003", "C901", "PLR0912", "PLR0915"]
+
+[lint.per-file-ignores]
+"**/tests/**" = ["S101", "D1"]
+
+[lint.pydocstyle]
+convention = "google"
+
+[lint.flake8-tidy-imports]
+ban-relative-imports = "parents"

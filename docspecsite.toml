@@ -1,7 +1,7 @@
 # docspecsite settings for its own docs. See docs/behavior/configuration.md.
 adr-prefix = "DSS"
 # ADRs that come from the template keep their IDs.
-external-adr-prefixes = ["BASE", "PYRF"]
+external-adr-prefixes = ["BASE", "PYRF", "PYCHK"]
 source-url = "https://github.com/imposeren/docspecsite"
 code-dirs = ["src"]
 

@@ -39,6 +39,7 @@ docspecsite is one Python package that reads a repo's `docs/` and its history th
 - [components.md](components.md) — The list of components (front-matter values and path segments).
 - [dev-environment.md](dev-environment.md) — docker compose as the entry point for working on docspecsite; the dev and runtime images.
 - [quality-gate.md](quality-gate.md) — Review before commit and the prek hooks; tests before releases.
+- [ruff-rules.md](ruff-rules.md) — The Ruff rules every Python file is checked against, from the template's Ruff base, and what the project may change in its own `pyproject.toml`.
 - [versioning.md](versioning.md) — Release tags, what counts as an incompatible change, and how to release.
 - [decisions/](decisions/index.md) — Architecture decision records ([ADRs](../meta/glossary.md#adr)), the template's and docspecsite's own.
 - [glossary.md](glossary.md) — Technical terms and tools.

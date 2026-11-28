@@ -1,6 +1,6 @@
 ---
 title: Architecture decision records
-summary: Index of all ADRs in this repo, grouped by ID prefix — the template's BASE decisions and its Pyrefly option's PYRF decisions, then docspecsite's own DSS decisions — each recording one decision with context, options and consequences, and never renumbered.
+summary: Index of all ADRs in this repo, grouped by ID prefix — the template's BASE decisions, its Pyrefly option's PYRF decisions and its prebuilt Python checks' PYCHK decisions, then docspecsite's own DSS decisions — each recording one decision with context, options and consequences, and never renumbered.
 layer: architecture
 status: implemented
 components: []
@@ -32,6 +32,10 @@ Each line gives the ADR's `decision` and `status`, then its title ([meta/lifecyc
 ### PYRF — Pyrefly option
 
 - [PYRF-0001](PYRF-0001-pyrefly-language-server.md) — accepted, implemented — Pyrefly language server for agents
+
+### PYCHK — prebuilt Python checks
+
+- [PYCHK-0001](PYCHK-0001-prebuilt-python-checks.md) — accepted, implemented — Prebuilt Python checks: a template-owned Ruff base, the rest rendered once
 
 ### DSS — docspecsite
 

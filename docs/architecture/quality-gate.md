@@ -12,6 +12,7 @@ related:
   - architecture/decisions/DSS-0003-ruff-and-strict-pyrefly.md
   - architecture/decisions/DSS-0004-pytest-for-tests.md
   - architecture/dev-environment.md
+  - architecture/ruff-rules.md
   - guides/contributor-setup.md
 ---
 
@@ -49,33 +50,8 @@ Hooks run on what a commit stages.
 
 ### Ruff rule sets
 
-Ruff settings live in `pyproject.toml`: line length 120, and Ruff's default rule set extended with the rule sets below (`extend-select`, never `select`, which would replace the defaults).
-The default set is the one the pinned Ruff version enables when no rules are selected: rules that catch likely bugs and outdated or needlessly complex code (from Pyflakes, flake8-bugbear, Pylint's error checks, pyupgrade, refurb, flake8-simplify, Ruff's own `RUF` rules and others), listed on [Ruff's default rules page](https://docs.astral.sh/ruff/default-rules/).
-A Ruff upgrade can add rules to it; the upgrade fixes their hits in its own commit.
-The rule sets below are listed even where the default set already has some of their rules, so they stay checked if a later default set drops them:
-
-| Rules | What they check |
-| -- | -- |
-| `E`, `W` | pycodestyle errors and warnings: indentation, whitespace, line length, statement layout. |
-| `F` | Pyflakes: undefined and unused names, unused imports, invalid syntax-level constructs. |
-| `I` | Import sorting into sections (see below). |
-| `UP` | pyupgrade: newer syntax where the project's Python version allows it (e.g. `list[int]` instead of `List[int]`). |
-| `B` | flake8-bugbear: likely bugs, such as mutable default arguments or calls in defaults. |
-| `N` | pep8-naming: naming conventions, e.g. `CamelCase` classes and exception names ending in `Error`. |
-| `ISC` | Implicit string concatenation: long strings are split as adjacent literals in parentheses, not joined with `+`. |
-| `S101` | No `assert` outside tests (it disappears under `python -O`); tests are exempt. |
-| `BLE001` | No catch-all `except Exception`; a deliberate one carries a `# noqa: BLE001` with its reason. |
-| `PLW0603` | No `global` statements. |
-| `TID252` | Relative imports only one level deep (`from .x`, never `from ..x`). |
-| `D1` | Public modules, classes, functions and methods have a docstring; tests are exempt. |
-| `D205`, `D212` | A docstring's summary is one line that starts on the line of the opening quotes, followed by a blank line. |
-| `D417` | Every parameter is documented in the `Args:` section of a docstring (Google convention, set under `[tool.ruff.lint.pydocstyle]`). |
-| `PLC0415` | Imports sit at the top of the module; a deliberate import inside a function is for an optional dependency and carries a `# noqa: PLC0415` with its reason. |
-| `ERA001` | No commented-out code. |
-| `TD003` | A `TODO` comment links to an issue. |
-| `C901`, `PLR0912`, `PLR0915` | Size limits per function, at ruff's defaults: McCabe complexity at most 10, at most 12 branches, at most 50 statements. A function kept over a limit carries a `# noqa: <code>` with its reason. |
-
-Imports come in four blank-line-separated sections: standard library, third-party, first-party (`docspecsite`, as the tests import it), and the package's own modules as single-dot relative imports (`from .x import …`; `from ..x` is not allowed).
+The Ruff rules come from the template's Ruff base, which `pyproject.toml` extends with nothing of its own: [ruff-rules.md](ruff-rules.md) lists them and says what a project may change.
+In import sorting, `docspecsite` is first-party, as the tests import it.
 
 ## Review (before commit)
 

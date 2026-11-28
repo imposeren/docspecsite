@@ -39,21 +39,8 @@ filterwarnings = ["error"]
 
 # Lint and type-check settings: docs/architecture/quality-gate.md (DSS-0003).
 [tool.ruff]
-line-length = 120
-
-[tool.ruff.lint]
-# Ruff's default rule set (no `select`), extended with the project's own rules.
-extend-select = ["E", "F", "W", "I", "UP", "B", "S101", "BLE001", "PLW0603", "N", "ISC", "TID252",
-    "D1", "D205", "D212", "D417", "PLC0415", "ERA001", "TD003", "C901", "PLR0912", "PLR0915"]
-
-[tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "D1"]
-
-[tool.ruff.lint.pydocstyle]
-convention = "google"
-
-[tool.ruff.lint.flake8-tidy-imports]
-ban-relative-imports = "parents"
+# Rules come from ruff-base.toml; what a project may set here: docs/architecture/ruff-rules.md.
+extend = "ruff-base.toml"
 
 [tool.pyrefly]
 preset = "strict"
