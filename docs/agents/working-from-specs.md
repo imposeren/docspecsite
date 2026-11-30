@@ -17,7 +17,7 @@ related:
 Work that touches two or more docs in one layer, or sections of a partly built doc first gets a **task brief**: an index into the specs that says what to build and where its rules are.
 A doc together with its [mirrored](../meta/structure.md#mirrored-paths) counterparts in other layers counts as one doc: work on one whole doc and its mirrors goes straight to the plan.
 
-1. A fresh agent that works only over the docs (in Claude Code, the `task-collector` agent) writes the brief as the first section of the plan file, `notes/plans/YYYY-MM-DD-<topic>.md`.
+1. A fresh agent that works only over the docs (in Claude Code, the `task-collector` agent) writes the brief as the first section of the plan file, `notes/<topic>/plan.md` in the work branch's [notes folder](../meta/structure.md#outside-docs).
    It does not read the code: where the change goes in the code is for the planner and the implementer to find.
 2. The brief points to the docs instead of retelling them, and adds no requirement of its own.
    It has six parts:
@@ -76,9 +76,9 @@ That commit is the change request; implementing it follows the steps above.
 New design work (a feature, a component, a cross-cutting change) is first worked out with the user in a **design note**, and only then written down as specs.
 In Claude Code this is the superpowers `brainstorming` skill, then `writing-plans`; the rules below replace those skills' default locations and steps.
 
-1. **Design note:** `notes/design/YYYY-MM-DD-<topic>-design.md`.
+1. **Design note:** `notes/<topic>/design.md` in the work branch's [notes folder](../meta/structure.md#outside-docs).
    One design may cover several specs; it ends with the list of docs to create or change (path and layer; the `spec-writer` agent writes them).
-   It is a disposable working note: `notes/` is not in git, and nothing under `docs/` links to it.
+   It is a working note of the branch: nothing under `docs/` links to it.
 2. **Specs:** once the user approves the design, the listed docs are written as usual (the [meta rules](../meta/index.md), the agents' own rules), with the note as input, not as the spec.
    They stand on their own and don't copy the note's structure; technical choices become `proposed` ADRs ([below](#decision-records-adrs)).
    Where the note conflicts with existing docs or ADRs, the conflict goes to the user instead of the note winning.
@@ -86,7 +86,7 @@ In Claude Code this is the superpowers `brainstorming` skill, then `writing-plan
    Its rewrite is checked for meaning: another fresh subagent compares the text before and after it and lists every rule, case, condition, default or message that was lost, added or changed; each one is fixed or goes to the user.
    Then a builder check on the specs: a fresh subagent that can read the code, and look up its symbols and their uses with the language server where the project has one, reads the new and changed specs as the planner of their implementation would, and lists every place where it would have to guess: a missing message or rule, a case two requirements answer differently, a planned code location that does not fit the code; each one is fixed in the spec or goes to the user.
    The user reviews the specs after these steps, so they read the text once, in its final form; each step is its own commit on the spec branch, so its changes show as a plain diff.
-3. **Plan:** only once those docs are `specified` (scenario docs: agreed, without `status`), an implementation plan in `notes/plans/YYYY-MM-DD-<topic>.md` that cites them as its spec, starting with a [task brief](#preparing-a-task-brief) for work that touches two or more docs in one layer, or sections of a partly built doc; then [implementing](#implementing-a-specified-doc) as above.
+3. **Plan:** only once those docs are `specified` (scenario docs: agreed, without `status`), an implementation plan in `notes/<topic>/plan.md` that cites them as its spec, starting with a [task brief](#preparing-a-task-brief) for work that touches two or more docs in one layer, or sections of a partly built doc; then [implementing](#implementing-a-specified-doc) as above.
 
 ### Thinking ahead
 

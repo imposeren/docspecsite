@@ -41,7 +41,7 @@ docspecsite checks a repo's docs against the docs-driven method and renders ever
 
 Design → specs → plan, as in `docs/agents/working-from-specs.md#designing-before-specifying`; it overrides the skills' defaults.
 A plan for work that touches two or more docs in one layer, or sections of a partly built doc starts with a task brief from the `task-collector` agent (`docs/agents/working-from-specs.md#preparing-a-task-brief`).
-Design notes and plans go to `notes/design/` and `notes/plans/` (not committed), never `docs/superpowers/`.
+Design notes and plans go to `notes/<topic>/design.md` and `plan.md` on the work branch (`docs/meta/structure.md#outside-docs`), never `docs/superpowers/`.
 
 ## Commands (via docker compose; see docs/architecture/dev-environment.md)
 

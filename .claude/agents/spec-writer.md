@@ -31,7 +31,7 @@ You never edit code, meta docs, or the generated reference (`docs/reference/code
   List open questions in your report.
 - Spell out abbreviations and project terms on first use in each doc, or link them to a glossary (`docs/meta/glossary.md`, `docs/behavior/glossary.md`, `docs/architecture/glossary.md`).
   Add new product terms to `docs/behavior/glossary.md` and new technical terms to `docs/architecture/glossary.md`.
-- Design notes from `notes/design/` are input, not the spec: `docs/agents/working-from-specs.md#designing-before-specifying`.
+- Design notes from `notes/<topic>/` (`docs/meta/structure.md#outside-docs`) are input, not the spec: `docs/agents/working-from-specs.md#designing-before-specifying`.
 - Do not commit.
 
 ## Thinking ahead

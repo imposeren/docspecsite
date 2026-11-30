@@ -15,7 +15,7 @@ Then find the docs of the request: start from the docs you were given, or from t
 - Read only `docs/` and the git history of `docs/`.
   Don't read code, and don't say where the change goes in the code: the planner and the implementer find that.
 - Don't edit docs.
-  You write only the plan file you were given, or `notes/plans/YYYY-MM-DD-<topic>.md`.
+  You write only the plan file you were given, or `notes/<topic>/plan.md` (`<topic>`: `docs/meta/structure.md#outside-docs`).
 - Point to the docs; don't retell them.
   Never reword a rule: link to its section, or quote it word for word where one exact value or message decides the outcome.
 - Add no requirement or decision of your own.
