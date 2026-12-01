@@ -30,7 +30,7 @@ CI is not set up for docspecsite yet; until it is, the full checks below run bef
 | Hook | Runs | Purpose |
 | -- | -- | -- |
 | `docs-check` | `uv run docspecsite check --optional-checks git:staged`, from this repo's source, on every commit (a commit that only deletes a doc stages no file for a filter to match) | Checks docspecsite's own docs with the code being committed, and rejects staged `D`/`R` changes under `docs/` ([meta/versioning.md](../meta/versioning.md#no-delete-no-rename)). |
-| `mdformat` | mdformat on Markdown, with compact tables and front matter passed through ([BASE-0004](decisions/BASE-0004-mdformat-for-markdown.md)); settings in `.mdformat.toml` | Consistent Markdown; never re-wraps lines. |
+| `mdformat` | mdformat on Markdown, with compact tables and front matter passed through ([BASE-0004](decisions/BASE-0004-mdformat-for-markdown.md)); settings in `.mdformat.toml`; skips the doc templates in `docs/meta/templates/` and a branch's working notes in `notes/` ([meta/structure.md](../meta/structure.md#outside-docs)), which are not docs | Consistent Markdown; never re-wraps lines. |
 | `no-fixed-config-dir` | a pattern check over text files | The Claude Code config directory is written as `${CLAUDE_CONFIG_DIR:-~/.claude}`, never as a fixed path. |
 | standard hygiene | prek's built-in hooks: trailing whitespace, EOF newline, YAML validity, large files |  |
 | `ruff-check`, `ruff-format` | Ruff lint (with import sorting) and format ([DSS-0003](decisions/DSS-0003-ruff-and-strict-pyrefly.md)) | Python style and common bugs. |

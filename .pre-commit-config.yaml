@@ -21,8 +21,9 @@ repos:
     rev: 1.0.0
     hooks:
       - id: mdformat
-        # Templates hold <placeholder> text that mdformat would escape; they are not docs.
-        exclude: ^docs/meta/templates/
+        # Not docs: templates hold <placeholder> text that mdformat would escape, and a
+        # branch's working notes never reach the default branch.
+        exclude: ^(docs/meta/templates|notes)/
         additional_dependencies:
           - mdformat-gfm==1.0.0
           - mdformat-frontmatter==2.2.0
