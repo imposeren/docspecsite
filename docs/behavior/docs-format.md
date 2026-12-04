@@ -13,6 +13,7 @@ related:
   - behavior/commands/check.md
   - behavior/status-notes.md
   - architecture/docs-tooling.md
+  - architecture/statuses.md
   - meta/lifecycle.md
   - meta/front-matter.md
   - meta/authoring.md

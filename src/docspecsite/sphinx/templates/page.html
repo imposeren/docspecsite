@@ -1,0 +1,75 @@
+{#- docspecsite's page chrome on furo's page, from the macros of chrome.html: architecture/site/sphinx.md.
+    It fills the "content" and "scripts" blocks of furo 2025.12.19's page.html and base.html, and edits its "body" block,
+    which furo does not document as an interface; a guard test pins them. Fallback: Sphinx's built-in alabaster theme. -#}
+{% extends "!page.html" %}
+{% from "chrome.html" import breadcrumb, chrome_link, doc_info, panels, redirect_notice, version_picker %}
+{#- A section of an index page: its heading, then its subsections or its listing. -#}
+{% macro index_section(section, level) -%}
+{% if section.heading is not none -%}
+<h{{ level }}>{{ section.heading|e }}</h{{ level }}>
+{% endif -%}
+{% if section.subsections -%}
+{% for subsection in section.subsections -%}
+{{ index_section(subsection, level + 1) }}
+{%- endfor %}
+{%- else -%}
+<ul>
+{% for item in section.items -%}
+<li><a href="{{ item.href|e }}">{{ item.entry.title|e }}</a>{% for status in item.entry.status.values %} <span class="status status-{{ status|e }}">{{ status|e }}</span>{% endfor %}: {{ item.entry.summary|e }}</li>
+{% endfor -%}
+</ul>
+{% endif -%}
+{%- endmacro %}
+{#- The site's name in furo's top bar of small screens: as in sidebar/brand.html, plain text without a home doc. The
+    link it replaces is the markup of the "body" block of furo 2025.12.19's page.html, pinned by the guard test. -#}
+{% block body %}
+{%- set site_name = docstitle if docstitle else project -%}
+{%- if docspecsite_has_root_page -%}
+{{ super() }}
+{%- else -%}
+{{ super()|replace('<a href="' ~ pathto(master_doc) ~ '"><div class="brand">' ~ site_name ~ '</div></a>', '<div class="brand">' ~ site_name ~ '</div>') }}
+{%- endif %}
+{% endblock %}
+{% block content %}
+{%- set index = docspecsite_index|default(none) -%}
+{%- set chrome = docspecsite_chrome|default(none) -%}
+{% if index is not none -%}
+{#- An index page: the internal renderer's markup; the status board's top groups are level 2, under the title. -#}
+<nav class="site"><a href="{{ index.status_href|e }}">Status</a></nav>
+<nav class="breadcrumb">
+{{ chrome_link(index.home) }}<span class="sep">›</span>
+<span class="current">{{ index.title|e }}</span>
+</nav>
+<h1>{{ index.title|e }}</h1>
+<div class="body">
+{% for section in index.sections -%}
+{{ index_section(section, 2) }}
+{%- endfor %}
+</div>
+{% else -%}
+{% if chrome is not none -%}
+{% if chrome.status_href is not none -%}
+<nav class="site"><a href="{{ chrome.status_href|e }}">Status</a></nav>
+{% endif -%}
+{#- Sphinx's title of the page is HTML; as text it is what furo shows in the page's <title>. -#}
+{{ breadcrumb(chrome, title|striptags) }}
+{{- doc_info(chrome) }}
+{{ redirect_notice(chrome) }}
+{{- version_picker(chrome) }}
+{%- endif %}
+{{ super() }}
+{% if chrome is not none and chrome.source_href is not none -%}
+<p class="source"><a href="{{ chrome.source_href|e }}">source</a></p>
+{% endif -%}
+{% if chrome is not none -%}
+{{ panels(chrome) }}
+{%- endif %}
+{% endif -%}
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+{% if docspecsite_has_mermaid|default(false) -%}
+<script src="{{ pathto('_static/mermaid.min.js', 1) }}"></script>
+<script>mermaid.initialize({ startOnLoad: true, securityLevel: "strict" });</script>
+{% endif -%}
+{% endblock %}

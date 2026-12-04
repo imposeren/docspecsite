@@ -1,5 +1,5 @@
 ---
-title: How documentation works
+title: Documentation method
 summary: Overview of the documentation system — layers, depth, front matter, linking, versioning and lifecycle — and the rules every doc follows.
 layer: meta
 status: implemented
@@ -10,7 +10,7 @@ related:
   - agents/reading-strategy.md
 ---
 
-# How documentation works
+# Documentation method
 
 This project is **documentation-driven**.
 The docs are a finished, current specification of the system.

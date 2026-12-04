@@ -1,0 +1,11 @@
+{#- The site's name at the top of furo's side bar: architecture/site/sphinx.md#page-layout.
+    furo 2025.12.19's sidebar/brand.html links it to the root page; without a home doc the root page is not part of the
+    site, so the name is plain text, as on archive pages. furo does not document the template as an interface; a guard
+    test pins it. Fallback: furo's sidebar_hide_name option, which leaves the name out. -#}
+{% if docspecsite_has_root_page -%}
+{% include "!sidebar/brand.html" %}
+{%- else -%}
+<div class="sidebar-brand">
+  <span class="sidebar-brand-text">{{ docstitle if docstitle else project }}</span>
+</div>
+{%- endif %}

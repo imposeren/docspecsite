@@ -44,7 +44,7 @@ class Commit:
 class TreeEntry:
     """File of a commit's tree.
 
-    Docs: architecture/docs-tooling.md#history-model
+    Docs: architecture/history.md
     """
 
     blob_sha: str
@@ -74,7 +74,7 @@ class TreeFile:
 class WorktreeFile:
     """File that git lists in the working tree and that exists on disk.
 
-    Docs: architecture/docs-tooling.md#history-model
+    Docs: architecture/history.md
     """
 
     path: str
@@ -401,7 +401,7 @@ class Git:
         The files are the committed bytes: no checkout filters, line-ending conversion or export attributes apply. A
         symlink that points to an absolute path, or to a path outside ``paths``, is not written.
 
-        Docs: architecture/docs-tooling.md#code-reference
+        Docs: architecture/code-reference.md
 
         Args:
             sha: Commit whose version of the files is written.

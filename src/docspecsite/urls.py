@@ -1,33 +1,39 @@
 """The site's URLs and the resolution of the docs' links to them.
 
 The URL of each page, how one page links to another, and what the links written in the docs point to on the site,
-like ``reverse`` and ``resolve`` in ``django.urls``.
+like ``reverse`` and ``resolve`` in ``django.urls``. A link's target is resolved once, as a value every site renderer
+maps to its own URL.
 
 Docs: meta/linking.md
+Docs: architecture/site/index.md#the-renderer-seam
 """
 
 import posixpath
 import re
 import warnings
 from collections.abc import Callable, Collection, Container, Mapping
+from dataclasses import dataclass
 from pathlib import PurePosixPath
 from types import MappingProxyType
 from typing import Protocol
 from urllib.parse import quote
 
 from .codeindex import CodeIndex, CodeTarget
-from .config import ProjectConfig
-from .docs import DOCS_DIR, derive_doc_path, is_redirect, is_template
+from .config import ProjectConfig, SiteRendererName
+from .docs import DOCS_DIR, derive_doc_path, is_redirect, is_template, make_dir_index_path
 from .errors import DocspecsiteWarning
 from .history import History, Version
-from .links import CodeRef, Ref, parse_body_ref
-from .markdown import Marker, RenderedLink
+from .links import UNKNOWN_CODE_LINK_WARNING, CodeRef, FrontMatterPath, Ref, parse_body_ref
+from .markdown import Marker
 from .problems import Problem
 
 URL_SCHEME_PATTERN = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 CODE_INDEX_DOC = "reference/code/index.md"
 STATUS_PAGE = "status.html"
 """Site path of the status page, the index page of every doc's status; every page links to it when it is built."""
+
+LLMS_TXT = "llms.txt"
+"""Site path of the plain-text listing of the docs for agents."""
 
 TAG_PAGES_DIR = "tags/"
 """Site directory of the index pages of the tags."""
@@ -37,6 +43,26 @@ COMPONENT_PAGES_DIR = "components/"
 
 CODE_PAGES_DIR = "reference/code/"
 """Site directory of the code reference pages, one per module."""
+
+INDEX_TITLES: Mapping[str, str] = MappingProxyType(
+    {"index.md": "Home", "reference/index.md": "Reference", CODE_INDEX_DOC: "Code reference"}
+)
+"""The directory index docs above every code page, from the top, with the title each breadcrumb shows when the doc
+has none."""
+
+SPHINX_CODE_PAGE = "index.html"
+"""Name of a code page of the ``sphinx`` renderer in the directory of its module's dotted path."""
+
+SPHINX_PAGES: Mapping[str, str] = MappingProxyType(
+    {"search.html": "the search page", "genindex.html": "the general index"}
+)
+"""The pages the ``sphinx`` renderer adds by their site paths, each named for the user."""
+
+SPHINX_STATIC_DIR = "_static/"
+"""Site directory of the ``sphinx`` renderer's static files, also those of docspecsite."""
+
+DIFF_PAGE_SUFFIX = ".diff.html"
+"""End of a diff page's site path, after the short id of the newer version."""
 
 VERSIONS_DIR_NAME = "v"
 """Name of the directory beside a doc's page that holds the pages of its versions and their diffs."""
@@ -52,6 +78,61 @@ MARKERS: Mapping[str, Marker] = MappingProxyType(
         "not-found": Marker("not-found", "not found"),
     }
 )
+
+
+@dataclass(frozen=True)
+class DocTarget:
+    """A link's target that is a version of a doc: the page of that version, or the doc's latest page."""
+
+    path: str
+    """Doc path relative to ``docs/``."""
+
+    version: Version | None
+    """The version whose page the link goes to; None for the doc's latest page."""
+
+    suffix: str = ""
+    """``?query`` and ``#anchor`` of the link, kept as written; empty for none."""
+
+
+@dataclass(frozen=True)
+class CodeElementTarget:
+    """A link's target that is an element of the code reference."""
+
+    dotted_path: str
+    """Full dotted path of the code element, as the code index holds it."""
+
+
+@dataclass(frozen=True)
+class FileTarget:
+    """A link's target that is a file the site copies from under ``docs/``."""
+
+    site_url: str
+    """Site-root-relative URL of the file, its path within ``docs/``, with the link's ``?query`` and ``#anchor``."""
+
+
+@dataclass(frozen=True)
+class UrlTarget:
+    """A link's target every renderer uses as it is: a web link, a bare anchor, or a page on the repository host."""
+
+    url: str
+    """The URL, absolute or as written in the doc."""
+
+
+type LinkTarget = DocTarget | CodeElementTarget | FileTarget | UrlTarget
+
+
+@dataclass(frozen=True)
+class ResolvedLink:
+    """Where a link of a doc version goes, as a target each renderer maps to its own URL, with its markers."""
+
+    target: LinkTarget | None
+    """Where the link goes; None leaves the link text as plain text."""
+
+    markers: tuple[Marker, ...] = ()
+    """Labels shown after the link."""
+
+    use_code_style: bool = False
+    """Whether link text left without a target is shown as code, as a link to code would be."""
 
 
 def make_doc_url(path: str) -> str:
@@ -72,22 +153,42 @@ def make_versions_dir(path: str) -> str:
     return f"{path.removesuffix('.md')}/{VERSIONS_DIR_NAME}/"
 
 
-def find_reserved_owner(path: str, doc_paths: Container[str]) -> str | None:
+def is_index_page_path(path: str) -> bool:
+    """Return whether a site path is that of an index page: a tag or component page, or the status board.
+
+    Args:
+        path: Site path relative to the site root.
+    """
+    return path == STATUS_PAGE or path.startswith((TAG_PAGES_DIR, COMPONENT_PAGES_DIR))
+
+
+def is_sphinx_static_path(path: str) -> bool:
+    """Return whether a site path is in the ``sphinx`` renderer's static files' directory, which it keeps for itself.
+
+    Args:
+        path: Site path relative to the site root.
+    """
+    return path.startswith(SPHINX_STATIC_DIR)
+
+
+def find_reserved_owner(path: str, doc_paths: Container[str], renderers: Container[SiteRendererName]) -> str | None:
     """Return which generated pages a doc's page would take the URL of, or None when the doc's path is not reserved.
 
     Reserved are the status page's path, every path under the tag, component and code reference page directories but
-    the code reference's entry page, and every path under the version page directory of another doc. The result
-    names the pages for the user, such as ``the status page``.
+    the code reference's entry page, and every path under the version page directory of another doc; when the
+    ``sphinx`` renderer counts, also the paths of its search page and general index and every path under its static
+    files' directory. The result names the pages for the user, such as ``the status board``.
 
-    Docs: architecture/docs-tooling.md#output-layout
+    Docs: architecture/site/index.md#output-layout
 
     Args:
         path: Doc path relative to ``docs/``.
         doc_paths: Paths of every doc, relative to ``docs/``; a doc owns the version page directory beside its page.
+        renderers: The site renderers whose generated pages count.
     """
     url = make_doc_url(path)
     if url == STATUS_PAGE:
-        return "the status page"
+        return "the status board"
     if url.startswith(TAG_PAGES_DIR):
         return "the tag pages"
     if url.startswith(COMPONENT_PAGES_DIR):
@@ -98,18 +199,24 @@ def find_reserved_owner(path: str, doc_paths: Container[str]) -> str | None:
         owner_path = f"{directory.parent}.md"
         if directory.name == VERSIONS_DIR_NAME and directory.parent.name and owner_path in doc_paths:
             return f"the version pages of {DOCS_DIR}{owner_path}"
+    if SiteRendererName.SPHINX in renderers:
+        if url in SPHINX_PAGES:
+            return SPHINX_PAGES[url]
+        if is_sphinx_static_path(url):
+            return "the site's static files"
     return None
 
 
-def map_reserved_owners(doc_paths: Collection[str]) -> dict[str, str]:
+def map_reserved_owners(doc_paths: Collection[str], renderers: Container[SiteRendererName]) -> dict[str, str]:
     """Return which generated pages the page of each doc at a reserved path would take the URL of, by doc path.
 
     The owners are named as the ``find_reserved_owner`` function names them.
 
     Args:
         doc_paths: Paths of every doc, relative to ``docs/``; docs at paths that are not reserved get no entry.
+        renderers: The site renderers whose generated pages count.
     """
-    return {path: owner for path in doc_paths if (owner := find_reserved_owner(path, doc_paths)) is not None}
+    return {path: owner for path in doc_paths if (owner := find_reserved_owner(path, doc_paths, renderers)) is not None}
 
 
 def make_version_url(path: str, vid: str) -> str:
@@ -131,7 +238,7 @@ def make_diff_url(path: str, vid: str) -> str:
         vid: :attr:`Version.short_id <docspecsite.history.Version.short_id>` of the newer version of the diff: a short
             commit SHA hash, or ``worktree``.
     """
-    return f"{make_versions_dir(path)}{vid}.diff.html"
+    return f"{make_versions_dir(path)}{vid}{DIFF_PAGE_SUFFIX}"
 
 
 def is_usable_tag(tag: str) -> bool:
@@ -186,6 +293,18 @@ def make_code_url(target: CodeTarget) -> str:
     return f"{url}#{target.anchor}" if target.anchor else url
 
 
+def make_sphinx_code_url(target: CodeTarget) -> str:
+    """Return the site URL of a code element on the ``sphinx`` renderer's code reference, with its anchor if it has one.
+
+    A module's page is ``reference/code/<dotted path with "/" for ".">/index.html``, packages and modules alike.
+
+    Args:
+        target: Where the element is shown: its module names the page, its anchor (if any) the element on it.
+    """
+    url = f"{CODE_PAGES_DIR}{target.module.replace('.', '/')}/{SPHINX_CODE_PAGE}"
+    return f"{url}#{target.anchor}" if target.anchor else url
+
+
 def split_suffix(href: str) -> tuple[str, str]:
     """Split an href into its path and its ``?query`` and ``#anchor`` part.
 
@@ -233,8 +352,8 @@ class DocPages(Protocol):
         """
         ...
 
-    def locate_doc(self, path: str) -> str | None:
-        """Return the URL a link to a doc goes to, external for a doc whose pages are not built; None for text.
+    def locate_unbuilt_doc(self, path: str) -> str | None:
+        """Return the external URL a link to a doc whose pages are not built goes to; None for text.
 
         Args:
             path: Doc path relative to ``docs/``.
@@ -243,7 +362,7 @@ class DocPages(Protocol):
 
 
 class Resolver:
-    """Resolver of the links of doc versions to hrefs and markers; it issues warnings about unresolvable links."""
+    """Resolver of the links of doc versions to targets and markers; it issues warnings about unresolvable links."""
 
     # Existing paths
     dirs: frozenset[str]
@@ -363,7 +482,7 @@ class Resolver:
             self.issued_warnings.add(str(warning))
             warnings.warn(warning, stacklevel=2)
 
-    def resolve_repo_link(self, version: Version, href: str, rest: str) -> RenderedLink:
+    def resolve_repo_link(self, version: Version, href: str, rest: str) -> ResolvedLink:
         """Return a link on the repository host, or plain text if no ``source-url`` is configured.
 
         The first link of a latest version turned into plain text issues a
@@ -377,7 +496,7 @@ class Resolver:
         """
         source_url = self.config.source_url
         if source_url:
-            return RenderedLink(f"{source_url}/{rest}")
+            return ResolvedLink(UrlTarget(f"{source_url}/{rest}"))
         if (
             self.should_warn_on_dropped_repo_link
             and not self.is_dropped_repo_link_reported
@@ -390,11 +509,11 @@ class Resolver:
                 ProjectConfig.CONFIG_FILE,
                 href,
             )
-        return RenderedLink(None)
+        return ResolvedLink(None)
 
 
 class PageLinks:
-    """Resolver of the links of one doc version as they appear on one page."""
+    """Resolver of the links of one doc version to their targets and markers."""
 
     # Constants
     WEB_API_SCHEME_PATTERN = re.compile(r"^web-api:", re.IGNORECASE)
@@ -407,28 +526,22 @@ class PageLinks:
     version: Version
     """See :meth:`__init__`."""
 
-    page_url: str
-    """See :meth:`__init__`."""
-
-    def __init__(self, resolver: Resolver, version: Version, page_url: str) -> None:
-        """Prepare to resolve the links of a version for a page.
+    def __init__(self, resolver: Resolver, version: Version) -> None:
+        """Prepare to resolve the links of a version.
 
         Args:
             resolver: Resolver holding the docs, files and code that links are resolved against, and the warnings
                 issued so far.
             version: Version holding the links; relative paths resolve against its doc, it picks the target versions,
                 and only warnings about the latest version are issued.
-            page_url: Site path of the page being rendered (latest, version or diff page, or the site root for
-                site-root-relative URLs); the hrefs are relative to it.
         """
         self.resolver = resolver
         self.version = version
-        self.page_url = page_url
 
-    def resolve_link(self, href: str) -> RenderedLink:
-        """Resolve a link of the version for the page.
+    def resolve_link(self, href: str) -> ResolvedLink:
+        """Return the target and markers of a link of the version.
 
-        Returns the link as it is to be rendered. A link that cannot be resolved becomes plain text (no ``href``), with
+        A link that cannot be resolved becomes plain text (no target), with
         a :exc:`~docspecsite.errors.DocspecsiteWarning` if the version is the latest. Web links and bare anchors are
         returned unchanged.
 
@@ -437,19 +550,31 @@ class PageLinks:
                 :meth:`~docspecsite.markdown.MarkdownText.extract_links` returns it).
         """
         if self.WEB_API_SCHEME_PATTERN.match(href):
-            return RenderedLink(None)
+            return ResolvedLink(None)
         ref = parse_body_ref(self.version.path, href, 0)
         if ref is None:
-            return RenderedLink(href)
+            return ResolvedLink(UrlTarget(href))
         if isinstance(ref, Problem):
             self.resolver.warn(self.version, "%s", ref.message)
-            return RenderedLink(None)
+            return ResolvedLink(None)
         if isinstance(ref, CodeRef):
             return self.resolve_code_link(ref)
         return self.resolve_path_link(ref, href)
 
-    def resolve_code_link(self, ref: CodeRef) -> RenderedLink:
-        """Resolve a ``code:`` link to its reference page, or to plain text with a marker if unknown.
+    def resolve_front_matter_path(self, front_matter_path: FrontMatterPath) -> ResolvedLink:
+        """Return the target and markers of a path in the version's front matter, as for a body link to it.
+
+        So the target version and the markers match a body link's, and an old version's entry goes to the version
+        current then.
+
+        Args:
+            front_matter_path: A path in ``related`` or ``redirect_to``.
+        """
+        doc_dir = posixpath.dirname(self.version.path) or "."
+        return self.resolve_link(posixpath.relpath(front_matter_path.path, doc_dir) + front_matter_path.anchor_suffix)
+
+    def resolve_code_link(self, ref: CodeRef) -> ResolvedLink:
+        """Resolve a ``code:`` link to its code element, or to plain text with a marker if unknown.
 
         An older version's link gets the "current code" marker. Without the code part (:attr:`Resolver.code` is None)
         it is plain text in code style, with no marker and no warning.
@@ -458,15 +583,14 @@ class PageLinks:
             ref: Parsed ``code:`` link whose dotted path is looked up.
         """
         if self.resolver.code is None:
-            return RenderedLink(None, use_code_style=True)
-        target = self.resolver.code.get(ref.dotted_path)
-        if target is None:
-            self.resolver.warn(self.version, "unknown code element: code:%s", ref.dotted_path)
-            return RenderedLink(None, (MARKERS["code-gone"],))
+            return ResolvedLink(None, use_code_style=True)
+        if ref.dotted_path not in self.resolver.code:
+            self.resolver.warn(self.version, UNKNOWN_CODE_LINK_WARNING, ref.dotted_path)
+            return ResolvedLink(None, (MARKERS["code-gone"],))
         markers = () if self.resolver.history.is_latest(self.version) else (MARKERS["code-current"],)
-        return RenderedLink(make_relative_url(make_code_url(target), self.page_url), markers)
+        return ResolvedLink(CodeElementTarget(ref.dotted_path), markers)
 
-    def resolve_path_link(self, ref: Ref, href: str) -> RenderedLink:
+    def resolve_path_link(self, ref: Ref, href: str) -> ResolvedLink:
         """Resolve a local link.
 
         It goes to a site page, a file the site copies or the repository host. A file of a part that is not
@@ -481,7 +605,7 @@ class PageLinks:
         resolver = self.resolver
         path, suffix = split_suffix(href)
         if not path:
-            return RenderedLink(href)
+            return ResolvedLink(UrlTarget(href))
         target = ref.target
         # The docs root has no "docs/" prefix to derive from; its doc path is empty, so its index doc is found.
         doc_path = "" if target == DOCS_DIR.removesuffix("/") else derive_doc_path(target)
@@ -497,14 +621,14 @@ class PageLinks:
             return resolver.resolve_repo_link(self.version, href, f"tree/{commit_sha}/{target}{suffix}")
         if target not in resolver.found_files:
             resolver.warn(self.version, "unresolvable link: %s", href)
-            return RenderedLink(None, (MARKERS["not-found"],))
+            return ResolvedLink(None, (MARKERS["not-found"],))
         # A found file under docs/ is one the site copies, whatever its name, unless it is a doc template or its part
         # is not built.
         if doc_path is not None and not is_template(doc_path) and target not in resolver.unbuilt_part_files:
-            return RenderedLink(make_relative_url(target.removeprefix(DOCS_DIR) + suffix, self.page_url))
+            return ResolvedLink(FileTarget(target.removeprefix(DOCS_DIR) + suffix))
         return resolver.resolve_repo_link(self.version, href, f"blob/{commit_sha}/{target}{suffix}")
 
-    def resolve_doc_link(self, path: str, suffix: str) -> RenderedLink:
+    def resolve_doc_link(self, path: str, suffix: str) -> ResolvedLink:
         """Resolve a link from the version to a doc.
 
         It goes to the version current when the linking version was written; from the latest version it goes to the
@@ -515,34 +639,42 @@ class PageLinks:
 
         Args:
             path: Path of the linked doc relative to ``docs/``; it must be a doc of the history.
-            suffix: ``?query`` and ``#anchor`` of the link, appended to the target page URL; may be empty.
+            suffix: ``?query`` and ``#anchor`` of the link, kept with the target; may be empty.
         """
         doc_pages = self.resolver.doc_pages
         if not doc_pages.is_built_doc(path):
-            url = doc_pages.locate_doc(path)
-            return RenderedLink(url + suffix if url is not None else None)
+            url = doc_pages.locate_unbuilt_doc(path)
+            return ResolvedLink(UrlTarget(url + suffix) if url is not None else None)
         history = self.resolver.history
         if doc_pages.is_versionless(path) and not history.is_latest(self.version):
-            return RenderedLink(
-                make_relative_url(make_doc_url(path) + suffix, self.page_url), (MARKERS["code-current"],)
-            )
+            return ResolvedLink(DocTarget(path, None, suffix), (MARKERS["code-current"],))
         markers: list[Marker] = []
         if history.is_latest(self.version):
             target_version = history.find_latest(path)
-            url = make_doc_url(path)
+            target = DocTarget(path, None, suffix)
         else:
             contemporary = history.find_contemporary(path, self.version)
             if contemporary is None:
                 target_version = history.find_latest(path)
-                url = make_doc_url(path)
+                target = DocTarget(path, None, suffix)
                 markers.append(MARKERS["newer"])
             else:
                 target_version = contemporary
-                url = make_version_url(path, contemporary.short_id)
+                target = DocTarget(path, contemporary, suffix)
         front_matter = self.resolver.front_matter_of(target_version) or {}
         if is_redirect(front_matter, target_version.path):
             markers.append(MARKERS["moved"])
-        return RenderedLink(make_relative_url(url + suffix, self.page_url), tuple(markers))
+        return ResolvedLink(target, tuple(markers))
+
+
+def is_relative_down(path: str) -> bool:
+    """Return whether a path is a non-empty relative path without ``..`` or NUL.
+
+    Args:
+        path: Site path to be written under the output directory, or a page URL to be linked as an index.
+    """
+    pure = PurePosixPath(path)
+    return bool(path) and "\0" not in path and not pure.is_absolute() and ".." not in pure.parts
 
 
 def list_ancestor_directories(path: str) -> list[str]:
@@ -555,3 +687,18 @@ def list_ancestor_directories(path: str) -> list[str]:
     """
     parts = path.split("/")
     return ["/".join(parts[:i]) for i in range(1, len(parts))]
+
+
+def list_index_paths_above(path: str, doc_paths: Container[str]) -> list[str]:
+    """Return the paths of the directory index docs above a doc, the docs root's first.
+
+    They are the ``index.md`` of every directory above the doc, its own directory included, that is a doc; an
+    ``index.md`` is not above itself. The breadcrumb links them, and the last one is the doc's parent in the
+    navigation.
+
+    Args:
+        path: Doc path relative to ``docs/``.
+        doc_paths: Paths of the docs relative to ``docs/``; an index doc not in it is left out.
+    """
+    index_paths = (make_dir_index_path(directory) for directory in ["", *list_ancestor_directories(path)])
+    return [index_path for index_path in index_paths if index_path != path and index_path in doc_paths]

@@ -17,6 +17,9 @@ type RefKind = Literal["body", "related", "redirect_to", "superseded_by"]
 SCHEME_PATTERN = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*):")
 WEB_SCHEMES = {"http", "https", "mailto"}
 EMPTY_CODE_TARGET_MESSAGE = "empty code: target"
+UNKNOWN_CODE_LINK_WARNING = "unknown code element: code:%s"
+"""The build's warning about a ``code:`` link in a doc to no shown code element: a ``%``-style template of the
+target."""
 
 
 @dataclass(frozen=True)
@@ -125,6 +128,30 @@ def parse_body_ref(doc_path: str, href: str, line_number: int) -> Ref | CodeRef 
     if target == ".." or target.startswith("../"):
         return Problem(doc_path, line_number, f"link points outside the repository: {href}")
     return Ref(target, "body", line_number, anchor or None)
+
+
+@dataclass(frozen=True)
+class FrontMatterPath:
+    """A path in a doc's front matter, as ``related`` or ``redirect_to`` give it, split into its doc path and anchor."""
+
+    text: str
+    """The path as written."""
+
+    path: str
+    """The normalized doc path relative to ``docs/`` that it names."""
+
+    anchor_suffix: str
+    """``#`` and the anchor; empty without one."""
+
+    @classmethod
+    def parse(cls, text: str) -> FrontMatterPath:
+        """Return a front-matter path split into its parts.
+
+        Args:
+            text: Path relative to ``docs/`` with an optional ``#anchor``, as written.
+        """
+        path, sep, anchor = text.partition("#")
+        return cls(text, posixpath.normpath(path), sep + anchor)
 
 
 def list_front_matter_paths(front_matter: Mapping[str, object], key: str) -> list[str]:

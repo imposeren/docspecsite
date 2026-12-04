@@ -9,6 +9,7 @@ related:
   - behavior/commands/check.md
   - scenarios/status-notes.md
   - architecture/docs-tooling.md
+  - architecture/statuses.md
 ---
 
 # Docs format — scenarios

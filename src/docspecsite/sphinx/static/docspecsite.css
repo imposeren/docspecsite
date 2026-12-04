@@ -1,0 +1,101 @@
+/* docspecsite's page chrome on furo: badges, breadcrumb, redirect notice, panels and link markers. */
+
+:root {
+  /* What is gone or old: a link target that is not found, the old-version banner. */
+  --docspecsite-color-alert: #c40000;
+  /* The tint of an older version's page over furo's background colour, light or dark. */
+  --docspecsite-old-tint: rgba(196, 0, 0, 0.06);
+}
+
+nav.site { font-size: 0.85rem; text-align: right; }
+.breadcrumb { font-size: 0.9rem; color: var(--color-foreground-muted); }
+.breadcrumb .sep { margin: 0 0.4rem; }
+
+.doc-info { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; font-size: 0.85rem; margin: 0.4rem 0; }
+.doc-info .component,
+.doc-info .tag {
+  padding: 0.05rem 0.5rem;
+  border: 1px solid var(--color-background-border);
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+/* Status badges, one color per status. */
+.status {
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  color: #fff;
+  font-weight: 600;
+  background: #6e7781;
+}
+.status-draft { background: #6e7781; }
+.status-specified { background: #bf6a02; }
+.status-changed { background: #cf222e; }
+.status-implemented { background: #1a7f37; }
+.status-deprecated { background: #8250df; }
+.status-redirect { background: #0969da; }
+
+.redirect-notice {
+  margin: 1.2rem 0;
+  padding: 0.8rem 1rem;
+  border: 2px solid #0969da;
+  border-radius: 6px;
+  background: var(--color-background-secondary);
+}
+.redirect-notice ul { margin: 0.4rem 0; }
+.redirect-notice .reason { margin: 0.4rem 0 0; }
+
+.panels { margin-top: 2rem; padding-top: 0.5rem; border-top: 1px solid var(--color-background-border); font-size: 0.9rem; }
+.panels aside { margin-bottom: 1rem; }
+.panels h2 { margin: 0 0 0.3rem; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* Link markers (docspecsite.urls.MARKERS). */
+.marker {
+  margin-left: 0.3rem;
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  font-size: 0.75em;
+  border: 1px solid var(--color-background-border);
+}
+.marker.newer { color: #9a6700; }
+.marker.moved { color: #0969da; }
+.marker.code-current { color: #9a6700; }
+.marker.code-gone,
+.marker.not-found { color: var(--docspecsite-color-alert); }
+
+/* The version picker: a collapsible list of the doc's versions, and the link to the diff page. */
+.versions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: baseline; font-size: 0.85rem; margin: 0.4rem 0; }
+.version-picker summary { cursor: pointer; }
+.version-picker ul { margin: 0.3rem 0; padding-left: 1.2rem; }
+.version-picker .current a { font-weight: 600; }
+
+/* Archive pages (architecture/site/archive-pages.md#archive-pages): a top bar, the old-version banner and one column, on furo's
+   stylesheet without its layout. */
+body.archive { margin: 0; }
+.archive-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--color-background-border);
+  background: var(--color-background-secondary);
+  font-size: 0.9rem;
+}
+.archive-top .site-name { font-weight: 600; }
+.archive-main { max-width: 46em; margin: 0 auto; padding: 1rem 1.5rem 3rem; }
+.contents { margin: 1rem 0; font-size: 0.9rem; }
+.contents .contents-title { margin: 0 0 0.3rem; font-weight: 600; }
+
+/* An older version: a sticky red banner over a tinted page (architecture/site/index.md#page-anatomy). */
+.old-banner {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 0.5rem 1rem;
+  background: var(--docspecsite-color-alert);
+  color: #fff;
+  font-weight: 700;
+  text-align: center;
+}
+.old-banner a { color: #fff; text-decoration: underline; }
+body.old { background-image: linear-gradient(var(--docspecsite-old-tint), var(--docspecsite-old-tint)); }

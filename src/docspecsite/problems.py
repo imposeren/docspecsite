@@ -49,7 +49,7 @@ class Problem:
     def format_report(self, *, show_hint: bool) -> str:
         """Return the problem as printed: its location and message, then optionally its hint on an indented line.
 
-        A warning starts with ``warning: `` and never has a hint line.
+        A warning starts with ``warning:`` and a space, and never has a hint line.
 
         Docs: architecture/docs-tooling.md#problems-and-hints
 

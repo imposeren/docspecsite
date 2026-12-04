@@ -18,7 +18,7 @@ from . import __version__
 from .build import BuildError, run_build
 from .check import Checker, OptionalCheck
 from .choices import Choice
-from .config import ConfigError, ProjectConfig
+from .config import ConfigError, ProjectConfig, SiteRendererName
 from .docset import DocSet
 from .errors import DOCSPECSITE_WARNINGS
 from .git import Git, GitError, UnknownRefError
@@ -29,6 +29,7 @@ from .query import (
     format_list,
     resolve_doc_path,
 )
+from .site_renderers import RendererError
 from .text import UnreadableTextError, show_name_bytes
 
 
@@ -147,6 +148,13 @@ class CommandParser:
             "--parts",
             type=partial(CommandParser.parse_choices, Part),
             help="parts to build, comma-separated: docs, code (default: all the repo has)",
+        )
+        build_parser.add_argument(
+            "--renderer",
+            choices=list(SiteRendererName),
+            help=(
+                "the site renderer that draws the site (default: the renderer setting of docspecsite.toml, else sphinx)"
+            ),
         )
         build_parser.set_defaults(handler=run_build_command)
         return parser
@@ -292,9 +300,9 @@ def run_build_command(args: argparse.Namespace) -> int:
     pages, else 0.
 
     Args:
-        args: Parsed ``build`` options; ``repo``, ``ref``, ``out``, ``include_worktree``, ``strict`` and ``parts`` (the
-            set of :class:`~docspecsite.parts.Part` to build; None means every part the repo has) are used; a ``ref``
-            of None builds ``HEAD``, the checked-out commit.
+        args: Parsed ``build`` options; ``repo``, ``ref``, ``out``, ``include_worktree``, ``strict``, ``parts`` (the
+            set of :class:`~docspecsite.parts.Part` to build; None means every part the repo has) and ``renderer``
+            (None means the setting's) are used; a ``ref`` of None builds ``HEAD``, the checked-out commit.
     """
     # Without --ref the build shows what is checked out; the option stays None so a default can be told from a choice.
     ref = args.ref if args.ref is not None else "HEAD"
@@ -307,18 +315,23 @@ def run_build_command(args: argparse.Namespace) -> int:
                 include_worktree=args.include_worktree,
                 is_strict=args.strict,
                 parts=args.parts,
+                renderer=SiteRendererName(args.renderer) if args.renderer is not None else None,
             )
         except UnknownRefError:
             print(f"docspecsite build: unknown ref: {ref}", file=sys.stderr)
             return 2
+        except RendererError as exc:
+            print(show_name_bytes(f"error: {exc}"), file=sys.stderr)
+            return 1
         except (BuildError, GitError, OSError) as exc:
             print(show_name_bytes(f"docspecsite build: {exc}"), file=sys.stderr)
             return 1
     for error in build_result.errors:
         print(show_name_bytes(f"error: {error}"), file=sys.stderr)
-    failed = f", {build_result.failed_count} failed" if build_result.failed_count else ""
-    counts = f"{build_result.rendered_count} rendered, {build_result.cached_count} from cache{failed}"
-    print(f"built {build_result.page_count} pages ({counts}) → {args.out}")
+    count_texts = [f"{page_count.count} {page_count.label}" for page_count in build_result.counts]
+    if build_result.failed_count:
+        count_texts.append(f"{build_result.failed_count} failed")
+    print(f"built {build_result.page_count} pages ({', '.join(count_texts)}) → {args.out}")
     return 1 if build_result.failed_count else 0
 
 

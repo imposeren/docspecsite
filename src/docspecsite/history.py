@@ -1,7 +1,7 @@
 """Per-document versions along the first-parent history of a ref.
 
 Docs: meta/versioning.md
-Docs: architecture/docs-tooling.md#history-model
+Docs: architecture/history.md
 """
 
 import re
@@ -63,6 +63,21 @@ class Version:
         """Whether this is the version of the uncommitted working copy."""
         return self.commit is None
 
+    @property
+    def label(self) -> str:
+        """Name of the version in the version picker and in a diff page's line: ``<date> · <short-id> · <subject>``.
+
+        The working copy's label is its subject alone.
+        """
+        if self.is_worktree:
+            return self.subject
+        return f"{self.date} · {self.short_id} · {self.subject}"
+
+    @property
+    def page_name(self) -> str:
+        """Name of the version's pages in error lines and warnings: ``docs/<path>@<short-id>``."""
+        return f"{DOCS_DIR}{self.path}@{self.short_id}"
+
     @staticmethod
     def strip_subject(subject: str) -> str:
         """Return a commit subject without a leading ``spec:`` or ``docs:`` prefix.
@@ -121,6 +136,17 @@ class History:
             version: Version of a doc in this history, compared with its doc's newest version (the working copy if any).
         """
         return self.versions_by_path[version.path][0] == version
+
+    def find_previous(self, version: Version) -> Version | None:
+        """Return the version of the same doc just before a version; None for the doc's first version.
+
+        Args:
+            version: Version of a doc in this history.
+        """
+        versions = self.versions_by_path[version.path]
+        # Newest first: the version just before one follows it.
+        previous_index = versions.index(version) + 1
+        return versions[previous_index] if previous_index < len(versions) else None
 
     def find_contemporary(self, path: str, at: Version) -> Version | None:
         """Return the version of a doc that was current when another version was written.

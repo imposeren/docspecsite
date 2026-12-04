@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from conftest import (
     SCENARIO_IMPLEMENTED_WARNING,
+    count_site_pages,
     make_commit,
     run_git,
     write_doc,
@@ -20,7 +21,7 @@ from conftest import (
 
 from docspecsite.build import BuildResult
 from docspecsite.cli import main
-from docspecsite.config import ProjectConfig
+from docspecsite.config import ProjectConfig, SiteRendererName
 from docspecsite.errors import DocspecsiteWarning, InternalErrorWarning
 from docspecsite.git import Git, GitError
 
@@ -318,14 +319,16 @@ def test_cli_build_unwritable_out_exit_1(git_repo: Path, tmp_path: Path, capsys:
     assert capsys.readouterr().err.splitlines()[-1].startswith("docspecsite build: ")
 
 
-def test_cli_build_page_error_exit_1(git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_build_page_error_exit_1(
+    git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], renderer_name: SiteRendererName
+):
     (git_repo / "docs/meta/bad.md").write_bytes(b"---\ntitle: \xff\n---\n")
     sha = make_commit(git_repo, "spec: add bad")
     site_dir = tmp_path / "site"
-    assert main(["--repo", str(git_repo), "build", "--out", str(site_dir)]) == 1
+    assert main(["--repo", str(git_repo), "build", "--renderer", renderer_name, "--out", str(site_dir)]) == 1
     captured = capsys.readouterr()
     assert f"error: docs/meta/bad.md@{sha[:12]}: NotUtf8Error: docs/meta/bad.md: not valid UTF-8" in captured.err
-    page_count = len(list(site_dir.rglob("*.html")))
+    page_count = count_site_pages(site_dir)
     assert re.fullmatch(
         rf"built {page_count} pages \(\d+ rendered, \d+ from cache, 1 failed\) → {re.escape(str(site_dir))}\n",
         captured.out,
@@ -360,13 +363,15 @@ def test_cli_build_strict_warning(git_repo: Path, tmp_path: Path, capsys: pytest
 
 
 @_SHOW_DOCSPECSITE_WARNINGS
-def test_cli_build_summary_and_warnings(git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    write_doc(git_repo, "meta/a.md", "See [gone](gone.md).\n")
+def test_cli_build_summary_and_warnings(
+    git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], renderer_name: SiteRendererName
+):
+    write_doc(git_repo, "meta/a.md", "# a\n\nSee [gone](gone.md).\n")
     sha = make_commit(git_repo, "spec: add a")
     site_dir = tmp_path / "site"
-    assert main(["--repo", str(git_repo), "build", "--out", str(site_dir)]) == 0
+    assert main(["--repo", str(git_repo), "build", "--renderer", renderer_name, "--out", str(site_dir)]) == 0
     captured = capsys.readouterr()
-    page_count = len(list(site_dir.rglob("*.html")))
+    page_count = count_site_pages(site_dir)
     assert re.fullmatch(
         rf"built {page_count} pages \(\d+ rendered, \d+ from cache\) → {re.escape(str(site_dir))}\n", captured.out
     )
@@ -380,7 +385,7 @@ def test_cli_build_shows_docspecsite_warnings_in_own_format(
         warnings.warn(DocspecsiteWarning("%s: unresolvable link: gone.md", "docs/a.md"), stacklevel=1)
         warnings.warn(InternalErrorWarning("%s: internal error: KeyError: 'x'", "docs/b.md"), stacklevel=1)
         warnings.warn("from a library", UserWarning, stacklevel=1)
-        return BuildResult(page_count=0, rendered_count=0, cached_count=0, errors=(), failed_count=0)
+        return BuildResult(page_count=0, counts=(), errors=(), failed_count=0)
 
     monkeypatch.setattr("docspecsite.cli.run_build", warn_and_return)
     with pytest.warns(UserWarning, match="from a library"):
@@ -393,15 +398,26 @@ def test_cli_build_shows_docspecsite_warnings_in_own_format(
 def test_cli_build_pythonwarnings_error_shows_internal_error_traceback(git_repo: Path, tmp_path: Path) -> None:
     script = (
         "import sys\n"
-        "from docspecsite import build\n"
+        "from docspecsite import internal_renderer\n"
         "from docspecsite.cli import main\n"
         "def build_broken_page(*args, **kwargs):\n"
         "    raise RuntimeError('injected bug')\n"
-        "build.SiteBuilder.build_doc_page = build_broken_page\n"
+        "internal_renderer.InternalSite.build_doc_page = build_broken_page\n"
         "sys.exit(main(sys.argv[1:]))\n"
     )
     completed = subprocess.run(
-        [sys.executable, "-c", script, "--repo", str(git_repo), "build", "--out", str(tmp_path / "site")],
+        [
+            sys.executable,
+            "-c",
+            script,
+            "--repo",
+            str(git_repo),
+            "build",
+            "--renderer",
+            "internal",
+            "--out",
+            str(tmp_path / "site"),
+        ],
         capture_output=True,
         text=True,
         env={**os.environ, "PYTHONWARNINGS": "error::RuntimeWarning:docspecsite.build"},
@@ -430,7 +446,7 @@ def test_cli_check_optional_checks_code(code_tree: Path, capsys: pytest.CaptureF
     write_roles_module(code_tree, 'def f() -> None:\n    """Go.\n\n    See :func:`.nope`.\n    """\n')
     assert main(["--repo", str(code_tree), "check"]) == 0
     assert main(["--repo", str(code_tree), "check", "--optional-checks", "code"]) == 1
-    assert "unknown code element: :func:`.nope`" in capsys.readouterr().out
+    assert 'unknown code element: ":func:`.nope`"' in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(
@@ -536,11 +552,11 @@ def _start_feature_branch(root: Path) -> list[str]:
     Returns:
         The full SHA hashes of the two commits of ``feat/x``.
     """
-    write_doc(root, "guides/setup.md", "Setup.\n")
+    write_doc(root, "guides/setup.md", "# Setup\n")
     make_commit(root, "spec: add setup", "2026-11-02T12:00:00+00:00")
     run_git(root, "checkout", "-q", "-b", "feat/x")
     shas: list[str] = []
-    for day, text in ((3, "Setup, first change.\n"), (4, "Setup, second change.\n")):
+    for day, text in ((3, "# Setup\n\nFirst change.\n"), (4, "# Setup\n\nSecond change.\n")):
         write_doc(root, "guides/setup.md", text)
         shas.append(make_commit(root, "spec: change setup", f"2026-11-0{day}T12:00:00+00:00"))
     return shas
@@ -550,42 +566,74 @@ def _list_worktree_pages(site_dir: Path) -> list[str]:
     return sorted(file.relative_to(site_dir).as_posix() for file in site_dir.rglob("v/worktree.html"))
 
 
-def test_cli_build_defaults_to_head(git_repo: Path, tmp_path: Path) -> None:
+def test_cli_build_defaults_to_head(git_repo: Path, tmp_path: Path, renderer_name: SiteRendererName):
     shas = _start_feature_branch(git_repo)
     site_dir = tmp_path / "site"
-    assert main(["--repo", str(git_repo), "build", "--out", str(site_dir)]) == 0
+    assert main(["--repo", str(git_repo), "build", "--renderer", renderer_name, "--out", str(site_dir)]) == 0
     page = (site_dir / "guides/setup.html").read_text(encoding="utf-8")
     for sha in shas:
         assert sha[:12] in page
 
 
-def test_cli_build_worktree_without_changes_has_no_working_copy(git_repo: Path, tmp_path: Path) -> None:
+def test_cli_build_worktree_without_changes_has_no_working_copy(
+    git_repo: Path, tmp_path: Path, renderer_name: SiteRendererName
+):
     shas = _start_feature_branch(git_repo)
     site_dir = tmp_path / "site"
-    assert main(["--repo", str(git_repo), "build", "--include-worktree", "--out", str(site_dir)]) == 0
+    assert (
+        main(
+            [
+                "--repo",
+                str(git_repo),
+                "build",
+                "--renderer",
+                renderer_name,
+                "--include-worktree",
+                "--out",
+                str(site_dir),
+            ]
+        )
+        == 0
+    )
     page = (site_dir / "guides/setup.html").read_text(encoding="utf-8")
     for sha in shas:
         assert sha[:12] in page
     assert _list_worktree_pages(site_dir) == []
 
 
-def test_cli_build_worktree_shows_only_uncommitted_changes(git_repo: Path, tmp_path: Path) -> None:
+def test_cli_build_worktree_shows_only_uncommitted_changes(
+    git_repo: Path, tmp_path: Path, renderer_name: SiteRendererName
+):
     _start_feature_branch(git_repo)
-    write_doc(git_repo, "guides/setup.md", "Setup, not committed.\n")
+    write_doc(git_repo, "guides/setup.md", "# Setup\n\nSetup, not committed.\n")
     site_dir = tmp_path / "site"
-    assert main(["--repo", str(git_repo), "build", "--include-worktree", "--out", str(site_dir)]) == 0
+    assert (
+        main(
+            [
+                "--repo",
+                str(git_repo),
+                "build",
+                "--renderer",
+                renderer_name,
+                "--include-worktree",
+                "--out",
+                str(site_dir),
+            ]
+        )
+        == 0
+    )
     assert _list_worktree_pages(site_dir) == ["guides/setup/v/worktree.html"]
     assert "Setup, not committed." in (site_dir / "guides/setup/v/worktree.html").read_text(encoding="utf-8")
 
 
-def test_cli_build_detached_head(git_repo: Path, tmp_path: Path) -> None:
-    write_doc(git_repo, "guides/setup.md", "Setup, checked out.\n")
+def test_cli_build_detached_head(git_repo: Path, tmp_path: Path, renderer_name: SiteRendererName):
+    write_doc(git_repo, "guides/setup.md", "# Setup\n\nSetup, checked out.\n")
     make_commit(git_repo, "spec: add setup", "2026-11-02T12:00:00+00:00")
-    write_doc(git_repo, "guides/setup.md", "Setup, later.\n")
+    write_doc(git_repo, "guides/setup.md", "# Setup\n\nSetup, later.\n")
     make_commit(git_repo, "spec: change setup", "2026-11-03T12:00:00+00:00")
     run_git(git_repo, "checkout", "-q", "--detach", "HEAD~1")
     site_dir = tmp_path / "site"
-    assert main(["--repo", str(git_repo), "build", "--out", str(site_dir)]) == 0
+    assert main(["--repo", str(git_repo), "build", "--renderer", renderer_name, "--out", str(site_dir)]) == 0
     page = (site_dir / "guides/setup.html").read_text(encoding="utf-8")
     assert "Setup, checked out." in page
     assert "Setup, later." not in page
@@ -595,6 +643,75 @@ def test_cli_build_no_commits_unknown_ref(docs_tree: Path, tmp_path: Path, capsy
     run_git(docs_tree, "init", "-q", "-b", "main")
     assert main(["--repo", str(docs_tree), "build", "--out", str(tmp_path / "site")]) == 2
     assert capsys.readouterr().err == "docspecsite build: unknown ref: HEAD\n"
+
+
+def _find_drawing_renderer(site_dir: Path) -> str:
+    """Return which renderer drew a built site, by the static files only it writes."""
+    found = {name for name, static in (("internal", "assets"), ("sphinx", "_static")) if (site_dir / static).is_dir()}
+    assert len(found) == 1, found
+    return found.pop()
+
+
+@pytest.mark.parametrize(
+    ("config_text", "option", "expected"),
+    [
+        pytest.param("", [], "sphinx", id="no-site-section"),
+        pytest.param('[site]\nrenderer = "internal"\n', [], "internal", id="setting"),
+        pytest.param('[site]\nrenderer = "internal"\n', ["--renderer", "sphinx"], "sphinx", id="option-wins"),
+    ],
+)
+def test_cli_build_renderer_setting_and_option(
+    git_repo: Path, tmp_path: Path, config_text: str, option: list[str], expected: str
+) -> None:
+    (git_repo / ProjectConfig.CONFIG_FILE).write_text(config_text, encoding="utf-8")
+    site_dir = tmp_path / "site"
+    assert main(["--repo", str(git_repo), "build", *option, "--out", str(site_dir)]) == 0
+    assert _find_drawing_renderer(site_dir) == expected
+
+
+def test_cli_build_unknown_renderer_option_is_a_usage_error(
+    git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    site_dir = tmp_path / "site"
+    with pytest.raises(SystemExit) as exc:
+        main(["--repo", str(git_repo), "build", "--renderer", "mkdocs", "--out", str(site_dir)])
+    assert exc.value.code == 2
+    assert "argument --renderer: invalid choice: 'mkdocs'" in capsys.readouterr().err
+    assert not site_dir.exists()
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ('[site]\nrenderer = "mkdocs"\n', '"site.renderer" must be "sphinx" or "internal"'),
+        ('site = "sphinx"\n', '"site" must be a table'),
+        (
+            '[code-reference]\ninherited-members = "all"\n',
+            '"code-reference.inherited-members" must be "none" or "project"',
+        ),
+        ('code-reference = "project"\n', '"code-reference" must be a table'),
+    ],
+    ids=["unknown-renderer", "not-a-table", "unknown-inherited-members", "code-reference-not-a-table"],
+)
+def test_cli_build_stops_on_a_wrong_section_setting(
+    git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str, message: str
+) -> None:
+    (git_repo / ProjectConfig.CONFIG_FILE).write_text(text, encoding="utf-8")
+    site_dir = tmp_path / "site"
+    assert main(["--repo", str(git_repo), "build", "--out", str(site_dir)]) == 1
+    assert capsys.readouterr().err == f"docspecsite build: docspecsite.toml: {message}\n"
+    assert not site_dir.exists()
+
+
+@_SHOW_DOCSPECSITE_WARNINGS
+def test_cli_build_warns_about_an_unknown_code_reference_setting_and_goes_on(
+    git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (git_repo / ProjectConfig.CONFIG_FILE).write_text("[code-reference]\nprivate-members = true\n", encoding="utf-8")
+    site_dir = tmp_path / "site"
+    assert main(["--repo", str(git_repo), "build", "--out", str(site_dir)]) == 0
+    assert 'warning: docspecsite.toml: unknown setting "code-reference.private-members"\n' in capsys.readouterr().err
+    assert (site_dir / "index.html").is_file()
 
 
 def test_build_help_include_worktree_text(capsys: pytest.CaptureFixture[str]) -> None:

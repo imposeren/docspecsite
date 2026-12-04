@@ -1,4 +1,4 @@
-{#- The body of one code reference page (docs/architecture/docs-tooling.md#code-reference).
+{#- The body of one code reference page (docs/architecture/site/internal.md#code-reference-pages).
     Every href is already relative to the page; only Markdown HTML (``*_html``, ``html``) is passed as safe. -#}
 {% macro pieces(items) -%}
 {% for p in items %}{% if p.href is not none %}<a href="{{ p.href }}">{{ p.text }}</a>{% else %}{{ p.text }}{% endif %}{% endfor %}
@@ -48,20 +48,13 @@
 {% for decorator in member.decorators %}<span class="decorator">{{ pieces(decorator) }}</span><br>{% endfor -%}
 {{ pieces(member.signature) }}</code>
 {%- if member.source_url %} <a class="source" href="{{ member.source_url }}">source</a>{% endif %}</summary>
+{% if member.inherited_from -%}
+<p class="inherited-from">Inherited from <code>{{ pieces([member.inherited_from]) }}</code></p>
+{% endif -%}
 {{ docstring(member.sections, member.docs) }}
 {%- for child in member.members %}
 {{ render_member(child) }}
 {%- endfor %}
-{% for group in member.inherited_groups -%}
-<div class="inherited">
-<p class="doc-section-title">Inherited from {{ pieces([group.base]) }}</p>
-<ul>
-{% for link in group.members -%}
-<li>{{ pieces([link]) }}</li>
-{% endfor -%}
-</ul>
-</div>
-{% endfor -%}
 </details>
 {%- endmacro %}
 <div class="module-doc">

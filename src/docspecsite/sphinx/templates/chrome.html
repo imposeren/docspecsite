@@ -1,0 +1,89 @@
+{#- docspecsite's page chrome, placed by page.html on furo's page and by archive.html on an archive page:
+    architecture/site/sphinx.md and architecture/site/archive-pages.md. Each macro takes a PageChrome or its parts. -#}
+{#- A chrome link; its title as text when it has no address. -#}
+{% macro chrome_link(link, cls="") -%}
+{% if link.href is none %}<span{% if cls %} class="{{ cls }}"{% endif %}>{{ link.title|e }}</span>{% else %}<a{% if cls %} class="{{ cls }}"{% endif %} href="{{ link.href|e }}">{{ link.title|e }}</a>{% endif %}
+{%- for marker in link.markers %}<span class="marker {{ marker.css_class|e }}">{{ marker.text|e }}</span>{% endfor %}
+{%- endmacro %}
+{% macro link_list(links) -%}
+<ul>
+{% for link in links -%}
+<li>{{ chrome_link(link) }}</li>
+{% endfor -%}
+</ul>
+{%- endmacro %}
+{% macro panel(cls, heading, links) -%}
+{% if links -%}
+<aside class="{{ cls }}">
+<h2>{{ heading }}</h2>
+{{ link_list(links) }}
+</aside>
+{% endif -%}
+{%- endmacro %}
+{#- The links to the index docs above the page, then the page's own title as text. -#}
+{% macro breadcrumb(chrome, title) -%}
+{% if chrome.breadcrumb -%}
+<nav class="breadcrumb">
+{% for link in chrome.breadcrumb -%}
+{{ chrome_link(link) }}<span class="sep">›</span>
+{% endfor -%}
+<span class="current">{{ title|e }}</span>
+</nav>
+{% endif -%}
+{%- endmacro %}
+{#- The status badges, components and tags. -#}
+{% macro doc_info(chrome) -%}
+<div class="doc-info">
+{% for status in chrome.statuses -%}
+<span class="status status-{{ status|e }}">{{ status|e }}</span>
+{% endfor -%}
+{% for component in chrome.components -%}
+{{ chrome_link(component, "component") }}
+{% endfor -%}
+{% for tag in chrome.tags -%}
+{{ chrome_link(tag, "tag") }}
+{% endfor -%}
+</div>
+{%- endmacro %}
+{% macro redirect_notice(chrome) -%}
+{% if chrome.redirect is not none -%}
+<div class="redirect-notice">
+<strong>{{ chrome.redirect.label|e }}</strong>
+{% if chrome.redirect.targets -%}
+{{ link_list(chrome.redirect.targets) }}
+{% endif -%}
+<p class="reason">{{ chrome.redirect.reason|e }}</p>
+</div>
+{% endif -%}
+{%- endmacro %}
+{#- The version picker, a collapsible list under the current version's name, and the link to the diff page. -#}
+{% macro version_picker(chrome) -%}
+{% if chrome.picker -%}
+<div class="versions">
+<details class="version-picker">
+<summary>{% for entry in chrome.picker if entry.is_current %}{{ entry.label|e }}{% endfor %}</summary>
+<ul>
+{% for entry in chrome.picker -%}
+{% if entry.is_current -%}
+<li class="current"><a href="{{ entry.href|e }}" aria-current="page">{{ entry.label|e }}</a></li>
+{% else -%}
+<li><a href="{{ entry.href|e }}">{{ entry.label|e }}</a></li>
+{% endif -%}
+{% endfor -%}
+</ul>
+</details>
+{% if chrome.diff_href is not none -%}
+<a class="diff-link" href="{{ chrome.diff_href|e }}">diff vs previous</a>
+{% endif -%}
+</div>
+{% endif -%}
+{%- endmacro %}
+{% macro panels(chrome) -%}
+{% if chrome.related or chrome.backlinks or chrome.described_in -%}
+<div class="panels">
+{{ panel("related", "Related", chrome.related) }}
+{{- panel("backlinks", "Linked from", chrome.backlinks) }}
+{{- panel("described-in", "Described in", chrome.described_in) }}
+</div>
+{% endif -%}
+{%- endmacro %}

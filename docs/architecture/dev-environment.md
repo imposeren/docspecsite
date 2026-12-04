@@ -12,6 +12,7 @@ related:
   - architecture/decisions/DSS-0002-single-python-toolchain.md
   - architecture/decisions/DSS-0008-dependency-cooldown.md
   - architecture/docs-tooling.md
+  - architecture/distribution.md
   - guides/contributor-setup.md
 ---
 
@@ -25,7 +26,7 @@ So every command runs the source being worked on.
 
 | Tool | Required | Why |
 | -- | -- | -- |
-| Docker Engine + Compose v2 (with BuildKit) | yes | Runs everything, and builds the image other repos use ([docs-tooling.md](docs-tooling.md#docker-image)). |
+| Docker Engine + Compose v2 (with BuildKit) | yes | Runs everything, and builds the image other repos use ([distribution.md](distribution.md#docker-image)). |
 | git | yes | Source and doc versions. |
 | prek | yes, for contributors | Commit hooks ([quality-gate.md](quality-gate.md)). |
 | uv | yes, for contributors | The `pyrefly` and `docs-check` commit hooks run with `uv run` on the host ([quality-gate.md](quality-gate.md#prek-on-commit)); every other command can also run natively with `uv run`, for speed and IDE support. uv installs the same `.python-version` and `uv.lock` into `.venv/` ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)). Version 0.13.7 or later, the floor that goes with the [dependency cooldown](#dependency-cooldown). |
@@ -79,9 +80,10 @@ Conventions:
 ## The runtime image
 
 `docker build .` without a target builds the `runtime` target, the last stage of the `Dockerfile`: docspecsite as a regular package, without the development group.
-That is what other repos get from the git URL ([docs-tooling.md](docs-tooling.md#docker-image)); try it on any docs tree with `docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/repo" <image> check`.
+That is what other repos get from the git URL ([distribution.md](distribution.md#docker-image)); try it on any docs tree with `docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/repo" <image> check`.
 
 ## See also
 
-- [docs-tooling.md](docs-tooling.md) — what the code does and how the images and hook are built.
+- [docs-tooling.md](docs-tooling.md) — what the code does.
+- [distribution.md](distribution.md) — how the images and hook are built.
 - [guides/contributor-setup.md](../guides/contributor-setup.md) — one-time setup and daily commands.

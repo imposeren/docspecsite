@@ -20,6 +20,22 @@ DOC_SUFFIX = ".md"
 DIR_INDEX_NAME = "index.md"
 """File name of a directory's index doc."""
 
+REDIRECT_LABELS: Mapping[str, str] = MappingProxyType(
+    {
+        "renamed": "Renamed",
+        "moved": "Moved",
+        "merged": "Merged",
+        "split": "Split",
+        "became-directory": "Became a directory",
+        "replaced": "Replaced by",
+        "removed": "Removed",
+    }
+)
+"""Label of each redirect kind, shown on a redirect doc's page as what happened to the doc.
+
+Docs: architecture/site/index.md#page-anatomy
+"""
+
 
 class Status(StrEnum):
     """A value of a doc's ``status``; the members are in the order of the status board.
@@ -67,7 +83,7 @@ LAYERS_WITHOUT_BUILD_STATUS: Mapping[str, tuple[Layer, ...]] = MappingProxyType(
 A method rule, not a setting.
 
 Docs: behavior/docs-format.md#layers-without-a-build-status
-Docs: architecture/docs-tooling.md#statuses-and-status-notes
+Docs: architecture/statuses.md#statuses-and-status-notes
 """
 
 
@@ -100,7 +116,7 @@ class DocStatus:
 
     Docs: behavior/status-notes.md#requirements
     Docs: behavior/docs-format.md#layers-without-a-build-status
-    Docs: architecture/docs-tooling.md#statuses-and-status-notes
+    Docs: architecture/statuses.md#statuses-and-status-notes
     """
 
     written_values: tuple[str, ...]
@@ -361,6 +377,16 @@ def is_redirect(front_matter: Mapping[str, object], path: str) -> bool:
     return DocStatus.from_front_matter(front_matter, path).is_redirect
 
 
+def find_redirect_label(front_matter: Mapping[str, object]) -> str:
+    """Return what happened to a redirect doc, as its page shows it: its kind's label, or the kind when it has none.
+
+    Args:
+        front_matter: Front matter of the redirect doc; its ``redirect_kind`` is read.
+    """
+    kind = str(front_matter.get("redirect_kind", ""))
+    return REDIRECT_LABELS.get(kind, kind)
+
+
 def derive_dir_layer(path: str) -> str:
     """Return the layer of a doc's directory: its top-level directory, or ``root`` for a file directly in ``docs/``.
 
@@ -429,7 +455,7 @@ def is_doc(path: str, *, is_symlink: bool, is_under_symlinked_dir: bool) -> bool
 
     A symlink is never a doc, and neither is anything reached through a symlinked directory, whatever they lead to.
 
-    Docs: architecture/docs-tooling.md#history-model
+    Docs: architecture/history.md
     Docs: behavior/doc-symlinks.md#requirements
 
     Args:

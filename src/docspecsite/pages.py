@@ -10,24 +10,25 @@ import re
 from collections.abc import Callable, Container, Mapping
 from dataclasses import dataclass
 from importlib.resources import files
-from types import MappingProxyType
 from typing import ClassVar, cast
 
 from jinja2 import Environment, PackageLoader, StrictUndefined, pass_context
 from jinja2.runtime import Context
 
-from .docs import make_dir_index_path
-from .history import Version
 from .markdown import Marker
+from .sitedocs import OldBanner
 from .urls import (
     STATUS_PAGE,
     encode_href_path,
-    list_ancestor_directories,
+    list_index_paths_above,
     make_component_url,
     make_doc_url,
     make_relative_url,
     make_tag_url,
 )
+
+ASSETS_DIR = "assets/"
+"""Site directory of the site's own and the vendored static files."""
 
 STATIC_FILES = ("docspecsite.css", "docspecsite.js")
 
@@ -64,35 +65,12 @@ class PickerEntry:
 
 
 @dataclass(frozen=True)
-class OldBanner:
-    """Banner of a page that shows a version other than the latest."""
-
-    version: Version
-    """Version the page shows."""
-
-    latest_url: str
-    """Site-root-relative URL of the latest version's page."""
-
-
-@dataclass(frozen=True)
 class RedirectNotice:
     """Notice of a redirect doc."""
 
-    REDIRECT_LABELS: ClassVar[Mapping[str, str]] = MappingProxyType(
-        {
-            "renamed": "Renamed",
-            "moved": "Moved",
-            "merged": "Merged",
-            "split": "Split",
-            "became-directory": "Became a directory",
-            "replaced": "Replaced by",
-            "removed": "Removed",
-        }
-    )
-    """Label of each redirect kind, shown as what happened to the doc."""
-
     label: str
-    """What happened to the doc, from :attr:`REDIRECT_LABELS`; the redirect kind itself when it has no label."""
+    """What happened to the doc, from :data:`~docspecsite.docs.REDIRECT_LABELS`; the redirect kind itself when it has
+    no label."""
 
     targets: tuple[PageLink, ...]
     """Links to where readers should go instead."""
@@ -178,19 +156,6 @@ class Page:
         return self.body_html[match.end() :] if match else self.body_html
 
 
-def make_picker_label(version: Version) -> str:
-    """Return the label of a version in the version picker.
-
-    It reads ``<date> · <short SHA hash> · <subject>``; the working copy shows only its subject.
-
-    Args:
-        version: Version shown as an entry of the picker, or in a diff page's heading.
-    """
-    if version.is_worktree:
-        return version.subject
-    return f"{version.date} · {version.short_id} · {version.subject}"
-
-
 def build_breadcrumb(path: str, titles: Mapping[str, str]) -> tuple[PageLink, ...]:
     """Return the breadcrumb links for a doc, root first.
 
@@ -202,11 +167,8 @@ def build_breadcrumb(path: str, titles: Mapping[str, str]) -> tuple[PageLink, ..
         titles: Titles of the latest docs by path relative to ``docs/``; give the link texts and decide which
             directory indexes exist.
     """
-    index_paths = (make_dir_index_path(directory) for directory in ["", *list_ancestor_directories(path)])
     return tuple(
-        PageLink(titles[index_path], make_doc_url(index_path))
-        for index_path in index_paths
-        if index_path != path and index_path in titles
+        PageLink(titles[index_path], make_doc_url(index_path)) for index_path in list_index_paths_above(path, titles)
     )
 
 
@@ -279,4 +241,4 @@ class Templates:
 def load_static_files() -> dict[str, bytes]:
     """Return the site's own assets (stylesheet and script) as bytes, by site path."""
     static = files("docspecsite") / "static"
-    return {f"assets/{name}": (static / name).read_bytes() for name in STATIC_FILES}
+    return {f"{ASSETS_DIR}{name}": (static / name).read_bytes() for name in STATIC_FILES}

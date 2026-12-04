@@ -152,7 +152,7 @@ def resolve_doc_path(root: Path, path: str) -> str | None:
     directory are no docs. An absolute path may reach the root itself through symlinks, such as a shell's working
     directory below a symlinked parent directory.
 
-    Docs: architecture/docs-tooling.md#history-model
+    Docs: architecture/history.md
 
     Args:
         root: Repository root; relative paths are resolved against it or its ``docs/``.

@@ -1,5 +1,5 @@
 ---
-title: Working with AI agents
+title: Usage by Agents
 summary: Entry point for AI agents (and people using them) — the hard rules, how to read docs economically, how to turn specs into work, and Claude Code setup.
 layer: agents
 status: implemented
@@ -9,7 +9,7 @@ related:
   - meta/index.md
 ---
 
-# Working with AI agents
+# Usage by Agents
 
 The root `CLAUDE.md` is a short, always-loaded entry point; this layer holds the details.
 Agents should read this page fully, then only the deeper docs their task needs.

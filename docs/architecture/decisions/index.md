@@ -39,7 +39,7 @@ Each line gives the ADR's `decision` and `status`, then its title ([meta/lifecyc
 
 ### DSS — docspecsite
 
-- [DSS-0001](DSS-0001-custom-per-doc-history-renderer.md) — accepted, implemented — Custom static renderer with per-doc git history
+- [DSS-0001](DSS-0001-custom-per-doc-history-renderer.md) — superseded, implemented — Custom static renderer with per-doc git history
 - [DSS-0002](DSS-0002-single-python-toolchain.md) — accepted, implemented — One Python version and one uv project
 - [DSS-0003](DSS-0003-ruff-and-strict-pyrefly.md) — accepted, implemented — Ruff for linting and formatting, strict Pyrefly for types
 - [DSS-0004](DSS-0004-pytest-for-tests.md) — accepted, implemented — pytest for tests
@@ -47,3 +47,4 @@ Each line gives the ADR's `decision` and `status`, then its title ([meta/lifecyc
 - [DSS-0006](DSS-0006-history-level-backend-contract.md) — proposed, specified — History-level backend contract with a layered git backend
 - [DSS-0007](DSS-0007-git-command-line.md) — proposed, specified — git through its command line, not a git library
 - [DSS-0008](DSS-0008-dependency-cooldown.md) — accepted, implemented — A 14-day dependency cooldown in the uv project
+- [DSS-0009](DSS-0009-sphinx-site-renderer.md) — accepted, implemented — Sphinx as the site renderer, behind a renderer seam

@@ -8,7 +8,7 @@ priority: must
 components: [distribution]
 tags: [guide, setup]
 related:
-  - architecture/docs-tooling.md
+  - architecture/distribution.md
   - architecture/versioning.md
   - behavior/configuration.md
   - behavior/commands/index.md
@@ -18,7 +18,7 @@ related:
 
 After this guide, the project's commits run `docspecsite check`, and docker compose lists, builds and serves its docs.
 A project started from the [docs-driven template](https://github.com/imposeren/docs-driven-template) has all of this already; it only fills in `docspecsite.toml` and bumps the version when it upgrades.
-How it works: [architecture/docs-tooling.md](../architecture/docs-tooling.md#how-other-repos-use-docspecsite).
+How it works: [architecture/distribution.md](../architecture/distribution.md#how-other-repos-use-docspecsite).
 
 ## Before you start
 
@@ -72,6 +72,7 @@ How it works: [architecture/docs-tooling.md](../architecture/docs-tooling.md#how
    ```
 
    With Python code, also `code-dirs` (e.g. `["src"]`) and `[code-components]`.
+   The site is drawn by the standard `sphinx` renderer; to keep the older site for now, add `[site]` with `renderer = "internal"` ([behavior/configuration.md](../behavior/configuration.md#site)), which a later release removes.
 
 4. Add `/site/` and `/.docspecsite-cache/` to `.gitignore`.
 
@@ -98,5 +99,6 @@ How it works: [architecture/docs-tooling.md](../architecture/docs-tooling.md#how
 ## If something goes wrong
 
 - `docs-check` and the compose services disagree: the two tags differ; set both to the same release.
+- The image fails on a repo checked out as a git worktree: the worktree's `.git` file points to the main repo's git directory, which the container does not see; mount that directory too, at the same path as on the host (in `compose.yaml`, a `volumes` entry such as `- /home/me/project/.git:/home/me/project/.git`).
 - Every ADR is reported with "ADR file name must be …": `adr-prefix` is missing or not capital letters only.
 - Code reference pages are missing and `code:` links do not resolve: `code-dirs` is missing or does not name the directories that hold the packages.

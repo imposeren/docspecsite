@@ -7,11 +7,17 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.14,<3.15"
 dependencies = [
+    "astroid==4.3.4",
+    "furo==2025.12.19",
     "griffelib>=2.4.1",
     "jinja2>=3.1.6",
-    "markdown-it-py>=4.2.0",
-    "mdit-py-plugins>=0.6.1",
+    "markdown-it-py==4.3.0",
+    "mdit-py-plugins==0.7.0",
+    "myst-parser==5.2.0",
+    "pygments>=2.21.0",
     "pyyaml>=6.0.3",
+    "sphinx==9.2.0",
+    "sphinx-autoapi==3.9.0",
 ]
 
 [project.scripts]
@@ -35,7 +41,11 @@ exclude-newer = "14 days"
 
 [tool.pytest]
 testpaths = ["tests"]
-filterwarnings = ["error"]
+filterwarnings = [
+    "error",
+    # MyST-Parser 5.2.0's reference resolver reads Sphinx's deprecated `app` attribute; nothing docspecsite can change.
+    "ignore:'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated:sphinx.deprecation.RemovedInSphinx11Warning",
+]
 
 # Lint and type-check settings: docs/architecture/quality-gate.md (DSS-0003).
 [tool.ruff]

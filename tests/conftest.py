@@ -3,6 +3,7 @@
 import os
 import re
 import subprocess
+import warnings
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import NamedTuple
@@ -10,9 +11,12 @@ from typing import NamedTuple
 import pytest
 import yaml
 
+from docspecsite.build import BuildResult, run_build
 from docspecsite.coderef import Codebase
-from docspecsite.config import ProjectConfig
+from docspecsite.config import ProjectConfig, SiteRendererName
 from docspecsite.docs import Doc
+from docspecsite.errors import DocspecsiteWarning
+from docspecsite.site_renderers import PageCountLabel
 
 type WriteDoc = Callable[..., Path]
 
@@ -117,6 +121,83 @@ SCENARIO_IMPLEMENTED_WARNING = (
 )
 
 
+_EXAMPLE_BUILD = '''"""Building the site."""
+
+import pathlib
+
+BuildResult = dict
+"""What a build gives."""
+
+Theme = "plain"
+"""The default theme."""
+
+
+class SiteBuilder:
+    """The builder."""
+
+    theme: str = "plain"
+    """The theme of the builder."""
+
+    def __init__(self) -> None:
+        """Make a builder."""
+
+    def attempt(self) -> Report:
+        """Make one page."""
+        return Report()
+
+    @property
+    def size(self) -> int:
+        """The number of pages."""
+        return 0
+
+    def _flush(self) -> None:
+        """Write the pages."""
+
+
+class FastBuilder(SiteBuilder):
+    """A faster builder."""
+
+
+class Report:
+    """A report."""
+
+
+class _Options:
+    """The options of a run."""
+
+
+def run(path: pathlib.Path, options: _Options | None = None) -> None:
+    """Run a build."""
+
+
+class _Base:
+    """The base of the quiet builders."""
+
+    def __init__(self) -> None:
+        """Make a quiet builder."""
+
+    def flush(self) -> None:
+        """Write what is left."""
+
+
+class QuietBuilder(_Base):
+    """A builder that says nothing."""
+
+
+class BuildError(Exception):
+    """A build that failed."""
+'''
+
+EXAMPLE_ROLE_LINE_NUMBER = 12
+"""Line of ``src/example/ui.py``, from 1, that holds the role :func:`write_example_ui` writes."""
+
+EXAMPLE_SITE_BUILDER_LINE_NUMBER = 12
+"""Line of ``src/example/build.py``, from 1, that starts the class ``SiteBuilder``."""
+
+EXAMPLE_WIDGETS_SITE_BUILDER = '"""Widgets."""\n\n\nclass SiteBuilder:\n    """Another builder."""\n'
+"""Source of an ``example.widgets`` module with a second ``SiteBuilder`` class."""
+
+
 class HistoryRepo(NamedTuple):
     """A test repository whose commits are known by name."""
 
@@ -190,6 +271,15 @@ def make_doc(path: str = "meta/x.md", body: str = "", body_line: int = 1, /, **f
         "related": [],
     }
     return Doc(path, _with_overrides(defaults, front_matter), body, body_line, None)
+
+
+@pytest.fixture(params=list(SiteRendererName))
+def renderer_name(request: pytest.FixtureRequest) -> SiteRendererName:
+    """Each site renderer in turn, for a test of behavior both renderers share.
+
+    Docs: architecture/site/index.md#operational-notes
+    """
+    return request.param
 
 
 @pytest.fixture
@@ -328,6 +418,48 @@ def edit_text(file: Path, edit: Callable[[str], str]) -> None:
     file.write_text(edit(file.read_text(encoding="utf-8")), encoding="utf-8")
 
 
+def read_site_file(site_dir: Path, path: str) -> str:
+    return (site_dir / path).read_text(encoding="utf-8")
+
+
+def build_and_record(
+    root: Path,
+    site_dir: Path,
+    *,
+    include_worktree: bool = False,
+    vendor_dir: Path | None = None,
+    renderer: SiteRendererName | None = None,
+) -> tuple[BuildResult, list[str]]:
+    """Build a repo's ``main``; return the result and docspecsite's warnings, recorded each time they are issued."""
+    with warnings.catch_warnings(record=True) as recorded:
+        warnings.simplefilter("always", DocspecsiteWarning)
+        build_result = run_build(
+            root, "main", site_dir, include_worktree=include_worktree, vendor_dir=vendor_dir, renderer=renderer
+        )
+    return build_result, [str(w.message) for w in recorded if w.category is DocspecsiteWarning]
+
+
+def find_page_count(build_result: BuildResult, label: PageCountLabel) -> int:
+    """Return the number of pages a build counts under a label."""
+    return next(page_count.count for page_count in build_result.counts if page_count.label is label)
+
+
+def count_site_pages(site_dir: Path) -> int:
+    """Return how many of a built site's HTML files are pages that the build counts.
+
+    The `sphinx` renderer's search page and general index are not counted; the `internal` renderer has neither.
+    """
+    uncounted_paths = {"search.html", "genindex.html"}
+    return sum(
+        1 for page_path in site_dir.rglob("*.html") if page_path.relative_to(site_dir).as_posix() not in uncounted_paths
+    )
+
+
+def shorten_sha(sha: str) -> str:
+    """Return the short id of a commit, as a version's page and label show it: the start of its SHA hash."""
+    return sha[:12]
+
+
 def extract_aside(html: str, cls: str) -> str:
     """Return the inner HTML of the first ``<aside class="<cls>">`` in ``html``."""
     found = re.search(rf'<aside class="{cls}">(.*?)</aside>', html, re.DOTALL)
@@ -375,17 +507,17 @@ def history_repo(git_repo: Path) -> HistoryRepo:
     """
     shas: dict[str, str] = {}
     _write_meta_index(git_repo, ["a.md", "c.md"])
-    write_doc(git_repo, "meta/a.md", "See [b](b.md).\n")
-    write_doc(git_repo, "meta/c.md", "Never changed.\n")
+    write_doc(git_repo, "meta/a.md", "# a\n\nSee [b](b.md).\n")
+    write_doc(git_repo, "meta/c.md", "# c\n\nNever changed.\n")
     shas["c1"] = make_commit(git_repo, "spec: add a", "2026-11-01T12:00:00+00:00")
     _write_meta_index(git_repo, ["a.md", "b.md", "c.md"])
-    write_doc(git_repo, "meta/b.md", "No links.\n")
+    write_doc(git_repo, "meta/b.md", "# b\n\nNo links.\n")
     shas["c2"] = make_commit(git_repo, "spec: add b", "2026-11-02T12:00:00+00:00")
-    write_doc(git_repo, "meta/a.md", "See [b](b.md). Changed.\n")
+    write_doc(git_repo, "meta/a.md", "# a\n\nSee [b](b.md). Changed.\n")
     shas["c3"] = make_commit(git_repo, "docs: change a", "2026-11-03T12:00:00+00:00")
-    write_doc(git_repo, "meta/b.md", "No links. Changed.\n")
+    write_doc(git_repo, "meta/b.md", "# b\n\nNo links. Changed.\n")
     shas["c4"] = make_commit(git_repo, "fix: change b", "2026-11-04T12:00:00+00:00")
-    write_doc(git_repo, "meta/a.md", "See [b](b.md). Changed again.\n")
+    write_doc(git_repo, "meta/a.md", "# a\n\nSee [b](b.md). Changed again.\n")
     shas["c5"] = make_commit(git_repo, "change a again", "2026-11-05T12:00:00+00:00")
     return HistoryRepo(git_repo, shas)
 
@@ -412,6 +544,127 @@ def code_tree(docs_tree: Path) -> Path:
     (pkg / "mod.py").write_text(_SAMPLE_MOD, encoding="utf-8")
     (pkg / "_private.py").write_text('"""Private module."""\n', encoding="utf-8")
     return docs_tree
+
+
+@pytest.fixture
+def example_tree(docs_tree: Path) -> Path:
+    """``docs_tree`` plus a ``docspecsite.toml`` with ``code-dirs = ["src"]`` and the package ``src/example``.
+
+    The package is the one of the code reference's scenarios: ``example.build`` defines ``SiteBuilder`` (with
+    ``__init__``, ``attempt``, the property ``size``, the attribute ``theme`` and the private ``_flush``),
+    ``FastBuilder(SiteBuilder)``, ``Report``, ``_Options``, ``run``, the module data ``BuildResult`` and ``Theme``, the
+    private ``_Base`` (with a documented ``__init__`` and ``flush``), ``QuietBuilder(_Base)`` and
+    ``BuildError(Exception)``; ``example.ui`` imports ``SiteBuilder`` (see :func:`write_example_ui`).
+
+    Args:
+        docs_tree: Tree the settings and the package are written into.
+    """
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
+        'source-url = "https://github.com/o/r"\ncode-dirs = ["src"]\n', encoding="utf-8"
+    )
+    package = docs_tree / "src/example"
+    package.mkdir(parents=True)
+    (package / "__init__.py").write_text('"""The example package."""\n', encoding="utf-8")
+    (package / "build.py").write_text(_EXAMPLE_BUILD, encoding="utf-8")
+    write_example_ui(docs_tree, "")
+    return docs_tree
+
+
+def write_example_ui(root: Path, docstring_line: str, widgets_source: str | None = None) -> None:
+    """Write ``src/example/ui.py`` with a line of its module docstring at :data:`EXAMPLE_ROLE_LINE_NUMBER`.
+
+    Args:
+        root: Tree made by ``example_tree``.
+        docstring_line: Text of that line, such as a role.
+        widgets_source: Source of ``src/example/widgets.py`` to write as well; None writes none.
+    """
+    # Comment lines up to the docstring's opening line, so that its third line, docstring_line, lands there.
+    padding = "".join(f"# {number}\n" for number in range(1, EXAMPLE_ROLE_LINE_NUMBER - 2))
+    source = f'{padding}"""The user interface.\n\n{docstring_line}\n"""\n\nfrom example.build import SiteBuilder\n'
+    (root / "src/example/ui.py").write_text(source, encoding="utf-8")
+    if widgets_source is not None:
+        (root / "src/example/widgets.py").write_text(widgets_source, encoding="utf-8")
+
+
+def remove_fast_builder(root: Path) -> None:
+    """Remove ``FastBuilder`` from the example package, for the scenarios whose examples do not add it.
+
+    Args:
+        root: Tree made by ``example_tree``.
+    """
+    edit_text(
+        root / "src/example/build.py",
+        lambda text: text.replace('class FastBuilder(SiteBuilder):\n    """A faster builder."""\n\n\n', ""),
+    )
+
+
+def add_turbo_builder(root: Path) -> None:
+    """Add the class ``TurboBuilder(FastBuilder)``, which defines no member, to the example package's ``build`` module.
+
+    Args:
+        root: Tree made by ``example_tree``.
+    """
+    edit_text(
+        root / "src/example/build.py",
+        lambda text: f'{text}\n\nclass TurboBuilder(FastBuilder):\n    """An even faster builder."""\n',
+    )
+
+
+def add_plugin_builder(root: Path, plugins_dir: Path) -> None:
+    """Add the class ``PluginBuilder(Plugin)`` to the example package's ``build`` module.
+
+    ``Plugin`` is the class of the package ``example_plugins``, outside the code directories, and derives from
+    ``example.build.SiteBuilder``.
+
+    Args:
+        root: Tree made by ``example_tree``.
+        plugins_dir: Directory the package ``example_plugins`` is written into, such as one put on Python's import
+            path.
+    """
+    package = plugins_dir / "example_plugins"
+    package.mkdir()
+    (package / "__init__.py").write_text(
+        '"""Plugins."""\n\nfrom example.build import SiteBuilder\n\n\n'
+        'class Plugin(SiteBuilder):\n    """A plugin."""\n',
+        encoding="utf-8",
+    )
+    edit_text(
+        root / "src/example/build.py",
+        lambda text: (
+            text.replace("import pathlib\n", "import pathlib\n\nfrom example_plugins import Plugin\n", 1)
+            + '\n\nclass PluginBuilder(Plugin):\n    """A builder of a plugin."""\n'
+        ),
+    )
+
+
+def write_run_docstring(root: Path, docstring: str, signature: str = "run(path: pathlib.Path)") -> None:
+    """Give the example's ``run`` function a signature and a docstring, indented as in the code file.
+
+    Args:
+        root: Tree made by ``example_tree``.
+        docstring: The docstring from its opening quotes on, without its closing quotes.
+        signature: What follows ``def``, without the colon.
+    """
+    body = "\n".join(f"    {line}" if line else "" for line in docstring.split("\n"))
+    edit_text(
+        root / "src/example/build.py",
+        lambda text: text.replace(
+            'def run(path: pathlib.Path, options: _Options | None = None) -> None:\n    """Run a build."""',
+            f'def {signature}:\n{body}\n    """',
+        ),
+    )
+
+
+def set_inherited_members(root: Path, value: str) -> None:
+    """Add the ``[code-reference]`` section with an ``inherited-members`` value to a tree's ``docspecsite.toml``.
+
+    Args:
+        root: Tree whose settings file exists.
+        value: The setting's value, such as ``none``.
+    """
+    edit_text(
+        root / ProjectConfig.CONFIG_FILE, lambda text: f'{text}\n[code-reference]\ninherited-members = "{value}"\n'
+    )
 
 
 def move_sample_package_to_root(root: Path) -> None:

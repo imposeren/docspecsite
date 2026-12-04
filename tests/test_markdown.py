@@ -116,9 +116,11 @@ def test_render_unlinked_code_style() -> None:
 
 
 def test_role_rule_tokens() -> None:
-    assert [link.target for link in MarkdownText(":py:meth:`.x`", use_roles=True).extract_links()] == ["role:.x"]
-    assert [link.target for link in MarkdownText("a :class:`~p.C` b", use_roles=True).extract_links()] == ["role:~p.C"]
-    assert [link.target for link in MarkdownText(":meth:``a`b``", use_roles=True).extract_links()] == ["role:a`b"]
+    assert [link.target for link in MarkdownText(":py:meth:`.x`", use_roles=True).extract_links()] == ["role:meth:.x"]
+    assert [link.target for link in MarkdownText("a :class:`~p.C` b", use_roles=True).extract_links()] == [
+        "role:class:~p.C"
+    ]
+    assert [link.target for link in MarkdownText(":meth:``a`b``", use_roles=True).extract_links()] == ["role:meth:a`b"]
     assert MarkdownText(":ref:`x`", use_roles=True).extract_links() == []
     assert MarkdownText(":py:meth:`.x`").extract_links() == []
     spanning = MarkdownText(":meth:`a\nb` then\n[c](d)", use_roles=True).extract_links()

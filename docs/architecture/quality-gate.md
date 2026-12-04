@@ -62,4 +62,4 @@ A change that alters behavior is also checked live — the changed command is ru
 
 ## See also
 
-- [docs-tooling.md](docs-tooling.md#prek-hook) — the `docs-check` hook other repos use.
+- [distribution.md](distribution.md#prek-hook) — the `docs-check` hook other repos use.

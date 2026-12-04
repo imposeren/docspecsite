@@ -15,7 +15,7 @@ related:
   - behavior/commands/check.md
   - behavior/commands/list.md
   - behavior/site.md
-  - architecture/docs-tooling.md
+  - architecture/statuses.md
   - meta/lifecycle.md
 ---
 
@@ -166,4 +166,4 @@ A milestone counts as reached only when all its docs with priority `must` have t
 
 - [scenarios/status-notes.md](../scenarios/status-notes.md) — exact cases for the check, `list` and the site.
 - [commands/check.md](commands/check.md) and [commands/list.md](commands/list.md) — the `check` and `list` output.
-- [architecture/docs-tooling.md](../architecture/docs-tooling.md#statuses-and-status-notes) — how docspecsite reads statuses and status notes.
+- [architecture/statuses.md](../architecture/statuses.md#statuses-and-status-notes) — how docspecsite reads statuses and status notes.

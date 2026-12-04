@@ -1,13 +1,16 @@
 ---
 title: The build command — scenarios
-summary: Exact cases for the revision a build shows by default, for the source links of changed code in a preview and of a symlinked code directory, for body links whose target is found or not found, and for unknown components in `code-components` in the build.
+summary: Exact cases for the revision a build shows by default, for the source links of changed code in a preview and of a symlinked code directory, for body links whose target is found or not found, for unknown components in `code-components` in the build, for choosing the renderer that draws the site, and, with the standard renderer, for rebuilds that leave no page stale, for the archive pages it shows every version at its own address and every diff on, for the documentation tool's warnings and for a failure inside that tool.
 layer: scenarios
 components: [site, code-reference]
 tags: [cli, rendering]
 related:
   - behavior/commands/build.md
   - behavior/configuration.md
+  - behavior/site.md
   - architecture/docs-tooling.md
+  - architecture/site/index.md
+  - architecture/history.md
   - scenarios/commands/check.md
 ---
 
@@ -17,7 +20,8 @@ These scenarios pin down parts of `docspecsite build` in [The build command](../
 The first is which [revision](../../behavior/glossary.md) a build shows when no `--ref` is given, with or without a preview of the working tree (the files as they are now on disk), built with `--include-worktree`.
 The second is which code pages of such a preview link to their source.
 The third is which link targets count as found, and how a body link (a link in a doc's text) whose target is not found is shown.
-Further cases cover the source links of a path in `code-dirs` that is a symlink, and unknown components in the `[code-components]` setting ([configuration.md](../../behavior/configuration.md#settings)).
+Further cases cover the source links of a path in `code-dirs` that is a symlink, unknown components in the `[code-components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and which [renderer](../../behavior/site.md#renderers) draws the site.
+With the standard renderer, further cases cover rebuilds that leave no page stale, what its [archive pages](../../behavior/site.md#archive-pages) show, the documentation tool's warnings and a failure inside that tool.
 
 ## Building what is checked out
 
@@ -218,7 +222,254 @@ Feature: Unknown components in code-components
     Then the build gives no warning about "backned"
 ```
 
+## Choosing the renderer
+
+The `renderer` setting in the `[site]` section chooses the renderer that draws the site, and `--renderer` overrides it for one build: the option wins, then the setting, then the standard renderer, `sphinx` ([build.md](../../behavior/commands/build.md#what-the-build-does), the `--renderer` option; the setting: [configuration.md](../../behavior/configuration.md#site)).
+
+```gherkin
+Feature: Choosing the renderer
+  As a docs author
+  I want to choose which renderer draws my project's site, for the project and for one build
+  So that I can keep the older renderer until the new site suits me, and compare both sites of the same docs
+
+  Scenario: Without a setting or an option, the standard renderer draws the site
+    Given a project whose "docspecsite.toml" has no "[site]" section
+    When I build the site
+    Then the site is drawn by the "sphinx" renderer
+
+  Scenario: The setting chooses the renderer
+    Given a project whose "[site]" section sets "renderer" to "internal"
+    When I build the site
+    Then the site is drawn by the "internal" renderer
+
+  Scenario: The option wins over the setting
+    Given a project whose "[site]" section sets "renderer" to "internal"
+    When I build the site with --renderer sphinx
+    Then the site is drawn by the "sphinx" renderer
+
+  Scenario: Both sites of the same revision side by side
+    When I build the site with --renderer internal into "site-internal"
+    And I build the same revision with --renderer sphinx into "site-sphinx"
+    Then both directories hold a page for every version of every doc
+    And each holds only the files of its own build
+
+  Scenario: An unknown renderer in the option is a command-line error
+    When I build the site with --renderer mkdocs
+    Then the build does not start
+    And the exit code is 2
+
+  Scenario: An unknown renderer in the setting stops the build
+    Given a project whose "[site]" section sets "renderer" to "mkdocs"
+    When I build the site
+    Then the build stops with the error '"site.renderer" must be "sphinx" or "internal"'
+    And the exit code is 1
+
+  Scenario: The check reports an unknown renderer in the setting
+    Given a project whose "[site]" section sets "renderer" to "mkdocs"
+    When I run the check
+    Then it reports the problem '"site.renderer" must be "sphinx" or "internal"' on "docspecsite.toml"
+
+  Scenario: An unknown key in the site section
+    Given a project whose "[site]" section has the key "theme"
+    When I run the check
+    Then it reports the problem 'unknown setting "site.theme"' on "docspecsite.toml"
+
+  Scenario: The build warns about an unknown key in the site section and goes on
+    Given a project whose "[site]" section has the key "theme"
+    When I build the site
+    Then the build warns 'unknown setting "site.theme"'
+    And the site is built
+
+  Scenario: A site setting that is not a section
+    Given a project whose "docspecsite.toml" sets "site" to "sphinx"
+    When I run the check
+    Then it reports the problem '"site" must be a table' on "docspecsite.toml"
+
+  Scenario: The build stops on a site setting that is not a section
+    Given a project whose "docspecsite.toml" sets "site" to "sphinx"
+    When I build the site
+    Then the build stops with the error '"site" must be a table'
+    And the exit code is 1
+```
+
+### Rebuilding with the standard renderer
+
+No page is stale after a rebuild ([DSR-24](../../behavior/site.md#building)).
+Two builds of the same repo can run at the same time when each writes to an output directory of its own; two builds into the same output directory at the same time are not supported.
+The files a build needs only while drawing are removed when it ends, and `.docspecsite-cache/` holds only the cache ([build.md](../../behavior/commands/build.md#what-the-build-does)).
+
+```gherkin
+Feature: Rebuilding with the standard renderer
+  As a docs author
+  I want a rebuild to show every change on every page it affects
+  So that no page is stale after a change to a doc it links to
+
+  Scenario: A changed heading reaches the pages that link to it
+    Given the site was built with the "sphinx" renderer
+    And the doc "docs/guides/usage.md" links to the heading "Install" of "docs/guides/setup.md"
+    When the heading "Install" is removed from "docs/guides/setup.md"
+    And I build the site again
+    Then the build warns about the link to the heading, naming "docs/guides/usage.md" and the line of the link
+
+  Scenario: A rebuild gives the same pages as the first build
+    Given the site was built with the "sphinx" renderer into "site-a"
+    When I build the site again into "site-b"
+    Then every page in "site-b" is the same as in "site-a"
+
+  Scenario: The page of an older version lists a version added since
+    Given the doc "docs/guides/usage.md" has two versions
+    And the site was built with the "sphinx" renderer
+    When I commit a new version of "docs/guides/usage.md"
+    And I build the site again
+    Then the page of the oldest version of "docs/guides/usage.md" lists the new version in its version picker
+
+  Scenario: A new version of a linked doc reaches the versions that link to it
+    Given an older version of "docs/guides/setup.md" links to "docs/guides/usage.md"
+    And "docs/guides/usage.md" has had no new version since that version of "docs/guides/setup.md"
+    And the site was built with the "sphinx" renderer
+    When I commit a new version of "docs/guides/usage.md"
+    And I build the site again
+    Then in that older version of "docs/guides/setup.md" the link leads to the version of "docs/guides/usage.md" from before my commit
+
+  Scenario: A changed setting reaches the older versions
+    Given an older version of "docs/guides/usage.md" links to the repo file "compose.yaml"
+    And the site was built with the "sphinx" renderer
+    When I change the "source-url" setting
+    And I build the site again
+    Then the page of that older version links "compose.yaml" under the new "source-url"
+
+  Scenario: Changed code reaches the older versions
+    Given an older version of "docs/guides/usage.md" holds the link "[the builder](code:example.build.SiteBuilder)"
+    And the site was built with the "sphinx" renderer
+    When I commit the code without the class "example.build.SiteBuilder"
+    And I build the site again
+    Then in that older version the link shows "the builder" with the "no longer exists" marker
+
+  Scenario: Two builds of the same repo into two output directories at the same time
+    When I build the site with the "sphinx" renderer into "site-a"
+    And while that build runs, I build the same repo with the "sphinx" renderer into "site-b"
+    Then both builds succeed
+    And each directory holds the whole site
+
+  Scenario: A build leaves only its cache in the repo
+    When I build the site with the "sphinx" renderer
+    Then ".docspecsite-cache/" in the repo holds only the build's cache
+    And none of the files the build needed only while drawing is left on disk
+```
+
+### Archive pages of the standard renderer
+
+With the standard renderer, every version of a doc at its own address, the latest one too, and every diff are shown on an archive page: a top bar that leads back to the current docs, on an older version the old-version warning, the text or the diff, and none of the full page's ways through the whole site ([site.md](../../behavior/site.md#archive-pages)).
+
+```gherkin
+Feature: Archive pages of the standard renderer
+  As a reader
+  I want an older version to be plainly an old text, with a way back to the current one
+  So that I do not take it for the current spec
+
+  Background:
+    Given the doc "docs/guides/usage.md" has two versions
+    And the site was built with the "sphinx" renderer
+
+  Scenario: An older version is shown on an archive page
+    Given the older version of "docs/guides/usage.md" names "guides/setup.md" in "related"
+    When I open the page of the older version of "docs/guides/usage.md"
+    Then the page shows a top bar with the site's name and the link "Latest version of this doc"
+    And the page shows the old-version warning with the version's date and short revision id
+    And the page shows the breadcrumb, the status, the components, the tags and the version picker
+    And the page shows the Related panel
+
+  Scenario: The top bar leads to the latest version
+    Given I have opened the page of the older version of "docs/guides/usage.md"
+    When I follow "Latest version of this doc"
+    Then I am on the page of the latest version of "docs/guides/usage.md"
+
+  Scenario: The site's name leads to the home page
+    Given I have opened the page of the older version of "docs/guides/usage.md"
+    When I follow the site's name in the top bar
+    Then I am on the docs' home page
+
+  Scenario: An archive page lists the headings of its version
+    Given the older version of "docs/guides/usage.md" has the sections "Install" and "Run"
+    When I open the page of the older version of "docs/guides/usage.md"
+    Then the page shows a Contents list with "Install" and "Run" above the text
+
+  Scenario: The text of an older version looks as on a latest page
+    Given the older version of "docs/guides/usage.md" holds a "mermaid" code block
+    When I open the page of the older version of "docs/guides/usage.md"
+    Then the page shows the code block as a diagram
+
+  Scenario: An archive page has no ways through the whole site
+    When I open the page of the older version of "docs/guides/usage.md"
+    Then the page has no side bar and no search box
+    And the page has no switch between the light and the dark look
+    And the page has no links to the previous and the next doc
+
+  Scenario: A diff is shown on an archive page
+    When I open the diff of the latest version of "docs/guides/usage.md"
+    Then the page shows a top bar with the site's name and the link "Latest version of this doc"
+    And the page shows the diff between the two versions
+    And the page shows no old-version warning
+    And the page has no side bar and no search box
+
+  Scenario: The latest version keeps the full page
+    When I open the page of the latest version of "docs/guides/usage.md"
+    Then the page has the side bar and the search box
+    And the page shows no old-version warning
+
+  Scenario: The latest version's page at its own address is an archive page without the warning
+    When I open the page that the latest version of "docs/guides/usage.md" has at its own address
+    Then the page shows a top bar with the site's name and the link "Latest version of this doc"
+    And the page shows no old-version warning
+```
+
+### Warnings of the standard renderer
+
+With the standard renderer, a warning of the documentation tool names the doc or code file and the line in it, and a warning about a doc is given only for its latest version ([build.md](../../behavior/commands/build.md#what-the-build-does)).
+
+```gherkin
+Feature: Warnings of the standard renderer
+  As a docs author
+  I want each warning of the documentation tool to name the file and line it is about
+  So that I can find and fix the cause in my Markdown
+
+  Scenario: A warning of the documentation tool names the doc and its line
+    Given the doc "docs/guides/usage.md" links on line 12 to a heading that "docs/guides/setup.md" does not have
+    When I build the site with the "sphinx" renderer
+    Then the build prints a warning that starts with "warning: docs/guides/usage.md:12: "
+
+  Scenario: A warning about a docstring names the code file and its line
+    Given line 40 of "src/example/build.py", inside a docstring that starts on line 38, holds a role whose target is not found
+    When I build the site with the "sphinx" renderer
+    Then the build prints a warning that starts with "warning: src/example/build.py:40: "
+
+  Scenario: Older versions give no warning of the documentation tool
+    Given an older version of "docs/guides/usage.md" links to a heading that "docs/guides/setup.md" no longer has
+    And the latest version of "docs/guides/usage.md" has no such link
+    When I build the site with the "sphinx" renderer
+    Then the build gives no warning about "docs/guides/usage.md"
+```
+
+### A failure inside the standard renderer
+
+A failure of the documentation tool itself, even while it draws one page, stops the whole build with one error line, and the output directory is left as it was ([build.md](../../behavior/commands/build.md#what-the-build-does)).
+
+```gherkin
+Feature: A failure inside the standard renderer
+  As a docs author
+  I want a failed build to leave my last good site in place
+  So that a broken build never leaves half a site behind
+
+  Scenario: The build stops and keeps the earlier site
+    Given the site was built into "site"
+    And the documentation tool fails while drawing the next build
+    When I build the site into "site" with the "sphinx" renderer
+    Then the build prints one error line, which starts with "error: sphinx: "
+    And the exit code is 1
+    And "site" holds the files of the earlier build
+```
+
 ## See also
 
 - [behavior/commands/build.md](../../behavior/commands/build.md#what-the-build-does) — the `build` command, its options and its output.
-- [architecture/docs-tooling.md](../../architecture/docs-tooling.md#history-model) — how the history, the working copy and link markers are built.
+- [architecture/history.md](../../architecture/history.md) — how the history, the working copy and link markers are built.

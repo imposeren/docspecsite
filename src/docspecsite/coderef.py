@@ -1,41 +1,32 @@
-"""The project's code as the docs see it, and its reference pages.
+"""The project's code as the docs see it.
 
 It knows which dotted paths exist and where they are shown.
 
 Docs: architecture/docs-tooling.md
 """
 
+import builtins
 import keyword
 import posixpath
 import re
-import warnings
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from functools import cached_property, partial
+from enum import StrEnum
 from pathlib import Path
 from types import MappingProxyType
-from typing import ClassVar, Self
+from typing import ClassVar, Self, assert_never
 
 import griffe
-from jinja2 import Template
 
-from .codeindex import CodeIndex, CodeTarget
-from .config import ProjectConfig
-from .docs import Status
-from .errors import DocspecsiteError, DocspecsiteWarning
-from .links import EMPTY_CODE_TARGET_MESSAGE, is_empty_code_target, parse_code_target
-from .markdown import HtmlRenderer, Link, MarkdownText, RenderedLink
-from .pages import Page, PageLink, create_environment
-from .roles import RoleRef
+from .codeindex import CodeIndex, CodeKind, CodeTarget
+from .config import InheritedMembers, ProjectConfig
+from .errors import DocspecsiteError
+from .links import parse_code_target
+from .markdown import Link, MarkdownText
+from .roles import RoleName, RoleRef
 from .symlinks import DiskFiles, SymlinkFollower
-from .urls import CODE_INDEX_DOC, MARKERS, encode_href_path, make_code_url, make_doc_url, make_relative_url
-
-type Pieces = tuple[Piece, ...]
 
 DOCS_LINE = re.compile(r"^\s*Docs:\s*(\S+)\s*$")
-INDEX_TITLES: Mapping[str, str] = MappingProxyType(
-    {"index.md": "Home", "reference/index.md": "Reference", CODE_INDEX_DOC: "Code reference"}
-)
 
 
 class CodeError(DocspecsiteError):
@@ -99,12 +90,55 @@ class FoundPackages:
     """The package directories and code directories left out, with the reason for each."""
 
 
+UNKNOWN_ROLE_TARGET_WARNING = "unknown code element in the docstring of %s: %s"
+"""The build's warning about a role in a docstring that names no shown code element: a ``%``-style template of the
+element whose docstring holds it and the role's content."""
+
+CODE_LINK_IN_DOCSTRING_MESSAGE = "code: link in a docstring; docstrings refer to code with roles"
+"""The code check's problem for a ``code:`` link in a docstring.
+
+Docs: behavior/commands/check.md#what-the-check-reports
+"""
+
+
+def make_several_matches_message(target: str, matches: Sequence[str]) -> str:
+    """Return the warning about a role whose target matches several elements, as the code check and the site give it.
+
+    Args:
+        target: The role's target as written, without ``~``.
+        matches: The dotted paths of the elements it matches, in the order they are named.
+    """
+    quoted_matches = ", ".join(f'"{match}"' for match in matches)
+    return f'more than one code element for "{target}": {quoted_matches}'
+
+
+class FindingKind(StrEnum):
+    """What is wrong with a role or ``code:`` link of a docstring."""
+
+    NOT_FOUND = "not found"
+    """It is a role that names no code element the code reference shows."""
+
+    SEVERAL_MATCHES = "several matches"
+    """It is a role whose target matches several code elements by the end of their dotted paths."""
+
+    CODE_LINK = "code link"
+    """It is a ``code:`` link, which docstrings do not use: they refer to code with roles."""
+
+    @property
+    def is_warning(self) -> bool:
+        """Whether the code check reports a finding of this kind as a warning rather than a problem."""
+        return self is FindingKind.SEVERAL_MATCHES
+
+
 @dataclass(frozen=True)
-class BrokenReference:
-    """Role or ``code:`` link of a docstring that names no code element, with its place in the source."""
+class ReferenceFinding:
+    """Role or ``code:`` link of a docstring that the code check reports, with its place in the source.
+
+    That is a role that names no single code element, or any ``code:`` link.
+    """
 
     text: str
-    """The reference as written, such as ``:meth:`nope``` or ``code:a.b``."""
+    """The reference as written, such as `` :meth:`nope` `` or ``code:a.b``."""
 
     file: str
     """Repo-relative path of the source file."""
@@ -112,8 +146,40 @@ class BrokenReference:
     line_number: int
     """Line of the reference in the source file, from 1."""
 
-    is_empty_target: bool = False
-    """Whether the reference is a ``code:`` link with nothing after the scheme, which names no element to look for."""
+    kind: FindingKind = FindingKind.NOT_FOUND
+    """What is wrong with it."""
+
+    matches: tuple[str, ...] = ()
+    """The dotted paths of the elements a target with several matches matches, sorted; empty for the other kinds."""
+
+    target: str | None = None
+    """The role's target as written, without ``~``, for a target with several matches; the dotted path after the
+    scheme for a ``code:`` link, empty when there is none; None for a role that is not found."""
+
+    @property
+    def message(self) -> str:
+        """The code check's message about the finding; for several matches, also the site's warning."""
+        match self.kind:
+            case FindingKind.NOT_FOUND:
+                return f'unknown code element: "{self.text}"'
+            case FindingKind.SEVERAL_MATCHES:
+                return make_several_matches_message(self.target or "", self.matches)
+            case FindingKind.CODE_LINK:
+                return CODE_LINK_IN_DOCSTRING_MESSAGE
+            case _:
+                assert_never(self.kind)
+
+    @property
+    def hint(self) -> str | None:
+        """How to fix the finding, for a ``code:`` link: the role to write in its place; None for the other kinds.
+
+        Docs: behavior/commands/check.md#what-the-check-reports
+        """
+        if self.kind is not FindingKind.CODE_LINK:
+            return None
+        if not self.target:
+            return "write a role that names the code element, or remove the link"
+        return f'write it as a role, such as ":obj:`{self.target}`"'
 
 
 @dataclass(frozen=True)
@@ -128,6 +194,16 @@ class DocsLine:
 
     line_number: int
     """Line of the ``Docs:`` line in the source file, from 1."""
+
+
+def get_definition(obj: griffe.Object | griffe.Alias) -> griffe.Object:
+    """Return the object that defines a member: the member itself, or the definition an inherited member stands for.
+
+    Args:
+        obj: Module or member of the loaded code; an alias is one of the inherited members
+            :meth:`Codebase.iter_members` gives, or a member of one.
+    """
+    return obj.final_target if isinstance(obj, griffe.Alias) else obj
 
 
 def split_docs_lines(text: str) -> tuple[list[str], str]:
@@ -150,18 +226,73 @@ def split_docs_lines(text: str) -> tuple[list[str], str]:
     return targets, "".join(kept).rstrip("\n") + "\n" if kept and targets else "".join(kept)
 
 
+def extract_summary_line(docstring: str) -> str:
+    """Return the first line of a docstring without its ``Docs:`` lines, stripped; empty for a docstring without text.
+
+    Args:
+        docstring: Docstring text, cleaned.
+    """
+    _, text = split_docs_lines(docstring)
+    return text.strip().split("\n", 1)[0]
+
+
+@dataclass(frozen=True)
+class RoleLookup:
+    """What looking up the target of a docstring's role finds."""
+
+    matches: tuple[str, ...]
+    """Full dotted paths of the code elements found, in the index's order; empty when none is found."""
+
+    is_other_package: bool = False
+    """Whether the target, found nowhere, is another package's name or a name built into Python: plain text."""
+
+    @property
+    def dotted_path(self) -> str | None:
+        """The element the role leads to: the first match; None when none is found."""
+        return self.matches[0] if self.matches else None
+
+    @property
+    def has_several_matches(self) -> bool:
+        """Whether the target matches several elements, which is warned about."""
+        return len(self.matches) > 1
+
+
 @dataclass(frozen=True)
 class CodeLinkTarget:
-    """Code element that a docstring's Python role or ``code:`` link refers to, as the codebase finds it."""
+    """What a docstring's Python role or ``code:`` link refers to, as the codebase finds it.
+
+    A ``code:`` link in a docstring is not looked up: docstrings refer to code with roles only.
+    """
 
     role: RoleRef | None
     """What the role says; None for a ``code:`` link."""
 
-    dotted_path: str | None
-    """Full dotted path of the code element found; None when the codebase does not show it."""
+    lookup: RoleLookup
+    """What the codebase finds for the role; nothing for a ``code:`` link."""
 
-    is_empty_target: bool = False
-    """Whether the link is a ``code:`` link with nothing after the scheme; it has no role and no dotted path."""
+    code_target: str | None = None
+    """The dotted path after the scheme of a ``code:`` link, empty when there is none; None for a role."""
+
+    @property
+    def dotted_path(self) -> str | None:
+        """Full dotted path of the code element the role leads to; None when it leads to none."""
+        return self.lookup.dotted_path
+
+    @property
+    def is_not_found(self) -> bool:
+        """Whether the link is a role naming no element the code reference shows, which gets the "gone" marker."""
+        return self.role is not None and not self.lookup.matches and not self.lookup.is_other_package
+
+    @property
+    def finding_kind(self) -> FindingKind | None:
+        """What the code check finds wrong with the link; None for a role to one element or one that is plain text."""
+        if self.role is None:
+            return FindingKind.CODE_LINK
+        if self.lookup.has_several_matches:
+            return FindingKind.SEVERAL_MATCHES
+        if self.is_not_found:
+            return FindingKind.NOT_FOUND
+        return None
 
 
 @dataclass(frozen=True)
@@ -198,7 +329,7 @@ class ParsedDocstring:
     """The sections of the rest of the docstring, in source order."""
 
     @classmethod
-    def parse(cls, obj: griffe.Object) -> Self:
+    def parse(cls, obj: griffe.Object | griffe.Alias) -> Self:
         """Split the docstring of an object into its ``Docs:`` targets and its sections; no docstring gives neither.
 
         Args:
@@ -207,7 +338,10 @@ class ParsedDocstring:
         if obj.docstring is None:
             return cls((), ())
         targets, text = split_docs_lines(obj.docstring.value)
-        return cls(tuple(targets), tuple(griffe.parse_google(griffe.Docstring(text, parent=obj), warnings=False)))
+        return cls(
+            tuple(targets),
+            tuple(griffe.parse_google(griffe.Docstring(text, parent=get_definition(obj)), warnings=False)),
+        )
 
     @classmethod
     def get_table_items(cls, section: griffe.DocstringSection) -> list[griffe.DocstringElement] | None:
@@ -277,14 +411,26 @@ class Codebase:
     """
 
     # Constants
+    BUILTIN_CONSTANTS = frozenset({"None", "True", "False"})
+    """Names built into Python that are keywords, so not names of the ``builtins`` module."""
+
+    INIT_SUFFIX = ".__init__"
+    """End of a role target that stands for how a class is constructed."""
+
     INVALID_PACKAGE_NAME_REASON = 'directory name "{name}" is not a valid Python package name'
+
+    TYPE_ALIAS_ANNOTATIONS = frozenset({"TypeAlias", "typing.TypeAlias", "typing_extensions.TypeAlias"})
+    """Annotations, as written, that make module data a type alias, as sphinx-autoapi reads them."""
 
     OPENING_QUOTES = re.compile(r'^\s*[A-Za-z]{0,2}("""|\'\'\'|"|\')')
     """Opening quotes of a docstring (group 1), with its prefix and the indentation before it."""
 
     # Loaded code
+    inherited_members: InheritedMembers
+    """Which inherited members are elements of the classes that inherit them (``inherited-members``)."""
+
     index: CodeIndex
-    """The ``code:`` link targets: every module and public member, by dotted path."""
+    """The ``code:`` link targets: every module and public member, by dotted path, with its kind."""
 
     left_out: tuple[UnusableInput, ...]
     """The input in the code directories that was not loaded, with the reason for each."""
@@ -300,7 +446,11 @@ class Codebase:
     """Lines of the source files read so far, by file, so that each file is read once."""
 
     def __init__(
-        self, modules: list[griffe.Module], packages: Sequence[Package], left_out: Sequence[UnusableInput] = ()
+        self,
+        modules: list[griffe.Module],
+        packages: Sequence[Package],
+        left_out: Sequence[UnusableInput] = (),
+        inherited_members: InheritedMembers = ProjectConfig.DEFAULT_INHERITED_MEMBERS,
     ) -> None:
         """Index the loaded modules.
 
@@ -308,17 +458,51 @@ class Codebase:
             modules: Loaded modules to index; their public members become code elements, sorted by path.
             packages: Packages the modules were loaded from; used to find the file defining an object.
             left_out: Input in the code directories that was not loaded, for the check and the build to report.
+            inherited_members: Which inherited members become elements at the inheriting class's path.
         """
         self.modules = sorted(modules, key=lambda m: m.path)
         self.packages_by_name = {p.name: p for p in packages}
         self.left_out = tuple(left_out)
+        self.inherited_members = inherited_members
         self.source_lines_by_file = {}
         targets: dict[str, CodeTarget] = {}
         for module in self.modules:
             targets[module.path] = CodeTarget(module.path, None)
             for member in self.walk(module):
-                targets[member.path] = CodeTarget(module.path, member.path)
+                targets[member.path] = CodeTarget(module.path, member.path, self.derive_kind(member))
         self.index = MappingProxyType(targets)
+
+    @classmethod
+    def derive_kind(cls, member: griffe.Object | griffe.Alias) -> CodeKind:
+        """Return the kind of a member of a module or class, as Sphinx's Python domain counts it for roles.
+
+        A ``type`` statement and module data annotated as ``TypeAlias`` are type aliases, as sphinx-autoapi documents
+        them.
+
+        Args:
+            member: Public member of a loaded module or class, not a module; an inherited member is of the kind of its
+                definition, in the class that inherits it.
+
+        Raises:
+            CodeError: The member is of a kind no role names.
+        """
+        definition = get_definition(member)
+        if isinstance(definition, griffe.Class):
+            return CodeKind.CLASS
+        if isinstance(definition, griffe.TypeAlias):
+            return CodeKind.TYPE_ALIAS
+        parent = member.parent
+        is_in_class = parent is not None and parent.is_class
+        if isinstance(definition, griffe.Function):
+            return CodeKind.METHOD if is_in_class else CodeKind.FUNCTION
+        if isinstance(definition, griffe.Attribute):
+            if "property" in definition.labels:
+                return CodeKind.PROPERTY
+            if is_in_class:
+                return CodeKind.ATTRIBUTE
+            is_type_alias = str(definition.annotation) in cls.TYPE_ALIAS_ANNOTATIONS
+            return CodeKind.TYPE_ALIAS if is_type_alias else CodeKind.DATA
+        raise CodeError("code element of an unknown kind: %s", member.path)
 
     @classmethod
     def load(cls, root: Path, config: ProjectConfig) -> Codebase:
@@ -355,7 +539,7 @@ class Codebase:
                 raise CodeError("cannot load the code of package %s: %s", package.name, error) from error
             if isinstance(loaded, griffe.Module):
                 modules.extend(cls.iter_modules(loaded))
-        return cls(modules, found.packages, found.left_out)
+        return cls(modules, found.packages, found.left_out, config.inherited_members)
 
     @classmethod
     def find_packages(cls, root: Path, config: ProjectConfig) -> FoundPackages:
@@ -492,7 +676,7 @@ class Codebase:
                 yield from cls.iter_modules(member)
 
     @staticmethod
-    def is_public(name: str, obj: griffe.Object) -> bool:
+    def is_public(name: str, obj: griffe.Object | griffe.Alias) -> bool:
         """Return whether a member is shown: public names, and ``__init__`` when documented.
 
         Args:
@@ -503,32 +687,82 @@ class Codebase:
             return obj.docstring is not None
         return not name.startswith("_")
 
-    @classmethod
-    def iter_members(cls, obj: griffe.Object) -> Iterator[griffe.Object]:
-        """Return the public members that a class or module defines itself, leaving out aliases and submodules.
+    def iter_members(self, obj: griffe.Object | griffe.Alias) -> Iterator[griffe.Object | griffe.Alias]:
+        """Return the public members of a class or module, leaving out imports and submodules.
+
+        A class's own members come first, in definition order. With :attr:`inherited_members` set to
+        ``"project"``, the public members a class inherits follow, each as an alias at the class's path: those of its
+        base classes in the loaded packages, the nearest base first and each base's in definition order, since the
+        bases of other packages are never loaded.
+
+        Docs: behavior/code-reference.md#requirements
 
         Args:
-            obj: Class or module whose own members are listed, in definition order.
+            obj: Class or module whose members are listed; an inherited class lists the members of its definition,
+                each at the inheriting class's path.
         """
         for name, member in obj.members.items():
-            if isinstance(member, (griffe.Alias, griffe.Module)) or not cls.is_public(name, member):
+            # A member of an inherited class is an alias of the definition's member; any other alias is an import.
+            is_import = isinstance(member, griffe.Alias) and not isinstance(obj, griffe.Alias)
+            if is_import or member.is_module or not self.is_public(name, member):
                 continue
             yield member
+        if obj.is_class and self.inherited_members is InheritedMembers.PROJECT:
+            yield from (member for name, member in self.list_inherited_members(obj) if self.is_public(name, member))
 
-    @classmethod
-    def walk(cls, obj: griffe.Object) -> Iterator[griffe.Object]:
+    @staticmethod
+    def list_inherited_members(class_: griffe.Object | griffe.Alias) -> list[tuple[str, griffe.Alias]]:
+        """Return the members a class inherits from its loaded base classes, by name, the nearest base first.
+
+        Args:
+            class_: Class whose members not defined by itself are listed, each as griffe's alias at its path.
+        """
+        definition = get_definition(class_)
+        if not isinstance(definition, griffe.Class):
+            return []
+        inherited = class_.inherited_members
+        try:
+            mro = definition.mro()
+        except ValueError:  # an inconsistent order of the bases: griffe lists no inherited member either
+            return []
+        names = dict.fromkeys(name for base in mro for name in base.members if name in inherited)
+        return [(name, inherited[name]) for name in names]
+
+    def walk(self, obj: griffe.Object | griffe.Alias) -> Iterator[griffe.Object | griffe.Alias]:
         """Return every public member of an object, including those of nested classes.
 
         Args:
-            obj: Module or class whose members are walked; members of nested classes follow their class.
+            obj: Module or class whose members are walked (:meth:`iter_members`); members of nested classes follow
+                their class.
         """
-        for member in cls.iter_members(obj):
+        for member in self.iter_members(obj):
             yield member
-            if isinstance(member, griffe.Class):
-                yield from cls.walk(member)
+            if member.is_class:
+                yield from self.walk(member)
+
+    def list_shown_parents(self, module_path: str) -> list[str]:
+        """Return the dotted paths of the packages above a module that the code reference shows, the outermost first.
+
+        Args:
+            module_path: The module's dotted path.
+        """
+        parts = module_path.split(".")
+        parents = (".".join(parts[:length]) for length in range(1, len(parts)))
+        return [parent for parent in parents if parent in self.index]
 
     @staticmethod
-    def get_filepath(obj: griffe.Object) -> Path:
+    def find_page_module(obj: griffe.Object | griffe.Alias) -> griffe.Object | griffe.Alias:
+        """Return the module whose page shows an object: its own, or for an inherited member the inheriting class's.
+
+        Args:
+            obj: Module or member of the loaded code.
+        """
+        while not obj.is_module and obj.parent is not None:
+            obj = obj.parent
+        return obj
+
+    @staticmethod
+    def get_filepath(obj: griffe.Object | griffe.Alias) -> Path:
         """Return the file defining an object.
 
         Args:
@@ -542,17 +776,19 @@ class Codebase:
             raise CodeError("namespace package has no single file: %s", obj.path)
         return filepath
 
-    def get_repo_path(self, obj: griffe.Object) -> str:
+    def get_repo_path(self, obj: griffe.Object | griffe.Alias) -> str:
         """Return the POSIX path of the file defining an object, relative to the repository root.
 
         Args:
-            obj: Loaded object of one of the packages this codebase was loaded from; its top-level package gives the
-                code directory the path starts from.
+            obj: Loaded object of one of the packages this codebase was loaded from, or an inherited member, whose
+                definition's file is meant; the top-level package of the definition gives the code directory the path
+                starts from.
 
         Raises:
             CodeError: ``obj`` is in a namespace package, which has no single file, or its file is outside the code
                 directory of its package.
         """
+        obj = get_definition(obj)
         filepath = self.get_filepath(obj)
         package = self.packages_by_name[obj.path.split(".")[0]]
         try:
@@ -563,60 +799,142 @@ class Codebase:
             ) from error
         return posixpath.normpath(posixpath.join(package.repo_code_dir, relative_filepath.as_posix()))
 
-    def find_role_target(self, target: str, owner: griffe.Object) -> str | None:
-        """Return the full dotted path of the code element a docstring's role refers to, or None if it is not shown.
+    def find_role_target(self, role: RoleRef, owner: griffe.Object | griffe.Alias) -> RoleLookup:
+        """Return what the target of a docstring's role leads to, found as Sphinx 9.2's Python domain finds it.
 
-        A target with a leading ``.`` is looked up first among the members of the docstring's class (``owner`` itself
-        when it is a class, else the class ``owner`` belongs to), then among the definitions of ``owner``'s module,
-        never its imports. A target without a leading ``.`` is first tried as a full dotted path, and when that is no
-        element, it is looked up the same way as with a leading ``.``. A target ending in ``.__init__`` leads to its
-        class when the class's ``__init__`` is not in :attr:`index`. Only targets in :attr:`index` are found.
+        A target without a leading ``.`` is looked up as written, then among the definitions of the docstring's
+        module, then among the members of its class (``owner`` itself when it is a class, else the class ``owner``
+        belongs to), whatever the element's kind; a ``:mod:`` target only as written. A target with a leading ``.`` is
+        looked up among the members of the class, then the definitions of the module, then as written, then as the end
+        of any element's dotted path, each step counting only the kinds the role finds; with no match, the steps are
+        tried again with each of the role's "or else" kinds (:attr:`~docspecsite.roles.RoleName.kind_steps`). The
+        rest is as :meth:`look_up_role` says. Only elements of :attr:`index` are found, so an import is never found at
+        the importing module's path, nor an inherited member at the subclass's path unless :attr:`inherited_members`
+        makes it an element there.
+
+        Docs: behavior/code-reference.md#requirements
 
         Args:
-            target: Target of the role without ``~``, such as ``.attempt`` or ``docspecsite.build.SiteBuilder``.
-            owner: Module or member whose docstring holds the role; the place a leading ``.`` starts from.
+            role: The role, with its name and its target as written.
+            owner: Module or member whose docstring holds the role; the place the lookup starts from. For an
+                inherited member, the module is the inheriting class's.
         """
-        candidates = [] if target.startswith(".") else [target]
-        rest = target.removeprefix(".")
+        return self.look_up_role(role, lambda name, target: self.find_matches(name, target, owner))
+
+    def look_up_role(self, role: RoleRef, find_matches: Callable[[RoleName, str], tuple[str, ...]]) -> RoleLookup:
+        """Return what the target of a docstring's role leads to, with the matches a reader of the code finds.
+
+        One trailing ``()`` is left out of the target, as Sphinx's Python domain leaves it out. A ``<class>.__init__``
+        target found nowhere is looked up as the class. A target found nowhere that is another package's name or a
+        name built into Python is marked so.
+
+        Docs: behavior/code-reference.md#requirements
+
+        Args:
+            role: The role, with its name and its target as written.
+            find_matches: Function returning the dotted paths of the elements a role's name and target, without the
+                trailing ``()``, match from the docstring.
+        """
+        target = role.target.removesuffix(RoleRef.CALL_SUFFIX)
+        matches = find_matches(role.name, target)
+        if not matches and target.endswith(self.INIT_SUFFIX):
+            matches = find_matches(RoleName.CLASS, target.removesuffix(self.INIT_SUFFIX))
+        if matches:
+            return RoleLookup(matches)
+        return RoleLookup((), is_other_package=self.is_other_package_name(target))
+
+    def find_matches(self, name: RoleName, target: str, owner: griffe.Object | griffe.Alias) -> tuple[str, ...]:
+        """Return the dotted paths of the elements a role's target matches from a docstring.
+
+        These are the steps :meth:`find_role_target` lists, without what :meth:`look_up_role` adds.
+
+        Args:
+            name: The role's name, which gives the kinds counted with a leading ``.``.
+            target: The target as written, without ``~`` and a trailing ``()``.
+            owner: Module or member whose docstring holds the role.
+        """
+        if not target.startswith(".") and target in self.index:
+            return (target,)
+        if not target.startswith(".") and name is RoleName.MOD:
+            return ()
+        module_path = self.find_page_module(owner).path
         parent = owner.parent
         class_ = owner if owner.is_class else parent if parent is not None and parent.is_class else None
-        if class_ is not None:
-            candidates.append(f"{class_.path}.{rest}")
-        candidates.append(f"{owner.module.path}.{rest}")
-        for candidate in candidates:
-            if candidate in self.index:
-                return candidate
-            class_path = candidate.removesuffix(".__init__")
-            if class_path != candidate and class_path in self.index:
-                return class_path
-        return None
+        class_path = class_.path if class_ is not None else None
+        if not target.startswith("."):
+            candidates = [f"{module_path}.{target}"] + ([f"{class_path}.{target}"] if class_path else [])
+            return next(((candidate,) for candidate in candidates if candidate in self.index), ())
+        rest = target.removeprefix(".")
+        candidates = ([f"{class_path}.{rest}"] if class_path else []) + [f"{module_path}.{rest}", rest]
+        for kinds in name.kind_steps:
+            found = next((candidate for candidate in candidates if self.is_of_kind(candidate, kinds)), None)
+            if found is not None:
+                return (found,)
+            ends = tuple(path for path in self.index if path.endswith(f".{rest}") and self.is_of_kind(path, kinds))
+            if ends:
+                return ends
+        return ()
 
-    def find_link_target(self, href: str, owner: griffe.Object) -> CodeLinkTarget | None:
-        """Find the code element a link of a docstring refers to; None when the link is no role or ``code:`` link.
+    def is_of_kind(self, dotted_path: str, kinds: frozenset[CodeKind]) -> bool:
+        """Return whether a dotted path is an element of :attr:`index` of one of some kinds.
 
-        A Python role is looked up as :meth:`find_role_target` does, a ``code:`` target in :attr:`index`.
+        Args:
+            dotted_path: Full dotted path to look up.
+            kinds: The kinds that count.
+        """
+        target = self.index.get(dotted_path)
+        return target is not None and target.kind in kinds
+
+    def is_other_package_name(self, target: str) -> bool:
+        """Return whether a role's target found nowhere is another package's name or a name built into Python.
+
+        That is a target without a leading ``.`` whose first of two or more dotted parts is none of the loaded
+        packages, or a single name of Python's ``builtins`` module or one of :attr:`BUILTIN_CONSTANTS`.
+
+        Args:
+            target: The target as written, without ``~``.
+        """
+        if target.startswith("."):
+            return False
+        first, dot, _ = target.partition(".")
+        if dot:
+            return first not in self.packages_by_name
+        return target in self.BUILTIN_CONSTANTS or hasattr(builtins, target)
+
+    def find_link_target(self, href: str, owner: griffe.Object | griffe.Alias) -> CodeLinkTarget | None:
+        """Find what a link of a docstring refers to; None when the link is no role or ``code:`` link.
+
+        A Python role is looked up as :meth:`find_role_target` does. A ``code:`` link is not looked up, since
+        docstrings refer to code with roles only.
+
+        Docs: behavior/code-reference.md#requirements
 
         Args:
             href: Percent-decoded target of a link in a docstring; a Python role's link starts with ``role:``.
-            owner: Module or member whose docstring holds the link; a role's relative target is looked up from it.
+            owner: Module or member whose docstring holds the link; a role's target is looked up from it.
         """
-        if href.startswith(RoleRef.SCHEME):
-            role = RoleRef.parse(href[len(RoleRef.SCHEME) :])
-            return CodeLinkTarget(role, self.find_role_target(role.target, owner))
-        if is_empty_code_target(href):
-            return CodeLinkTarget(None, None, is_empty_target=True)
-        dotted_path = parse_code_target(href)
-        if dotted_path is None:
+        role = RoleRef.parse_href(href)
+        if role is not None:
+            return CodeLinkTarget(role, self.find_role_target(role, owner))
+        code_target = parse_code_target(href)
+        if code_target is None:
             return None
-        return CodeLinkTarget(None, dotted_path if dotted_path in self.index else None)
+        return CodeLinkTarget(None, RoleLookup(()), code_target)
 
-    def collect_in_objects[T](self, collect: Callable[[griffe.Object], list[T]]) -> list[T]:
-        """Return what a collector finds in each loaded module and each of its public members, in order.
+    def collect_in_objects[T](self, collect: Callable[[griffe.Object | griffe.Alias], list[T]]) -> list[T]:
+        """Return what a collector finds in each loaded module and each of its public members, in order, each once.
+
+        An inherited member's docstring is its definition's, so what is found there twice, at the same place, is kept
+        once.
 
         Args:
             collect: Function returning what it finds in one module or member.
         """
-        return [found for module in self.modules for obj in [module, *self.walk(module)] for found in collect(obj)]
+        return list(
+            dict.fromkeys(
+                found for module in self.modules for obj in [module, *self.walk(module)] for found in collect(obj)
+            )
+        )
 
     def collect_docs_lines(self) -> list[DocsLine]:
         """Return every ``Docs:`` line of the docstrings in the loaded code, with its file and line.
@@ -626,15 +944,17 @@ class Codebase:
         """
         return self.collect_in_objects(self.collect_docs_lines_of)
 
-    def collect_broken_references(self) -> list[BrokenReference]:
-        """Return the roles and ``code:`` links in the loaded code's docstrings that name no shown code element.
+    def collect_reference_findings(self) -> list[ReferenceFinding]:
+        """Return what the code check reports in the loaded code's docstrings: roles and ``code:`` links.
+
+        That is each role that names no single shown code element, and each ``code:`` link.
 
         Raises:
-            CodeError: A source file is not valid UTF-8, or a broken reference cannot be located in it.
+            CodeError: A source file is not valid UTF-8, or a reference cannot be located in it.
         """
-        return self.collect_in_objects(self.collect_broken_references_of)
+        return self.collect_in_objects(self.collect_reference_findings_of)
 
-    def read_source_lines(self, obj: griffe.Object) -> list[str]:
+    def read_source_lines(self, obj: griffe.Object | griffe.Alias) -> list[str]:
         """Return the lines of the file defining an object; each file is read once.
 
         Args:
@@ -655,7 +975,7 @@ class Codebase:
             self.source_lines_by_file[filepath] = lines
         return lines
 
-    def read_docstring_lines(self, obj: griffe.Object, docstring: griffe.Docstring) -> list[str]:
+    def read_docstring_lines(self, obj: griffe.Object | griffe.Alias, docstring: griffe.Docstring) -> list[str]:
         """Return the source lines of a docstring, from its opening to its closing quotes, without the quotes.
 
         Args:
@@ -680,8 +1000,8 @@ class Codebase:
             lines[-1] = lines[-1][: closing.start()]
         return lines
 
-    @staticmethod
-    def find_docstring_holder(obj: griffe.Object) -> griffe.Object:
+    @classmethod
+    def find_docstring_holder(cls, obj: griffe.Object | griffe.Alias) -> griffe.Object | griffe.Alias:
         """Return the object whose docstring the code reference page shows for an object.
 
         An overloaded function without a docstring of its own shows the docstring of its first documented overload.
@@ -689,45 +1009,49 @@ class Codebase:
         Args:
             obj: Module or public member.
         """
-        if isinstance(obj, griffe.Function) and obj.docstring is None:
-            return next((overload for overload in obj.overloads or () if overload.docstring is not None), obj)
+        definition = get_definition(obj)
+        if isinstance(definition, griffe.Function) and definition.docstring is None:
+            return next((overload for overload in definition.overloads or () if overload.docstring is not None), obj)
         return obj
 
-    def collect_broken_references_of(self, obj: griffe.Object) -> list[BrokenReference]:
-        """Return the broken roles and ``code:`` links of the docstring of an object, with their lines.
+    def collect_reference_findings_of(self, obj: griffe.Object | griffe.Alias) -> list[ReferenceFinding]:
+        """Return the roles and ``code:`` links the code check reports in the docstring of an object, with their lines.
 
-        The texts scanned are those its code reference page renders (see :class:`ParsedDocstring`), and a link is
-        broken when :meth:`find_link_target` finds no code element for it. The docstring is the one the page shows
-        (:meth:`find_docstring_holder`). Objects of a namespace package have no single file and are skipped.
+        The texts scanned are those its code reference page renders (see :class:`ParsedDocstring`); a link is found
+        when :meth:`find_link_target` gives it a :attr:`~CodeLinkTarget.finding_kind`. The docstring is the one the
+        page shows (:meth:`find_docstring_holder`). Objects of a namespace package have no single file and are
+        skipped.
 
         Args:
             obj: Module or public member whose docstring is scanned.
 
         Raises:
-            CodeError: The file is outside the code directory of its package or not valid UTF-8, or a broken reference
-                cannot be located in it.
+            CodeError: The file is outside the code directory of its package or not valid UTF-8, or a reference cannot
+                be located in it.
         """
         holder = self.find_docstring_holder(obj)
         docstring = holder.docstring
         if docstring is None or docstring.lineno is None or isinstance(holder.filepath, list):
             return []
-        # One (rendered text line holding the link, the link, what it refers to) per broken link, in source order.
-        broken_links: list[tuple[str, Link, CodeLinkTarget]] = []
+        # One (rendered text line holding the link, the link, what it refers to, what is wrong with it) per link found,
+        # in source order.
+        found_links: list[tuple[str, Link, CodeLinkTarget, FindingKind]] = []
         for text in ParsedDocstring.parse(holder).iter_texts():
             text_lines = text.splitlines()
             for link in MarkdownText(text, use_roles=True).extract_links():
                 target = self.find_link_target(link.target, holder)
-                if target is not None and target.dotted_path is None:
-                    broken_links.append((text_lines[link.line_number - 1].strip(), link, target))
-        if not broken_links:
+                kind = target.finding_kind if target is not None else None
+                if target is not None and kind is not None:
+                    found_links.append((text_lines[link.line_number - 1].strip(), link, target, kind))
+        if not found_links:
             return []
         file = self.get_repo_path(holder)
         source_lines = self.read_docstring_lines(holder, docstring)
         value_start = docstring.lineno + next(i for i, text in enumerate(source_lines) if text.strip())
         value_lines = [line.strip() for line in docstring.value.splitlines()]
-        broken_references: list[BrokenReference] = []
+        findings: list[ReferenceFinding] = []
         value_line_index = 0
-        for text_line, link, target in broken_links:
+        for text_line, link, target, kind in found_links:
             reference_text = link.role_source or link.target
             # A rendered line is a docstring line without its indentation, or without a table item's name and type.
             located_index = next(
@@ -736,14 +1060,17 @@ class Codebase:
             if located_index is None:
                 raise CodeError("cannot locate %s in the docstring of %s", reference_text, obj.path, file=file)
             value_line_index = located_index
-            broken_references.append(
-                BrokenReference(
-                    reference_text, file, value_start + value_line_index, is_empty_target=target.is_empty_target
-                )
-            )
-        return broken_references
+            line_number = value_start + value_line_index
+            if target.role is None:
+                findings.append(ReferenceFinding(reference_text, file, line_number, kind, target=target.code_target))
+            elif kind is FindingKind.SEVERAL_MATCHES:
+                matches = tuple(sorted(target.lookup.matches))
+                findings.append(ReferenceFinding(reference_text, file, line_number, kind, matches, target.role.target))
+            else:
+                findings.append(ReferenceFinding(reference_text, file, line_number, kind))
+        return findings
 
-    def collect_docs_lines_of(self, obj: griffe.Object) -> list[DocsLine]:
+    def collect_docs_lines_of(self, obj: griffe.Object | griffe.Alias) -> list[DocsLine]:
         """Return the ``Docs:`` lines of the docstring of an object, with their locations in the source file.
 
         The docstring is the one the page shows (:meth:`find_docstring_holder`).
@@ -768,767 +1095,3 @@ class Codebase:
         if len(line_numbers) != len(targets):
             raise CodeError("cannot locate Docs: lines of %s", obj.path, file=file)
         return [DocsLine(target, file, line_number) for target, line_number in zip(targets, line_numbers, strict=True)]
-
-
-# --- Code reference pages ---
-
-
-@dataclass(frozen=True)
-class Piece:
-    """Piece of rendered signature or docstring text, optionally a link (a page-relative ``href`` attribute)."""
-
-    text: str
-    """The text shown."""
-
-    href: str | None = None
-    """Where the text links to, relative to the page; None for plain text."""
-
-
-@dataclass(frozen=True)
-class Row:
-    """Row of a docstring table: a parameter, return value, exception or similar, with its type and description."""
-
-    name: str
-    """Name of the parameter, attribute or similar; empty for an unnamed return value or exception."""
-
-    type: Pieces
-    """The annotated type, with links to the project's code; empty when there is none."""
-
-    description_html: str
-    """The description, rendered to HTML."""
-
-
-@dataclass(frozen=True)
-class Section:
-    """One docstring section under a title, shown as rendered HTML or as a table of rows."""
-
-    title: str
-    """Heading of the section; empty for the docstring's leading text."""
-
-    html: str
-    """The section's text rendered to HTML; empty for a table."""
-
-    rows: tuple[Row, ...] = ()
-    """Rows of the table; empty for a text section."""
-
-    @property
-    def has_name_column(self) -> bool:
-        """Whether the table has a name column (Returns and Raises usually do not)."""
-        return any(row.name for row in self.rows)
-
-
-@dataclass(frozen=True)
-class Inherited:
-    """Members a class inherits from one of its project-code bases, as links."""
-
-    base: Piece
-    """Link to the base class the members come from."""
-
-    members: Pieces
-    """Links to the inherited members."""
-
-
-@dataclass(frozen=True)
-class Member:
-    """A code element as shown on a module page: signature, docstring sections and, for a class, its members."""
-
-    anchor: str
-    """HTML id of the element on the page: its dotted path."""
-
-    name: str
-    """The element's own name."""
-
-    kind: str
-    """The element's kind as griffe names it, with hyphens for spaces (``class``, ``function``, ``type-alias``)."""
-
-    decorators: tuple[Pieces, ...]
-    """The decorators shown above the signature, one per line."""
-
-    signature: Pieces
-    """The signature, with links to the project's code."""
-
-    sections: tuple[Section, ...]
-    """The rendered sections of the docstring, without its ``Docs:`` lines."""
-
-    docs: Pieces
-    """Links to the docs named by the docstring's ``Docs:`` lines."""
-
-    source_url: str | None
-    """URL of the element's source lines on the repository host; None when the reference has no source link base."""
-
-    members: tuple[Member, ...] = ()
-    """A class's own public members; empty for other elements."""
-
-    inherited_groups: tuple[Inherited, ...] = ()
-    """A class's members inherited from project-code bases, by base."""
-
-    overloads: tuple[Pieces, ...] = ()
-    """Signatures of a function's overloads; empty without overloads."""
-
-
-@dataclass(frozen=True)
-class Group:
-    """Members of one kind on a module page, such as its classes or functions, under a title."""
-
-    title: str
-    """Heading of the group, such as "Classes"."""
-
-    members: tuple[Member, ...]
-    """The members of that kind, in module order."""
-
-
-class CodeReference:
-    """The code reference pages of a codebase: a page per module, and the links to its top-level packages."""
-
-    codebase: Codebase
-    """See :meth:`__init__`."""
-
-    config: ProjectConfig
-    """See :meth:`__init__`."""
-
-    blob_base_url: str
-    """See :meth:`__init__`."""
-
-    titles: Mapping[str, str]
-    """See :meth:`__init__`."""
-
-    locate_doc: Callable[[str], str | None]
-    """See :meth:`__init__`."""
-
-    changed_paths: frozenset[str]
-    """See :meth:`__init__`."""
-
-    def __init__(
-        self,
-        codebase: Codebase,
-        config: ProjectConfig,
-        blob_base_url: str,
-        titles: Mapping[str, str] = INDEX_TITLES,
-        *,
-        locate_doc: Callable[[str], str | None],
-        changed_paths: frozenset[str] = frozenset(),
-    ) -> None:
-        """Prepare the pages of a codebase.
-
-        Args:
-            codebase: Loaded code whose modules get pages.
-            config: Settings whose :attr:`~docspecsite.config.ProjectConfig.code_components` give each page its
-                components.
-            blob_base_url: URL to which a repo-relative file path is appended for the source links; empty leaves the
-                source links out.
-            titles: Titles of the latest docs by path relative to ``docs/``, for the breadcrumb and the ``Docs:``
-                links; a doc missing from it is shown by its path.
-            locate_doc: Gives the URL that a ``Docs:`` line links its doc to, from the doc's path relative to
-                ``docs/``: site-root-relative for a doc page, or external; None shows the doc's path as text.
-            changed_paths: Repo paths of the code files whose contents are not those of the commit the source links
-                show, such as files new or changed in the working tree; their pages have no source links.
-        """
-        self.codebase = codebase
-        self.config = config
-        self.blob_base_url = blob_base_url
-        self.titles = titles
-        self.locate_doc = locate_doc
-        self.changed_paths = changed_paths
-
-    @classmethod
-    def for_commit(
-        cls,
-        codebase: Codebase,
-        config: ProjectConfig,
-        commit: str,
-        titles: Mapping[str, str] = INDEX_TITLES,
-        *,
-        locate_doc: Callable[[str], str | None],
-        changed_paths: frozenset[str] = frozenset(),
-    ) -> CodeReference:
-        """Prepare the pages of a codebase whose source links show the files at a commit.
-
-        Args:
-            codebase: Loaded code whose modules get pages.
-            config: Settings whose :attr:`~docspecsite.config.ProjectConfig.code_components` give each page its
-                components, and whose :attr:`~docspecsite.config.ProjectConfig.source_url` is the base URL to which
-                ``blob/<commit>/<file>`` is appended for the source links; without it the source links are left out.
-            commit: Full SHA hash of the build ref's head, so source links show the code the pages were built from.
-            titles: Titles of the latest docs by path relative to ``docs/``, for the breadcrumb and the ``Docs:``
-                links; a doc missing from it is shown by its path.
-            locate_doc: Gives the URL that a ``Docs:`` line links its doc to, from the doc's path relative to
-                ``docs/``: site-root-relative for a doc page, or external; None shows the doc's path as text.
-            changed_paths: Repo paths of the code files that differ from those at ``commit``, such as files new or
-                changed in the working tree; their pages have no source links.
-        """
-        source_url = config.source_url
-        blob_base_url = f"{source_url}/blob/{commit}" if source_url else ""
-        return cls(codebase, config, blob_base_url, titles, locate_doc=locate_doc, changed_paths=changed_paths)
-
-    @cached_property
-    def template(self) -> Template:
-        """The body template of the module pages (``code_module.html``), loaded when the first page is rendered."""
-        return create_environment().get_template("code_module.html")
-
-    def build_doc_link(self, path: str, suffix: str = "") -> PageLink:
-        """Return the link to a doc as the code reference shows it.
-
-        It goes where :attr:`locate_doc` says and shows the doc's title; without a URL it is the doc's path as text.
-
-        Args:
-            path: Doc path relative to ``docs/``.
-            suffix: ``#anchor`` appended to the URL; empty for none.
-        """
-        url = self.locate_doc(path)
-        if url is None:
-            return PageLink(path, None)
-        return PageLink(self.titles.get(path, path), url + suffix)
-
-    @staticmethod
-    def extract_summary(obj: griffe.Object) -> str:
-        """Return the first line of the docstring of an object without its ``Docs:`` lines.
-
-        The result is empty when the object has no docstring.
-
-        Args:
-            obj: Module or member whose docstring gives the summary.
-        """
-        if obj.docstring is None:
-            return ""
-        _, text = split_docs_lines(obj.docstring.value)
-        return text.strip().split("\n", 1)[0]
-
-    @classmethod
-    def make_module_link(cls, module: griffe.Module) -> PageLink:
-        """Return the link to the reference page of a module, with its summary.
-
-        Args:
-            module: Module listed as a child of an index page or a package page.
-        """
-        return PageLink(module.path, make_code_url(CodeTarget(module.path, None)), cls.extract_summary(module))
-
-    def build_module_children(self, parent_path: str = "") -> tuple[PageLink, ...]:
-        """Return the links to the modules directly under a package, with their summaries.
-
-        Args:
-            parent_path: Dotted path of the package whose submodules are listed; empty lists the top-level packages, the
-                children of the code index page.
-        """
-        return tuple(
-            self.make_module_link(m) for m in self.codebase.modules if m.path.rpartition(".")[0] == parent_path
-        )
-
-    def build_page(self, module: griffe.Module, described_in: Sequence[PageLink]) -> Page:
-        """Build the reference page of a module, listing its public classes, functions and constants.
-
-        Args:
-            module: Module the page is for, one of the codebase's modules.
-            described_in: Links to the docs whose ``code`` front matter names the module or one of its members.
-
-        Raises:
-            CodeError: The module cannot be documented, e.g. griffe cannot resolve one of its names.
-        """
-        try:
-            return CodePage(self, module).build(described_in)
-        except griffe.GriffeError as error:
-            raise CodeError("cannot document %s: %s", module.path, error) from error
-
-
-class CodePage:
-    """Renderer of one module's reference page; every href it produces is relative to that page."""
-
-    # Constants
-    GROUPS = (
-        (griffe.Kind.CLASS, "Classes"),
-        (griffe.Kind.FUNCTION, "Functions"),
-        (griffe.Kind.ATTRIBUTE, "Constants"),
-        (griffe.Kind.TYPE_ALIAS, "Type aliases"),
-    )
-    """Kinds of the module members, in the order the page lists them, with the heading of each group."""
-
-    # Arguments of __init__
-    reference: CodeReference
-    """See :meth:`__init__`."""
-
-    module: griffe.Module
-    """See :meth:`__init__`."""
-
-    def __init__(self, reference: CodeReference, module: griffe.Module) -> None:
-        """Prepare the page of a module.
-
-        Args:
-            reference: The code reference the page is part of; gives the codebase (which names are linked, the
-                parent packages in the breadcrumb, the submodules listed as children), the settings, the source link
-                base, the doc titles and the body template.
-            module: Module the page is for, one of the codebase's modules.
-        """
-        self.reference = reference
-        self.module = module
-
-    @property
-    def url(self) -> str:
-        """Site path of the page."""
-        return make_code_url(CodeTarget(self.module.path, None))
-
-    def build(self, described_in: Sequence[PageLink]) -> Page:
-        """Build the page: its body, breadcrumb, children and the docs describing the module.
-
-        Args:
-            described_in: Links to the docs whose ``code`` front matter names the module or one of its members.
-        """
-        return Page(
-            url=self.url,
-            title=self.module.path,
-            statuses=(Status.IMPLEMENTED,),
-            components=self.reference.config.find_components(self.module.path),
-            tags=(),
-            body_html=self.render_body(),
-            breadcrumb=self.build_breadcrumb(),
-            children=self.reference.build_module_children(self.module.path),
-            described_in=tuple(described_in),
-        )
-
-    def build_breadcrumb(self) -> tuple[PageLink, ...]:
-        """Return the breadcrumb links of the page: the index pages, then the module's parent packages.
-
-        A parent package gets a link only when it is in the code index; the module itself is not linked. The home,
-        reference and code index entries fall back to built-in titles when missing from the titles.
-        """
-        links = [
-            PageLink(self.reference.titles.get(path, INDEX_TITLES[path]), make_doc_url(path)) for path in INDEX_TITLES
-        ]
-        parts = self.module.path.split(".")
-        for parent_length in range(1, len(parts)):
-            parent = ".".join(parts[:parent_length])
-            if self.reference.codebase.index.get(parent) is not None:
-                links.append(PageLink(parent, make_code_url(CodeTarget(parent, None))))
-        return tuple(links)
-
-    def render_body(self) -> str:
-        """Return the HTML body of the module page: the module docstring, then its classes, functions and constants."""
-        module = self.module
-        sections, docs = self.build_docstring(module)
-        groups: list[Group] = []
-        for kind, title in self.GROUPS:
-            members = tuple(self.build_member(m) for m in Codebase.iter_members(module) if m.kind is kind)
-            if members:
-                groups.append(Group(title, members))
-        return self.reference.template.render(
-            sections=sections, docs=docs, groups=groups, source_url=self.make_source_url(module, link_whole_file=True)
-        )
-
-    def make_href(self, url: str) -> str:
-        """Return a site URL as an href relative to this page; an external URL is returned unchanged.
-
-        Args:
-            url: URL of the link target: relative to the site root, or external.
-        """
-        return make_relative_url(url, self.url)
-
-    def make_code_href(self, dotted_path: str) -> str | None:
-        """Return the page-relative href of a code element, or None if it is not in the reference.
-
-        An element shown on this page gets a bare ``#anchor``.
-
-        Args:
-            dotted_path: Full dotted path of the element, e.g. a name's canonical path or a ``code:`` target.
-        """
-        target = self.reference.codebase.index.get(dotted_path)
-        if target is None:
-            return None
-        if target.module == self.module.path and target.anchor:
-            return f"#{target.anchor}"
-        return self.make_href(make_code_url(target))
-
-    def build_expr_pieces(self, expr: str | griffe.Expr | None) -> Pieces:
-        """Return the pieces of a type or value expression, with the names of project code elements linked.
-
-        Args:
-            expr: Annotation, default value, base class or decorator to render; a plain string is shown unlinked, and
-                None gives no pieces.
-        """
-        if expr is None:
-            return ()
-        if isinstance(expr, str):
-            return (Piece(expr),)
-        pieces: list[Piece] = []
-        for part in expr.iterate(flat=True):
-            if isinstance(part, griffe.ExprName):
-                pieces.append(Piece(part.name, self.make_code_href(part.canonical_path)))
-            else:
-                pieces.append(Piece(str(part)))
-        return tuple(pieces)
-
-    def resolve_link(self, href: str, owner: griffe.Object) -> RenderedLink:
-        """Resolve a link of a docstring: ``code:`` targets and Python roles go to the code reference, others stay.
-
-        A role's link text becomes the found element's dotted path, as its :class:`~docspecsite.roles.RoleRef` says.
-        A ``code:`` target or a role that the code reference does not show keeps its text and gets the "no longer
-        exists" marker; for a role, this also issues a :class:`~docspecsite.errors.DocspecsiteWarning`. A ``code:`` link
-        with nothing after the scheme keeps its text with no marker; :meth:`build_docstring` warns about it.
-
-        Args:
-            href: Percent-decoded target of a link in a docstring; a Python role's link starts with ``role:``.
-            owner: Module or member whose docstring holds the link; a role's relative target is looked up from it.
-        """
-        target = self.reference.codebase.find_link_target(href, owner)
-        if target is None:
-            return RenderedLink(href)
-        if target.is_empty_target:
-            return RenderedLink(None)  # build_docstring warns about it with its place in the source
-        if target.dotted_path is None:
-            if target.role is not None:
-                warnings.warn(
-                    DocspecsiteWarning(
-                        "unknown code element in the docstring of %s: %s", owner.path, href[len(RoleRef.SCHEME) :]
-                    ),
-                    stacklevel=1,
-                )
-            return RenderedLink(None, (MARKERS["code-gone"],))
-        code_text = target.role.make_link_text(target.dotted_path) if target.role is not None else None
-        return RenderedLink(self.make_code_href(target.dotted_path), code_text=code_text)
-
-    def render_markdown(self, text: str, owner: griffe.Object) -> str:
-        """Return docstring Markdown as HTML with its links and Python roles resolved; blank text gives an empty string.
-
-        Args:
-            text: Markdown of a docstring section or table cell.
-            owner: Module or member whose docstring the text is from; roles with a relative target are looked up from
-                it.
-        """
-        if not text.strip():
-            return ""
-        return HtmlRenderer(partial(self.resolve_link, owner=owner), use_roles=True).render(text)
-
-    def make_source_url(self, obj: griffe.Object, *, link_whole_file: bool = False) -> str | None:
-        """Return the URL of the source of an object on the repository host, or None when there is no such link.
-
-        There is none when the reference has no source link base, when the object has no single file or line, and
-        when its file is one of the reference's changed files.
-
-        Docs: architecture/docs-tooling.md#code-reference
-
-        Args:
-            obj: Module or member whose defining file (and lines) the link points at.
-            link_whole_file: Link to the whole file instead of the lines of ``obj``, as for a module page.
-        """
-        if (
-            not self.reference.blob_base_url
-            or isinstance(obj.filepath, list)
-            or (not link_whole_file and obj.lineno is None)
-        ):
-            return None
-        repo_path = self.reference.codebase.get_repo_path(obj)
-        if repo_path in self.reference.changed_paths:
-            return None
-        url = f"{self.reference.blob_base_url}/{encode_href_path(repo_path)}"
-        return url if link_whole_file else f"{url}#L{obj.lineno}-L{obj.endlineno or obj.lineno}"
-
-    def build_docstring(self, obj: griffe.Object) -> tuple[tuple[Section, ...], Pieces]:
-        """Split the docstring of an object into its rendered sections and the links of its ``Docs:`` lines.
-
-        The ``Docs:`` lines themselves are not part of the sections. A ``Docs:`` link shows the doc's title, or the
-        doc's path as plain text when :attr:`CodeReference.locate_doc` gives it no URL. Each empty ``code:`` link of
-        the docstring issues a :class:`~docspecsite.errors.DocspecsiteWarning` with its place in the source. When the
-        docstring's source cannot be scanned for them (:meth:`Codebase.collect_broken_references_of` raises
-        :class:`CodeError`), none is reported here (``check`` reports why), and the page is still rendered.
-
-        Args:
-            obj: Module or member whose docstring is rendered; its parent context lets griffe parse the sections.
-        """
-        try:
-            broken_references = self.reference.codebase.collect_broken_references_of(obj)
-        except CodeError:
-            # The code check reports why the source cannot be scanned; the page itself does not need the scan.
-            broken_references: list[BrokenReference] = []
-        for broken in broken_references:
-            if broken.is_empty_target:
-                warnings.warn(
-                    DocspecsiteWarning(
-                        "%s:%s: %s; left out", broken.file, broken.line_number, EMPTY_CODE_TARGET_MESSAGE
-                    ),
-                    stacklevel=1,
-                )
-        parsed = ParsedDocstring.parse(obj)
-        docs: list[Piece] = []
-        for target in parsed.docs_targets:
-            path, sep, anchor = target.partition("#")
-            link = self.reference.build_doc_link(path, sep + anchor)
-            docs.append(Piece(link.title, self.make_href(link.url) if link.url is not None else None))
-        render = partial(self.render_markdown, owner=obj)
-        return tuple(self.build_section(s, render) for s in parsed.sections), tuple(docs)
-
-    def build_section(self, section: griffe.DocstringSection, render: Callable[[str], str]) -> Section:
-        """Render a parsed docstring section: a table for parameters, returns and similar sections, text otherwise.
-
-        Args:
-            section: Section from griffe's Google-style parse of the docstring; its kind picks the table or text
-                rendering.
-            render: Function rendering the docstring's Markdown, of a section or a table cell, to HTML.
-        """
-        items = ParsedDocstring.get_table_items(section)
-        if items is not None:
-            rows = [
-                Row(
-                    item.name if isinstance(item, griffe.DocstringNamedElement) else "",
-                    self.build_expr_pieces(item.annotation),
-                    render(item.description),
-                )
-                for item in items
-            ]
-            return Section(ParsedDocstring.TABLE_TITLES[section.kind], "", tuple(rows))
-        return Section(ParsedDocstring.get_section_title(section), render(ParsedDocstring.get_section_text(section)))
-
-    def build_member(self, obj: griffe.Object) -> Member:
-        """Describe a code element for rendering: signature, docstring and, for a class, its members.
-
-        Args:
-            obj: Public member of the module (or of a class on it); a class's members are described with it.
-        """
-        overloads: tuple[Pieces, ...] = ()
-        if isinstance(obj, griffe.Function):
-            overloads = tuple(self.build_function_pieces(o) for o in obj.overloads or ())
-        sections, docs = self.build_docstring(Codebase.find_docstring_holder(obj))
-        decorators: tuple[Pieces, ...] = ()
-        members: tuple[Member, ...] = ()
-        inherited_groups: tuple[Inherited, ...] = ()
-        if isinstance(obj, griffe.Function):
-            decorators = tuple(((Piece("@"), *self.build_expr_pieces(d.value))) for d in obj.decorators)
-            signature = self.build_function_pieces(obj)
-            sections = self.merge_signature(obj, sections)
-        elif isinstance(obj, griffe.Class):
-            decorators = tuple(((Piece("@"), *self.build_expr_pieces(d.value))) for d in obj.decorators)
-            signature = self.build_class_pieces(obj)
-            members = tuple(self.build_member(m) for m in Codebase.iter_members(obj))
-            inherited_groups = self.find_inherited(obj)
-        elif isinstance(obj, griffe.Attribute):
-            if self.is_property(obj):
-                decorators = ((Piece("@cached_property" if "cached" in obj.labels else "@property"),),)
-            signature = self.build_attribute_pieces(obj)
-        elif isinstance(obj, griffe.TypeAlias):
-            signature = (Piece(f"type {obj.name}"), *self.build_type_params(obj.type_parameters), Piece(" = "))
-            signature += self.build_expr_pieces(obj.value)
-        else:
-            signature = (Piece(obj.name),)
-        return Member(
-            anchor=obj.path,
-            name=obj.name,
-            kind=str(obj.kind.value).replace(" ", "-"),
-            decorators=decorators,
-            signature=signature,
-            sections=sections,
-            docs=docs,
-            source_url=self.make_source_url(obj),
-            members=members,
-            inherited_groups=inherited_groups,
-            overloads=overloads,
-        )
-
-    @staticmethod
-    def is_property(attribute: griffe.Attribute) -> bool:
-        """Return whether an attribute is a property, shown with its decorator and without its value.
-
-        A ``functools.cached_property`` counts as one; it is shown as ``@cached_property``.
-
-        Args:
-            attribute: Module constant, class attribute or property.
-        """
-        return "property" in attribute.labels
-
-    @staticmethod
-    def get_star_prefix(kind: griffe.ParameterKind | None) -> str:
-        """Return the ``*`` or ``**`` prefix of a variadic parameter's name.
-
-        The result is empty for other kinds of parameter.
-
-        Args:
-            kind: Kind of the parameter whose name is being written; None (unknown kind) gives no prefix.
-        """
-        return (
-            "*"
-            if kind is griffe.ParameterKind.var_positional
-            else "**"
-            if kind is griffe.ParameterKind.var_keyword
-            else ""
-        )
-
-    def build_type_params(self, params: griffe.TypeParameters) -> Pieces:
-        """Return the signature pieces of the type parameters of a generic, such as ``[T: int]``.
-
-        The result is empty when there are none.
-
-        Args:
-            params: Type parameters of a class, function or type alias, from its PEP 695 declaration.
-        """
-        if not params:
-            return ()
-        pieces: list[Piece] = [Piece("[")]
-        for parameter_index, param in enumerate(params):
-            if parameter_index:
-                pieces.append(Piece(", "))
-            star_prefixes = {griffe.TypeParameterKind.type_var_tuple: "*", griffe.TypeParameterKind.param_spec: "**"}
-            pieces.append(Piece(star_prefixes.get(param.kind, "") + param.name))
-            if param.annotation is not None:
-                pieces += [Piece(": "), *self.build_expr_pieces(param.annotation)]
-            if param.default is not None:
-                pieces += [Piece(" = "), *self.build_expr_pieces(param.default)]
-        pieces.append(Piece("]"))
-        return tuple(pieces)
-
-    def build_function_pieces(self, function: griffe.Function) -> Pieces:
-        """Return the signature pieces of a function, from ``def`` to its return annotation.
-
-        Args:
-            function: Function or method whose signature is rendered; also each overload of an overloaded function.
-        """
-        prefix = "async def" if "async" in function.labels else "def"
-        pieces: list[Piece] = [
-            Piece(f"{prefix} {function.name}"),
-            *self.build_type_params(function.type_parameters),
-            Piece("("),
-        ]
-        params = list(function.parameters)
-        parts: list[Pieces] = []
-        has_star = any(p.kind is griffe.ParameterKind.var_positional for p in params)
-        for parameter_index, param in enumerate(params):
-            if param.kind is griffe.ParameterKind.keyword_only and not has_star:
-                parts.append((Piece("*"),))
-                has_star = True
-            star = self.get_star_prefix(param.kind)
-            part: list[Piece] = [Piece(star + param.name)]
-            if param.annotation is not None:
-                part += [Piece(": "), *self.build_expr_pieces(param.annotation)]
-            if param.default is not None and not star:
-                part += [
-                    Piece(" = " if param.annotation is not None else "="),
-                    *self.build_expr_pieces(param.default),
-                ]
-            parts.append(tuple(part))
-            is_last_positional = (
-                parameter_index + 1 == len(params)
-                or params[parameter_index + 1].kind is not griffe.ParameterKind.positional_only
-            )
-            if param.kind is griffe.ParameterKind.positional_only and is_last_positional:
-                parts.append((Piece("/"),))
-        for part_index, part_pieces in enumerate(parts):
-            if part_index:
-                pieces.append(Piece(", "))
-            pieces += part_pieces
-        pieces.append(Piece(")"))
-        if function.returns is not None:
-            pieces += [Piece(" -> "), *self.build_expr_pieces(function.returns)]
-        return tuple(pieces)
-
-    def build_class_pieces(self, class_: griffe.Class) -> Pieces:
-        """Return the signature pieces of a class: ``class``, its name, type parameters and bases.
-
-        Args:
-            class_: Class whose name, type parameters and bases are rendered.
-        """
-        pieces: list[Piece] = [Piece(f"class {class_.name}"), *self.build_type_params(class_.type_parameters)]
-        if class_.bases:
-            pieces.append(Piece("("))
-            for base_index, base in enumerate(class_.bases):
-                if base_index:
-                    pieces.append(Piece(", "))
-                pieces += self.build_expr_pieces(base)
-            pieces.append(Piece(")"))
-        return tuple(pieces)
-
-    def build_attribute_pieces(self, attribute: griffe.Attribute) -> Pieces:
-        """Return the signature pieces of an attribute: its name, annotation and value.
-
-        Args:
-            attribute: Module constant, class attribute or property; a property's value is not shown.
-        """
-        pieces: list[Piece] = [Piece(attribute.name)]
-        if attribute.annotation is not None:
-            pieces += [Piece(": "), *self.build_expr_pieces(attribute.annotation)]
-        if attribute.value is not None and not self.is_property(attribute):
-            pieces += [Piece(" = "), *self.build_expr_pieces(attribute.value)]
-        return tuple(pieces)
-
-    def merge_signature(self, function: griffe.Function, sections: tuple[Section, ...]) -> tuple[Section, ...]:
-        """Return docstring sections with the Parameters and Returns tables completed from the signature of a function.
-
-        Types come from the signature's annotations, descriptions from the docstring.
-
-        Args:
-            function: Function whose parameter and return annotations fill the tables' types.
-            sections: Sections rendered from the function's docstring; only Parameters and Returns tables change.
-        """
-        merged: list[Section] = []
-        for section in sections:
-            if section.title == "Parameters" and not section.html:
-                section = Section(section.title, "", self.build_parameter_rows(function, section.rows))
-            elif (
-                section.title == "Returns"
-                and not section.html
-                and len(section.rows) == 1
-                and function.returns is not None
-            ):
-                returns_row = section.rows[0]
-                section = Section(
-                    section.title,
-                    "",
-                    (
-                        Row(
-                            returns_row.name,
-                            self.build_expr_pieces(function.returns),
-                            returns_row.description_html,
-                        ),
-                    ),
-                )
-            merged.append(section)
-        return tuple(merged)
-
-    def build_parameter_rows(self, function: griffe.Function, documented_rows: tuple[Row, ...]) -> tuple[Row, ...]:
-        """Return the rows of the Parameters table of a function: one per parameter, with the documented descriptions.
-
-        Documented names that are not parameters are kept at the end.
-
-        Args:
-            function: Function whose parameters give the rows and their order; ``self`` and ``cls`` are left out unless
-                documented.
-            documented_rows: Rows of the docstring's Parameters table, matched to parameters by name (``*`` prefixes
-                ignored).
-        """
-        by_name = {row.name.lstrip("*"): row for row in documented_rows}
-        rows: list[Row] = []
-        for param in function.parameters:
-            parameter_row = by_name.pop(param.name, None)
-            if parameter_row is None and param.name in ("self", "cls"):
-                continue
-            star = self.get_star_prefix(param.kind)
-            annotation = self.build_expr_pieces(param.annotation) if param.annotation is not None else None
-            rows.append(
-                Row(
-                    star + param.name,
-                    annotation or (parameter_row.type if parameter_row else ()),
-                    parameter_row.description_html if parameter_row else "",
-                )
-            )
-        rows.extend(by_name.values())
-        return tuple(rows)
-
-    def find_inherited(self, class_: griffe.Class) -> tuple[Inherited, ...]:
-        """Return the members a class inherits from project-code bases, grouped by the base defining them.
-
-        Args:
-            class_: Class whose inherited members are listed; members of bases outside the project code are left out.
-        """
-        try:
-            mro = class_.mro()
-        except ValueError:
-            mro: list[griffe.Class] = []
-        seen_names = set(class_.members)
-        inherited_groups: list[Inherited] = []
-        for base in mro:
-            base_href = self.make_code_href(base.path)
-            # Names of a base that is not shown (a private mixin) still hide those of later bases, as in Python.
-            hidden_names = seen_names.copy()
-            seen_names.update(base.members)
-            if base_href is None:
-                continue
-            links: list[Piece] = []
-            for member in Codebase.iter_members(base):
-                if member.name not in hidden_names:
-                    links.append(Piece(member.name, self.make_code_href(member.path)))
-            if links:
-                inherited_groups.append(Inherited(Piece(base.name, base_href), tuple(links)))
-        return tuple(inherited_groups)

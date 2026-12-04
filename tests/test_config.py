@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from docspecsite.config import ConfigError, ProjectConfig, ProjectConfigParser
+from docspecsite.config import ConfigError, InheritedMembers, ProjectConfig, ProjectConfigParser, SiteRendererName
 from docspecsite.errors import DocspecsiteWarning
 from docspecsite.schema import STATUS_NOTES
 
@@ -25,6 +25,9 @@ docspecsite = ["docs-system"]
 
 [status-notes]
 specified = "Ще не зроблено."
+
+[site]
+renderer = "sphinx"
 """
     assert ProjectConfig.from_bytes(text.encode()) == ProjectConfig(
         code_dirs=("src", "services/*/src"),
@@ -34,6 +37,7 @@ specified = "Ще не зроблено."
         external_adr_prefixes=("BASE", "PYRF"),
         toc_min_headings=3,
         status_notes={"Ще не зроблено.": "specified", "Changed, not built yet.": "changed", "Built.": "implemented"},
+        renderer=SiteRendererName.SPHINX,
     )
 
 
@@ -76,10 +80,23 @@ def test_every_invalid_status_note_is_reported_and_valid_texts_next_to_them_are_
     assert config.status_notes == STATUS_NOTES
 
 
-def test_from_bytes_defaults() -> None:
+def test_from_bytes_defaults():
     expected = ProjectConfig((), "", {})
     assert ProjectConfig.from_bytes(None) == expected
     assert ProjectConfig.from_bytes(b"# no settings\n") == expected
+    assert ProjectConfig.from_bytes(None).renderer is SiteRendererName.SPHINX
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        pytest.param('[site]\nrenderer = "mkdocs"\n', id="unknown-renderer"),
+        pytest.param("[site]\nrenderer = 1\n", id="renderer-not-a-string"),
+        pytest.param('site = "internal"\n', id="site-not-a-table"),
+    ],
+)
+def test_wrong_site_setting_takes_the_sphinx_renderer(text: str):
+    assert ProjectConfig.from_bytes(text.encode()).renderer is SiteRendererName.SPHINX
 
 
 def test_adr_prefixes() -> None:
@@ -125,6 +142,33 @@ def test_unknown_setting_is_reported() -> None:
     assert config.invalid_values == ()
 
 
+def test_unknown_site_setting_is_reported_with_its_section() -> None:
+    config = ProjectConfig.from_bytes(b'[site]\ntheme = "furo"\nrenderer = "sphinx"\n')
+    assert config.unknown_settings == ('unknown setting "site.theme"',)
+    assert config.renderer is SiteRendererName.SPHINX
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("", InheritedMembers.PROJECT),
+        ('[code-reference]\ninherited-members = "project"\n', InheritedMembers.PROJECT),
+        ('[code-reference]\ninherited-members = "none"\n', InheritedMembers.NONE),
+    ],
+    ids=["default", "project", "none"],
+)
+def test_inherited_members_setting_is_read(text: str, expected: InheritedMembers) -> None:
+    config = ProjectConfig.from_bytes(text.encode())
+    assert config.inherited_members is expected
+    assert config.problems == ()
+
+
+def test_unknown_code_reference_setting_is_reported_with_its_section() -> None:
+    config = ProjectConfig.from_bytes(b'[code-reference]\nprivate-members = true\ninherited-members = "none"\n')
+    assert config.unknown_settings == ('unknown setting "code-reference.private-members"',)
+    assert config.inherited_members is InheritedMembers.NONE
+
+
 def test_problems_list_unknown_settings_before_invalid_values() -> None:
     config = ProjectConfig.from_bytes(b'source-url = 3\nadr_prefix = "DSS"\n')
     assert config.unknown_settings == ('unknown setting "adr_prefix"',)
@@ -152,6 +196,14 @@ def test_parser_reports_problems_once_per_parse() -> None:
         ("toc-min-headings = -1", '"toc-min-headings" must be a whole number of 0 or more'),
         ('toc-min-headings = "x"', '"toc-min-headings" must be a whole number of 0 or more'),
         ("toc-min-headings = true", '"toc-min-headings" must be a whole number of 0 or more'),
+        ('[site]\nrenderer = "mkdocs"', '"site.renderer" must be "sphinx" or "internal"'),
+        ("[site]\nrenderer = 1", '"site.renderer" must be "sphinx" or "internal"'),
+        ('site = "sphinx"', '"site" must be a table'),
+        (
+            '[code-reference]\ninherited-members = "all"',
+            '"code-reference.inherited-members" must be "none" or "project"',
+        ),
+        ('code-reference = "project"', '"code-reference" must be a table'),
     ],
 )
 def test_wrong_value_types_are_reported(text: str, expected: str) -> None:

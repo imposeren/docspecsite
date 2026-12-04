@@ -369,12 +369,33 @@ def test_run_reports_docs_at_reserved_paths(docs_tree: Path) -> None:
     write_doc(docs_tree, "meta/a.md")
     write_doc(docs_tree, "meta/a/v/x.md")
     write_doc(docs_tree, "reference/code/index.md")
+    write_doc(docs_tree, "reference/code/pkg/api/index.md")
     message = "reserved path: the doc's page would take the URL of"
     reserved = [str(p) for p in Checker(docs_tree).run(include_staged=False) if "reserved path" in p.message]
     assert reserved == [
         f"docs/meta/a/v/x.md: {message} the version pages of docs/meta/a.md",
-        f"docs/status.md: {message} the status page",
+        f"docs/reference/code/pkg/api/index.md: {message} the code reference pages",
+        f"docs/status.md: {message} the status board",
     ]
+
+
+@pytest.mark.parametrize(
+    ("renderer_name", "path", "owner"),
+    [
+        ("sphinx", "search.md", "the search page"),
+        ("internal", "search.md", "the search page"),
+        ("internal", "genindex.md", "the general index"),
+        ("internal", "_static/notes.md", "the site's static files"),
+        ("sphinx", "status.md", "the status board"),
+    ],
+)
+def test_run_reports_docs_at_reserved_paths_of_either_renderer(
+    docs_tree: Path, renderer_name: str, path: str, owner: str
+):
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text(f'[site]\nrenderer = "{renderer_name}"\n')
+    write_doc(docs_tree, path)
+    reserved = [str(p) for p in Checker(docs_tree).run(include_staged=False) if "reserved path" in p.message]
+    assert reserved == [f"docs/{path}: reserved path: the doc's page would take the URL of {owner}"]
 
 
 def test_run_reports_schema_problems(docs_tree: Path) -> None:
@@ -458,8 +479,11 @@ def test_check_code_reports_unknown_references(code_tree: Path) -> None:
         str(p) for p in Checker(code_tree).run(include_staged=False, optional_checks=frozenset({OptionalCheck.CODE}))
     ]
     file = "tools/sample/src/sample/roles.py"
-    assert f"{file}:{5}: unknown code element: :meth:`.nope`" in problems
-    assert f"{file}:{5}: unknown code element: code:sample.gone" in problems
+    assert f'{file}:{5}: unknown code element: ":meth:`.nope`"' in problems
+    assert (
+        f"{file}:{5}: code: link in a docstring; docstrings refer to code with roles\n"
+        '  hint: write it as a role, such as ":obj:`sample.gone`"'
+    ) in problems
     assert not any(".go`" in p for p in problems)
 
 
@@ -468,7 +492,10 @@ def test_check_code_reports_empty_code_target_in_docstring(code_tree: Path) -> N
     problems = [
         str(p) for p in Checker(code_tree).run(include_staged=False, optional_checks=frozenset({OptionalCheck.CODE}))
     ]
-    assert "tools/sample/src/sample/roles.py:4: empty code: target" in problems
+    assert (
+        "tools/sample/src/sample/roles.py:4: code: link in a docstring; docstrings refer to code with roles\n"
+        "  hint: write a role that names the code element, or remove the link"
+    ) in problems
 
 
 def test_run_reports_unknown_code_link(code_tree: Path) -> None:
@@ -547,13 +574,35 @@ def test_run_takes_adr_prefix_from_config(docs_tree: Path) -> None:
     ]
 
 
-def test_run_reports_config_problems(docs_tree: Path) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr_prefix = "DSS"\ncode-dirs = ["/abs/src"]\n')
+@pytest.mark.parametrize(
+    ("text", "messages"),
+    [
+        (
+            'adr_prefix = "DSS"\ncode-dirs = ["/abs/src"]\n',
+            [
+                '"code-dirs" entries must be paths inside the repo, without ".." or a leading "/": "/abs/src"',
+                'unknown setting "adr_prefix"',
+            ],
+        ),
+        (
+            '[site]\nrenderer = "mkdocs"\ntheme = "furo"\n',
+            ['"site.renderer" must be "sphinx" or "internal"', 'unknown setting "site.theme"'],
+        ),
+        (
+            '[code-reference]\ninherited-members = "all"\nprivate-members = true\n',
+            [
+                '"code-reference.inherited-members" must be "none" or "project"',
+                'unknown setting "code-reference.private-members"',
+            ],
+        ),
+        ('code-reference = "project"\n', ['"code-reference" must be a table']),
+    ],
+    ids=["settings", "site-section", "code-reference-section", "code-reference-not-a-table"],
+)
+def test_run_reports_config_problems(docs_tree: Path, text: str, messages: list[str]) -> None:
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text(text)
     found = [p for p in Checker(docs_tree).run(include_staged=False) if p.path == ProjectConfig.CONFIG_FILE]
-    assert [(p.message, p.under_docs) for p in found] == [
-        ('"code-dirs" entries must be paths inside the repo, without ".." or a leading "/": "/abs/src"', False),
-        ('unknown setting "adr_prefix"', False),
-    ]
+    assert [(p.message, p.under_docs) for p in found] == [(message, False) for message in messages]
 
 
 def test_run_skips_adr_names_when_config_is_invalid(docs_tree: Path) -> None:

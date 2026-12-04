@@ -1,6 +1,6 @@
 ---
 title: Glossary — docspecsite terms
-summary: Plain-language definitions of the terms docspecsite's docs and output use — checked repo, link pattern, main line of history, problem, ref, revision, site, symlink, version control, versioning backend, versionless site, code reference, ADR prefix.
+summary: Plain-language definitions of the terms docspecsite's docs and output use — archive page, checked repo, link pattern, main line of history, problem, ref, revision, site, site renderer, symlink, version control, versioning backend, versionless site, code reference, ADR prefix.
 layer: behavior
 status: changed
 components: []
@@ -17,6 +17,7 @@ Documentation terms (layer, status, redirect doc, version of a doc…) are in [m
 | Term | Meaning |
 | -- | -- |
 | **ADR prefix** | The letters before the number in an ADR ID, such as `BASE` in `BASE-0002`. A repo has its own prefix (`adr-prefix` in `docspecsite.toml`) and may hold external ADRs, taken from elsewhere with their IDs, whose prefixes `external-adr-prefixes` lists, such as the template's `BASE` ([configuration.md](configuration.md)). |
+| **archive page** | With the `sphinx` [site renderer](site.md#renderers), the plainer page a version of a doc has at its own address (every older version, and the latest version's lasting page) or the page of a diff: a top bar that leads back to the current docs, on an older version the old-version warning, and the text or the diff, without the side bar and the search box of the pages of latest versions ([site.md](site.md#archive-pages)). |
 | **checked repo** | The folder whose `docs/` docspecsite works on: the current directory, or the one given with `--repo`. With git, it is the top level of a git repository. |
 | **code reference** | Pages generated from a project's Python code and its docstrings, one per module, for the latest code only. |
 | **link pattern** | The address of a file or folder on the repo's web host, with placeholders such as `{path}` that docspecsite fills in for each link; set per backend ([configuration.md](configuration.md#versioning)). |
@@ -25,6 +26,7 @@ Documentation terms (layer, status, redirect doc, version of a doc…) are in [m
 | **ref** | The name of a revision: with git, a branch, tag or commit. `docspecsite build` renders the history of one ref; without version control there is none. |
 | **revision** | One saved state of the project in its version control: a commit, with git. |
 | **site** | The static HTML files `docspecsite build` writes: one page per doc version, diffs, index pages and a machine listing. |
+| **site renderer** | The part of docspecsite that draws the site's pages, called "renderer" for short: `sphinx`, the standard one, or `internal`, docspecsite's older one, kept only while projects move to the standard one; chosen with the `renderer` setting or `build --renderer` ([site.md](site.md#renderers)). |
 | **symlink** | A file that only points to another file or directory. Under `docs/`, a symlink is judged by what it leads to: no doc is reached through one, while other files, such as images, may be ([doc-symlinks.md](doc-symlinks.md)). |
 | **version control** | The system that records a project's history, such as git or Mercurial. Without one, docspecsite builds a versionless site. |
 | **versioning backend** | The part of docspecsite that reads the history of one kind of version control (`git`), or that works without one (`none`); chosen with the `backend` setting ([versioning-backends.md](versioning-backends.md)). |

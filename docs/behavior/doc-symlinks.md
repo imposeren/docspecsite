@@ -13,7 +13,7 @@ related:
   - behavior/commands/build.md
   - behavior/commands/backlinks.md
   - scenarios/doc-symlinks.md
-  - architecture/docs-tooling.md
+  - architecture/history.md
 ---
 
 # Symlinked docs

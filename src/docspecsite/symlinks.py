@@ -1,7 +1,7 @@
 """What a symlink in the repo leads to: one rule for the check and the build.
 
 Docs: behavior/doc-symlinks.md#how-a-symlink-is-followed
-Docs: architecture/docs-tooling.md#history-model
+Docs: architecture/history.md
 """
 
 import os

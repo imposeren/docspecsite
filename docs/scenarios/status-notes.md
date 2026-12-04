@@ -9,7 +9,7 @@ related:
   - behavior/status-notes.md
   - behavior/site.md
   - scenarios/docs-format.md
-  - architecture/docs-tooling.md
+  - architecture/statuses.md
 ---
 
 # Partly built docs — scenarios

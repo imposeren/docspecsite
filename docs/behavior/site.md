@@ -1,6 +1,6 @@
 ---
 title: The docs site
-summary: The static site docspecsite builds for people — a page for every version of every doc with a version picker, old-version warnings and diffs, redirect pages, built in parts, with navigation, index pages, a status board and a plain-text listing of all docs; built incrementally into static files.
+summary: The static site docspecsite builds for people — a page for every version of every doc with a version picker, old-version warnings and diffs, redirect pages, built in parts, with navigation, index pages, a status board and a plain-text listing of all docs; never stale, as static files drawn by one of two renderers.
 layer: behavior
 status: [implemented, changed]
 milestone: first-release
@@ -15,7 +15,12 @@ related:
   - behavior/versioning-backends.md
   - behavior/status-notes.md
   - scenarios/status-notes.md
+  - behavior/configuration.md
+  - scenarios/commands/build.md
   - architecture/docs-tooling.md
+  - architecture/site/index.md
+  - architecture/history.md
+  - architecture/decisions/DSS-0009-sphinx-site-renderer.md
   - meta/versioning.md
 ---
 
@@ -23,6 +28,7 @@ related:
 
 `docspecsite build` turns a project's docs into a static site for people to read: every version of every doc has its own page, old versions say loudly that they are old, and each page shows where the doc sits among the others.
 Index pages group the docs by tag, component and status, and a plain-text listing of all docs is there for agents, which otherwise read the Markdown and the version control directly.
+The site is drawn by one of two [renderers](#renderers); the standard one is used unless a project chooses the older one.
 The code reference, a part of the same site, is in [code-reference.md](code-reference.md); the `build` command and its options are in [build.md](commands/build.md#what-the-build-does).
 
 ## Requirements
@@ -44,7 +50,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 ### Navigation and indexes
 
-- **DSR-14** Each page shows: breadcrumb (up), children (down), `related` and computed **backlinks** (across), status (every status of a partly built doc and none for a doc without a status: [DSR-49](status-notes.md#requirements)), components and tags.
+- **DSR-14** Each page shows: breadcrumb (up, ending with the page itself), children (down), `related` and computed **backlinks** (across), status (every status of a partly built doc and none for a doc without a status: [DSR-49](status-notes.md#requirements)), components and tags.
 - **DSR-15** Generated index pages: per tag, per component, and a **status board** grouping docs by `status`, then by `milestone` (in roadmap order) and `priority`; a partly built doc is listed under each of its statuses ([DSR-48](status-notes.md#requirements)).
   The milestone groups come in roadmap order, then each other milestone by the code points of its name, then the docs without a milestone. Within a milestone, the priority groups come in the order `must`, `should`, `could`, then each other value (one that `check` reports, [meta/front-matter.md](../meta/front-matter.md#fields), such as `Must` with a capital or `high`) in a group of its own named by that value, by code point (so `Must` before `high`), and last the docs without a priority. A doc with such a value is still listed, so that it never drops off the board while its front matter is being fixed.
 - **DSR-16** A plain-text machine listing of all docs (path, title, summary, status, components) for agents.
@@ -58,11 +64,51 @@ Listings that include ADRs (the index pages and the machine listing here, and `l
 
 > **Changed, not built yet.** Git is the only version control, and every build needs it.
 
-- **DSR-24** Builds are incremental: unchanged versions are not re-rendered, whichever backend gives them.
+- **DSR-24** No page of a build is stale, whichever backend gives the versions: every page shows the current state of the docs it links to, of the settings and of docspecsite itself.
 - **DSR-25** Output is static files that can be opened locally or served by any web server.
+
+## Renderers
+
+A site renderer, or renderer for short, is the part of docspecsite that draws the site's pages.
+There are two, and a project chooses one with the `renderer` setting ([configuration.md](configuration.md#site)), or for one build with `build --renderer` ([build.md](commands/build.md#what-the-build-does)):
+
+- `sphinx`, the standard renderer, named after the documentation tool it is built on; it is used when nothing else is chosen.
+- `internal`, docspecsite's older renderer of its own.
+  It stays only while projects move to the standard renderer, so that a project can keep it until the new site suits it, and so that both sites of the same docs can be built and compared side by side.
+  A later release removes it, together with the setting and the option that choose it, and the `toc-min-headings` setting, which only it uses ([configuration.md](configuration.md#settings)).
+
+Both draw the same pages from the same docs: every version, diff, index page, the status board and the listing for agents, with the same status badges, components, tags, breadcrumb, panels, markers and old-version warnings.
+What a reader of the docs sees differently is the page around an older version or a diff: the `sphinx` renderer shows those on [archive pages](#archive-pages); the differences on code pages are in [code-reference.md](code-reference.md#requirements) (DSR-34, how a role reads) and in its [Docstrings](code-reference.md#docstrings) section.
+
+### Archive pages
+
+With the `sphinx` renderer, an **archive page** is the page a version of a doc has at its own address (every older version, and the latest version's lasting page, below) or the page of a diff: a plainer page than the one a doc's latest version has, made for reading one old text and finding the way back to the current one.
+From top to bottom, an archive page shows:
+
+- a top bar with the site's name, which leads to the docs' home page (plain text when the docs have no home page), and the link "Latest version of this doc";
+- on an older version, the old-version warning ([DSR-9](#rendering)) with the version's date and short revision id and a link to the latest version;
+- the breadcrumb;
+- the title, with the status, the components and the tags: the title is the version's first heading, or, when the version has none, the doc's title (else its path);
+- the version picker, with a link to the diff against the previous version when the version has one;
+- a Contents list of the version's headings, when it has any below its title;
+- the text of the version, which looks as it does on the page of a latest version: the same headings, highlighted code, diagrams and link markers;
+- the Related and Linked-from panels.
+
+A diff page shows the diff where a version's page has its Contents list and its text.
+In the browser's tab, the page of an older version has "[OLD]" before its title, and a diff page has "Diff:" before it; the diff page of an older version has both, and the old-version warning.
+A version that is a redirect doc shows its notice as well ([DSR-12](#rendering)).
+
+An archive page leaves out what the page of a latest version has around its text for moving through the whole site: the side bar with the list of all docs and the page's own contents, the search box, the switch between the light and the dark look, the menu that a small screen gets in place of the side bar, and the links to the previous and the next doc.
+It looks as the full pages do, with the same fonts, colours and code highlighting, and it is light or dark as the reader's device is set.
+The rest of the site is reached from it through the top bar, the breadcrumb, the panels and the links in the text.
+
+The latest version of every doc, the index pages, the status board and the code reference keep the full page.
+On a full page, the site's name, in the side bar and in the header a small screen gets, leads to the docs' home page, and is plain text when the docs have no home page.
+On the full page of a doc, the version picker comes after the status, the components, the tags and a redirect notice, before the text, with the same link to the diff against the previous version.
+The latest version also has a page at an address of its own, which stays the same when newer versions follow; that page is an archive page from the start, without the warning and the marker in its title.
 
 ## See also
 
 - [code-reference.md](code-reference.md) — the code reference part of the site.
 - [versioning-backends.md](versioning-backends.md) — where the versions come from.
-- [Architecture](../architecture/docs-tooling.md) — how it is built.
+- [Architecture](../architecture/site/index.md) — how it is built.

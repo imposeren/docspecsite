@@ -25,7 +25,7 @@ class BreakLineRule:
     Markdown keeps no line breaks inside some inline elements, such as a code span over two lines, so the line of a
     token cannot be found by counting the break tokens before it.
 
-    Docs: architecture/docs-tooling.md#statuses-and-status-notes
+    Docs: architecture/statuses.md#statuses-and-status-notes
     """
 
     # Constants
@@ -145,7 +145,7 @@ class Link:
     """Line of the link in the text, from 1."""
 
     role_source: str | None = None
-    """The role's source text when the link is a role, such as ``:meth:`go```; None for other links."""
+    """The role's source text when the link is a role, such as `` :meth:`go` ``; None for other links."""
 
 
 @dataclass(frozen=True)
@@ -166,7 +166,7 @@ class Entry:
 class Heading:
     """Heading of any level at the top level of a text, not inside a block quote or a list.
 
-    Docs: architecture/docs-tooling.md#statuses-and-status-notes
+    Docs: architecture/statuses.md#statuses-and-status-notes
     """
 
     first_line: str
@@ -185,7 +185,7 @@ class Heading:
 class SectionNote:
     """Note line with a bold label in the block quote right after a heading, such as ``> **Built.**``.
 
-    Docs: architecture/docs-tooling.md#statuses-and-status-notes
+    Docs: architecture/statuses.md#statuses-and-status-notes
     """
 
     label: str
@@ -259,7 +259,7 @@ class MarkdownText:
         on that the break's ``meta`` holds under :attr:`BreakLineRule.META_KEY` (the line breaks before it in the
         token's source), plus one.
 
-        Docs: architecture/docs-tooling.md#statuses-and-status-notes
+        Docs: architecture/statuses.md#statuses-and-status-notes
 
         Args:
             inline: Inline token of one block; its ``map`` gives its first line.
@@ -284,7 +284,7 @@ class MarkdownText:
             if child.type in MarkdownText.BREAK_TOKEN_TYPES:
                 line_number = MarkdownText.get_inline_line_number(inline, child)
             elif child.type == "link_open":
-                role_source: str | None = child.meta.get("role_source")
+                role_source: str | None = child.meta.get(RoleRule.SOURCE_META_KEY)
                 yield Link(unquote(str(child.attrGet("href") or "")), line_number, role_source)
                 line_number += role_source.count("\n") if role_source is not None else 0
             elif child.type == "image":
@@ -462,7 +462,7 @@ class MarkdownText:
         notes. Consecutive ``>`` lines form one paragraph, which is split into its lines at its break tokens; each
         line that starts with ``>`` and then ``**`` bold text is a note, whatever the label.
 
-        Docs: architecture/docs-tooling.md#statuses-and-status-notes
+        Docs: architecture/statuses.md#statuses-and-status-notes
         """
         title = self.get_title()
         notes: list[SectionNote] = []
@@ -567,9 +567,19 @@ class RenderedLink:
     code_text: str | None = None
     """Text that replaces the link's content, shown as one code span; None keeps the content."""
 
+    is_shown_as_written: bool = False
+    """Whether a link left without an ``href`` is shown as its source text, such as ``[text](target)``, rather than as
+    its text alone."""
+
 
 class BodyRenderer(RendererHTML):
     """HTML renderer for doc bodies that draws ``mermaid`` code fences as diagrams."""
+
+    MERMAID_LANGUAGE = "mermaid"
+    """Language of a fenced code block that is a Mermaid diagram."""
+
+    MERMAID_MARK = '<pre class="mermaid">'
+    """Start of the HTML block of a Mermaid diagram, which tells a body with a diagram from one without."""
 
     @override
     def fence(self, tokens: Sequence[Token], idx: int, options: OptionsDict, env: EnvType) -> str:
@@ -582,9 +592,27 @@ class BodyRenderer(RendererHTML):
             env: Render environment, passed on to the default fence rendering.
         """
         token = tokens[idx]
-        if token.info.strip().split(maxsplit=1)[:1] == ["mermaid"]:
-            return f'<pre class="mermaid">{escapeHtml(token.content)}</pre>\n'
+        if self.is_mermaid_fence(token.info):
+            return self.render_mermaid_html(token.content)
         return super().fence(tokens, idx, options, env)
+
+    @classmethod
+    def is_mermaid_fence(cls, info: str) -> bool:
+        """Return whether a fenced code block is a Mermaid diagram.
+
+        Args:
+            info: The fence's info string; its first word is the language.
+        """
+        return info.strip().split(maxsplit=1)[:1] == [cls.MERMAID_LANGUAGE]
+
+    @classmethod
+    def render_mermaid_html(cls, source: str) -> str:
+        """Return the HTML block of a Mermaid diagram, which the Mermaid script draws.
+
+        Args:
+            source: The diagram's source, the fence's content.
+        """
+        return f"{cls.MERMAID_MARK}{escapeHtml(source)}</pre>\n"
 
 
 class HtmlRenderer:
@@ -702,7 +730,8 @@ class HtmlRenderer:
         Each target goes through :attr:`resolve_link`: its href replaces the target, and its markers are added after the
         link. A link with a :attr:`~RenderedLink.code_text` gets that text as its only content, in one code span. A link
         whose :attr:`href <RenderedLink.href>` is None is reduced to its text, in ``<code>`` when its
-        :attr:`~RenderedLink.use_code_style` is set and the text is not one code span already.
+        :attr:`~RenderedLink.use_code_style` is set and the text is not one code span already, or between the rest of
+        its source text when it :attr:`~RenderedLink.is_shown_as_written`.
 
         Args:
             inline: Inline token whose children are rewritten; links with no href lose their open and close tokens.
@@ -710,6 +739,8 @@ class HtmlRenderer:
         rewritten_tokens: list[Token] = []
         # One (link, index in rewritten_tokens of its first content token) per open link, innermost last.
         open_links: list[tuple[RenderedLink, int]] = []
+        # The source text after the content of each open link shown as written, innermost last.
+        closing_texts: list[str] = []
         for child in inline.children or []:
             if child.type == "link_open":
                 raw = str(child.attrGet("href") or "")
@@ -718,11 +749,15 @@ class HtmlRenderer:
                 if rendered_link.href is not None:
                     child.attrSet("href", self.make_out_href(raw, decoded, rendered_link.href))
                     rewritten_tokens.append(child)
+                elif rendered_link.is_shown_as_written:
+                    rewritten_tokens.append(self.make_text_token("<" if child.markup == "autolink" else "["))
                 open_links.append((rendered_link, len(rewritten_tokens)))
+                if rendered_link.is_shown_as_written:
+                    closing_texts.append(">" if child.markup == "autolink" else f"]({raw})")
                 continue
             elif child.type == "link_close":
                 rendered_link, content_start = open_links.pop()
-                self._close_link(rendered_link, rewritten_tokens, content_start, child)
+                self._close_link(rendered_link, rewritten_tokens, content_start, child, closing_texts)
                 continue
             elif child.type == "image":
                 raw = str(child.attrGet("src") or "")
@@ -734,7 +769,12 @@ class HtmlRenderer:
         inline.children = rewritten_tokens
 
     def _close_link(
-        self, rendered_link: RenderedLink, tokens: list[Token], content_start: int, close_token: Token
+        self,
+        rendered_link: RenderedLink,
+        tokens: list[Token],
+        content_start: int,
+        close_token: Token,
+        closing_texts: list[str],
     ) -> None:
         """Finish one link at its close token, in the inline tokens being rewritten, as :meth:`rewrite_inline` says.
 
@@ -743,6 +783,8 @@ class HtmlRenderer:
             tokens: Inline tokens rewritten so far, ending with the link's content; changed in place.
             content_start: Index in ``tokens`` of the link's first content token.
             close_token: The link's ``link_close`` token, kept when the link has an href.
+            closing_texts: The source text after the content of each open link shown as written, innermost last; the
+                link's own is taken from it when it :attr:`~RenderedLink.is_shown_as_written`.
         """
         if rendered_link.code_text is not None:
             code_token = Token("code_inline", "code", 0)
@@ -750,12 +792,25 @@ class HtmlRenderer:
             tokens[content_start:] = [code_token]
         if rendered_link.href is not None:
             tokens.append(close_token)
+        elif rendered_link.is_shown_as_written:
+            tokens.append(self.make_text_token(closing_texts.pop()))
         elif rendered_link.use_code_style:
             self.wrap_in_code(tokens, content_start)
         if rendered_link.markers:
             markers_token = Token("html_inline", "", 0)
             markers_token.content = self.render_markers_html(rendered_link.markers)
             tokens.append(markers_token)
+
+    @staticmethod
+    def make_text_token(text: str) -> Token:
+        """Return an inline token of plain text, escaped when rendered.
+
+        Args:
+            text: The text.
+        """
+        token = Token("text", "", 0)
+        token.content = text
+        return token
 
     @staticmethod
     def wrap_in_code(tokens: list[Token], start: int) -> None:

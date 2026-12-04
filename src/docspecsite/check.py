@@ -18,7 +18,7 @@ import griffe
 
 from .choices import Choice
 from .coderef import Codebase, CodeError
-from .config import ProjectConfig
+from .config import ProjectConfig, SiteRendererName
 from .docs import (
     DIR_INDEX_NAME,
     DOC_SUFFIX,
@@ -37,7 +37,7 @@ from .docs import (
 )
 from .docset import DocSet
 from .git import Git
-from .links import EMPTY_CODE_TARGET_MESSAGE, DocLinks, Ref
+from .links import DocLinks, Ref
 from .markdown import MarkdownText, SectionNote
 from .problems import DocCheck, Problem
 from .schema import (
@@ -487,7 +487,7 @@ class TitleCheck(DocCheck):
     """The check that a doc starts with its title and has no other level-1 heading.
 
     Docs: behavior/docs-format.md#requirements
-    Docs: architecture/docs-tooling.md#statuses-and-status-notes
+    Docs: architecture/statuses.md#statuses-and-status-notes
     """
 
     # Constants
@@ -556,7 +556,7 @@ class RelatedOwnersCheck(DocCheck):
 
     Docs: behavior/docs-format.md#layers-without-a-build-status
     Docs: behavior/commands/check.md#docs-without-a-build-status
-    Docs: architecture/docs-tooling.md#statuses-and-status-notes
+    Docs: architecture/statuses.md#statuses-and-status-notes
     """
 
     # Messages
@@ -886,8 +886,11 @@ class Checker:
     def check_code_references(self) -> list[Problem]:
         """Check the references in the docstrings of the code; return the problems.
 
-        These are the ``Docs:`` lines of :meth:`check_docs_lines`, and the roles and ``code:`` links that name no
-        code element, found as the code reference pages find them. Without loaded code nothing is checked.
+        These are the ``Docs:`` lines of :meth:`check_docs_lines`, the roles that name no code element, found as the
+        code reference pages find them, and every ``code:`` link, with a hint giving a role to write instead; a role
+        whose target matches several elements is a warning. Without loaded code nothing is checked.
+
+        Docs: behavior/commands/check.md#what-the-check-reports
 
         Raises:
             CodeError: A docstring's ``Docs:`` lines cannot be located in its file.
@@ -895,9 +898,17 @@ class Checker:
         if self.codebase is None:
             return []
         problems = self.check_docs_lines()
-        for broken in self.codebase.collect_broken_references():
-            message = EMPTY_CODE_TARGET_MESSAGE if broken.is_empty_target else f"unknown code element: {broken.text}"
-            problems.append(Problem(broken.file, broken.line_number, message, under_docs=False))
+        for finding in self.codebase.collect_reference_findings():
+            problems.append(
+                Problem(
+                    finding.file,
+                    finding.line_number,
+                    finding.message,
+                    under_docs=False,
+                    is_warning=finding.kind.is_warning,
+                    hint=finding.hint,
+                )
+            )
         return problems
 
     def check_docs_lines(self) -> list[Problem]:
@@ -1098,11 +1109,16 @@ class Checker:
         return problems
 
     def check_reserved_paths(self) -> list[Problem]:
-        """Check that no doc's page would take the URL of a generated page; return the problems.
+        """Check that no doc's page would take the URL of a generated page of either site renderer; return the problems.
 
-        Docs that could not be read count too.
+        The generated pages of every renderer count, whatever the ``renderer`` setting, so a change of renderer never
+        turns a passing check into a failing build. Docs that could not be read count too.
+
+        Docs: architecture/site/index.md#output-layout
         """
-        owners_by_path = map_reserved_owners({*self.doc_set.by_path, *self.doc_set.read_errors_by_path})
+        owners_by_path = map_reserved_owners(
+            {*self.doc_set.by_path, *self.doc_set.read_errors_by_path}, frozenset(SiteRendererName)
+        )
         return [Problem(path, None, RESERVED_PATH_MESSAGE % owner) for path, owner in sorted(owners_by_path.items())]
 
     def find_staged_deletes_renames(self) -> list[Problem]:

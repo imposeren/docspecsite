@@ -7,7 +7,6 @@ from docspecsite.git import Commit
 from docspecsite.history import Version
 from docspecsite.markdown import Marker
 from docspecsite.pages import (
-    OldBanner,
     Page,
     PageLink,
     PickerEntry,
@@ -15,8 +14,8 @@ from docspecsite.pages import (
     Templates,
     build_breadcrumb,
     load_static_files,
-    make_picker_label,
 )
+from docspecsite.sitedocs import OldBanner
 
 _PAGE = Page("meta/a.html", "A", ("specified",), ("core",), ("x",), "<p>Body</p>")
 
@@ -163,9 +162,9 @@ def test_breadcrumb() -> None:
 
 def test_picker_label() -> None:
     version = Version("meta/a.md", Commit("abc123def456" + "0" * 28, "2026-11-01", "add a"), 3, "f" * 40)
-    assert make_picker_label(version) == "2026-11-01 · abc123def456 · add a"
+    assert version.label == "2026-11-01 · abc123def456 · add a"
     worktree = Version("meta/a.md", None, -1, "f" * 40)
-    assert make_picker_label(worktree) == "working copy (uncommitted)"
+    assert worktree.label == "working copy (uncommitted)"
 
 
 def test_static_files() -> None:

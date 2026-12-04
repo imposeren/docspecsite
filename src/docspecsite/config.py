@@ -1,7 +1,7 @@
 """Project settings read from ``docspecsite.toml`` at the root of the checked repository.
 
 Docs: behavior/configuration.md
-Docs: architecture/docs-tooling.md#adr-ids
+Docs: architecture/statuses.md#adr-ids
 """
 
 import re
@@ -9,6 +9,7 @@ import tomllib
 import warnings
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass, replace
+from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import ClassVar
 
@@ -16,6 +17,32 @@ from .docs import BUILD_STATUSES, is_str_list, make_string_tuple
 from .errors import DocspecsiteError, DocspecsiteWarning
 from .schema import ADR_DIR, ADR_NAME_PATTERN, STATUS_NOTES
 from .text import decode_text
+
+
+class SiteRendererName(StrEnum):
+    """The name of a site renderer, as the ``renderer`` setting and the build's ``--renderer`` option give it.
+
+    Docs: architecture/site/index.md#the-renderer-seam
+    """
+
+    SPHINX = "sphinx"
+    """The renderer built on Sphinx."""
+
+    INTERNAL = "internal"
+    """The custom renderer of docspecsite, kept for the migration."""
+
+
+class InheritedMembers(StrEnum):
+    """Which inherited members a class's entry in the code reference lists (the ``inherited-members`` setting).
+
+    Docs: behavior/configuration.md#code-reference
+    """
+
+    NONE = "none"
+    """No inherited member: a member is an element only where it is defined."""
+
+    PROJECT = "project"
+    """The members inherited from base classes in the project's own code, each an element of the inheriting class."""
 
 
 class ConfigError(DocspecsiteError):
@@ -48,6 +75,12 @@ class ProjectConfig:
     """Name of the settings file at the repository root."""
 
     # Defaults
+    DEFAULT_RENDERER: ClassVar[SiteRendererName] = SiteRendererName.SPHINX
+    """Default of the ``renderer`` setting of the ``[site]`` section, also taken for a wrong value of it."""
+
+    DEFAULT_INHERITED_MEMBERS: ClassVar[InheritedMembers] = InheritedMembers.PROJECT
+    """Default of the ``inherited-members`` setting of the ``[code-reference]`` section."""
+
     DEFAULT_TOC_MIN: ClassVar[int] = 5
     """Default of ``toc-min-headings``."""
 
@@ -75,6 +108,18 @@ class ProjectConfig:
     texts replacing those of the statuses it sets.
 
     Docs: behavior/configuration.md
+    """
+
+    renderer: SiteRendererName = DEFAULT_RENDERER
+    """The site renderer that draws the site (``renderer`` of the ``[site]`` section).
+
+    Docs: behavior/configuration.md#site
+    """
+
+    inherited_members: InheritedMembers = DEFAULT_INHERITED_MEMBERS
+    """Which inherited members the code reference lists (``inherited-members`` of the ``[code-reference]`` section).
+
+    Docs: behavior/configuration.md#code-reference
     """
 
     # Problems found while reading
@@ -235,8 +280,16 @@ class ProjectConfigParser:
         "code-components",
         "toc-min-headings",
         "status-notes",
+        "site",
+        "code-reference",
     )
     """Names of the settings docspecsite knows; any other key is an unknown setting."""
+
+    CODE_REFERENCE_SETTING_NAMES: ClassVar[tuple[str, ...]] = ("inherited-members",)
+    """Names of the settings of the ``[code-reference]`` section; any other key there is an unknown setting."""
+
+    SITE_SETTING_NAMES: ClassVar[tuple[str, ...]] = ("renderer",)
+    """Names of the settings of the ``[site]`` section; any other key there is an unknown setting."""
 
     # Value patterns
     ADR_PREFIX_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"[A-Z]+")
@@ -298,6 +351,12 @@ class ProjectConfigParser:
             self.parse_code_components(settings["code-components"]) if "code-components" in settings else {}
         )
         status_notes = self.parse_status_notes(settings["status-notes"]) if "status-notes" in settings else STATUS_NOTES
+        renderer = self.parse_site(settings["site"]) if "site" in settings else ProjectConfig.DEFAULT_RENDERER
+        inherited_members = (
+            self.parse_code_reference(settings["code-reference"])
+            if "code-reference" in settings
+            else ProjectConfig.DEFAULT_INHERITED_MEMBERS
+        )
         return ProjectConfig(
             code_dirs=code_dirs,
             source_url=source_url.rstrip("/"),
@@ -306,9 +365,56 @@ class ProjectConfigParser:
             external_adr_prefixes=external_adr_prefixes,
             toc_min_headings=toc_min_headings,
             status_notes=status_notes,
+            renderer=renderer,
+            inherited_members=inherited_members,
             unknown_settings=tuple(self.unknown_settings),
             invalid_values=tuple(self.invalid_values),
         )
+
+    def parse_site(self, value: object) -> SiteRendererName:
+        """Return the renderer the ``[site]`` section chooses, recording its unknown keys and invalid values.
+
+        Docs: behavior/configuration.md#site
+
+        Args:
+            value: The ``site`` value from the parsed TOML, of any type; valid when it is a table whose ``renderer``,
+                when given, names a site renderer. Otherwise the renderer is the default.
+        """
+        if not isinstance(value, dict):
+            self.invalid_values.append('"site" must be a table')
+            return ProjectConfig.DEFAULT_RENDERER
+        self.unknown_settings.extend(
+            f'unknown setting "site.{key}"' for key in value if key not in self.SITE_SETTING_NAMES
+        )
+        renderer = value.get("renderer", ProjectConfig.DEFAULT_RENDERER)
+        if renderer not in SiteRendererName:
+            names = " or ".join(f'"{name}"' for name in SiteRendererName)
+            self.invalid_values.append(f'"site.renderer" must be {names}')
+            return ProjectConfig.DEFAULT_RENDERER
+        return SiteRendererName(renderer)
+
+    def parse_code_reference(self, value: object) -> InheritedMembers:
+        """Return the ``[code-reference]`` section's inherited members, recording its unknown keys and invalid values.
+
+        Docs: behavior/configuration.md#code-reference
+
+        Args:
+            value: The ``code-reference`` value from the parsed TOML, of any type; valid when it is a table whose
+                ``inherited-members``, when given, is one of :class:`InheritedMembers`. Otherwise the choice is the
+                default.
+        """
+        if not isinstance(value, dict):
+            self.invalid_values.append('"code-reference" must be a table')
+            return ProjectConfig.DEFAULT_INHERITED_MEMBERS
+        self.unknown_settings.extend(
+            f'unknown setting "code-reference.{key}"' for key in value if key not in self.CODE_REFERENCE_SETTING_NAMES
+        )
+        inherited_members = value.get("inherited-members", ProjectConfig.DEFAULT_INHERITED_MEMBERS)
+        if inherited_members not in InheritedMembers:
+            names = " or ".join(f'"{name}"' for name in InheritedMembers)
+            self.invalid_values.append(f'"code-reference.inherited-members" must be {names}')
+            return ProjectConfig.DEFAULT_INHERITED_MEMBERS
+        return InheritedMembers(inherited_members)
 
     def parse_string_list(self, key: str) -> tuple[str, ...]:
         """Return the strings of a setting that must be a list of strings; empty when it is missing or invalid.

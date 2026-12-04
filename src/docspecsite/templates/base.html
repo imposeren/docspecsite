@@ -8,7 +8,7 @@
 </head>
 <body{% if page.old_banner %} class="old"{% endif %}>
 {% if page.old_banner -%}
-<div class="old-banner">⚠ OLD VERSION — {{ page.old_banner.version.date }}, {{ page.old_banner.version.short_id }} — this is NOT the current spec. <a href="{{ page.old_banner.latest_url|rel }}">→ Latest version</a></div>
+<div class="old-banner">{{ page.old_banner.text }} <a href="{{ page.old_banner.latest_url|rel }}">{{ page.old_banner.LINK_TEXT }}</a></div>
 {% endif -%}
 {% if indexes is none or status_page in indexes -%}
 <nav class="site"><a href="{{ status_page|rel }}">Status</a></nav>

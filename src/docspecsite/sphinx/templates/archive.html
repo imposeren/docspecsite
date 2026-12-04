@@ -1,0 +1,48 @@
+{#- An archive page of the sphinx renderer, rendered by docspecsite itself, not by Sphinx:
+    architecture/site/archive-pages.md. It reads only what SphinxArchive._render_page gives it: the chrome, the title,
+    the Contents and the body. -#}
+{% from "chrome.html" import breadcrumb, doc_info, panels, redirect_notice, version_picker -%}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if chrome.old_banner is not none %}[OLD] {% endif %}{{ title }} — {{ site_title }}</title>
+{% for href in stylesheet_hrefs -%}
+<link rel="stylesheet" type="text/css" href="{{ href }}">
+{% endfor -%}
+</head>
+<body class="archive{% if chrome.old_banner is not none %} old{% endif %}">
+<header class="archive-top">
+{% if home_href is none -%}
+<span class="site-name">{{ site_title }}</span>
+{% else -%}
+<a class="site-name" href="{{ home_href }}">{{ site_title }}</a>
+{% endif -%}
+<a class="latest-link" href="{{ latest_href }}">Latest version of this doc</a>
+</header>
+{% if chrome.old_banner is not none -%}
+<div class="old-banner">{{ chrome.old_banner.text }} <a href="{{ latest_href }}">{{ chrome.old_banner.LINK_TEXT }}</a></div>
+{% endif -%}
+<main class="archive-main">
+<article role="main">
+{{ breadcrumb(chrome, title) }}
+{{- title_html|safe }}
+{{- doc_info(chrome) }}
+{{ redirect_notice(chrome) }}
+{{- version_picker(chrome) }}
+{%- if contents_html is not none %}
+<nav class="contents">
+<p class="contents-title">Contents</p>
+{{ contents_html|safe }}</nav>
+{%- endif %}
+{{ body_html|safe }}
+{{- panels(chrome) }}
+</article>
+</main>
+{% if mermaid_href is not none -%}
+<script src="{{ mermaid_href }}"></script>
+<script>mermaid.initialize({ startOnLoad: true, securityLevel: "strict" });</script>
+{% endif -%}
+</body>
+</html>

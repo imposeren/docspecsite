@@ -6,7 +6,7 @@
 #   bind-mount their repo at /repo.
 # - dev: the development tools, with docspecsite installed editable from
 #   /repo, where compose.yaml mounts this repo's source.
-# See docs/architecture/docs-tooling.md#docker-image and DSS-0002. No Python
+# See docs/architecture/distribution.md#docker-image and DSS-0002. No Python
 # version appears here on purpose.
 FROM ghcr.io/astral-sh/uv:0.13.7-debian-slim AS base
 
