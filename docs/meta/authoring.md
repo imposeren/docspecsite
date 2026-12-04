@@ -2,7 +2,7 @@
 title: Writing docs
 summary: How to write a doc that works for both humans and AI agents — page shape, style per layer, size limits, and the templates to start from.
 layer: meta
-status: implemented
+status: [implemented, changed, specified]
 components: [docs-system]
 tags: [meta, writing, style, templates]
 related:
@@ -34,19 +34,30 @@ The front matter and the title are required, and `docspecsite check` enforces th
 
 ## Writing for agents as well as humans
 
+> **Changed, not built yet.** The pinned docspecsite release does not report the `doc.size` warning kind yet. The rules hold without it.
+
 - **Self-contained at its depth.**
   Define terms or link to where they are defined; do not rely on the reader having read sibling docs.
 - **Point, don't paste.**
-  Summarize what a deeper doc says in one line and link it, instead of copying its content.
+  Never copy what a deeper doc says: summarize it in one line and link it.
   Duplicated details drift apart.
+  A sentence that links a section does not repeat that section's cases or rules.
+  It keeps the link, a gist of one clause, and what this doc adds.
+  The same holds for a detail that a third party owns, such as a tool or a standard: name the owner, or link its page under `docs/reference/external/`.
+  A scenario doc's Feature introduction links the rule it has cases for and does not restate it.
+  The same fact at another technical level is not a restatement: each layer says its own part and links the others.
 - **Say what is *not* covered** and where it lives, when a reader is likely to look here for it.
 - **Be concrete.**
   Exact names, values, limits and examples beat adjectives.
 - **Keep it small.**
-  Aim for ≤ ~300 lines per doc.
-  If it grows past that, split it into a directory ([structure.md](structure.md#growing-a-doc-into-a-directory)).
+  A doc stays under 30,000 characters; lines say little when each holds one sentence.
+  Past that, review whether to split it into a directory ([structure.md](structure.md#growing-a-doc-into-a-directory)).
+  The check reports an oversized doc as the `doc.size` warning kind, at a level below the template's `fail-on`, so a split is advice, decided doc by doc.
 - **Present tense, target state.**
   "The system does X", never "we will add X" or "X was changed".
+  A spec says what the system does.
+  Why another way was not taken goes to the ADR of the decision, or stays in the design note, and the spec links the ADR.
+  A statement of what is not covered, with where it lives, stays allowed.
 
 ## Terms and abbreviations
 
@@ -57,19 +68,81 @@ New terms are added to the right glossary in the same change: [meta/glossary.md]
 
 ## Line breaks
 
-There is **no line-length limit**; readers use soft wrap.
-Don't hard-wrap paragraphs at a fixed width, because re-wrapping turns a one-word edit into a multi-line diff.
-Instead, you **may** put a line break after each sentence (or after a long clause), so diffs and `git blame` work per sentence.
-Very short sentences can share a line.
+> **Changed, not built yet.** The pinned docspecsite release does not report the `text.sentences-per-line` and `text.line-length` warning kinds yet; the rule holds without it.
+
+Each sentence goes on its own line.
+There is still no hard wrap: a paragraph is never wrapped at a fixed width, because re-wrapping turns a one-word edit into a multi-line diff.
+Readers use soft wrap, and one sentence per line makes diffs and `git blame` work per sentence.
+Sentences may share a line only while the line stays at or under 120 characters of visible text, which is the text without link targets or Markdown markers, with code spans counted.
+The rule holds inside list items, with continuation lines indented, and inside block quotes, with continued `>` lines.
+A bold label that starts a line may be followed by the sentence it labels.
+A table cell is exempt, since a cell cannot hold a line break.
+A line over 800 characters is a signal, not a must-split: handle it as [Long sentences](#long-sentences) says.
+The check reports these as the `text.sentences-per-line` and `text.line-length` warning kinds.
 Formatters must preserve line breaks as written.
+
+## Long sentences
+
+> **Not built yet.** The pinned docspecsite release does not report the `text.table-cell-length` warning kind yet. The rules hold without it.
+
+The forms below apply only to a sentence over 120 characters of visible text.
+A sentence at or under that limit stays as it is, such as one that lists five or six short items.
+
+- **A list inside a sentence.**
+  Trigger: four or more items, of which two or more carry their own detail.
+  Fix: a lead sentence that ends with a colon, then a list, or a pointer to the place that already lists the items.
+- **Facts joined by `;`.**
+  Trigger: clauses joined by `;` that have different subjects, or a sentence that announces a count of three or more.
+  Fix: the clauses become sentences, and a counted sentence becomes a list.
+- **A rule with its exceptions and examples.**
+  Trigger: the rule's only statement has two or more of: branches that each carry an example, an exception clause, a consequence after a colon.
+  Fix: the lightest one that reads in one pass, usually the rule in one sentence and its exception or example in the next.
+  A list is for three or more branches, and a subsection only for branches that each need paragraphs of their own.
+
+Restated detail and nested parentheses stay banned at any length: see "Point, don't paste" above and [Parentheses](#parentheses).
+A table cell over 200 characters moves its detail below the table or into a list; the check reports it as the `text.table-cell-length` warning kind.
+A sentence without these forms may stay long, such as one causal argument that needs its parts.
+Over 800 characters it is read again for clarity.
+When a reader would need to read it twice, it is rephrased or split.
+It stays only when a split would lose the link between its parts.
+
+## Parentheses
+
+> **Not built yet.** The pinned docspecsite release does not report the `text.nested-parentheses` warning kind yet; the rule holds without it.
+
+A parenthesis stays short.
+One of about 12 words or fewer that serves the sentence's point stays, even one with its own verb that explains.
+An example is "don't call `make smart-run` (it sometimes triggers a full build, which is slow)".
+
+A parenthesis may hold:
+
+- a short clarification or remark;
+- a few short examples, "etc." included;
+- a link;
+- an evidence stamp in an architecture doc, such as the tool versions and date of a trial.
+
+These move out of a parenthesis:
+
+- **A detail a third party owns.**
+  Name the owner instead of restating a tool's or a standard's rules, as in "one that pip accepts" or "not a valid Python identifier".
+- **A term definition.**
+  It becomes a link to the term's glossary entry: "ADR (architecture decision record)" becomes a link to the glossary's ADR entry.
+- **Our own system's details.**
+  A few short examples are fine, as in "letters, digits and underscores, etc.".
+  The full rule spelled out goes to its own sentence or to the section that owns it.
+
+A parenthesis never holds another parenthesis, whatever its length: reword so that none does.
+The check reports a nested parenthesis as the `text.nested-parentheses` warning kind.
 
 ## Style per layer
 
 - **behavior** — plain language, no jargon.
   Concepts, capabilities, rules, limits.
   Test: could a non-developer user review it?
+  Exact encodings go to a list, a table or scenario cases, not into running prose.
 - **scenarios** — Gherkin in ```` ```gherkin ```` blocks. One `Feature` per doc (or per section), one behavior per `Scenario`, actor stated in each. Each `Feature`'s intro, the text before its block, links the section of the behavior or ui doc whose rule it gives cases for ([lifecycle.md](lifecycle.md#scenario-docs)). Use `Background` for shared setup and `Scenario Outline` + `Examples` for variations. Steps describe *what*, not *how* ("When I place the order", not "When I click the blue button").
 - **architecture** — technical, with reasoning.
+  It names the parts that carry a design decision and leaves a full catalogue of classes or modules to the code reference.
   Diagrams as Mermaid code blocks.
   Decisions as ADRs ([architecture decision records](glossary.md#adr)); design docs link to the ADRs that justify them.
 - **ui** — what the user sees: screens, flows, layout; diagrams as Mermaid or committed images. No implementation details.

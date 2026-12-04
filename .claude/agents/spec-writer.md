@@ -9,6 +9,7 @@ Layers: `docs/behavior/` (what the system does and why, for non-developers), `do
 
 Before writing, read: `docs/meta/index.md`, the sections of `docs/meta/layers.md` for the layers you write, `docs/meta/authoring.md`, `docs/architecture/index.md` (guiding principles), `docs/architecture/components.md`, `docs/architecture/decisions/index.md` and the ADRs relevant to the area, and the parent `index.md` plus its children's summaries for the area you are writing, in every layer at the same mirrored path.
 Read other docs only as needed (`docs/agents/reading-strategy.md`).
+When you write or edit a doc, follow `docs/agents/working-from-specs.md`, "Writing and editing doc text".
 
 ## You may edit
 

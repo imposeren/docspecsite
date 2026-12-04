@@ -55,6 +55,12 @@ An `index.md` must:
 2. list every direct child doc and child directory in a `## Children` section, one list item each with a one-line description: `- [name.md](name.md) — …`, or `- [name/](name/index.md) — …` for a directory ([link text](linking.md#syntax-rules); redirect docs may be left out).
    The index may have other sections before or after it; links to children elsewhere do not count as listing them.
 
+An entry states the child's role or main purpose.
+It does not describe how the child's subject works: its rules, cases, steps, conditions or values.
+Naming a few of the child's topics is fine.
+The entry does not copy a long `summary` front-matter field either.
+A redirect doc that must name all its targets is exempt.
+
 No doc links up to its parent by hand: the parent is always derivable from the path (the `index.md` of the same directory, or of the directory above for an `index.md`), editors and GitHub show the directory tree, and rendered pages show a generated breadcrumb.
 
 ## Mirrored paths

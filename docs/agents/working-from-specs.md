@@ -2,7 +2,7 @@
 title: Working from specs
 summary: How agents (and people) design new work with the user, prepare a task brief from the specs, turn specified docs into code, write or change specs, and record technical decisions as ADRs.
 layer: agents
-status: implemented
+status: [implemented, specified]
 components: [agents]
 tags: [agents, workflow, adr, project-management]
 related:
@@ -70,6 +70,7 @@ A doc together with its [mirrored](../meta/structure.md#mirrored-paths) counterp
 
 Edit the docs to describe the **new target state** in every layer concerned (behavior → scenarios → ui → architecture), set them to `changed` (for what the code already implements in an older form) or `specified` (for what is new), or mark only the sections that change ([meta/lifecycle.md](../meta/lifecycle.md#partly-built-docs)); a scenario doc is edited in place without a build status, and the section that owns its new or changed cases is marked `changed` when it is `implemented` ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)); commit them together with a subject like `spec: <what changed>`.
 That commit is the change request; implementing it follows the steps above.
+Write and edit the doc text as [Writing and editing doc text](#writing-and-editing-doc-text) says.
 
 ## Designing before specifying
 
@@ -103,6 +104,25 @@ Every design, in a design note or written straight into specs, questions each as
 ## Writing a new doc
 
 Use the `/new-doc` skill (Claude Code) or copy a [template](../meta/templates/index.md); place it at the mirrored path; list it in the parent `index.md` with a one-line description; add `related:` links both ways.
+Write its text as [Writing and editing doc text](#writing-and-editing-doc-text) says.
+
+## Writing and editing doc text
+
+> **Not built yet.** The pinned docspecsite release does not report the `text.sentences-per-line`, `text.line-length` and `doc.size` warning kinds yet.
+
+Follow these steps whenever you write or edit a doc.
+
+1. Write one sentence per line, as [authoring.md](../meta/authoring.md#line-breaks) says.
+2. Split a long sentence by the patterns of [Long sentences](../meta/authoring.md#long-sentences) and [Parentheses](../meta/authoring.md#parentheses) while writing, not afterwards.
+3. Before handing over, run the docs check and read its warnings for the docs you touched.
+4. Fix every warning on a line you wrote or changed.
+   For a `text.line-length` warning on a line with none of the "Long sentences" forms, try a rewrite first.
+   When the line stays, say in your summary why.
+   Leave the warnings on other lines as they are, and name them in your summary.
+5. When a doc you edited is over the `doc.size` limit, review whether it should be split into a directory, and ask the user before splitting.
+   The "Keep it small" item of [authoring.md](../meta/authoring.md#writing-for-agents-as-well-as-humans) says why the split is advice.
+
+Step 4 limits the fixes to your own lines, so that a small spec change does not turn into a rewrite of the doc.
 
 ## Decision records (ADRs)
 
