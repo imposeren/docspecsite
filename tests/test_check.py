@@ -24,6 +24,7 @@ from docspecsite.docset import DocSet
 from docspecsite.git import GitError
 from docspecsite.markdown import MarkdownText
 from docspecsite.problems import Problem
+from docspecsite.warning_kinds import WarningKindName
 
 RELATED_PROBLEM = (
     'docs/scenarios/import.md:1: "related" names no behavior or ui doc that is neither deprecated nor redirect'
@@ -1044,3 +1045,9 @@ def test_a_scenario_doc_whose_front_matter_does_not_load_gets_only_its_loading_p
     problems = find_scenario_problems(docs_tree)
     assert len(problems) == 1
     assert "front matter is not valid YAML" in problems[0]
+
+
+def test_is_failing_result_refuses_a_warning_whose_level_is_not_resolved():
+    warning = Problem("meta/x.md", 1, "line too long", kind_name=WarningKindName.LINE_LENGTH)
+    with pytest.raises(ValueError, match="the level of a text.line-length warning is not resolved"):
+        Checker.is_failing_result([warning], 2)

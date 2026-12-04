@@ -126,6 +126,8 @@ The message keeps one form per kind of problem, so the problem line is stable fo
 
 ## Errors and warnings
 
+> **Built.**
+
 Errors in `docspecsite build` stay local to the page they occur in ([behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does)).
 An expected failure (a doc version that is not valid UTF-8, a doc at a reserved path) is an error line for that page.
 Code that cannot be loaded is a warning instead, since it affects no single page: the code reference is built without modules, and `code:` links get the "no longer exists" marker.

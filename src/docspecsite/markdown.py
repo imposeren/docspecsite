@@ -3,15 +3,18 @@
 import re
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
+from enum import StrEnum
 from functools import cached_property
+from itertools import groupby
 from typing import NamedTuple, override
 from urllib.parse import quote, unquote
 
 from markdown_it import MarkdownIt
 from markdown_it.common.utils import escapeHtml
 from markdown_it.renderer import RendererHTML
-from markdown_it.rules_inline import StateInline, escape, newline
+from markdown_it.rules_inline import StateInline, backtick, escape, image, newline
 from markdown_it.token import Token
+from markdown_it.tree import SyntaxTreeNode
 from markdown_it.utils import EnvType, OptionsDict
 from mdit_py_plugins.anchors import anchors_plugin
 from mdit_py_plugins.front_matter import front_matter_plugin
@@ -20,7 +23,7 @@ from .roles import RoleRule
 
 
 class BreakLineRule:
-    """Parser rules that mark each line break token with the source line it ends.
+    """Parser rules that mark each line break token with the line it ends, and code spans and images with their breaks.
 
     Markdown keeps no line breaks inside some inline elements, such as a code span over two lines, so the line of a
     token cannot be found by counting the break tokens before it.
@@ -37,25 +40,35 @@ class BreakLineRule:
     """Key of a break token's ``meta`` holding the line it ends: the number of line breaks before it in the source of
     its inline token."""
 
+    SPAN_META_KEY = "line_break_count"
+    """Key of a code span's or image's ``meta`` holding the number of line breaks in its source."""
+
+    SPAN_TOKEN_TYPES = ("code_inline", "image")
+    """The types of the tokens marked with the line breaks in their source."""
+
     @staticmethod
     def install(md: MarkdownIt) -> None:
         """Replace the inline rules of a parser that make line breaks with ones that also mark them.
 
         Args:
-            md: Parser to change; its ``newline`` and ``escape`` rules (the latter makes ``\\`` breaks) are wrapped.
+            md: Parser to change; its ``newline`` and ``escape`` rules (the latter makes ``\\`` breaks) are wrapped, and
+                so are its ``backticks`` and ``image`` rules, which make code spans and images.
         """
         md.inline.ruler.at("newline", BreakLineRule.wrap(newline))
         md.inline.ruler.at("escape", BreakLineRule.wrap(escape))
+        md.inline.ruler.at("backticks", BreakLineRule.wrap(backtick))
+        md.inline.ruler.at("image", BreakLineRule.wrap(image))
 
     @staticmethod
     def wrap(rule: Callable[[StateInline, bool], bool]) -> Callable[[StateInline, bool], bool]:
         """Return an inline rule that runs a rule and marks the break tokens it pushes with the line they end.
 
-        The line is kept under :attr:`META_KEY`.
+        The line is kept under :attr:`META_KEY`. A code span or image it pushes gets the number of line breaks in the
+        source the rule read, under :attr:`SPAN_META_KEY`.
 
         Args:
             rule: Inline rule of markdown-it that may push a ``softbreak`` or ``hardbreak`` token at the line break
-                where it starts.
+                where it starts, or a ``code_inline`` or ``image`` token.
         """
 
         def mark_breaks(state: StateInline, silent: bool) -> bool:
@@ -65,6 +78,8 @@ class BreakLineRule:
             for token in state.tokens[token_count:]:
                 if token.type in MarkdownText.BREAK_TOKEN_TYPES:
                     token.meta[BreakLineRule.META_KEY] = BreakLineRule.count_line_breaks(state, start)
+                elif token.type in BreakLineRule.SPAN_TOKEN_TYPES:
+                    token.meta[BreakLineRule.SPAN_META_KEY] = state.src.count("\n", start, state.pos)
             return True
 
         return mark_breaks
@@ -200,6 +215,63 @@ class SectionNote:
 
     line_number: int
     """Line of the note in the text, from 1."""
+
+
+class SegmentMark(StrEnum):
+    """What a piece of visible text is in the Markdown, which decides how the text checks read it."""
+
+    CODE_SPAN = "code span"
+    LINK_TEXT = "link text"
+    TEXT = "text"
+
+
+@dataclass(frozen=True)
+class TextSegment:
+    """A run of a line's visible text with one mark, inside or outside the line's bold label."""
+
+    mark: SegmentMark
+    """What the text is: plain text, what a code span or a bare address holds, or a link's or image's text."""
+
+    text: str
+    """The visible text, without Markdown marks and link targets."""
+
+    is_in_label: bool
+    """Whether the text is part of the bold run that starts its line, such as ``**Built.**``."""
+
+
+@dataclass(frozen=True)
+class TextLine:
+    """A source line of a text block, as its segments of visible text."""
+
+    line_number: int
+    """Line in the text, from 1."""
+
+    segments: tuple[TextSegment, ...]
+    """The visible text of the line, in order; none for an empty table cell."""
+
+    @property
+    def visible_text(self) -> str:
+        """The visible text of the line: its segments' text joined."""
+        return "".join(segment.text for segment in self.segments)
+
+
+@dataclass(frozen=True)
+class TextBlock:
+    """A paragraph, heading or table cell, as the lines of its visible text.
+
+    Docs: architecture/check-warnings.md#the-text-checks
+    """
+
+    lines: tuple[TextLine, ...]
+    """The block's lines; a table cell has one, the line of its row."""
+
+    column_number: int | None
+    """The table cell's column, from 1, empty cells counted; None for a paragraph or heading."""
+
+    @property
+    def is_table_cell(self) -> bool:
+        """Whether the block is a table cell."""
+        return self.column_number is not None
 
 
 class MarkdownText:
@@ -519,6 +591,41 @@ class MarkdownText:
             elif token.type == "paragraph_open" and token.level == paragraph_level:
                 yield tokens[token_index + 1]
 
+    @cached_property
+    def text_blocks(self) -> list[TextBlock]:
+        """The paragraphs, headings and table cells of the text, in document order, as lines of visible text.
+
+        Each paragraph of a list item or block quote is a block of its own. Front matter, code blocks, HTML blocks and
+        link reference definitions are no text blocks.
+
+        Docs: architecture/check-warnings.md#the-text-checks
+        """
+        blocks: list[TextBlock] = []
+        for node in SyntaxTreeNode(self.tokens).walk():
+            if node.type in ("paragraph", "heading"):
+                blocks.append(TextBlock(self._make_text_lines(node), None))
+            elif node.type == "tr":
+                blocks.extend(
+                    TextBlock(self._make_text_lines(cell), column_number)
+                    for column_number, cell in enumerate(node.children, start=1)
+                )
+        return blocks
+
+    @staticmethod
+    def _make_text_lines(block_node: SyntaxTreeNode) -> tuple[TextLine, ...]:
+        """Return the lines of visible text of a paragraph, heading or table cell.
+
+        Args:
+            block_node: Node of the block, whose one child is its inline node.
+
+        Raises:
+            ValueError: The block's child carries no inline token.
+        """
+        inline = block_node.children[0].token
+        if inline is None:
+            raise ValueError(f"a {block_node.type} node has no inline token")
+        return _TextLinesReader(inline).read_lines()
+
     @staticmethod
     def split_inline_lines(inline: Token) -> Iterator[tuple[int, list[Token]]]:
         """Return the ``(line number, child tokens)`` of each source line of an inline token.
@@ -538,6 +645,101 @@ class MarkdownText:
             elif child.type != "text" or child.content:
                 line_children.append(child)
         yield line_number, line_children
+
+
+class _TextLinesReader:
+    """The reader of the lines of visible text of one paragraph, heading or table cell, token by token.
+
+    Text and inline HTML count as written; inside a link they are link text, and inside a bare address in angle
+    brackets a code span. A code span gives what it holds, an image its alternative text, without marks and link
+    targets, as link text; either counts on the line it starts on, and the text after it on the line it ends on. A bold
+    run that a line starts with, after any emphasis marks, is a label until it closes, also on the later lines it runs
+    over.
+    """
+
+    def __init__(self, inline: Token) -> None:
+        """Set up the reading of an inline token from its first line.
+
+        Args:
+            inline: Inline token of the block; its ``map`` and its break tokens give the lines.
+        """
+        self._inline = inline
+        # each source line read so far: its line number, and its visible text, one piece per token
+        self._line_pieces: list[tuple[int, list[TextSegment]]] = [(MarkdownText.get_inline_line_number(inline), [])]
+        self._text_mark = SegmentMark.TEXT  # a link may go over a line break
+        self._strong_depth = 0  # bold runs open at this token; the label ends when the one it starts closes
+        self._is_in_label = False
+        self._is_at_line_start = True  # only emphasis marks read on the line so far
+
+    def read_lines(self) -> tuple[TextLine, ...]:
+        """Return the lines of visible text of the inline token, neighbours of one mark and label joined."""
+        for child in self._inline.children or []:
+            if child.type == "text" and not child.content:
+                continue  # markdown-it puts empty ones around emphasis
+            if self._is_at_line_start and child.type != "em_open":
+                self._is_at_line_start = False
+                self._is_in_label = self._is_in_label or child.type == "strong_open"
+            if child.type in MarkdownText.BREAK_TOKEN_TYPES:
+                self._line_pieces.append((MarkdownText.get_inline_line_number(self._inline, child), []))
+                self._is_at_line_start = True
+            elif child.type in ("text", "html_inline", *BreakLineRule.SPAN_TOKEN_TYPES):
+                self._add_visible_text(child)
+            else:
+                self._follow_mark(child)
+        return tuple(
+            TextLine(
+                line_number,
+                tuple(
+                    TextSegment(mark, "".join(piece.text for piece in group), is_in_label)
+                    for (mark, is_in_label), group in groupby(pieces, key=lambda piece: (piece.mark, piece.is_in_label))
+                ),
+            )
+            for line_number, pieces in self._line_pieces
+        )
+
+    def _follow_mark(self, child: Token) -> None:
+        """Note where a bold run or link opens or closes, which decides the label and the mark of the text after it.
+
+        Args:
+            child: A child token of the inline token that holds no visible text, such as ``strong_open``.
+        """
+        if child.type == "strong_open":
+            self._strong_depth += 1
+        elif child.type == "strong_close":
+            self._strong_depth -= 1
+            if self._strong_depth == 0:
+                self._is_in_label = False
+        elif child.type == "link_open":
+            # The address of an autolink, <https://…>, counts like a code span: its parentheses are no prose.
+            self._text_mark = SegmentMark.CODE_SPAN if child.markup == "autolink" else SegmentMark.LINK_TEXT
+        elif child.type == "link_close":
+            self._text_mark = SegmentMark.TEXT
+
+    def _add_visible_text(self, child: Token) -> None:
+        """Add the visible text of a text, inline HTML, code span or image token to the lines.
+
+        Args:
+            child: The token, a child of the inline token.
+        """
+        line_number, pieces = self._line_pieces[-1]
+        if child.type in ("text", "html_inline"):
+            # Inline HTML over a line break makes no break token, so its later lines are split off here.
+            first_part, *later_parts = child.content.split("\n")
+            pieces.append(TextSegment(self._text_mark, first_part, self._is_in_label))
+            self._line_pieces.extend(
+                (line_number + line_offset, [TextSegment(self._text_mark, part, self._is_in_label)])
+                for line_offset, part in enumerate(later_parts, start=1)
+            )
+            return
+        if child.type == "code_inline":
+            pieces.append(TextSegment(SegmentMark.CODE_SPAN, child.content, self._is_in_label))
+        else:
+            alt_text = RendererHTML().renderInlineAsText(child.children, _md.options, {})
+            pieces.append(TextSegment(SegmentMark.LINK_TEXT, alt_text, self._is_in_label))
+        # A code span or image over line breaks makes no break token either; what follows it is on its last line.
+        line_break_count = child.meta[BreakLineRule.SPAN_META_KEY]
+        if line_break_count:
+            self._line_pieces.append((line_number + line_break_count, []))
 
 
 class Marker(NamedTuple):

@@ -23,6 +23,7 @@ from .docs import (
 )
 from .problems import DocCheck, Problem
 from .vocabulary import Vocabulary
+from .warning_kinds import WarningKindName
 
 ADR_DIR = "architecture/decisions/"
 ADR_NAME_PATTERN = re.compile(r"^(?P<prefix>[A-Z]+)-\d{4}-[a-z0-9]+(-[a-z0-9]+)*\.md$")
@@ -288,15 +289,15 @@ class FrontMatterCheck:
                 f'unknown milestone "{roadmap_front_matter["milestone"]}" (milestones are listed in roadmap.md)'
             )
 
-    def report(self, message: str, hint: str | None = None, *, is_warning: bool = False) -> None:
+    def report(self, message: str, hint: str | None = None, *, kind_name: WarningKindName | None = None) -> None:
         """Record a violation, or a warning, as a problem on line 1 of the doc.
 
         Args:
             message: What is wrong, for the user.
             hint: How to fix this particular case; None for no hint.
-            is_warning: Whether it is a warning rather than a broken rule.
+            kind_name: The name of the warning's kind; None for a broken rule.
         """
-        self.problems.append(Problem(self.doc.path, 1, message, is_warning=is_warning, hint=hint))
+        self.problems.append(Problem(self.doc.path, 1, message, kind_name=kind_name, hint=hint))
 
     def check_enum(self, field: str, allowed: Collection[str], fields: Mapping[str, object]) -> None:
         """Record a violation if the field is present with a value outside the allowed ones.
@@ -352,7 +353,9 @@ class FrontMatterCheck:
         """
         if Status.IMPLEMENTED in self.doc.status.ignored_values:
             layer = derive_dir_layer(self.doc.path)
-            self.report(self.IGNORED_IMPLEMENTED_MESSAGE.format(layer=layer), is_warning=True)
+            self.report(
+                self.IGNORED_IMPLEMENTED_MESSAGE.format(layer=layer), kind_name=WarningKindName.IGNORED_BUILD_STATUS
+            )
 
     def check_redirect_rules(self) -> None:
         """Record any violations of the rules for ``redirect_*`` fields and ``reason``."""

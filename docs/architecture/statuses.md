@@ -2,7 +2,7 @@
 title: Statuses, status notes and ADR IDs
 summary: How docspecsite parses a doc's status once into one type every reader uses, reads section notes from the Markdown parser's blocks, checks status notes, titles and a scenario doc's related list against the rules, and accepts ADR file names by their prefixes.
 layer: architecture
-status: [implemented, changed]
+status: implemented
 code: [docspecsite.docs, docspecsite.schema, docspecsite.check, docspecsite.markdown]
 milestone: first-release
 priority: must
@@ -26,8 +26,6 @@ ADR (architecture decision record) file names are checked against the repo's own
 Requirements are cited as `DSR-N` (docs system requirement), defined in [behavior/status-notes.md](../behavior/status-notes.md) and [behavior/docs-format.md](../behavior/docs-format.md).
 
 ## Statuses and status notes
-
-> **Changed, not built yet.**
 
 A doc's `status` is one value or, for a partly built doc, a list ([behavior/status-notes.md](../behavior/status-notes.md), DSR-44 to DSR-49); in a [layer without a build status](../meta/lifecycle.md#layers-without-a-build-status), today the scenarios layer, docspecsite ignores the build statuses, the `milestone` and `priority` fields and status notes ([DSR-53](../behavior/docs-format.md#layers-without-a-build-status)).
 The status is parsed once into one type that every reader uses; the section notes are read from the Markdown parser's block structure; and the checks compare them with the rules: the front-matter check, the status note check, the check of a scenario doc's `related` list, and the title check that keeps each doc's title in its place (DSR-52).

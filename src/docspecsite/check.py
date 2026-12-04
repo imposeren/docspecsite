@@ -7,8 +7,8 @@ Docs: architecture/docs-tooling.md
 """
 
 import posixpath
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 from enum import nonmember
 from functools import cached_property
 from pathlib import Path, PurePosixPath
@@ -48,8 +48,10 @@ from .schema import (
 )
 from .symlinks import DiskFiles, RepoFiles, SymlinkFollower, SymlinkKind
 from .text import NON_UTF8_NAME_MESSAGE, UnreadableTextError, collapse_to_one_line, is_utf8_name, read_text
+from .text_checks import DocSizeCheck, DocumentTextBlockChecks
 from .urls import RESERVED_PATH_MESSAGE, map_reserved_owners
 from .vocabulary import Vocabulary
+from .warning_kinds import FAIL_ON_NO_WARNING, CheckSettings, WarningKindName
 
 
 @dataclass(frozen=True)
@@ -702,6 +704,14 @@ class Checker:
         return config
 
     @cached_property
+    def check_settings(self) -> CheckSettings:
+        """The settings of the check's warnings; the registry's defaults when ``docspecsite.toml`` failed to load.
+
+        Docs: architecture/check-warnings.md#settings
+        """
+        return self.config.check_settings if self.config is not None else CheckSettings.from_registry()
+
+    @cached_property
     def doc_set(self) -> DocSet:
         """The working-tree docs; each doc that cannot be read is left out, and recorded as a problem on it."""
         doc_set = DocSet.load(self.root)
@@ -809,8 +819,13 @@ class Checker:
         """Return the checks of single docs available for the loaded settings and code.
 
         The front matter, the links, the status notes, the titles and the ``related`` lists of docs without a build
-        status are always checked; the code links only when the code is loaded.
+        status are always checked. The lengths of lines, table cells and doc files against the limits of the
+        settings, the sentences of long lines and parentheses inside others are checked for each of their warning
+        kinds that the settings do not turn off. The code links are checked only when the code is loaded.
+
+        Docs: architecture/check-warnings.md#the-text-checks
         """
+        check_settings = self.check_settings
         doc_checks: list[DocCheck] = [
             self.front_matter_validator,
             self.link_check,
@@ -818,6 +833,11 @@ class Checker:
             TitleCheck(),
             RelatedOwnersCheck(self.doc_set),
         ]
+        text_block_checks = DocumentTextBlockChecks(check_settings)
+        if text_block_checks.parts:
+            doc_checks.append(text_block_checks)
+        if not check_settings.is_kind_off(WarningKindName.DOC_SIZE):
+            doc_checks.append(DocSizeCheck(check_settings.limits_by_kind[WarningKindName.DOC_SIZE]))
         if self.codebase is not None:
             doc_checks.append(CodeLinkCheck(self.codebase))
         return doc_checks
@@ -825,7 +845,8 @@ class Checker:
     def run(self, include_staged: bool, optional_checks: frozenset[OptionalCheck] = frozenset()) -> list[Problem]:
         """Run all checks of the docs and return the problems found, sorted and without duplicates, warnings last.
 
-        Of problems that differ only in their hints, the first found is kept.
+        Each warning gets its kind's level, and warnings at level 0 are left out. Of problems that differ only in their
+        hints, the first found is kept.
 
         The checks cover front matter, links and their heading anchors, status notes, titles, directory indexes, file
         names, symlinks, reserved paths, links from the code, and the settings; the full list is the project's
@@ -834,6 +855,7 @@ class Checker:
         ``optional_checks`` has :attr:`OptionalCheck.CODE`, by :meth:`check_code_references`.
 
         Docs: behavior/commands/check.md#requirements
+        Docs: architecture/check-warnings.md#the-level-step-and-the-pass-or-fail-decision
 
         Args:
             include_staged: Also report docs staged as deleted or renamed; needs git.
@@ -842,6 +864,8 @@ class Checker:
         Raises:
             GitError: ``include_staged`` is set and the repository root is not a git working tree.
         """
+        # Read first: loading the settings records their problems, which must be in place before they are copied below.
+        check_settings = self.check_settings
         problems: list[Problem] = []
         doc_checks = self.make_doc_checks()
         for doc in self.doc_set:
@@ -863,7 +887,51 @@ class Checker:
             problems.extend(self.find_staged_deletes_renames())
         # Read last: the checks above load the settings and the code, which records their problems.
         problems.extend(self.loading_problems)
-        return sorted(dict.fromkeys(problems), key=lambda p: (p.is_warning, p.path, p.line_number or 0, p.message))
+        return sorted(
+            dict.fromkeys(self._resolve_levels(problems, check_settings)),
+            key=lambda p: (p.is_warning, p.path, p.line_number or 0, p.message),
+        )
+
+    @staticmethod
+    def _resolve_levels(problems: list[Problem], check_settings: CheckSettings) -> list[Problem]:
+        """Return the problems with each warning at its kind's effective level, without the warnings at level 0.
+
+        Args:
+            problems: The problems and warnings of a run; the warnings' levels are not resolved yet.
+            check_settings: The settings that give each kind's effective level.
+        """
+        resolved: list[Problem] = []
+        for problem in problems:
+            if problem.kind_name is not None:
+                if check_settings.is_kind_off(problem.kind_name):
+                    continue
+                problem = replace(problem, level=check_settings.settings_by_kind[problem.kind_name].level)
+            resolved.append(problem)
+        return resolved
+
+    @staticmethod
+    def is_failing_result(problems: Sequence[Problem], fail_on: int) -> bool:
+        """Return whether a check's result fails: it has a problem, or a warning at or above ``fail_on``.
+
+        Docs: behavior/check-warnings.md#levels-and-fail-on
+        Docs: architecture/check-warnings.md#the-level-step-and-the-pass-or-fail-decision
+
+        Args:
+            problems: The problems and warnings of a run, the warnings' levels resolved, as :meth:`run` returns them.
+            fail_on: The level from which a warning fails the check, 0 or more;
+                :data:`~docspecsite.warning_kinds.FAIL_ON_NO_WARNING` fails on no warning.
+
+        Raises:
+            ValueError: A warning's level is not resolved yet.
+        """
+        for problem in problems:
+            if not problem.is_warning:
+                return True
+            if problem.level is None:
+                raise ValueError(f"the level of a {problem.kind_name} warning is not resolved: {problem}")
+            if fail_on != FAIL_ON_NO_WARNING and problem.level >= fail_on:
+                return True
+        return False
 
     def check_code_components(self) -> list[Problem]:
         """Check that every id in the settings' ``code-components`` is in the component vocabulary; return the problems.
@@ -905,7 +973,7 @@ class Checker:
                     finding.line_number,
                     finding.message,
                     under_docs=False,
-                    is_warning=finding.kind.is_warning,
+                    kind_name=WarningKindName.CODE_AMBIGUOUS_ROLE if finding.kind.is_warning else None,
                     hint=finding.hint,
                 )
             )

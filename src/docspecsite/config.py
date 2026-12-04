@@ -2,13 +2,14 @@
 
 Docs: behavior/configuration.md
 Docs: architecture/statuses.md#adr-ids
+Docs: architecture/check-warnings.md#settings
 """
 
 import re
 import tomllib
 import warnings
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
 from typing import ClassVar
@@ -17,6 +18,7 @@ from .docs import BUILD_STATUSES, is_str_list, make_string_tuple
 from .errors import DocspecsiteError, DocspecsiteWarning
 from .schema import ADR_DIR, ADR_NAME_PATTERN, STATUS_NOTES
 from .text import decode_text
+from .warning_kinds import WARNING_KINDS, CheckSettings, KindSettings, WarningKind, WarningKindName
 
 
 class SiteRendererName(StrEnum):
@@ -122,6 +124,9 @@ class ProjectConfig:
     Docs: behavior/configuration.md#code-reference
     """
 
+    check_settings: CheckSettings = field(default_factory=CheckSettings.from_registry)
+    """The settings of the check's warnings (``[check]``); only the check reads them."""
+
     # Problems found while reading
     unknown_settings: tuple[str, ...] = ()
     """Messages about settings docspecsite does not know; they are ignored."""
@@ -135,10 +140,18 @@ class ProjectConfig:
     Empty when the file was read or is missing.
     """
 
+    check_problems: tuple[str, ...] = ()
+    """Messages about unknown settings and invalid values in ``[check]``; only the check reports them."""
+
     @property
     def problems(self) -> tuple[str, ...]:
-        """Messages about a file that could not be read, then about unknown settings, then about invalid values."""
-        return (*((self.read_error,) if self.read_error else ()), *self.unknown_settings, *self.invalid_values)
+        """Messages about a file that could not be read, then about unknown settings, invalid values and ``[check]``."""
+        return (
+            *((self.read_error,) if self.read_error else ()),
+            *self.unknown_settings,
+            *self.invalid_values,
+            *self.check_problems,
+        )
 
     @property
     def adr_prefixes(self) -> tuple[str, ...]:
@@ -191,7 +204,7 @@ class ProjectConfig:
         """Return these settings if the file was read and every value is valid.
 
         Each unknown setting is ignored with a :exc:`~docspecsite.errors.DocspecsiteWarning`, so a setting of a newer
-        release does not stop an older one.
+        release does not stop an older one. The problems of ``[check]`` are left out, since only the check reads it.
 
         Raises:
             ConfigError: The file could not be read or is not valid UTF-8 TOML, or a setting has an invalid value.
@@ -282,6 +295,7 @@ class ProjectConfigParser:
         "status-notes",
         "site",
         "code-reference",
+        "check",
     )
     """Names of the settings docspecsite knows; any other key is an unknown setting."""
 
@@ -291,11 +305,17 @@ class ProjectConfigParser:
     SITE_SETTING_NAMES: ClassVar[tuple[str, ...]] = ("renderer",)
     """Names of the settings of the ``[site]`` section; any other key there is an unknown setting."""
 
+    WARNINGS_KEY_PATH: ClassVar[str] = "check.warnings"
+    """The dotted path of the table that holds the tables of the kinds of warnings."""
+
     # Value patterns
     ADR_PREFIX_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"[A-Z]+")
     """Pattern of a valid ADR prefix: capital letters only."""
 
     # Found by the last parse
+    check_problems: list[str]
+    """Messages about unknown settings and invalid values in ``[check]`` found by the last parse."""
+
     invalid_values: list[str]
     """Messages about invalid values found by the last parse, in the order they were found."""
 
@@ -313,6 +333,7 @@ class ProjectConfigParser:
             settings: The parsed TOML table of ``docspecsite.toml``, by setting name; empty when the file is missing.
         """
         self.settings = settings
+        self.check_problems = []
         self.unknown_settings = []
         self.invalid_values = []
 
@@ -325,6 +346,7 @@ class ProjectConfigParser:
         settings = self.settings
         self.unknown_settings = [f'unknown setting "{key}"' for key in settings if key not in self.KNOWN_SETTING_NAMES]
         self.invalid_values = []
+        self.check_problems = []
         source_url = settings.get("source-url", "")
         if not isinstance(source_url, str):
             self.invalid_values.append('"source-url" must be a string')
@@ -357,6 +379,7 @@ class ProjectConfigParser:
             if "code-reference" in settings
             else ProjectConfig.DEFAULT_INHERITED_MEMBERS
         )
+        check_settings = self._parse_check(settings["check"]) if "check" in settings else CheckSettings.from_registry()
         return ProjectConfig(
             code_dirs=code_dirs,
             source_url=source_url.rstrip("/"),
@@ -367,8 +390,10 @@ class ProjectConfigParser:
             status_notes=status_notes,
             renderer=renderer,
             inherited_members=inherited_members,
+            check_settings=check_settings,
             unknown_settings=tuple(self.unknown_settings),
             invalid_values=tuple(self.invalid_values),
+            check_problems=tuple(self.check_problems),
         )
 
     def parse_site(self, value: object) -> SiteRendererName:
@@ -528,3 +553,112 @@ class ProjectConfigParser:
         if len(self.invalid_values) > problems_before:
             return STATUS_NOTES
         return {text: status for status, text in texts_by_status.items()}
+
+    def _parse_check(self, value: object) -> CheckSettings:
+        """Return the settings of the check's warnings, recording each problem in the ``check_problems`` attribute.
+
+        Each kind of the registry takes its defaults, with the values its table sets in their place; a setting with an
+        invalid value keeps its default, and an unknown key is ignored.
+
+        Docs: architecture/check-warnings.md#settings
+
+        Args:
+            value: The ``check`` value from the parsed TOML, of any type; a table that may hold ``fail-on`` and
+                ``warnings``.
+        """
+        if not isinstance(value, dict):
+            self.check_problems.append('"check" must be a table')
+            return CheckSettings.from_registry()
+        fail_on = None
+        tables_by_kind: dict[WarningKindName, Mapping[str, object]] = {}
+        for key, entry in value.items():
+            if key == "fail-on":
+                fail_on = self._parse_whole_number("check.fail-on", entry, minimum=0, default=None)
+            elif key != "warnings":
+                self.check_problems.append(f'unknown setting "check.{key}"')
+            elif isinstance(entry, dict):
+                self._collect_kind_tables(entry, "", tables_by_kind)
+            else:
+                self.check_problems.append(f'"{self.WARNINGS_KEY_PATH}" must be a table')
+        settings_by_kind: dict[WarningKindName, KindSettings] = {}
+        limits_by_kind: dict[WarningKindName, int] = {}
+        for name, kind in WARNING_KINDS.items():
+            # A kind without a table of its own takes its defaults, as from an empty table.
+            settings_by_kind[name], limit = self._parse_kind_settings(kind, tables_by_kind.get(name, {}))
+            if limit is not None:
+                limits_by_kind[name] = limit
+        return CheckSettings(fail_on=fail_on, settings_by_kind=settings_by_kind, limits_by_kind=limits_by_kind)
+
+    def _collect_kind_tables(
+        self, table: Mapping[str, object], key_path: str, tables_by_kind: dict[WarningKindName, Mapping[str, object]]
+    ) -> None:
+        """Add the kinds' tables found in a table under ``check.warnings`` to the ``tables_by_kind`` argument.
+
+        The unquoted keys of a path, joined with ``.``, give a kind's name; a key that holds a ``.`` (a quoted key)
+        names no kind and is recorded as an unknown setting, named with its quotes. A table whose joined name starts
+        a kind's name is walked further, and any other key is recorded as an unknown setting.
+
+        Args:
+            table: The table to walk.
+            key_path: The table's path below ``check.warnings``, its keys joined with ``.``; empty for
+                ``check.warnings``.
+            tables_by_kind: The kinds' tables found so far, by kind name; the ones found here are added.
+        """
+        for key, entry in table.items():
+            joined_name = f"{key_path}.{key}" if key_path else key
+            if "." in key:
+                quoted_name = f'{key_path}."{key}"' if key_path else f'"{key}"'
+                self.check_problems.append(f'unknown setting "{self.WARNINGS_KEY_PATH}.{quoted_name}"')
+            elif joined_name in WARNING_KINDS:
+                if isinstance(entry, dict):
+                    tables_by_kind[WarningKindName(joined_name)] = entry
+                else:
+                    self.check_problems.append(f'"{self.WARNINGS_KEY_PATH}.{joined_name}" must be a table')
+            elif isinstance(entry, dict) and any(name.startswith(f"{joined_name}.") for name in WARNING_KINDS):
+                self._collect_kind_tables(entry, joined_name, tables_by_kind)
+            else:
+                self.check_problems.append(f'unknown setting "{self.WARNINGS_KEY_PATH}.{joined_name}"')
+
+    def _parse_kind_settings(self, kind: WarningKind, table: Mapping[str, object]) -> tuple[KindSettings, int | None]:
+        """Return a kind's effective settings besides its limit, and its effective limit, recording each problem.
+
+        Args:
+            kind: The kind whose table it is.
+            table: The kind's table: ``level``, ``limit`` for a kind with a limit, and the kind's extra settings;
+                empty when the file gives none.
+
+        Returns:
+            The settings besides the limit, and the limit; None for a kind without a limit.
+        """
+        key_path = f"{self.WARNINGS_KEY_PATH}.{kind.name}"
+        level = kind.default_level
+        limit = kind.default_limit
+        extra_values = dict(kind.default_settings.extra_values)
+        extra_settings_by_name = {setting.name: setting for setting in kind.extra_settings}
+        for key, entry in table.items():
+            if key == "level":
+                level = self._parse_whole_number(f"{key_path}.level", entry, minimum=0, default=level)
+            elif key == "limit" and kind.has_limit:
+                limit = self._parse_whole_number(f"{key_path}.limit", entry, minimum=1, default=limit)
+            elif key in extra_settings_by_name:
+                try:
+                    extra_values[key] = extra_settings_by_name[key].parse(entry)
+                except ValueError as error:
+                    self.check_problems.append(f'"{key_path}.{key}" {error}')
+            else:
+                self.check_problems.append(f'unknown setting "{key_path}.{key}"')
+        return KindSettings(level, extra_values), limit
+
+    def _parse_whole_number[D](self, key_path: str, value: object, *, minimum: int, default: D) -> int | D:
+        """Return a ``[check]`` value that must be a whole number; the default, recorded as invalid, when it is not.
+
+        Args:
+            key_path: The key's dotted path, named in the message when the value is invalid.
+            value: The value from the parsed TOML, of any type; ``bool`` is not a whole number.
+            minimum: The smallest valid value.
+            default: The value returned when the value is invalid.
+        """
+        if isinstance(value, int) and not isinstance(value, bool) and value >= minimum:
+            return value
+        self.check_problems.append(f'"{key_path}" must be a whole number of {minimum} or more')
+        return default

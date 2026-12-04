@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail-on` threshold decide whether a warning fails the check.
 layer: behavior
-status: specified
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -80,6 +80,7 @@ The area only groups the names: no setting or behavior belongs to an area.
 | Kind | Default level | Default limit | Reports |
 | -- | -- | -- | -- |
 | `text.table-cell-length` | 1 | 200 characters | A table cell longer than the limit. |
+| `code.ambiguous-role` | 1 | none | A role in a docstring whose target matches several code elements, with the code check only. |
 | `front-matter.ignored-build-status` | 2 | none | `implemented` in the `status` field of a doc whose layer has no build status. |
 | `text.line-length` | 2 | 800 characters | A line longer than the limit. |
 | `text.sentences-per-line` | 2 | 120 characters | A line longer than the limit that holds more than one sentence. |
@@ -131,7 +132,7 @@ Not part of the visible text:
 
 HTML inside a line counts as written.
 A link written as a bare address in angle brackets shows its address, so the address counts.
-A code span that runs over a line break counts toward the line it starts on.
+A code span or an image's alternative text that runs over a line break counts toward the line it starts on, and the text after it toward the line it ends on.
 A length is the number of characters of the visible text.
 The visible text follows the rules above, not a browser's rendering, so a count can differ from what a browser shows.
 
@@ -187,12 +188,19 @@ As a regular expression over the matching text:
 \S[.?!]\s+(?=[^\W\d_]|`|\[)
 ```
 
+A project's own `sentence-end` expression replaces this one; for any expression:
+
+- the end mark of a match is its last `.`, `?` or `!`, or its last character that is not a space when it has none of them;
+- matches may overlap, so an expression that also takes the next sentence's first letter still finds every end;
+- an end is counted only when a letter, a digit or a code span follows it on the line, so the end of a line's last sentence is never counted.
+
 A sentence end found this way is not counted in two cases:
 
 - **An abbreviation.** The word the sentence end lies in is a known abbreviation, compared without regard to case.
   The word is the run of characters around the end mark up to the spaces on each side, without brackets and quotes at its start.
   The built-in abbreviations are `e.g.`, `i.e.`, `etc.`, `vs.` and `cf.`.
 - **A bold label.** The end mark is the last character inside a bold run that starts the line, or the character right after that run.
+  A label that runs over a line break stays a label until its bold run closes.
   So both `**Changed, not built yet.** The old form still works.` and `**Changed, not built yet**. The old form still works.` hold one sentence.
   A note or a list item may start with such a label, and the label is not a sentence of its own.
 
@@ -211,7 +219,7 @@ Two settings of this kind change how sentence ends are found ([configuration.md]
 
 - `extra-abbreviations` adds abbreviations to the built-in ones, each written with its final period.
   An entry without a final period gets one, so `"approx"` works like `"approx."`.
-- `sentence-end` replaces the default regular expression with the project's own, looked for in the same matching text.
+- `sentence-end` replaces the default regular expression with the project's own, looked for in the same matching text; an expression that can match an empty string anywhere in a line is a wrong value.
   The two cases above, abbreviations and bold labels, apply to its matches too.
 
 ## `text.nested-parentheses`
@@ -219,8 +227,8 @@ Two settings of this kind change how sentence ends are found ([configuration.md]
 Parentheses are looked for in text blocks.
 A text block is one paragraph, heading or table cell, with its lines taken together.
 Each paragraph of a list item or of a block quote is a text block of its own.
-Parentheses are the characters `(` and `)` in the text of a text block and in the text of its links.
-Parentheses in code spans, in the targets of links and images, and in a link written as a bare address are not looked at.
+Parentheses are the characters `(` and `)` in the text of a text block in the text of its links and in the alternative text of its images.
+Parentheses in code spans, in the targets of links and images, and in a link written as a bare address in angle brackets are not looked at; an address written without angle brackets is plain text, and its parentheses are looked at.
 
 - The parentheses of a text block are matched in pairs: each `)` with the nearest `(` before it that is not matched yet.
 - A `)` with no `(` before it is passed over, so a list number such as `1)` or `a)` never gets a warning.
@@ -260,6 +268,15 @@ The warning is on the doc's first line, and its message is in [check.md](command
 
 ```
 warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: "implemented" in "status" is ignored: …
+```
+
+## `code.ambiguous-role`
+
+With the code check ([check.md](commands/check.md#what-the-check-reports)), a role in a docstring whose target matches several code elements by the end of their dotted paths gets this warning, on its code file and line.
+Its message is in [check.md](commands/check.md#what-the-check-reports).
+
+```
+warning(level=1): code.ambiguous-role: src/example/ui.py:12: more than one code element for ".SiteBuilder": "example.build.SiteBuilder", "example.widgets.SiteBuilder"
 ```
 
 ## What it does not do

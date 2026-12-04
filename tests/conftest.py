@@ -115,9 +115,12 @@ ROOT_INDEX_WITH_GUIDES = (
     "## Children\n\n- [roadmap.md](roadmap.md) — M.\n- [meta/index.md](meta/index.md) — R.\n"
     "- [architecture/index.md](architecture/index.md) — A.\n- [guides/](guides/index.md) — G.\n"
 )
+SCENARIO_IMPLEMENTED_MESSAGE = (
+    '"implemented" in "status" is ignored: the "scenarios" layer has no build status, and the value can mislead a '
+    "reader once the doc that owns the rules changes and nobody updates it"
+)
 SCENARIO_IMPLEMENTED_WARNING = (
-    'warning: docs/scenarios/import.md:1: "implemented" in "status" is ignored: the "scenarios" layer has no build '
-    "status, and the value can mislead a reader once the doc that owns the rules changes and nobody updates it"
+    "warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: " + SCENARIO_IMPLEMENTED_MESSAGE
 )
 
 
@@ -223,6 +226,11 @@ def _with_overrides(defaults: dict[str, object], overrides: dict[str, object]) -
     return merged
 
 
+def _render_doc_file(front_matter: dict[str, object], body: str) -> str:
+    """Return the text of a doc file: the front matter as YAML between ``---`` lines, an empty line, then the body."""
+    return "---\n" + yaml.safe_dump(front_matter, sort_keys=False) + "---\n\n" + body
+
+
 def write_doc(root: Path, path: str, body: str = "", **front_matter: object) -> Path:
     """Write ``docs/<path>`` with valid default front matter and return the file.
 
@@ -242,11 +250,9 @@ def write_doc(root: Path, path: str, body: str = "", **front_matter: object) -> 
         "tags": [],
         "related": [],
     }
-    merged = _with_overrides(defaults, front_matter)
-    text = "---\n" + yaml.safe_dump(merged, sort_keys=False) + "---\n\n" + body
     file = root / "docs" / path
     file.parent.mkdir(parents=True, exist_ok=True)
-    file.write_text(text, encoding="utf-8")
+    file.write_text(_render_doc_file(_with_overrides(defaults, front_matter), body), encoding="utf-8")
     return file
 
 
@@ -270,7 +276,8 @@ def make_doc(path: str = "meta/x.md", body: str = "", body_line: int = 1, /, **f
         "tags": [],
         "related": [],
     }
-    return Doc(path, _with_overrides(defaults, front_matter), body, body_line, None)
+    merged = _with_overrides(defaults, front_matter)
+    return Doc(path, merged, body, body_line, None, len(_render_doc_file(merged, body)))
 
 
 @pytest.fixture(params=list(SiteRendererName))

@@ -322,3 +322,11 @@ def test_check_code_components_splits_known_and_unknown() -> None:
     checked = config.check_code_components({"core"})
     assert checked.known == {"a": ("core",), "b": ("core",), "c": ()}
     assert checked.unknown == (("a", "nope"), ("c", "gone"), ("c", "nope"))
+
+
+@pytest.mark.parametrize("sentence_end", ["\\\\b", "$", "x*", "(?=[.])"])
+def test_a_sentence_end_that_matches_the_empty_string_inside_a_line_is_invalid(sentence_end: str):
+    config = ProjectConfig.from_bytes(
+        f'[check.warnings.text.sentences-per-line]\nsentence-end = "{sentence_end}"\n'.encode()
+    )
+    assert config.problems == ('"check.warnings.text.sentences-per-line.sentence-end" must not match the empty string',)

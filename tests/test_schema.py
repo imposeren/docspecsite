@@ -1,12 +1,13 @@
 import datetime
 
 import pytest
-from conftest import SCENARIO_IMPLEMENTED_WARNING, make_doc
+from conftest import SCENARIO_IMPLEMENTED_MESSAGE, make_doc
 
 from docspecsite.docs import Doc, DocStatus
 from docspecsite.problems import Problem
 from docspecsite.schema import FrontMatterValidator, is_valid_status, make_status_edit_hint
 from docspecsite.vocabulary import Vocabulary
+from docspecsite.warning_kinds import WarningKindName
 
 VOCAB = Vocabulary(
     components=frozenset({"docs-system", "core"}),
@@ -43,7 +44,7 @@ def test_valid_doc_has_no_problems() -> None:
 
 
 def test_doc_with_load_error_reports_only_the_error() -> None:
-    broken = Doc("x.md", None, "", 1, "no front matter")
+    broken = Doc("x.md", None, "", 1, "no front matter", 0)
     assert FrontMatterValidator(VOCAB, ADR_PREFIXES).check(broken) == [Problem("x.md", None, "no front matter")]
 
 
@@ -118,8 +119,8 @@ def test_milestone_and_priority() -> None:
 
 def test_a_null_milestone_or_priority_is_still_a_problem() -> None:
     fields = make_doc().front_matter or {}
-    assert_one(Doc("meta/x.md", {**fields, "milestone": None}, "", 1, None), 'unknown milestone "None"')
-    assert_one(Doc("meta/x.md", {**fields, "priority": None}, "", 1, None), '"priority" must be one of')
+    assert_one(Doc("meta/x.md", {**fields, "milestone": None}, "", 1, None, 0), 'unknown milestone "None"')
+    assert_one(Doc("meta/x.md", {**fields, "priority": None}, "", 1, None, 0), '"priority" must be one of')
 
 
 def test_redirect_valid() -> None:
@@ -223,7 +224,7 @@ def test_adr_name_rule_covers_subdirectories() -> None:
 
 
 def test_adr_name_rule_runs_without_front_matter() -> None:
-    adr = Doc("architecture/decisions/0001-x.md", None, "", 1, "no front matter")
+    adr = Doc("architecture/decisions/0001-x.md", None, "", 1, "no front matter", 0)
     found = FrontMatterValidator(VOCAB, ADR_PREFIXES).check(adr)
     assert [p.message for p in found] == [
         "no front matter",
@@ -371,8 +372,9 @@ def test_a_status_hint_in_a_scenario_doc_keeps_the_ignored_values(status: list[s
 
 def test_an_implemented_status_gives_one_warning() -> None:
     problems = collect_problems(make_scenario_doc(status="implemented"))
-    assert [str(p) for p in problems] == [SCENARIO_IMPLEMENTED_WARNING]
-    assert all(p.is_warning for p in problems)
+    assert [(p.path, p.line_number, p.kind_name, p.level, p.message) for p in problems] == [
+        ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, None, SCENARIO_IMPLEMENTED_MESSAGE)
+    ]
 
 
 @pytest.mark.parametrize(
@@ -380,8 +382,9 @@ def test_an_implemented_status_gives_one_warning() -> None:
 )
 def test_an_implemented_status_in_a_list_gives_one_warning(status: list[str]) -> None:
     problems = collect_problems(make_scenario_doc(status=status))
-    assert [str(p) for p in problems] == [SCENARIO_IMPLEMENTED_WARNING]
-    assert all(p.is_warning for p in problems)
+    assert [(p.path, p.line_number, p.kind_name, p.level, p.message) for p in problems] == [
+        ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, None, SCENARIO_IMPLEMENTED_MESSAGE)
+    ]
 
 
 @pytest.mark.parametrize("status", ["specified", "changed", ["specified", "changed"]])
@@ -393,7 +396,7 @@ def test_other_build_statuses_are_ignored_without_a_warning(status: object) -> N
 def test_a_status_written_with_no_value_is_still_a_problem(raw_status: object) -> None:
     def collect_written_messages(path: str) -> list[str]:
         fields = make_doc(path, related=["behavior/import.md"]).front_matter or {}
-        return collect_messages(Doc(path, {**fields, "status": raw_status}, "", 1, None))
+        return collect_messages(Doc(path, {**fields, "status": raw_status}, "", 1, None, 0))
 
     expected = collect_written_messages("behavior/import.md")
     assert expected
@@ -406,9 +409,9 @@ def test_a_milestone_and_a_priority_in_a_scenario_doc_are_ignored() -> None:
 
 def test_the_directory_decides_the_layer_of_a_scenario_doc() -> None:
     problems = collect_problems(make_scenario_doc(status="implemented", layer="behavior"))
-    assert [str(p) for p in problems] == [
-        'docs/scenarios/import.md:1: layer "behavior" does not match the directory (expected "scenarios")',
-        SCENARIO_IMPLEMENTED_WARNING,
+    assert [(p.path, p.line_number, p.kind_name, p.message) for p in problems] == [
+        ("scenarios/import.md", 1, None, 'layer "behavior" does not match the directory (expected "scenarios")'),
+        ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, SCENARIO_IMPLEMENTED_MESSAGE),
     ]
 
 

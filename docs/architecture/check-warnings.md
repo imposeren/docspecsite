@@ -2,7 +2,7 @@
 title: Check warnings and their levels — design
 summary: How `docspecsite check` builds its warnings — one registry of warning kinds, the effective `[check]` settings, one level step that resolves levels and the pass-or-fail decision, text checks in a module of their own, and the visible-text segments that `MarkdownText` hands them.
 layer: architecture
-status: specified
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -15,7 +15,7 @@ related:
   - architecture/docs-tooling.md
   - architecture/statuses.md
   - architecture/decisions/DSS-0010-warning-levels-in-check.md
-code: [docspecsite.check, docspecsite.problems, docspecsite.config, docspecsite.cli, docspecsite.markdown]
+code: [docspecsite.check, docspecsite.problems, docspecsite.warning_kinds, docspecsite.config, docspecsite.cli, docspecsite.markdown, docspecsite.text_checks]
 ---
 
 # Check warnings and their levels — design
@@ -89,14 +89,15 @@ A problem has no level: no setting can turn a broken rule into a pass.
 
 ### Settings
 
-`ProjectConfig` holds the `[check]` table, parsed by `ProjectConfigParser`:
+`ProjectConfig.check_settings` holds the `[check]` table as a `CheckSettings`, parsed by `ProjectConfigParser`:
 
-- `fail-on`, when the file sets it;
-- for each kind of the registry, its effective level, its effective limit when it has one, and its extra settings.
+- `fail_on`, when the file sets it;
+- `settings_by_kind`: for each kind of the registry, a `KindSettings` with its effective `level` and its `extra_values`;
+- `limits_by_kind`: the effective limit of each kind that has one.
 
 The effective values are the registry's defaults with the file's values in their place.
 The parser joins the table path below `check.warnings` with `.` into a kind's name, so `[check.warnings.text.line-length]` holds the settings of `text.line-length`.
-It joins only unquoted keys: a quoted key such as `"text.line-length"` is one key that names no kind.
+A key that holds a `.` can only come from quotes, such as `"text.line-length"`: it is one key that names no kind.
 A key under `check.warnings` whose path without its last part is not a kind's name, and a key that the kind does not have, is an unknown setting named by its dotted path, such as `check.warnings.text.line-lenght`.
 A table that holds only kinds' tables, such as `check.warnings.text`, is not itself checked.
 A `sentence-end` setting that is not a valid regular expression is an invalid value.
@@ -122,12 +123,16 @@ The command passes the one fail-on to the check module, prints the result and ma
 
 ### The text checks
 
-The checks of the five text kinds live in a module of their own, apart from `docspecsite.check`.
-`docspecsite.check` builds the text checks from `ProjectConfig`'s effective settings, each with its kind's effective limit and extra settings, so a text check reads no settings while it runs.
-The text-check module uses only `MarkdownText`, `Problem` and the registry; `docspecsite.config` does not import it.
+The four checks that read text blocks, `text.line-length`, `text.table-cell-length`, `text.sentences-per-line` and `text.nested-parentheses`, run as one check, `DocumentTextBlockChecks`, in a module of their own, apart from `docspecsite.check`.
+It walks a doc's text blocks once and hands each block to each of its parts, one `TextBlockCheck` for each of the four kinds.
+`docspecsite.check` passes it the effective `CheckSettings` of `ProjectConfig`, and `DocumentTextBlockChecks` builds each part with its kind's effective limit and extra settings, so no part reads settings while it runs.
+A part whose warning kind is at level 0 is not built, so a turned-off kind costs no work; with all four at level 0, the check is not built.
+`doc.size` stays a check of its own and is likewise not built at level 0.
+The text-check module uses only the doc model (`Doc`, `DocCheck`), `MarkdownText`, `Problem` and the registry; `docspecsite.config` does not import it.
 The existing [DSR-53](../behavior/docs-format.md#layers-without-a-build-status) warning keeps its detection in the front-matter check and only names its kind, `front-matter.ignored-build-status`.
+The code check's warning on a role with several matches keeps its detection in the code reference's lookup and names its kind, `code.ambiguous-role`, where the check turns the lookup's findings into problems.
 
-`docspecsite.markdown.MarkdownText` is the one place that reads markdown-it-py tokens for these checks.
+The `docspecsite.markdown` module, through `MarkdownText.text_blocks`, is the one place that reads markdown-it-py tokens for these checks.
 It hands each line, table cell and text block on as visible text split into segments, each with its source line and one of three marks:
 
 - text;
@@ -140,7 +145,7 @@ To walk nested tokens, such as list items, block quotes and table cells, `Markdo
 A change of token shapes in a later markdown-it-py then touches `MarkdownText` only.
 `MarkdownText` reads the tokens of the parse that `check` already makes, so the text checks add no second reading of the docs; the checks see only segments, never tokens.
 
-Sentence detection is one step with a line's text in and match positions out.
+Sentence detection is one step with a line in and match positions out: it builds the line's matching text from its segments, then looks for the ends.
 Its default expression, the built-in abbreviations and the two settings that change them are in [behavior/check-warnings.md](../behavior/check-warnings.md#where-a-sentence-ends).
 
 ## Interfaces
@@ -156,13 +161,13 @@ The registry's defaults make every kind work without settings, and `fail-on` def
 
 ## Seams
 
-- **A new kind** is one registry entry and one check, its extra settings' checks included.
+- **A new kind** is one registry entry and one check, its extra settings' checks included; a kind that reads text blocks is one more part of the text-block check instead.
 - **Every level and limit, and fail-on,** is a setting.
 - **The area in a kind's name,** such as `text`, leaves room for more kinds without name clashes; no setting or behavior belongs to an area.
 - **`[check.warnings.<name>]` is a table,** so a later key can carry an exemption or a limit per layer or path without a new layout.
   Neither is built: [behavior/check-warnings.md](../behavior/check-warnings.md#what-it-does-not-do).
 - **The settings are plain nested tables,** so a declared settings model can read them later without renaming a key.
-- **Sentence detection** is a step with a string in and positions out, so a sentence-splitting library can replace it without touching the rest.
+- **Sentence detection** is a step with a line in and positions out (`SentenceEnds`), so a sentence-splitting library can replace it without touching the checks.
 - **`[check]` names its command,** so levels for `build` could follow the same shape in a `[build]` table; none is built.
 
 ## Decisions

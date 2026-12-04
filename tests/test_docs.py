@@ -2,6 +2,7 @@ import pytest
 
 from docspecsite.docs import Doc, DocStatus, is_doc, is_redirect
 from docspecsite.problems import Problem
+from docspecsite.warning_kinds import WarningKindName
 
 
 def test_problem_str() -> None:
@@ -22,9 +23,39 @@ def test_problem_with_hint() -> None:
     assert problem == Problem("import.md", 12, problem.message)
 
 
-def test_a_warning_prints_without_its_hint() -> None:
-    warning = Problem("scenarios/import.md", 1, "ignored", is_warning=True, hint="h")
-    assert str(warning) == "warning: docs/scenarios/import.md:1: ignored"
+def test_a_warning_prints_with_its_level_and_kind_without_its_hint() -> None:
+    warning = Problem(
+        "scenarios/import.md", 1, "ignored", kind_name=WarningKindName.IGNORED_BUILD_STATUS, level=2, hint="h"
+    )
+    assert str(warning) == "warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: ignored"
+
+
+def test_a_warning_without_a_level_shows_an_unknown_level_but_cannot_be_reported() -> None:
+    warning = Problem("x.md", 1, "m", kind_name=WarningKindName.DOC_SIZE)
+    assert str(warning) == "warning(level=?): doc.size: docs/x.md:1: m"
+    with pytest.raises(ValueError):
+        warning.format_report(show_hint=False)
+
+
+def test_problems_and_warnings_sort_by_place_and_message_only() -> None:
+    later_problem = Problem("a.md", 2, "m")
+    warning = Problem("a.md", 1, "m", kind_name=WarningKindName.DOC_SIZE, level=2)
+    unresolved_warning = Problem("a.md", 1, "m", kind_name=WarningKindName.LINE_LENGTH)
+    problem = Problem("a.md", 1, "m")
+    ordered = sorted([later_problem, warning, unresolved_warning, problem])
+    # the three at line 1 keep their given order: sorting compares neither the kind (None for the problem) nor the level
+    assert [(p.line_number, p.kind_name, p.level) for p in ordered] == [
+        (1, WarningKindName.DOC_SIZE, 2),
+        (1, WarningKindName.LINE_LENGTH, None),
+        (1, None, None),
+        (2, None, None),
+    ]
+
+
+def test_a_warning_and_a_problem_with_one_place_and_message_differ():
+    problem = Problem("a.md", 1, "m")
+    warning = Problem("a.md", 1, "m", kind_name=WarningKindName.DOC_SIZE, level=2)
+    assert len({problem, warning}) == 2
 
 
 @pytest.mark.parametrize(
@@ -129,7 +160,7 @@ def test_doc_status_edits() -> None:
 
 
 def test_doc_without_loaded_front_matter_has_no_status() -> None:
-    status = Doc("x.md", None, "", 1, "no front matter").status
+    status = Doc("x.md", None, "", 1, "no front matter", 0).status
     assert (status.values, status.is_written) == ((), False)
 
 

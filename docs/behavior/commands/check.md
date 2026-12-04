@@ -170,7 +170,7 @@ src/example/build.py:7: Docs: line points to a missing doc: architecture/gone.md
 src/example/build.py:7: no heading "#stages" in docs/architecture/build.md
 ```
 
-It finds the target of a role by the rules of [DSR-34](../code-reference.md#requirements), as the site does; a role whose target matches several elements by the end of their dotted paths is a warning on its code file, such as `warning: src/example/ui.py:12: more than one code element for ".SiteBuilder": "example.build.SiteBuilder", "example.widgets.SiteBuilder"`.
+It finds the target of a role by the rules of [DSR-34](../code-reference.md#requirements), as the site does; a role whose target matches several elements by the end of their dotted paths is a warning of the kind `code.ambiguous-role` on its code file, such as `warning(level=1): code.ambiguous-role: src/example/ui.py:12: more than one code element for ".SiteBuilder": "example.build.SiteBuilder", "example.widgets.SiteBuilder"`.
 A `code:` link in a docstring is a problem on its code file and line, whatever its target, which is not looked up: docstrings refer to code with roles only ([DSR-34](../code-reference.md#requirements)).
 The hint gives the link's target in the `:obj:` role, which finds an element of any kind:
 
@@ -186,8 +186,6 @@ Without `code-dirs` the code check adds nothing.
 The problems in `docspecsite.toml` are given with each setting in [configuration.md](../configuration.md#settings); an unknown component in `[code-components]` is reported by every `check`, with or without the `code` check.
 
 ### Warnings
-
-> **Changed, not built yet.** Warnings are still printed as `warning: docs/<path>:<line>: <message>`, without kind or level, and `--strict` fails on any warning, since `--fail-on` and the `[check]` settings do not exist yet.
 
 A warning is something the check found that does not break a rule but deserves a look, such as an ignored value that can mislead a reader ([DSR-53](../docs-format.md#layers-without-a-build-status)) or a line that holds too many sentences.
 Every warning belongs to a warning kind and carries that kind's level ([DSR-54](../check-warnings.md#requirements)).
@@ -213,8 +211,6 @@ Both options are meant for CI, as `build --strict` is.
 The exit code is 0 when there is no problem and no warning at or above the run's fail-on, and 1 otherwise.
 
 ### Docs without a build status
-
-> **Changed, not built yet.** The warning is still printed with a plain `warning: ` before it, without its kind and level.
 
 In a doc of a [layer without a build status](../../meta/lifecycle.md#layers-without-a-build-status), today a scenario doc, the check ignores what [DSR-53](../docs-format.md#layers-without-a-build-status) says it ignores, and reports this warning and this problem, both on the doc's first line.
 A `status` field that holds `implemented`, as a single value or in a list, gets a warning of the kind `front-matter.ignored-build-status`, at the level that [check-warnings.md](../check-warnings.md#front-matterignored-build-status) gives:

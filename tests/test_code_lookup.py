@@ -225,7 +225,8 @@ def test_the_code_check_reports_a_target_the_site_does_not_find(example_tree: Pa
 
 def test_the_code_check_warns_about_several_matching_elements(example_tree: Path) -> None:
     expected = (
-        f'warning: src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: more than one code element for ".SiteBuilder": '
+        f"warning(level=1): code.ambiguous-role: src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: "
+        'more than one code element for ".SiteBuilder": '
         '"example.build.SiteBuilder", "example.widgets.SiteBuilder"'
     )
     assert _check_role(example_tree, ":class:`.SiteBuilder`", EXAMPLE_WIDGETS_SITE_BUILDER) == [expected]
@@ -233,7 +234,8 @@ def test_the_code_check_warns_about_several_matching_elements(example_tree: Path
 
 def test_the_code_check_warns_about_an_inherited_member_among_several_matches(example_tree: Path) -> None:
     expected = (
-        f'warning: src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: more than one code element for ".attempt": '
+        f"warning(level=1): code.ambiguous-role: src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: "
+        'more than one code element for ".attempt": '
         '"example.build.FastBuilder.attempt", "example.build.SiteBuilder.attempt"'
     )
     assert _check_role(example_tree, ":meth:`.attempt`") == [expected]

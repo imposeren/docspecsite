@@ -31,7 +31,7 @@ Every command reads the file as it is on disk in the checked-out files, never a 
 
 ## Requirements
 
-> **Changed, not built yet.** There is no `[versioning]` or `[check]` table: where versions come from and the warning levels of `check` are not settings yet.
+> **Changed, not built yet.** There is no `[versioning]` table: where versions come from is not a setting yet.
 
 This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
@@ -94,7 +94,9 @@ The problem `check` reports for an unknown component in `code-components`, here 
 
 - `"code-components" of "example.api" has an unknown component: "backned" (add it to architecture/components.md)`, in the same form as for an unknown component in a doc's `components`
 
-### `[check]`
+## Check
+
+> **Built.**
 
 The `[check]` table holds the settings of the check's warnings: the threshold that makes a warning fail the check, and each warning kind's level and limit ([check-warnings.md](check-warnings.md)).
 Only `check` reads it.
@@ -120,7 +122,7 @@ Each warning kind has a table of its own, `[check.warnings.<name>]`, where `<nam
 The table is plain nested TOML, written without quotes: its path below `check.warnings`, joined with `.`, is the kind's name.
 So `[check.warnings.text.line-length]` holds the settings of `text.line-length`.
 Nested tables keep a kind's name the same in the settings file and in the printed warnings, with no quotes to add or forget.
-A quoted name, such as `[check.warnings."text.line-length"]`, is not a kind's table: it is an unknown setting, named by its path, so each kind's table has one way to be written.
+A quoted name that holds a `.`, such as `[check.warnings."text.line-length"]`, is not a kind's table: it is an unknown setting, named by its path with its quotes.
 The defaults are in [The warning kinds](check-warnings.md#the-warning-kinds).
 
 | Key | Default | Meaning |

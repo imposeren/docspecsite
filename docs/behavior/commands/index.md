@@ -31,7 +31,6 @@ Each command's options, output and exit codes are in a doc of its own.
 ## Running a command
 
 > **Changed, not built yet.** Git is the only version control; `--optional-checks` knows only `code`, and deletes and renames are still rejected by `check --staged` ([check.md](check.md#what-the-check-reports)).
-> `check` has no `--fail-on` yet, so its `--strict` fails on any warning.
 
 `docspecsite [--repo DIR] <command> [options]` works on the docs of one repo: the current directory, or `DIR` given with `--repo` (the [checked repo](../glossary.md)).
 Every command reads `docspecsite.toml` from disk first ([configuration.md](../configuration.md)), then picks the [versioning backend](../glossary.md), the part of docspecsite that reads the project's version control ([versioning-backends.md](../versioning-backends.md)).

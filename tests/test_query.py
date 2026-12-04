@@ -24,7 +24,7 @@ DOCS = [
     make_doc("architecture/c.md", tags=["rules", "adr"], milestone="foundation", priority="should"),
     make_doc("guides/p.md", status=["implemented", "specified"]),
     make_doc("guides/q.md", status=["specified"]),
-    Doc("meta/broken.md", None, "", 1, "no front matter"),
+    Doc("meta/broken.md", None, "", 1, "no front matter", 0),
 ]
 
 

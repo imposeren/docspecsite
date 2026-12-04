@@ -294,6 +294,9 @@ class Doc:
     error: str | None
     """Why the front matter cannot be read, for the user; None when it is valid."""
 
+    file_char_count: int
+    """Number of characters of the doc's whole file text, front matter included."""
+
     @property
     def front_matter_title(self) -> str | None:
         """The front matter's ``title`` as text; None when it has none or the front matter did not load."""
@@ -345,7 +348,7 @@ class Doc:
         Args:
             path: Doc path relative to ``docs/``; only stored in :attr:`path`, nothing is read from it.
             text: Whole file text, front matter included; :attr:`body_line` keeps the body's line numbers relative
-                to it.
+                to it, and :attr:`file_char_count` counts its characters.
             split: The front matter's YAML and the body's line, as
                 :meth:`docspecsite.markdown.MarkdownText.split_front_matter` gives them, when already known (kept in
                 the body cache); the text is then not parsed as Markdown.
@@ -353,15 +356,15 @@ class Doc:
         source, body_line = split if split is not None else MarkdownText(text).split_front_matter()
         body = "\n".join(split_source_lines(text)[body_line - 1 :])
         if source is None:
-            return cls(path, None, body, body_line, "no front matter")
+            return cls(path, None, body, body_line, "no front matter", len(text))
         try:
             front_matter = yaml.safe_load(source)
         except (yaml.YAMLError, ValueError) as exc:  # ValueError: impossible dates like 2026-02-31
             message = " ".join(str(exc).split())
-            return cls(path, None, body, body_line, f"front matter is not valid YAML: {message}")
+            return cls(path, None, body, body_line, f"front matter is not valid YAML: {message}", len(text))
         if not isinstance(front_matter, dict):
-            return cls(path, None, body, body_line, "front matter is not a mapping")
-        return cls(path, {str(k): v for k, v in front_matter.items()}, body, body_line, None)
+            return cls(path, None, body, body_line, "front matter is not a mapping", len(text))
+        return cls(path, {str(k): v for k, v in front_matter.items()}, body, body_line, None, len(text))
 
 
 def is_redirect(front_matter: Mapping[str, object], path: str) -> bool:

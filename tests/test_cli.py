@@ -99,6 +99,8 @@ def _write_meta_doc(root: Path, body: str, **front_matter: object) -> None:
 def test_warnings_come_after_the_problems(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
     write_scenario_docs(docs_tree, status="implemented")
     _write_meta_doc(docs_tree, "# A\n\n[x](nope.md)\n")
+    # a fail-on of 0 fails on no warning, so the exit code 1 comes from the problem alone
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[check]\nfail-on = 0\n")
     assert main(["--repo", str(docs_tree), "check"]) == 1
     out, err = capsys.readouterr()
     lines = out.splitlines()
@@ -137,6 +139,69 @@ def test_strict_with_problems_and_warnings_prints_both_counts(
     assert "hint:" not in out
     assert out.splitlines()[-1] == SCENARIO_IMPLEMENTED_WARNING
     assert err == "1 problem(s)\n1 warning(s)\n"
+
+
+def test_a_level_setting_changes_the_printed_level(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+    write_scenario_docs(docs_tree, status="implemented")
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
+        "[check.warnings.front-matter.ignored-build-status]\nlevel = 3\n"
+    )
+    assert main(["--repo", str(docs_tree), "check"]) == 0
+    assert capsys.readouterr().out.splitlines() == [SCENARIO_IMPLEMENTED_WARNING.replace("level=2", "level=3")]
+
+
+def test_a_kind_at_level_0_prints_nothing_and_is_not_counted(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+    write_scenario_docs(docs_tree, status="implemented")
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
+        "[check.warnings.front-matter.ignored-build-status]\nlevel = 0\n"
+    )
+    assert main(["--repo", str(docs_tree), "check", "--strict"]) == 0
+    assert capsys.readouterr() == ("", "")
+
+
+@pytest.mark.parametrize(
+    ("setting", "option", "exit_code"),
+    [
+        pytest.param("3", [], 0, id="setting above the level"),
+        pytest.param("2", [], 1, id="setting at the level"),
+        pytest.param("1", [], 1, id="setting below the level"),
+        pytest.param("3", ["--fail-on", "2"], 1, id="option at the level over a setting above it"),
+        pytest.param("2", ["--fail-on", "0"], 0, id="option 0 over a setting at the level"),
+        pytest.param(None, ["--fail-on", "2"], 1, id="option at the level without a setting"),
+        pytest.param(None, ["--fail-on", "3"], 0, id="option above the level without a setting"),
+        pytest.param("3", ["--strict"], 1, id="strict over a setting above the level"),
+    ],
+)
+def test_a_warning_fails_the_check_only_at_or_above_the_fail_on_of_the_option_else_the_setting(
+    docs_tree: Path, capsys: pytest.CaptureFixture[str], setting: str | None, option: list[str], exit_code: int
+):
+    write_scenario_docs(docs_tree, status="implemented")
+    fail_on_table = "" if setting is None else f"[check]\nfail-on = {setting}\n"
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
+        f"{fail_on_table}[check.warnings.front-matter.ignored-build-status]\nlevel = 2\n"
+    )
+    assert main(["--repo", str(docs_tree), "check", *option]) == exit_code
+    # the same warning line and count whatever the fail-on
+    assert capsys.readouterr() == (SCENARIO_IMPLEMENTED_WARNING + "\n", "1 warning(s)\n")
+
+
+@_SHOW_DOCSPECSITE_WARNINGS
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param(["list"], id="list"),
+        pytest.param(["backlinks", "index.md"], id="backlinks"),
+        pytest.param(["build", "--out", "<tmp>/site"], id="build"),
+    ],
+)
+def test_other_commands_skip_the_check_table(
+    git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], command: list[str]
+):
+    (git_repo / ProjectConfig.CONFIG_FILE).write_text("[check]\nfail-on = -1\n")
+    arguments = [argument.replace("<tmp>", str(tmp_path)) for argument in command]
+    assert main(["--repo", str(git_repo), *arguments]) == 0
+    # the invalid fail-on would give a warning naming "check.fail-on": none means the command skipped the table
+    assert "check" not in capsys.readouterr().err
 
 
 def test_cli_check_no_hints(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:

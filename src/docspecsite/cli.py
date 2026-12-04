@@ -12,7 +12,7 @@ from collections.abc import Callable, Generator, Iterator
 from contextlib import contextmanager
 from functools import partial
 from pathlib import Path
-from typing import TextIO, override
+from typing import ClassVar, TextIO, override
 
 from . import __version__
 from .build import BuildError, run_build
@@ -31,10 +31,14 @@ from .query import (
 )
 from .site_renderers import RendererError
 from .text import UnreadableTextError, show_name_bytes
+from .warning_kinds import FAIL_ON_NO_WARNING
 
 
 class CommandParser:
     """Builder of the argument parser of the ``docspecsite`` command."""
+
+    STRICT_FAIL_ON: ClassVar[int] = 1
+    """The fail-on that ``check --strict`` stands for."""
 
     class HelpFormatter(argparse.ArgumentDefaultsHelpFormatter):
         """Help formatter of the command and its subcommands; it shows each option's default unless it is unset."""
@@ -61,6 +65,21 @@ class CommandParser:
             return choice_type.parse_list(text)
         except ValueError as exc:
             raise argparse.ArgumentTypeError(str(exc)) from exc
+
+    @staticmethod
+    def parse_fail_on(text: str) -> int:
+        """Return the fail-on level given on the command line.
+
+        Args:
+            text: The command-line value: a whole number of 0 or more, in ASCII digits.
+
+        Raises:
+            argparse.ArgumentTypeError: The text is not a whole number of 0 or more.
+        """
+        # int() alone would also take signs, spaces and underscores ("+1", " 1", "1_0")
+        if not (text.isascii() and text.isdigit()):
+            raise argparse.ArgumentTypeError("must be a whole number of 0 or more")
+        return int(text)
 
     @staticmethod
     def build() -> argparse.ArgumentParser:
@@ -101,11 +120,20 @@ class CommandParser:
             action="store_false",
             help="leave out the hint lines under the problems",
         )
-        check_parser.add_argument(
+        # argparse rejects --strict and --fail-on together as a command-line error (exit code 2)
+        fail_on_options = check_parser.add_mutually_exclusive_group()
+        fail_on_options.add_argument(
+            "--fail-on",
+            metavar="N",
+            type=CommandParser.parse_fail_on,
+            help="fail on warnings at level N or above; 0 fails on none (default: the [check] setting, else 0)",
+        )
+        fail_on_options.add_argument(
             "--strict",
-            dest="fail_on_warnings",
-            action="store_true",
-            help="exit with 1 on warnings too (for CI)",
+            dest="fail_on",
+            action="store_const",
+            const=CommandParser.STRICT_FAIL_ON,
+            help="same as --fail-on 1 (for CI)",
         )
         check_parser.set_defaults(handler=run_check_command)
 
@@ -172,18 +200,21 @@ class CommandParser:
 def run_check_command(args: argparse.Namespace) -> int:
     """Run the ``check`` command and print its problems, then its warnings, and their counts on stderr.
 
-    Returns exit status 1 when problems are found, when warnings are found and ``fail_on_warnings`` is set, or when
-    ``staged`` is set outside git, else 0.
+    Returns exit status 1 when problems are found, when a warning's level is at or above the run's fail-on, or when
+    ``staged`` is set outside git, else 0. The fail-on is ``fail_on`` when given, else the ``[check]`` setting, else 0.
 
     Docs: behavior/commands/check.md#what-the-check-reports
+    Docs: architecture/check-warnings.md#the-check-command
 
     Args:
         args: Parsed ``check`` options; ``repo``, ``staged``, ``optional_checks`` (the set of
             :class:`~docspecsite.check.OptionalCheck` to run as well), ``show_hints`` (whether to print the hint
-            lines under the problems) and ``fail_on_warnings`` (whether warnings fail the check too) are used.
+            lines under the problems) and ``fail_on`` (the level from which a warning fails the check; None when the
+            command line gives none) are used.
     """
+    checker = Checker(args.repo)
     try:
-        problems = Checker(args.repo).run(include_staged=args.staged, optional_checks=args.optional_checks)
+        problems = checker.run(include_staged=args.staged, optional_checks=args.optional_checks)
     except GitError as exc:
         print(f"docspecsite check --staged: {exc}", file=sys.stderr)
         return 1
@@ -195,7 +226,13 @@ def run_check_command(args: argparse.Namespace) -> int:
         print(f"{problem_count} problem(s)", file=sys.stderr)
     if warning_count:
         print(f"{warning_count} warning(s)", file=sys.stderr)
-    return 1 if problem_count or (args.fail_on_warnings and warning_count) else 0
+    if args.fail_on is not None:
+        fail_on = args.fail_on
+    elif checker.check_settings.fail_on is not None:
+        fail_on = checker.check_settings.fail_on
+    else:
+        fail_on = FAIL_ON_NO_WARNING
+    return 1 if Checker.is_failing_result(problems, fail_on) else 0
 
 
 def run_list_command(args: argparse.Namespace) -> int:
