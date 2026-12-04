@@ -50,7 +50,10 @@ A solution should be:
 2. **A relative span in the project's uv settings, with a uv version floor.**
    Every resolution of `uv.lock`, by any contributor or tool, applies the same cooldown to direct and transitive dependencies, and the setting is reviewed and versioned with the code.
    Upgrades stay a single command, and a fix needed sooner is let through per package.
-   Weaknesses: a resolution run at a different time can give a different lock, so a lock is not reproducible the way option 4's is; every uv that locks must support spans, hence the floor; and when a requirement can only be met by a version inside the span, uv's resolution error does not say that the cooldown excluded the newer versions.
+   Weaknesses:
+   - A resolution run at a different time can give a different lock, so a lock is not reproducible the way option 4's is.
+   - Every uv that locks must support spans, hence the floor.
+   - When a requirement can only be met by a version inside the span, uv's resolution error does not say that the cooldown excluded the newer versions.
 3. **A machine-wide setting in each contributor's own uv configuration.**
    Covers every project on one machine.
    Lost because it is not shared with other contributors or with any automation that locks, so the lock's safety depends on who ran `uv lock`.

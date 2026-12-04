@@ -352,7 +352,8 @@ Feature: A symlinked image in the check
 
 ## The site
 
-The site has no pages for a symlink, and keeps a doc's versions only where its path was a doc ([On the site](../behavior/doc-symlinks.md#on-the-site)); a symlink it cannot follow is left out, and links to it are not found ([Other files under docs/](../behavior/doc-symlinks.md#other-files-under-docs)).
+The site has no pages for a symlink, and keeps a doc's versions only where its path was a doc ([On the site](../behavior/doc-symlinks.md#on-the-site)).
+A symlink it cannot follow is left out, and links to it are not found ([Other files under docs/](../behavior/doc-symlinks.md#other-files-under-docs)).
 
 ```gherkin
 Feature: Symlinks on the site

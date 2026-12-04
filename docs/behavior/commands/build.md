@@ -42,8 +42,16 @@ Two builds of the same repo can run at the same time when each writes to an outp
 
 The first line on stderr names the backend in use, and `(auto)` when `auto` picked it: `versioning: git (auto)`, `versioning: none (auto)`, `versioning: git`.
 
-- `--ref` names the [revision](../glossary.md) whose history gives the versions; its code gives the code reference. With git it is a branch, tag or commit, and the history is its [main line of history](../glossary.md). With git, the default is the commit that is checked out now (`HEAD` in git), on whichever branch, so that the site shows what you have checked out. With both `--include-worktree` and a `--ref`, the working copy is everything in which the working tree differs from that ref. With `none`, giving `--ref` is a command-line error. The settings always come from the working tree's `docspecsite.toml` ([configuration.md](../configuration.md)).
-- `--include-worktree` adds uncommitted doc changes on top of the built revision as a "working copy (uncommitted)" version, and reads the code and the files under `docs/` from the working tree. A code page whose file is new or changed in the working tree has no source links (the links from each code element to its source file on the repo's web host), since the built revision does not hold the code it shows; the pages of unchanged files keep theirs. It is meant for previews while writing, never for CI (continuous integration, the automatic checks and builds on a server). With `none` it is accepted and changes nothing: the docs, the code and the files under `docs/` are always read from disk.
+- `--ref` names the [revision](../glossary.md) whose history gives the versions; its code gives the code reference.
+  With git it is a branch, tag or commit, and the history is its [main line of history](../glossary.md).
+  With git, the default is the commit that is checked out now (`HEAD` in git), on whichever branch, so that the site shows what you have checked out.
+  With both `--include-worktree` and a `--ref`, the working copy is everything in which the working tree differs from that ref.
+  With `none`, giving `--ref` is a command-line error.
+  The settings always come from the working tree's `docspecsite.toml` ([configuration.md](../configuration.md)).
+- `--include-worktree` adds uncommitted doc changes on top of the built revision as a "working copy (uncommitted)" version, and reads the code and the files under `docs/` from the working tree.
+  A code page whose file is new or changed in the working tree has no source links (the links from each code element to its source file on the repo's web host), since the built revision does not hold the code it shows; the pages of unchanged files keep theirs.
+  It is meant for previews while writing, never for CI (continuous integration, the automatic checks and builds on a server).
+  With `none` it is accepted and changes nothing: the docs, the code and the files under `docs/` are always read from disk.
 - `--parts` names the parts to build, separated by commas without spaces: `docs`, `code` ([DSR-35](../site.md#rendering)).
   Without it, every part the repo has is built: `docs`, and `code` when `code-dirs` is set.
   An unknown part, or an empty list, is a command-line error; `code` without `code-dirs` stops the build before it starts.
@@ -51,7 +59,8 @@ The first line on stderr names the backend in use, and `(auto)` when `auto` pick
   It wins over the `renderer` setting ([configuration.md](../configuration.md#site)), which applies when the option is not given; without either, the renderer is `sphinx`.
   An unknown name is a command-line error.
   Building the same revision once with each renderer, into two output directories, gives both sites of the same docs side by side.
-- `--strict` stops at the first page error without writing anything, and turns every warning into an error. It is meant for CI.
+- `--strict` stops at the first page error without writing anything, and turns every warning into an error.
+  It is meant for CI.
   Warnings come only from the parts being built, so `--parts docs --strict` does not fail on docstrings.
 
 A docs-only build (`--parts docs`):
@@ -86,7 +95,8 @@ Such a warning names where its cause is, followed by the tool's own message:
 
 A warning never names a file that docspecsite writes for the tool while drawing.
 As for an unresolvable link, a warning about a doc is given only for its latest version: older versions and diffs give no such warning.
-A failure of that tool itself, even while it draws one page (rather than a problem it reports as a warning), stops the whole build with one error line, `error: sphinx: <exception class>: <message>`, where `<exception class>` names the kind of failure; the exit code is 1, and the output directory is left as it was.
+A failure of that tool itself, even while it draws one page (rather than a problem it reports as a warning), stops the whole build with one error line, `error: sphinx: <exception class>: <message>`, where `<exception class>` names the kind of failure.
+The exit code is 1, and the output directory is left as it was.
 It is the same with `--strict`: that one error line is all the build prints for the failure.
 Such a failure does not stay local to its page because the tool draws all its pages in one run: after a failure inside it, no page of that run can be trusted, and none can be left out alone.
 A symlink that leads to a doc gets no pages, and the build says nothing about it: it is neither an error nor a warning and is not counted, since `check` reports it ([DSR-39](../doc-symlinks.md#on-the-site)).
@@ -137,10 +147,13 @@ warning: docspecsite.toml: "code-components" of "example.api" has an unknown com
 ```
 
 A symlink in a code directory that points to an absolute path or out of the code directories is left out of the code read from the ref, with a warning naming it.
-A path in `code-dirs` that is a symlink is followed within the built revision: the files of the directory it leads to are read as that code directory; one that leads to an absolute path, out of the repo or to nothing is left out with a warning naming it, as a symlinked image under `docs/` is, and one that leads to a file is left out with a warning too ([Input that cannot be used](index.md#input-that-cannot-be-used)).
+A path in `code-dirs` that is a symlink is followed within the built revision: the files of the directory it leads to are read as that code directory.
+A path in `code-dirs` that leads to an absolute path, out of the repo or to nothing is left out with a warning naming it, as a symlinked image under `docs/` is, and one that leads to a file is left out with a warning too ([Input that cannot be used](index.md#input-that-cannot-be-used)).
 
 The last line counts the pages built, of them those the renderer drew in this build and those it took from its cache, and, apart from them, the pages that failed (left out of the site).
-With the `sphinx` renderer, the pages counted are the doc, version, diff, index and code pages, not the search page or the other pages and files the documentation tool adds on its own; those counted as "from cache" are the [archive pages](../site.md#archive-pages) it took from its cache; the failed pages are those left out by an error that concerns one page.
+With the `sphinx` renderer, the pages counted are the doc, version, diff, index and code pages, not the search page or the other pages and files the documentation tool adds on its own.
+Those counted as "from cache" are the [archive pages](../site.md#archive-pages) it took from its cache.
+The failed pages are those left out by an error that concerns one page.
 
 The exit code is 0 when every page was built, 1 when a page failed or the build could not start (for example a `docspecsite.toml` that is not valid TOML or has an invalid value), and 2 for an unknown ref and the other command-line errors.
 

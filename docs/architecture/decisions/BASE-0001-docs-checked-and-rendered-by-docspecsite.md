@@ -30,7 +30,8 @@ Several projects follow the same method, in different languages, and each should
 ## Decision
 
 Option 3.
-Each project pins one docspecsite version, the same in `.pre-commit-config.yaml` and `compose.yaml`, and keeps its settings in `docspecsite.toml`. Design: [docs-tooling.md](../docs-tooling.md).
+Each project pins one docspecsite version, the same in `.pre-commit-config.yaml` and `compose.yaml`, and keeps its settings in `docspecsite.toml`.
+Design: [docs-tooling.md](../docs-tooling.md).
 
 ## Consequences
 

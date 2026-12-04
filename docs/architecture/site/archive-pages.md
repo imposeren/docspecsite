@@ -100,7 +100,8 @@ Builds share the cache, also two builds that run at the same time, while each bu
 
 ## Operational notes
 
-- **The cache changes no page.** A test builds a repo with versions twice with the `sphinx` renderer, first without and then with a filled cache, and fails when a page or the search index differs between the two sites, or when the two builds give different warnings; the repo holds one text with a `code:` link at two folder depths, so a cached body with code links drawn for the other depth fails the test ([Cache of the `sphinx` renderer](#cache-of-the-sphinx-renderer)).
+- **The cache changes no page.** A test builds a repo with versions twice with the `sphinx` renderer, first without and then with a filled cache, and fails when a page or the search index differs between the two sites, or when the two builds give different warnings.
+  The repo holds one text with a `code:` link at two folder depths, so a cached body with code links drawn for the other depth fails the test ([Cache of the `sphinx` renderer](#cache-of-the-sphinx-renderer)).
 
 ## Decisions
 

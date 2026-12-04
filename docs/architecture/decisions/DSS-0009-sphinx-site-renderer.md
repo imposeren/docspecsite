@@ -50,7 +50,8 @@ How the switch is made, judged in this order: both renderers can render the same
 Which generator, once the custom renderer goes:
 
 - **Sphinx with MyST-Parser and sphinx-autoapi** — renders CommonMark with front matter, resolves Sphinx's Python roles (`` :meth:`.attempt` ``) natively through its Python domain, generates the code reference without importing the code, and has full-text search and maintained themes; but it brings about 25 more packages, parts of the integration need private upstream code, and a parsed document passes between builds only as a pickle, so builds are slower.
-- **MkDocs with mkdocstrings, or Zensical** — polished themes and search, but cross-references in docstrings use mkdocstrings' own syntax, not Sphinx's roles, so the roles that docspecsite's docstrings and [DSR-34](../../behavior/code-reference.md#requirements) use would again need docspecsite's own resolver; Zensical is young and its plugin support is still settling.
+- **MkDocs with mkdocstrings, or Zensical** — polished themes and search, but cross-references in docstrings use mkdocstrings' own syntax, not Sphinx's roles, so the roles that docspecsite's docstrings and [DSR-34](../../behavior/code-reference.md#requirements) use would again need docspecsite's own resolver.
+  Zensical is young, and its plugin support is still settling.
 - **mystmd** (the MyST Markdown command-line tool) — native MyST, but a Node.js tool with no Python code reference of its own; it would add a second language runtime to the image.
 
 ## Decision
@@ -75,10 +76,12 @@ The design: [site/index.md](../site/index.md).
 - **Dependencies.** About 25 packages more in the image and in the prek hook's environment, each listed with its reason in [docs-tooling.md](../docs-tooling.md#dependencies).
   [DSR-23](../../behavior/distribution.md#requirements) and the guiding principle on dependencies ([architecture/index.md](../index.md#guiding-principles)) are reworded to the need: an established library before docspecsite's own code, each dependency with its reason, a new one by decision.
   Pygments, which Sphinx already brings, becomes a direct dependency for the highlighting of diff pages, which do not go through Sphinx ([site/archive-pages.md](../site/archive-pages.md#archive-pages)).
-- **Two code readers** (known risk). `check --optional-checks code` reads the code with griffe, the site's code reference with sphinx-autoapi and astroid.
+- **Two code readers** (known risk).
+  `check --optional-checks code` reads the code with griffe, the site's code reference with sphinx-autoapi and astroid.
   The griffe lookup follows Sphinx's rules ([DSR-34](../../behavior/code-reference.md#requirements)), and a test compares the two readers ([code-reference.md](../code-reference.md#operational-notes)).
   The check keeps its own lookup because resolving through Sphinx's Python domain needs a whole Sphinx and sphinx-autoapi run, which `check` in the commit hook does not load; griffe and the lookup stay when the `internal` renderer goes.
-- **Reliance on upstream internals** (known risk). Part of the integration uses private upstream code, not public extension points.
+- **Reliance on upstream internals** (known risk).
+  Part of the integration uses private upstream code, not public extension points.
   Every package whose private code the integration relies on, furo's templates included, is pinned to an exact version, and each place that relies on private upstream code is guarded by a test and has a named fallback ([site/sphinx.md](../site/sphinx.md#reliance-on-upstream-code)).
 - **Drift from the `internal` renderer's site**, accepted where the site stays good for people: the `sphinx` renderer's site is described in [site/sphinx.md](../site/sphinx.md), [site/archive-pages.md](../site/archive-pages.md) and [code-reference.md](../code-reference.md#code-reference-of-the-sphinx-renderer), and what changes for a project that still uses the `internal` renderer in [site/internal.md](../site/internal.md#pages-and-links).
 - **No incremental Sphinx builds.** [DSR-24](../../behavior/site.md#building) is reworded from incremental builds to pages that are never stale: Sphinx starts from nothing in every build, and what a build takes from earlier ones is in [site/archive-pages.md](../site/archive-pages.md#cache-of-the-sphinx-renderer).

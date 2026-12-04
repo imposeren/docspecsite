@@ -29,7 +29,13 @@ So every command runs the source being worked on.
 | Docker Engine + Compose v2 (with BuildKit) | yes | Runs everything, and builds the image other repos use ([distribution.md](distribution.md#docker-image)). |
 | git | yes | Source and doc versions. |
 | prek | yes, for contributors | Commit hooks ([quality-gate.md](quality-gate.md)). |
-| uv | yes, for contributors | The `pyrefly` and `docs-check` commit hooks run with `uv run` on the host ([quality-gate.md](quality-gate.md#prek-on-commit)); every other command can also run natively with `uv run`, for speed and IDE support. uv installs the same `.python-version` and `uv.lock` into `.venv/` ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)). Version 0.13.7 or later, the floor that goes with the [dependency cooldown](#dependency-cooldown). |
+| uv | yes, for contributors | Commit hooks and native runs, as the list below the table says. |
+
+The `uv` row in detail:
+
+- The `pyrefly` and `docs-check` commit hooks run with `uv run` on the host ([quality-gate.md](quality-gate.md#prek-on-commit)); every other command can also run natively with `uv run`, for speed and IDE support.
+- uv installs the same `.python-version` and `uv.lock` into `.venv/` ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)).
+- Version 0.13.7 or later, the floor that goes with the [dependency cooldown](#dependency-cooldown).
 
 ## Dependency cooldown
 
@@ -46,7 +52,8 @@ exclude-newer = "14 days"
   The image and `uv sync` install what the lock holds.
 - `required-version = ">=0.13.7"`: 0.13.7 is the version whose span support was checked.
   uv 0.9.17 up to 0.13.6 stops with uv's version error instead of locking.
-  uv before 0.9.17 cannot read the span: it only warns that it cannot parse `pyproject.toml`'s settings, ignores the floor with them, and locks without the cooldown; a current uv's `uv lock --check`, which the `uv-lock-check` commit hook runs ([quality-gate.md](quality-gate.md#prek-on-commit)), then reports the lock as out of date (trial locks with uv 0.9.16, 0.9.17, 0.11.0, 0.12.0 and 0.13.7, 2026-11-26).
+  uv before 0.9.17 cannot read the span: it only warns that it cannot parse `pyproject.toml`'s settings, ignores the floor with them, and locks without the cooldown.
+  A current uv's `uv lock --check`, which the `uv-lock-check` commit hook runs ([quality-gate.md](quality-gate.md#prek-on-commit)), then reports the lock as out of date (trial locks with uv 0.9.16, 0.9.17, 0.11.0, 0.12.0 and 0.13.7, 2026-11-26).
 
 A release needed sooner (a security fix, or a requirement only a newer version meets) is let through for its package alone with an `exclude-newer-package` entry under `[tool.uv]` that gives a shorter duration, e.g. `exclude-newer-package = { setuptools = "2 days" }`, not `false`, which would lift the cooldown for that package for good.
 The entry is removed in the first `uv lock --upgrade` after that release is older than 14 days.
@@ -57,14 +64,25 @@ Nothing removes it automatically; exemptions are rare enough to track by hand.
 | Service | Profile | Runs |
 | -- | -- | -- |
 | `dev` | `dev` (run-once) | Any command in the dev image (`docspecsite-dev:local`), e.g. `docker compose run --rm dev ruff format --check`. |
-| `test` | `dev` (run-once) | `pytest`, with the tests spread over one pytest-xdist worker per CPU core (`-n auto` in pytest's settings in `pyproject.toml`); pytest's arguments can follow, e.g. `docker compose run --rm test -k config`, and `-n 0` runs them in one process, e.g. to stop at a breakpoint. |
+| `test` | `dev` (run-once) | `pytest`, with the tests spread over one pytest-xdist worker per CPU core, as the list below the table says. |
 | `lint` | `dev` (run-once) | `ruff check`; arguments can follow, as for every tool service. |
 | `format` | `dev` (run-once) | `ruff format` (rewrites files); `docker compose run --rm format --check` only reports. |
 | `typecheck` | `dev` (run-once) | `pyrefly check`, strict. |
 | `docs` | `docs` (run-once) | Any `docspecsite` command from this source, e.g. `docker compose run --rm docs list --status specified`. |
 | `docs-check` | `docs` (run-once) | `docspecsite check` on docspecsite's own docs. |
 | `docs-build` | `docs` (run-once) | `docspecsite build` → `./site`. |
-| `docs-serve` | `docs` | Pinned official Caddy image (`caddy:2.11.8`) serving `./site` with `docker/docs-serve/Caddyfile`, both from the repo mounted read-only (so Docker never creates a root-owned `./site`, and an edited Caddyfile is picked up after a restart), published on the host as **`127.0.0.1:8071`**; pages are sent with `Cache-Control: no-cache`, so a normal reload shows a rebuilt site. |
+| `docs-serve` | `docs` | Pinned official Caddy image (`caddy:2.11.8`) serving `./site` on **`127.0.0.1:8071`**, as the list below the table says. |
+
+The `test` service in detail:
+
+- The tests are spread over one pytest-xdist worker per CPU core (`-n auto` in pytest's settings in `pyproject.toml`).
+- pytest's arguments can follow, e.g. `docker compose run --rm test -k config`, and `-n 0` runs them in one process, e.g. to stop at a breakpoint.
+
+The `docs-serve` service in detail:
+
+- The Caddy image serves `./site` with `docker/docs-serve/Caddyfile`, both from the repo mounted read-only (so Docker never creates a root-owned `./site`, and an edited Caddyfile is picked up after a restart).
+- It is published on the host as **`127.0.0.1:8071`**.
+- Pages are sent with `Cache-Control: no-cache`, so a normal reload shows a rebuilt site.
 
 Conventions:
 

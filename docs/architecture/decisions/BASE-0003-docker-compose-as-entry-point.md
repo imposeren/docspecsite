@@ -28,7 +28,8 @@ The project should be runnable on any machine and in CI with the same commands, 
 ## Decision
 
 Option 3.
-`compose.yaml` defines tool services (docs) and the application stack; native toolchains stay optional for speed and IDE support. Design: [dev-environment.md](../dev-environment.md).
+`compose.yaml` defines tool services (docs) and the application stack; native toolchains stay optional for speed and IDE support.
+Design: [dev-environment.md](../dev-environment.md).
 
 ## Consequences
 

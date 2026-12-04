@@ -39,10 +39,12 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 - **DSR-34** Docstrings refer to code with Sphinx's Python roles: `` :mod:`…` ``, `` :class:`…` ``, `` :func:`…` ``, `` :meth:`…` ``, `` :attr:`…` ``, `` :data:`…` ``, `` :exc:`…` `` and `` :obj:`…` ``, also with the `py:` domain (`` :py:meth:`…` ``).
   A role's target is found as Sphinx, whose roles these are, finds it, from the docstring's place: its class (the class itself for the class docstring, the enclosing class for a member's docstring) and its module.
-  A target without a leading `.` is looked up as written, as a full dotted path (`` :class:`docspecsite.build.SiteBuilder` ``), then among the definitions of the docstring's module, then among the members of its class (`` :meth:`attempt` `` in any docstring of `SiteBuilder`); the kind of element the role names does not matter.
+  A target without a leading `.` is looked up as written, as a full dotted path (`` :class:`docspecsite.build.SiteBuilder` ``), then among the definitions of the docstring's module, then among the members of its class (`` :meth:`attempt` `` in any docstring of `SiteBuilder`).
+  For such a target, the kind of element the role names does not matter.
   A `:mod:` target without a leading `.` is found only as a module's full dotted path.
   A target with a leading `.` is looked up first among the members of the docstring's class, then among the definitions of its module, then as written (`` :meth:`.attempt` `` in any docstring of `SiteBuilder`).
-  With a leading `.`, when none of these three finds it, any element whose dotted path ends with the target, its `.` included, counts, so `` :class:`.SiteBuilder` `` finds `docspecsite.build.SiteBuilder` from a docstring anywhere in the code; a target without a leading `.` is never looked up by the end of its path.
+  With a leading `.`, when none of these three finds it, any element whose dotted path ends with the target, its `.` included, counts, so `` :class:`.SiteBuilder` `` finds `docspecsite.build.SiteBuilder` from a docstring anywhere in the code.
+  A target without a leading `.` is never looked up by the end of its path.
   With a leading `.`, at every step only an element of a kind the role names counts.
   When all the steps, the end of the dotted path included, find none, the kinds after "or else" are tried one after the other, in the order given: each time, all the steps again with only that kind counting:
 
@@ -72,7 +74,9 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
     found -- several --> several["The role leads to one of them,<br/>and a warning lists them all"]
   ```
 
-  When the end of the dotted path matches several elements, the role leads to one of them, and the build warns that more than one element matches; which one is not fixed, and the site and the code check may pick different ones, so the warning is what to act on: a longer target, such as `.build.SiteBuilder`, or the full dotted path picks one.
+  When the end of the dotted path matches several elements, the role leads to one of them, and the build warns that more than one element matches.
+  Which one is not fixed, and the site and the code check may pick different ones.
+  So the warning is what to act on: a longer target, such as `.build.SiteBuilder`, or the full dotted path picks one.
   A name the module only imports is not among its definitions: without a leading `.` it is not found that way, and with one, the element is found where it is defined only through the end of its dotted path.
   A target is found only when the code reference shows it, as for `code:` links: a private member is not.
   An inherited member that the code reference lists under a class (DSR-18, below) is an element of that class too, for roles and `code:` links alike: when `FastBuilder` inherits `attempt` from `SiteBuilder`, `` :meth:`example.build.FastBuilder.attempt` `` leads to the `attempt` entry of `FastBuilder`, and `` :meth:`.attempt` `` in another module matches both `example.build.SiteBuilder.attempt` and `example.build.FastBuilder.attempt`, so the build warns that more than one element matches.
@@ -88,12 +92,19 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   Other roles are shown as written.
   Docstrings refer to code with these roles only: a `code:` link is for docs.
   In a docstring, a `code:` link is shown as written, such as `[the builder](code:example.build.SiteBuilder)`, with no link and no marker, whatever its target; the build gives no warning about it, and the code check reports it ([DSR-36](commands/check.md#requirements)).
-  A target that none of these lookups finds and that has no leading `.` is another package's name when it has two or more dotted parts and its first part is none of the project's own packages (those in the `code-dirs` setting), such as `pathlib.Path`, or when it is a single name built into Python, such as `ValueError`, `str` or `None`: it stays plain text, without a marker or a warning, and the code check passes over it.
-  Every other target that is not found, such as a bare name that is not built into Python (`SiteBuilder`) or a private member of the project's own code, is shown with the "no longer exists" marker and is a build warning; plain `check` does not look at it, the code check reports it ([DSR-36](commands/check.md#requirements)).
+  A target that none of these lookups finds and that has no leading `.` is another package's name in two cases:
+
+  - it has two or more dotted parts and its first part is none of the project's own packages (those in the `code-dirs` setting), such as `pathlib.Path`;
+  - it is a single name built into Python, such as `ValueError`, `str` or `None`.
+
+  Another package's name stays plain text, without a marker or a warning, and the code check passes over it.
+  Every other target that is not found, such as a bare name that is not built into Python (`SiteBuilder`) or a private member of the project's own code, is shown with the "no longer exists" marker and is a build warning.
+  Plain `check` does not look at it; the code check reports it ([DSR-36](commands/check.md#requirements)).
   A name in a signature or a type annotation is not a role: it links to its element when the code reference shows it, and is plain text otherwise, without a marker or a warning, such as a private class of the project's own code or another package's name.
   The site, with either [site renderer](site.md#renderers), and the code check find targets by these rules, so they agree on every role, except which of several matching elements a role leads to.
 
-- **DSR-18** Code reference pages are generated from the **code itself and its docstrings** (structure, signatures, types, members, inheritance), rendered through the same pipeline, **for the latest version of the code only**, and so is their hand-written entry page. Older code is read with the version control or an IDE.
+- **DSR-18** Code reference pages are generated from the **code itself and its docstrings** (structure, signatures, types, members, inheritance), rendered through the same pipeline, **for the latest version of the code only**, and so is their hand-written entry page.
+  Older code is read with the version control or an IDE.
   How a docstring is written, and how its text is shown, is in [Docstrings](#docstrings).
   When the code directories hold no package that can be read, the code reference has no code pages, and that is not an error.
   With the `sphinx` renderer, code pages without the hand-written entry page are not in the side bar's list of all docs; they are still reached through links, without a warning.

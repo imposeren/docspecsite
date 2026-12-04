@@ -20,7 +20,8 @@ Until this is built, a subdirectory of a git repo stops every command with an er
 
 This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
-- **DSR-37** The checked repo can be a subdirectory of a git repository. Paths in settings and output stay relative to that subdirectory, and a doc's versions are the commits that touch it, as for a repo of its own.
+- **DSR-37** The checked repo can be a subdirectory of a git repository.
+  Paths in settings and output stay relative to that subdirectory, and a doc's versions are the commits that touch it, as for a repo of its own.
 
 ## Not decided yet
 

@@ -28,7 +28,9 @@ Markdown formatting is the template's decision ([BASE-0004](BASE-0004-mdformat-f
 **Lint + format**
 
 1. **Ruff** (from Astral, the makers of uv).
-   One fast tool that replaces flake8 (with most of its plugins), isort, pyupgrade and black-style formatting. Configured in `pyproject.toml`. Very widely adopted.
+   One fast tool that replaces flake8 (with most of its plugins), isort, pyupgrade and black-style formatting.
+   Configured in `pyproject.toml`.
+   Very widely adopted.
 2. **black + flake8 + isort**.
    The classic setup: proven, but three tools and three configs, and much slower.
 3. **pylint**.
@@ -54,7 +56,8 @@ Markdown formatting is the template's decision ([BASE-0004](BASE-0004-mdformat-f
   It's the current standard: one tool, fast, and it has the fewest dependencies of the options.
 - **Type checking: Pyrefly, strict from day one.**
   It's mature (1.0), fast enough to run on every commit and in every agent loop, and installs through uv.
-  The code starts out fully typed, so strict mode costs almost nothing now and would be painful to turn on later. mypy is the fallback if Pyrefly falls short; ty can be reconsidered once it is stable, through a new ADR.
+  The code starts out fully typed, so strict mode costs almost nothing now and would be painful to turn on later.
+  mypy is the fallback if Pyrefly falls short; ty can be reconsidered once it is stable, through a new ADR.
 
 Both are pinned in the `dev` dependency group of `pyproject.toml`; the Ruff hook in `.pre-commit-config.yaml` is pinned to the same version.
 The rule sets and settings: [quality-gate.md](../quality-gate.md#prek-on-commit).

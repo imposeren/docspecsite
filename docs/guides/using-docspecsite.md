@@ -99,6 +99,7 @@ How it works: [architecture/distribution.md](../architecture/distribution.md#how
 ## If something goes wrong
 
 - `docs-check` and the compose services disagree: the two tags differ; set both to the same release.
-- The image fails on a repo checked out as a git worktree: the worktree's `.git` file points to the main repo's git directory, which the container does not see; mount that directory too, at the same path as on the host (in `compose.yaml`, a `volumes` entry such as `- /home/me/project/.git:/home/me/project/.git`).
+- The image fails on a repo checked out as a git worktree: the worktree's `.git` file points to the main repo's git directory, which the container does not see.
+  Mount that directory too, at the same path as on the host (in `compose.yaml`, a `volumes` entry such as `- /home/me/project/.git:/home/me/project/.git`).
 - Every ADR is reported with "ADR file name must be …": `adr-prefix` is missing or not capital letters only.
 - Code reference pages are missing and `code:` links do not resolve: `code-dirs` is missing or does not name the directories that hold the packages.

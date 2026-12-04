@@ -59,7 +59,8 @@ Which layers these are is the method's rule, not a project setting.
   A doc without a `status` field is a current, agreed doc, and so is one whose `status` field holds only build statuses; `draft`, `deprecated` and `redirect` work as in any other doc.
   What is left of the `status` field once the build statuses are ignored is checked as every doc's `status` is ([DSR-44](status-notes.md#requirements), [DSR-46](status-notes.md#requirements)): `status: [draft, specified]` reads as `draft`, while a `status` written with no value, such as `status: []`, gets the same problem as in any other doc.
   Status notes read as ordinary notes.
-  The check gives one warning for a `status` that holds `implemented`: the value is ignored, but it can mislead a reader once the doc that owns the rules changes and nobody updates it ([check.md](commands/check.md#docs-without-a-build-status)); `specified` and `changed` are ignored without a warning.
+  The check gives one warning for a `status` that holds `implemented`: the value is ignored, but it can mislead a reader once the doc that owns the rules changes and nobody updates it ([check.md](commands/check.md#docs-without-a-build-status)).
+  `specified` and `changed` are ignored without a warning.
   The warning's kind is `front-matter.ignored-build-status`, and its level is in [check-warnings.md](check-warnings.md#front-matterignored-build-status).
 
   A current or `draft` scenario doc names in its `related` front-matter field at least one behavior or ui doc that is neither `deprecated` nor `redirect`: the docs whose rules it gives cases for ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)).

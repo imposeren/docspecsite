@@ -15,12 +15,18 @@ related:
 # Code reference — scenarios
 
 These cases cover how a role in a docstring, such as `` :class:`.SiteBuilder` ``, finds the code element it leads to and how it reads, which inherited members a class's entry lists, how names in signatures link, how `code:` links, `Docs:` lines and "described in" lists link docs and code, what becomes of a `code:` link in a docstring, and how the Markdown and the sections of a docstring are shown.
-The site, with either renderer, and the code check (`check --optional-checks code`) find targets by the same rules, so each case of finding a target holds for both, except which of several matching elements a role leads to; how a role reads differs between the renderers, and its cases name the renderer.
-How the code reference's pages are laid out otherwise is not covered here, and three rules of [code-reference.md](../behavior/code-reference.md) have no cases: that other roles are shown as written, the `py:` form of a role, and the supported sections of a docstring other than `Args:` and `Returns:`.
+The site, with either renderer, and the code check (`check --optional-checks code`) find targets by the same rules, so each case of finding a target holds for both, except which of several matching elements a role leads to.
+How a role reads differs between the renderers, and its cases name the renderer.
+How the code reference's pages are laid out otherwise is not covered here, and three rules of [code-reference.md](../behavior/code-reference.md) have no cases:
+
+- that other roles are shown as written;
+- the `py:` form of a role;
+- the supported sections of a docstring other than `Args:` and `Returns:`.
 
 ## Finding the target of a role
 
-A role's target is looked up from the docstring's place, and a target with a leading `.` falls back to any element whose dotted path ends with it; a target that is not found is another package's name or a name built into Python, shown as plain text, or gets the "no longer exists" marker ([DSR-34](../behavior/code-reference.md#requirements)).
+A role's target is looked up from the docstring's place, and a target with a leading `.` falls back to any element whose dotted path ends with it.
+A target that is not found is another package's name or a name built into Python, shown as plain text, or gets the "no longer exists" marker ([DSR-34](../behavior/code-reference.md#requirements)).
 The examples use a package `example` with the modules `example.build`, defining the class `SiteBuilder` with the method `attempt`, and `example.ui`, which imports `SiteBuilder` from `example.build`.
 
 ```gherkin
@@ -217,7 +223,13 @@ Feature: How a class is constructed
 
 A class's entry lists the members the class inherits from base classes in the project's own code, each with an "Inherited from" note that leads to where the member is defined ([DSR-18](../behavior/code-reference.md#requirements)), and a listed inherited member is an element of the inheriting class ([DSR-34](../behavior/code-reference.md#requirements)).
 These cases hold with either renderer, in a project that does not set the `inherited-members` setting.
-The examples add to `example.build` the class `FastBuilder`, which derives from `SiteBuilder` and defines neither `attempt` nor `__init__`, while `SiteBuilder` defines both; the class `QuietBuilder`, which derives from the private class `_Base` of the same module and inherits its methods `flush` and `__init__`; the class `BuildError`, which derives from Python's `Exception` and defines no method; the class `TurboBuilder`, which derives from `FastBuilder` and defines no `attempt`; and the class `PluginBuilder`, which derives from the class `Plugin` of another package, which in turn derives from `SiteBuilder`.
+The examples add to `example.build`:
+
+- the class `FastBuilder`, which derives from `SiteBuilder` and defines neither `attempt` nor `__init__`, while `SiteBuilder` defines both;
+- the class `QuietBuilder`, which derives from the private class `_Base` of the same module and inherits its methods `flush` and `__init__`;
+- the class `BuildError`, which derives from Python's `Exception` and defines no method;
+- the class `TurboBuilder`, which derives from `FastBuilder` and defines no `attempt`;
+- the class `PluginBuilder`, which derives from the class `Plugin` of another package, which in turn derives from `SiteBuilder`.
 
 ```gherkin
 Feature: Inherited members
@@ -293,7 +305,8 @@ Feature: Inherited members
 
 ## The inherited-members setting
 
-The `inherited-members` setting in the `[code-reference]` section is `"project"`, which is also its default, or `"none"`, with which no inherited member is listed and none is an element of the inheriting class; a wrong value, an unknown key and a section that is not a table give the messages of [configuration.md](../behavior/configuration.md#code-reference).
+The `inherited-members` setting in the `[code-reference]` section is `"project"`, which is also its default, or `"none"`, with which no inherited member is listed and none is an element of the inheriting class.
+A wrong value, an unknown key and a section that is not a table give the messages of [configuration.md](../behavior/configuration.md#code-reference).
 The cases of the two values hold with either renderer.
 The examples use `FastBuilder` as above: it inherits `attempt` and `__init__` from `SiteBuilder`.
 
@@ -383,8 +396,11 @@ Feature: The inherited-members setting
 
 ## How a role reads
 
-With the `sphinx` renderer, a role reads as its target is written, without a leading `.`, and a `:func:` or `:meth:` role adds `()` after the name; the `internal` renderer shows the found element's full dotted path instead; with either renderer, `~` shows only the last part and `Text <target>` sets the text ([DSR-34](../behavior/code-reference.md#requirements)).
-A role whose target is not found reads as Sphinx shows a role it cannot resolve: the given text when there is one, else the last part when `~` comes before the target, else the target as written; with the `sphinx` renderer, unless the text is given, the leading `.` is dropped and a `:func:` or `:meth:` role gets `()` there too.
+With the `sphinx` renderer, a role reads as its target is written, without a leading `.`, and a `:func:` or `:meth:` role adds `()` after the name.
+The `internal` renderer shows the found element's full dotted path instead.
+With either renderer, `~` shows only the last part and `Text <target>` sets the text ([DSR-34](../behavior/code-reference.md#requirements)).
+A role whose target is not found reads as Sphinx shows a role it cannot resolve: the given text when there is one, else the last part when `~` comes before the target, else the target as written.
+With the `sphinx` renderer, unless the text is given, the leading `.` is dropped and a `:func:` or `:meth:` role gets `()` there too.
 The examples add the function `run` to `example.build`; no module of the project defines `Gone` or `gone`.
 
 ```gherkin
@@ -488,7 +504,8 @@ Feature: Names in signatures
 
 ## Code links in docs
 
-A `code:` link in a doc leads to its element on the code reference, with the "current code" marker in an old version; one to an element the code reference does not show, another package's name included, gets the "no longer exists" marker, and the build warns about it for the latest version of the doc ([DSR-13](../behavior/code-reference.md#requirements)).
+A `code:` link in a doc leads to its element on the code reference, with the "current code" marker in an old version.
+A `code:` link to an element the code reference does not show, another package's name included, gets the "no longer exists" marker, and the build warns about it for the latest version of the doc ([DSR-13](../behavior/code-reference.md#requirements)).
 
 ```gherkin
 Feature: Code links in docs
@@ -573,7 +590,9 @@ Feature: Code links in docstrings
 
 ## Docstrings as Markdown
 
-A docstring is Markdown, as the docs are, with either renderer; its `Args:`, `Returns:` and other supported sections are shown as lists under the signature; a section that is not supported, such as `Note:`, gets no treatment of its own: the `sphinx` renderer shows it as a definition-list item, the `internal` renderer under a title (`Methods:` and `Warnings:` as lists) ([Docstrings](../behavior/code-reference.md#docstrings)).
+A docstring is Markdown, as the docs are, with either renderer.
+Its `Args:`, `Returns:` and other supported sections are shown as lists under the signature.
+A section that is not supported, such as `Note:`, gets no treatment of its own: the `sphinx` renderer shows it as a definition-list item, the `internal` renderer under a title (`Methods:` and `Warnings:` as lists) ([Docstrings](../behavior/code-reference.md#docstrings)).
 The parameters and the result that `Args:` and `Returns:` describe are those of the signature, and a supported section's name is written in the plural (`Returns:`, not `Return:`).
 The examples use the function `run` of `example.build`.
 
@@ -722,7 +741,8 @@ Feature: Docstrings as Markdown
 
 ## Docs lines and "described in" lists
 
-A `Docs:` line in a docstring links the code page to the doc it names, at its heading when it has an anchor, and one that names a doc or a heading that does not exist is shown as the doc's path in plain text, without a marker or a build warning ([DSR-13](../behavior/code-reference.md#requirements)); a module's page lists, as "described in", each doc whose `code:` field names the module or one of its elements ([DSR-19](../behavior/code-reference.md#requirements)).
+A `Docs:` line in a docstring links the code page to the doc it names, at its heading when it has an anchor, and one that names a doc or a heading that does not exist is shown as the doc's path in plain text, without a marker or a build warning ([DSR-13](../behavior/code-reference.md#requirements)).
+A module's page lists, as "described in", each doc whose `code:` field names the module or one of its elements ([DSR-19](../behavior/code-reference.md#requirements)).
 
 ```gherkin
 Feature: Docs lines and "described in" lists
@@ -770,7 +790,8 @@ Feature: Docs lines and "described in" lists
 
 ## The code check finds targets as the site does
 
-The code check follows the same rules, the `inherited-members` setting included, passes over a role whose target is another package's name or a name built into Python, and warns about a role whose target matches several elements; a `Docs:` line or role in a docstring whose target is not found is a problem on its code file ([check.md](../behavior/commands/check.md#what-the-check-reports)).
+The code check follows the same rules, the `inherited-members` setting included, passes over a role whose target is another package's name or a name built into Python, and warns about a role whose target matches several elements.
+A `Docs:` line or role in a docstring whose target is not found is a problem on its code file ([check.md](../behavior/commands/check.md#what-the-check-reports)).
 
 ```gherkin
 Feature: The code check finds targets as the site does

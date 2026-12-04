@@ -34,18 +34,33 @@ The exit code says whether there were problems, or warnings at a level that the 
 
 ## Requirements
 
-> **Changed, not built yet.** The deletes-and-renames check is still `check --staged`. Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
+> **Changed, not built yet.** The deletes-and-renames check is still `check --staged`.
+> Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
 
-- **DSR-20** A check command validates: front-matter schema, `layer` matches directory, every directory has an `index.md` that lists each direct child doc and child directory with a description in its `## Children` section ([meta/structure.md](../../meta/structure.md#every-directory-has-an-indexmd)), where a symlink is neither a directory that needs an `index.md` nor a child that an index lists ([DSR-39](../doc-symlinks.md#requirements)), all links (body, `related`, `redirect_to`, `code:`, `web-api:`) resolve, where a `code:` link resolves by the lookup rules of [DSR-34](../code-reference.md#requirements), which count the inherited members that the `inherited-members` setting lists ([configuration.md](../configuration.md#code-reference)), where a body link to a directory is a link to its `index.md`, and an anchor in it names a heading there ([check](#what-the-check-reports)), components are in the project's component list or the shared ones ([meta/vocabulary.md](../../meta/vocabulary.md)), no `#`, `%` or `?` in file or directory names under `docs/` ([meta/structure.md](../../meta/structure.md#naming)) and no file name under `docs/` that is not valid UTF-8 ([Input that cannot be used](index.md#input-that-cannot-be-used)), no symlink under `docs/` that leads out of the repo, to nothing, to a doc or to a directory with a doc inside, whatever the symlink's own name ([DSR-39](../doc-symlinks.md#requirements)), every doc is readable UTF-8, every doc has its title in its place ([DSR-52](../docs-format.md#requirements)), and no doc's page takes the URL of a generated page ([architecture/site/index.md](../../architecture/site/index.md#output-layout)).
+- **DSR-20** A check command validates:
+
+  - front-matter schema;
+  - `layer` matches directory;
+  - every directory has an `index.md` that lists each direct child doc and child directory with a description in its `## Children` section ([meta/structure.md](../../meta/structure.md#every-directory-has-an-indexmd)), where a symlink is neither a directory that needs an `index.md` nor a child that an index lists ([DSR-39](../doc-symlinks.md#requirements));
+  - all links (body, `related`, `redirect_to`, `code:`, `web-api:`) resolve, where a `code:` link resolves by the lookup rules of [DSR-34](../code-reference.md#requirements), which count the inherited members that the `inherited-members` setting lists ([configuration.md](../configuration.md#code-reference)), where a body link to a directory is a link to its `index.md`, and an anchor in it names a heading there ([check](#what-the-check-reports));
+  - components are in the project's component list or the shared ones ([meta/vocabulary.md](../../meta/vocabulary.md));
+  - no `#`, `%` or `?` in file or directory names under `docs/` ([meta/structure.md](../../meta/structure.md#naming)) and no file name under `docs/` that is not valid UTF-8 ([Input that cannot be used](index.md#input-that-cannot-be-used));
+  - no symlink under `docs/` that leads out of the repo, to nothing, to a doc or to a directory with a doc inside, whatever the symlink's own name ([DSR-39](../doc-symlinks.md#requirements));
+  - every doc is readable UTF-8;
+  - every doc has its title in its place ([DSR-52](../docs-format.md#requirements));
+  - no doc's page takes the URL of a generated page ([architecture/site/index.md](../../architecture/site/index.md#output-layout)).
+
   It also checks that a partly built doc's statuses and its status notes agree ([DSR-44](../status-notes.md#requirements) to [DSR-46](../status-notes.md#requirements)), and that a scenario doc names the docs it gives cases for ([DSR-53](../docs-format.md#layers-without-a-build-status)).
   Doc templates are not docs and are not checked ([meta/structure.md](../../meta/structure.md#outside-docs)).
   The code is not checked: specs may change before it does ([meta/linking.md](../../meta/linking.md#code-links)).
   Deletes and renames under `docs/` ([DSR-6](../versioning-backends.md#versions-of-a-doc)) are an optional check of the version control's backend ([DSR-43](../versioning-backends.md#requirements)).
+
 - **DSR-51** A problem may carry a **hint**: a line right under the problem that says how to fix it in this case, such as which value to add and the text of the field as it then reads ([check](#what-the-check-reports)).
   The problem line always has the same form, so scripts can match it; the wording of the hint differs from case to case, and `check --no-hints` leaves hints out.
   In problems and hints, every piece of exact text (a value, a field name, a status note text, a heading, text to write, a path to create) is in double quotes; the path that says where the problem is stays unquoted.
+
 - **DSR-36** A **code check**, run on demand once an implementation is done, validates the code's references: `Docs:` docstring lines point at existing docs (and headings, with an anchor), Sphinx roles in docstrings point at code the code reference shows, and docstrings hold no `code:` links, since docstrings refer to code with roles only ([DSR-34](../code-reference.md#requirements)).
 
 How projects run the check before each commit and in CI is in [distribution.md](../distribution.md) ([DSR-21](../distribution.md#requirements)).
@@ -54,7 +69,8 @@ How projects run the check before each commit and in CI is in [distribution.md](
 
 > **Changed, not built yet.** The `git:staged` check is still the `--staged` option, which the `docs-check` hook runs, and `--optional-checks` knows only `code`.
 
-Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/` (such as a `Docs:` line in code found by the `code` check); the line number, with its colon, is left out only when the problem concerns the whole file, such as an invalid `docspecsite.toml` (`docspecsite.toml: <message>`).
+Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/` (such as a `Docs:` line in code found by the `code` check).
+The line number, with its colon, is left out only when the problem concerns the whole file, such as an invalid `docspecsite.toml` (`docspecsite.toml: <message>`).
 A problem may carry a hint, which says how to fix this particular problem: it is printed on its own line right under the problem, indented by two spaces and starting with `hint: `.
 The problem line always has the same form, so a script can match it, while the wording of the hint changes from case to case; `--no-hints` leaves the hint lines out, for scripts that read the output ([DSR-51](#requirements)).
 In problems and hints, every piece of exact text is in double quotes: a value, a field name, a status note text, a heading (as written in the file: with its `#` marks, or, for a heading underlined with `===` or `---`, its first line), text to write, a path to create.
@@ -152,7 +168,19 @@ Each level-1 heading after the title, in either style, is a problem on its line:
   hint: write it as "## Export"
 ```
 
-In a [partly built doc](../status-notes.md), whose `status` is a list of statuses, the check reports each case listed in [DSR-46](../status-notes.md#requirements): a problem with the `status` field (a status listed twice, `draft`, `deprecated` or `redirect` combined with other statuses, a listed status that no status note gives) on the doc's first line, and a problem with a status note (one whose status is not in `status`, one that gives the status its section already has, a second one in a section, one right under the doc's title, any in a doc with a single status) on the status note's line.
+In a [partly built doc](../status-notes.md), whose `status` is a list of statuses, the check reports each case listed in [DSR-46](../status-notes.md#requirements):
+
+- on the doc's first line, a problem with the `status` field:
+  - a status listed twice;
+  - `draft`, `deprecated` or `redirect` combined with other statuses;
+  - a listed status that no status note gives;
+- on the status note's line, a problem with a status note:
+  - one whose status is not in `status`;
+  - one that gives the status its section already has;
+  - a second one in a section;
+  - one right under the doc's title;
+  - any in a doc with a single status.
+
 Each of these problems names the statuses involved and carries a hint ([DSR-46](../status-notes.md#requirements)).
 Then stderr gets a count of the problems, `<n> problem(s)`, when there are problems, and a count of the warnings, `<n> warning(s)`, when there are warnings; with warnings only, just the warning count is printed.
 
@@ -161,7 +189,8 @@ docspecsite's own optional checks have plain names (`code`); a backend's checks 
 Only docspecsite's own checks and those of the backend in use are available: any other name, such as `git:staged` with `backend = "none"`, or an empty list, is a command-line error whose message lists the available checks.
 The `git:staged` check (`--optional-checks git:staged`) is a problem for each doc that git has staged as deleted or renamed ([DSR-6](../versioning-backends.md#versions-of-a-doc)); the `docs-check` commit hook runs it.
 It passes over a path that was a symlink in the last commit: a symlink never was a doc, so it may be removed or renamed ([DSR-39](../doc-symlinks.md#requirements)).
-The `code` check (`--optional-checks code`) checks the code in the settings' `code-dirs`, from the working tree: each `Docs:` line and Sphinx role in a docstring is a problem on its code file and line when its target is not found; a role whose target is another package's name, such as `pathlib.Path` or a name built into Python such as `ValueError`, is passed over ([DSR-34](../code-reference.md#requirements)).
+The `code` check (`--optional-checks code`) checks the code in the settings' `code-dirs`, from the working tree: each `Docs:` line and Sphinx role in a docstring is a problem on its code file and line when its target is not found.
+A role whose target is another package's name, such as `pathlib.Path` or a name built into Python such as `ValueError`, is passed over ([DSR-34](../code-reference.md#requirements)).
 The problems, in this order, for a role whose target is not found, for a `Docs:` line that names a doc that does not exist, and for one that names a heading its doc does not have:
 
 ```
@@ -170,7 +199,8 @@ src/example/build.py:7: Docs: line points to a missing doc: architecture/gone.md
 src/example/build.py:7: no heading "#stages" in docs/architecture/build.md
 ```
 
-It finds the target of a role by the rules of [DSR-34](../code-reference.md#requirements), as the site does; a role whose target matches several elements by the end of their dotted paths is a warning of the kind `code.ambiguous-role` on its code file, such as `warning(level=1): code.ambiguous-role: src/example/ui.py:12: more than one code element for ".SiteBuilder": "example.build.SiteBuilder", "example.widgets.SiteBuilder"`.
+It finds the target of a role by the rules of [DSR-34](../code-reference.md#requirements), as the site does.
+A role whose target matches several elements by the end of their dotted paths is a warning of the kind `code.ambiguous-role` on its code file, such as `warning(level=1): code.ambiguous-role: src/example/ui.py:12: more than one code element for ".SiteBuilder": "example.build.SiteBuilder", "example.widgets.SiteBuilder"`.
 A `code:` link in a docstring is a problem on its code file and line, whatever its target, which is not looked up: docstrings refer to code with roles only ([DSR-34](../code-reference.md#requirements)).
 The hint gives the link's target in the `:obj:` role, which finds an element of any kind:
 

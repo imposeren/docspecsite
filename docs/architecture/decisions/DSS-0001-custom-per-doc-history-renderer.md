@@ -35,7 +35,8 @@ The [docs system requirements](../../behavior/requirements.md) ask for **per-doc
 ## Decision
 
 Option 3.
-A small Python tool, **docspecsite**, using markdown-it-py for Markdown and the git CLI for history, producing a static site. Design: [docs-tooling.md](../docs-tooling.md).
+A small Python tool, **docspecsite**, using markdown-it-py for Markdown and the git CLI for history, producing a static site.
+Design: [docs-tooling.md](../docs-tooling.md).
 
 ## Consequences
 

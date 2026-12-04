@@ -20,7 +20,11 @@ The other rules of the docs format are pinned down by [commands/check.md](../beh
 
 ## A doc's title
 
-These cases pin down the rule on a doc's title, [DSR-52](../behavior/docs-format.md#requirements): the title is the doc's first level-1 heading, written as `# Import` or as a line underlined with `===`; it comes right after the front matter, with only blank lines between them; and a doc has exactly one level-1 heading.
+These cases pin down the rule on a doc's title, [DSR-52](../behavior/docs-format.md#requirements):
+
+- the title is the doc's first level-1 heading, written as `# Import` or as a line underlined with `===`;
+- it comes right after the front matter, with only blank lines between them;
+- a doc has exactly one level-1 heading.
 
 ```gherkin
 Feature: Checking a doc's title

@@ -23,7 +23,8 @@ related:
 
 # History model
 
-docspecsite's core works on the version history that the selected versioning backend returns ([versioning-backends.md](versioning-backends.md#contract)); this doc says how that history becomes the versions of each doc, how a link in one version finds the version of its target, and when the working copy is a version of its own.
+docspecsite's core works on the version history that the selected versioning backend returns ([versioning-backends.md](versioning-backends.md#contract)).
+This doc says how that history becomes the versions of each doc, how a link in one version finds the version of its target, and when the working copy is a version of its own.
 It also holds the two rules every part asks: what a doc is, and what a symlink under `docs/` leads to.
 The rules of the method it implements are in [meta/versioning.md](../meta/versioning.md); how a backend is chosen and what the git and `none` backends do is in [versioning-backends.md](versioning-backends.md).
 Requirements are cited as `DSR-N` (docs system requirement), each linked to where it is defined.
@@ -41,7 +42,8 @@ The git backend, with `versions = "commits"` (the default), builds it as follows
 
 ## Version-aware links
 
-Version-aware link resolution ([DSR-11](../behavior/site.md#rendering)), in core and for every backend: in doc A's version X, a link to B resolves to B's newest version whose position in the backend's linear order is at or after X's position (i.e. not newer than X); with git commits mode the position is the commit's place in the first-parent list.
+Version-aware link resolution ([DSR-11](../behavior/site.md#rendering)), in core and for every backend: in doc A's version X, a link to B resolves to B's newest version whose position in the backend's linear order is at or after X's position (i.e. not newer than X).
+With git commits mode the position is the commit's place in the first-parent list.
 
 - If B has none, link to B's latest and add a "newer doc" marker.
 - A body link to a target that is not found is text with the "not found" marker, whatever kind of file it names (one marker, since the build cannot tell a deleted doc from a typo or a missing image); `related` and `redirect_to` entries and `Docs:` lines in code do not use this marker.

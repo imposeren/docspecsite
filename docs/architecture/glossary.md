@@ -16,7 +16,7 @@ Documentation terms (ADR, layer, status…) are in [meta/glossary.md](../meta/gl
 
 | Term | Meaning |
 | -- | -- |
-| **archive page** | A version or diff page of the `sphinx` renderer: every page under `/v/`, in a reduced layout from docspecsite's own template instead of furo's page, so that its body can come from a cache of plain text; Sphinx renders a version's body and Contents, a diff is highlighted with Pygments and never goes through Sphinx, and the `sphinx` renderer's `docspecsite.sphinx.archive` fills the template and writes the file ([site/archive-pages.md](site/archive-pages.md)). |
+| **archive page** | A version or diff page of the `sphinx` renderer: every page under `/v/`, in a reduced layout, as the list below the table says. |
 | **astroid** | Python library that parses Python code into a tree without importing it; sphinx-autoapi reads the code with it. |
 | **build context** | The files Docker builds an image from; docker compose can take it straight from a git URL and tag, such as `https://github.com/imposeren/docspecsite.git#v0.1.0`. |
 | **build fingerprint** | The hash that keys every cache of the build to docspecsite's files and the installed page libraries ([site/index.md](site/index.md#incremental-builds)). |
@@ -45,7 +45,7 @@ Documentation terms (ADR, layer, status…) are in [meta/glossary.md](../meta/gl
 | **pytest-xdist** | pytest plugin that spreads the tests over several worker processes; `-n auto` starts one per CPU core, `-n 0` runs them in one process. |
 | **Python domain** | Sphinx's part for Python objects: it records each documented object with its kind and resolves roles such as `` :class:`.Name` `` to them; its lookup rules are the ones of [DSR-34](../behavior/code-reference.md#requirements) ([code-reference.md](code-reference.md)). |
 | **Python optional dependencies** | A named, optional set of dependencies of a Python package, declared under `[project.optional-dependencies]` in its `pyproject.toml` and installed with `package[name]`, such as `docspecsite[<backend>]`. |
-| **reStructuredText** | The markup format of docutils and Sphinx, with directives (`.. note::`) for blocks and roles (`` :meth:`…` ``) for inline references; sphinx-autoapi writes its code pages in it, while docspecsite's docs and docstrings are Markdown. |
+| **reStructuredText** | The markup format of docutils and Sphinx, with directives (`.. note::`) for blocks and roles (`` :meth:`…` ``) for inline references, as the text below the table adds. |
 | **Ruff** | Fast Python linter and formatter (replaces flake8, isort, black). |
 | **SemVer** | Semantic versioning: versions `MAJOR.MINOR.PATCH`, where MAJOR marks incompatible changes, MINOR new features, PATCH fixes. |
 | **site renderer** | The part of `docspecsite build` that turns the prepared input into the site's files: `sphinx` (default) or the temporary `internal` one, chosen by `[site] renderer` or `build --renderer` ([site/index.md](site/index.md#the-renderer-seam)). |
@@ -53,3 +53,11 @@ Documentation terms (ADR, layer, status…) are in [meta/glossary.md](../meta/gl
 | **sphinx-autoapi** | Sphinx extension that generates API reference pages from source code it parses with astroid, without importing it; builds the `sphinx` renderer's code reference. |
 | **uv** | Fast Python package and project manager; installs Python itself from `.python-version`. |
 | **versioning backend** | A class that gives docspecsite the version history of the docs from one version control system, or from none ([versioning-backends.md](versioning-backends.md)). |
+
+The **archive page** row in detail:
+
+- The reduced layout comes from docspecsite's own template instead of furo's page, so that the page's body can come from a cache of plain text.
+- Sphinx renders a version's body and Contents; a diff is highlighted with Pygments and never goes through Sphinx.
+- The `sphinx` renderer's `docspecsite.sphinx.archive` fills the template and writes the file ([site/archive-pages.md](site/archive-pages.md)).
+
+The **reStructuredText** row in detail: sphinx-autoapi writes its code pages in it, while docspecsite's docs and docstrings are Markdown.

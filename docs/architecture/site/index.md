@@ -23,9 +23,11 @@ code: [docspecsite.build, docspecsite.site_renderers, docspecsite.sitedocs, docs
 
 # How the site is built — the build front and its site renderers
 
-`docspecsite build` has one **build front** that reads the settings, loads the history, the docs, the code at the ref and the parts, and writes the result to `--out`; between those steps a **site renderer** turns the prepared input into the site's files ([DSS-0009](../decisions/DSS-0009-sphinx-site-renderer.md), an [architecture decision record](../../meta/glossary.md#adr)).
+`docspecsite build` has one **build front** that reads the settings, loads the history, the docs, the code at the ref and the parts, and writes the result to `--out`.
+Between those steps a **site renderer** turns the prepared input into the site's files ([DSS-0009](../decisions/DSS-0009-sphinx-site-renderer.md), an [architecture decision record](../../meta/glossary.md#adr)).
 There are two site renderers: `sphinx`, the default, which drives Sphinx in-process with MyST-Parser, sphinx-autoapi, the furo theme and docspecsite's own Sphinx extension ([sphinx.md](sphinx.md)), and `internal`, the custom renderer of [DSS-0001](../decisions/DSS-0001-custom-per-doc-history-renderer.md), kept only for the migration ([internal.md](internal.md)).
-The `sphinx` renderer draws the latest doc pages, the index pages and the code reference on furo's full page, and shows every version and diff page as an [archive page](archive-pages.md) in a reduced layout: Sphinx renders a version's body and Contents, and the `sphinx` renderer's `docspecsite.sphinx.archive` fills docspecsite's archive template around them and writes the file, so that those bodies can come from a cache of plain text; a diff page shows source text, highlighted with Pygments, and never goes through Sphinx.
+The `sphinx` renderer draws the latest doc pages, the index pages and the code reference on furo's full page, and shows every version and diff page as an [archive page](archive-pages.md) in a reduced layout: Sphinx renders a version's body and Contents, and the `sphinx` renderer's `docspecsite.sphinx.archive` fills docspecsite's archive template around them and writes the file, so that those bodies can come from a cache of plain text.
+A diff page shows source text, highlighted with Pygments, and never goes through Sphinx.
 What the site shows is in [behavior/site.md](../../behavior/site.md); the history and link resolution are in [history.md](../history.md), statuses in [statuses.md](../statuses.md), and the code reference in [code-reference.md](../code-reference.md).
 
 ## Responsibilities and boundaries
@@ -55,7 +57,8 @@ flowchart LR
 
 The front is `SiteBuilder` in `docspecsite.build`.
 It reads the settings, picks the versioning backend, resolves the ref, loads the docs, the history, the code at the ref (with the symlink rules and the "cannot load code" and package-name warnings of docspecsite's code layer) and the parts, follows the symlinks under `docs/` and in the code directories, leaves out doc versions that are not valid UTF-8, gathers the non-Markdown files under `docs/` to copy, and passes all of it to the renderer as one prepared input.
-It keeps an error local to its page, and with `--strict` turns every build warning into an error, for both renderers: the front hands the renderer its page guard in the prepared input (typed in the seam as `PageAttempt`), which also tells whether the build is strict, and a renderer makes each page it writes itself through it, so the guard records the per-page errors and the failed pages; a failure inside Sphinx fails the whole build ([Errors and warnings](sphinx.md#errors-and-warnings)).
+It keeps an error local to its page, and with `--strict` turns every build warning into an error, for both renderers: the front hands the renderer its page guard in the prepared input (typed in the seam as `PageAttempt`), which also tells whether the build is strict, and a renderer makes each page it writes itself through it, so the guard records the per-page errors and the failed pages.
+A failure inside Sphinx fails the whole build ([Errors and warnings](sphinx.md#errors-and-warnings)).
 The renderer returns a `RenderedSite`: the list of the site's files, each an output path with the file that holds it (one staged for this build, or a working-tree file under `docs/` that is copied as it is), which of them are pages, and the counts.
 The front copies exactly that list to `--out` through `SiteWriter` and `.docspecsite-manifest`, so leftovers of an earlier build (also of the other renderer) are removed, a `--strict` build with an error writes nothing, and a build that stops in the middle leaves `--out` as it was.
 It prints the summary line from the counts the renderer returns.
@@ -63,7 +66,8 @@ It prints the summary line from the counts the renderer returns.
 ### The renderer seam
 
 The seam is a small module, `docspecsite.site_renderers`.
-It defines `SiteRenderer`, the prepared input, the type of the front's page guard (`PageAttempt`) and `RenderedSite`, and imports only the doc model and the shared modules whose objects the prepared input carries; the renderer name type is defined with the settings that read it, in `docspecsite.config`, which the seam imports:
+It defines `SiteRenderer`, the prepared input, the type of the front's page guard (`PageAttempt`) and `RenderedSite`, and imports only the doc model and the shared modules whose objects the prepared input carries.
+The renderer name type is defined with the settings that read it, in `docspecsite.config`, which the seam imports:
 
 - `SiteRendererName`, the closed choice `internal` / `sphinx`, read from the `renderer` key of the `[site]` section by `ProjectConfig` and from `build --renderer` by `docspecsite.cli`: the option wins, then the setting, then the default `sphinx`.
   A wrong value of the `renderer` setting, an unknown key in `[site]` and a `site` key that is not a table are reported as [behavior/configuration.md](../../behavior/configuration.md#site) says; any other value of the option is a command-line error.
@@ -133,12 +137,25 @@ A build never reuses pages of an earlier build with other parts: a page's links 
 
 ## Page anatomy
 
-Every page: breadcrumb (ending with the page itself, for both renderers), title, status badges (one per status, [statuses](../statuses.md#statuses-and-status-notes)), components and tags (linked to indexes), version picker, body, related + backlinks panel; code pages also list their submodules (doc index pages list their children in their own `## Children` section) ([DSR-8](../../behavior/site.md#rendering), [DSR-14](../../behavior/site.md#navigation-and-indexes)).
+Every page has these parts ([DSR-8](../../behavior/site.md#rendering), [DSR-14](../../behavior/site.md#navigation-and-indexes)):
+
+- a breadcrumb, ending with the page itself, for both renderers;
+- a title;
+- status badges, one per status ([statuses](../statuses.md#statuses-and-status-notes));
+- components and tags, linked to indexes;
+- a version picker;
+- the body;
+- the related + backlinks panel.
+
+Code pages also list their submodules.
+Doc index pages list their children in their own `## Children` section.
 
 With the `sphinx` renderer, these elements sit on furo's layout, and version and diff pages are archive pages in a reduced layout ([sphinx.md](sphinx.md#page-layout)); the `internal` renderer adds a generated Contents list to the body ([internal.md](internal.md#contents)).
 
 **Old versions** ([DSR-9](../../behavior/site.md#rendering)): a full-width sticky red banner "⚠ OLD VERSION — <date>, <short-id> — this is NOT the current spec. → Latest version"; `<title>` prefixed with `[OLD]`; tinted page background.
-**Redirect docs** ([DSR-12](../../behavior/site.md#rendering)): no automatic redirect. A normal page with a prominent notice box ("Renamed / Moved / Merged / Split / Became a directory / Replaced by … / Removed"), links to the replacement doc(s), the reason, the doc's own body, and its version picker. Links from other docs to a redirect doc are shown with a small "→ moved" marker.
+**Redirect docs** ([DSR-12](../../behavior/site.md#rendering)): no automatic redirect.
+A normal page with a prominent notice box ("Renamed / Moved / Merged / Split / Became a directory / Replaced by … / Removed"), links to the replacement doc(s), the reason, the doc's own body, and its version picker.
+Links from other docs to a redirect doc are shown with a small "→ moved" marker.
 
 ## Incremental builds
 
@@ -151,9 +168,11 @@ This section gives what every cache of the build shares, and the build front's f
 The **build fingerprint** is a hash, computed once per build, of docspecsite's own files and of the installed versions of the libraries that parse and draw the pages of either renderer.
 Every key and every cache root holds it, so an entry made by another version of any of them is never read.
 A renderer's cache keys the body of a version by the version's content key from the backend — git's blob sha —, a hash of how each of the version's links is drawn, and the build fingerprint, plus whatever else decides that renderer's body.
-How a link is drawn is its URL, its markers and, for a link drawn as text, the form of that text; the URL of a link to a file or directory of the repo is the one that `source-url` and the backend's link patterns give ([behavior/configuration.md](../../behavior/configuration.md#settings)), so a change to those settings changes the key.
+How a link is drawn is its URL, its markers and, for a link drawn as text, the form of that text.
+The URL of a link to a file or directory of the repo is the one that `source-url` and the backend's link patterns give ([behavior/configuration.md](../../behavior/configuration.md#settings)), so a change to those settings changes the key.
 A diff page's body is kept by the content keys of its two versions, in the `internal` renderer's body cache and in the `sphinx` renderer's cache alike, so an unchanged pair is not diffed again.
-The build front, which loads the docs for either renderer, keeps each version's front matter split from its body (the YAML text and the line where the body starts) by its content key in a cache root of its own, so a rebuild in which every page comes from the cache runs no markdown-it on doc text; the YAML is still loaded.
+The build front, which loads the docs for either renderer, keeps each version's front matter split from its body (the YAML text and the line where the body starts) by its content key in a cache root of its own, so a rebuild in which every page comes from the cache runs no markdown-it on doc text.
+The YAML is still loaded.
 The front matter cache, the `internal` renderer's body cache and the `sphinx` renderer's cache each have cache roots of their own, one per build fingerprint, set of built parts and versioning backend, so builds of different parts in turn do not throw away each other's entries: a build prunes the entries it did not use only in its own roots, and removes other roots only when they belong to another build fingerprint.
 An entry is written whole (to a temporary file that is then renamed) and read into memory when it is looked up, so builds that run at the same time share the cache roots safely: another build's prune costs only a later miss.
 Each cache is best-effort: a failing cache directory (read-only, full) only disables caching, and an entry that cannot be read or holds no valid value is computed again.

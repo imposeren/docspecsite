@@ -22,7 +22,8 @@ related:
 
 The `sphinx` [site renderer](../glossary.md) drives Sphinx in-process with MyST-Parser, sphinx-autoapi, the furo theme and docspecsite's own Sphinx extension ([DSS-0009](../decisions/DSS-0009-sphinx-site-renderer.md), an [architecture decision record](../../meta/glossary.md#adr)).
 It draws the latest doc pages, the index pages and the code reference on furo's full page.
-Its version and diff pages are [archive pages](archive-pages.md) in a reduced layout: Sphinx renders a version's body and Contents, and the `sphinx` renderer's module `docspecsite.sphinx.archive` fills docspecsite's archive template around them and writes the file; a diff page shows source text, highlighted with Pygments, and never goes through Sphinx.
+Its version and diff pages are [archive pages](archive-pages.md) in a reduced layout: Sphinx renders a version's body and Contents, and the `sphinx` renderer's module `docspecsite.sphinx.archive` fills docspecsite's archive template around them and writes the file.
+A diff page shows source text, highlighted with Pygments, and never goes through Sphinx.
 It sits behind the renderer seam and takes everything it places from the build front's prepared input ([index.md](index.md)); where it relies on upstream code that is not a documented interface, three rules keep that safe ([Reliance on upstream code](#reliance-on-upstream-code)).
 What the site shows is in [behavior/site.md](../../behavior/site.md).
 
@@ -33,12 +34,14 @@ The Sphinx project name is the site title the front gives: the title of `docs/in
 The language is `en`: docspecsite's own chrome text is English only.
 No Sphinx option is a setting: the page chrome, the link rewriting and the search filter rely on this configuration, and project-chosen options would be untested.
 
-**Sphinx build directory.** Each build works in a new directory of its own in the system's temporary directory, which holds the generated source tree, the doctrees, Sphinx's environment and Sphinx's output, and removes it when the build ends; the files of the site are staged from Sphinx's output into the front's staging directory before the directory is removed.
+**Sphinx build directory.** Each build works in a new directory of its own in the system's temporary directory, which holds the generated source tree, the doctrees, Sphinx's environment and Sphinx's output, and removes it when the build ends.
+The files of the site are staged from Sphinx's output into the front's staging directory before the directory is removed.
 So two builds of one repo, also two that run at the same time, never share a build directory, and no build directory is in the checked repo: `.docspecsite-cache/` holds only caches ([index.md](index.md#incremental-builds)).
 Sphinx starts from nothing in every build, so nothing of Sphinx's own state passes from one build to the next: Sphinx's own incremental build is not used, since it does not see changes to docspecsite's extension, and does not rewrite a doc when a doc it links to changes its headings (both seen in the spike, November 2026).
 What a build takes from earlier builds is kept in the caches ([Cache of the `sphinx` renderer](archive-pages.md#cache-of-the-sphinx-renderer)), so removing a build directory removes no cache entry.
 
-**Source tree.** The `sphinx` renderer writes the latest docs at their paths and, with a versioned backend, each version whose body its cache does not hold at `<path>/v/<short-id>.md`, with Sphinx's `orphan` and `nosearch` front-matter fields added; a version whose body the cache holds is no Sphinx source ([Archive pages](archive-pages.md#archive-pages)).
+**Source tree.** The `sphinx` renderer writes the latest docs at their paths and, with a versioned backend, each version whose body its cache does not hold at `<path>/v/<short-id>.md`, with Sphinx's `orphan` and `nosearch` front-matter fields added.
+A version whose body the cache holds is no Sphinx source ([Archive pages](archive-pages.md#archive-pages)).
 The doc's text is written as it is, so a line in the source tree is the same line in the doc.
 Each of its links is resolved by `PageLinks` before Sphinx runs, so no resolver warning is issued inside Sphinx, and the `MystParser` subclass's renderer places the target and marker `PageLinks` gives it:
 

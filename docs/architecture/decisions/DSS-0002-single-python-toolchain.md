@@ -24,7 +24,8 @@ The version should be declared in one place, and the dependencies locked, so tha
 
 ## Options considered
 
-1. **One uv project** (`pyproject.toml` at the repo root), **one `uv.lock`**, and a root **`.python-version`** as the single pin. uv uses `.python-version` both on the host and in the image.
+1. **One uv project** (`pyproject.toml` at the repo root), **one `uv.lock`**, and a root **`.python-version`** as the single pin.
+   uv uses `.python-version` both on the host and in the image.
 2. **Option 1, but the image based on `python:X.Y-slim`.**
    The version would then be repeated in the `Dockerfile` (or passed as a build argument kept in sync by hand).
 3. **pip with a `requirements.txt`** — no lockfile with hashes for every platform, no Python installation, and a second tool for the virtual environment.

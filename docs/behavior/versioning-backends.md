@@ -31,11 +31,16 @@ The `backend` setting in the `[versioning]` section of `docspecsite.toml` says w
 
 | `backend` | What the project gets |
 | -- | -- |
-| `auto` (the default) | docspecsite asks each backend it knows whether it recognizes the project's folder, and uses the one that does. If none does, the site is built without versions, as with `none`; a folder inside a git repo that is not its top level is the exception: every command stops, as [commands/](commands/index.md#running-a-command) says. If more than one does, every command stops and asks the project to set `backend`. |
+| `auto` (the default) | docspecsite asks each backend it knows whether it recognizes the project's folder, and uses the one that does. |
 | `git` | Versions from git, as described in [Versions of a doc](#versions-of-a-doc). |
 | `none` | No version control: each doc has only its current version, even when the folder is a git repository. |
 | a backend's own name, such as `hg` | A backend from a separately installed package, under the name that package gives it. |
 | an import path, such as `example_vcs.backend:Backend` | A backend from an installed package that does not give it a name. The import path says where the backend is inside that package, written as `<module>:<name>`; the package's own documentation gives it. |
+
+With `auto`, when no backend or more than one recognizes the folder:
+
+- If none does, the site is built without versions, as with `none`; a folder inside a git repo that is not its top level is the exception: every command stops, as [commands/](commands/index.md#running-a-command) says.
+- If more than one does, every command stops and asks the project to set `backend`.
 
 `build` says at its start which backend it uses, and whether it was picked by `auto`, for example `versioning: git (auto)`, so a site without versions is never a surprise.
 
@@ -78,7 +83,8 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 By default every commit that touches a doc is a version of it, so a doc with a long history has many versions, pages and diffs.
 A project that releases with git tags can set `versions = "tags"` in `[versioning.git]` to keep only the versions that were current at a tag; `tag-pattern`, which it then requires, names the tags that count, such as `v*` for tags like `v1.2.0`.
 
-- **DSR-38** With `versions = "tags"`, a doc's versions are, for each tag matching `tag-pattern` on the [main line of history](glossary.md) of the built ref, the newest commit at or before the tag that touches the doc. A matching tag on a commit off the main line, such as one inside a merged branch, does not count.
+- **DSR-38** With `versions = "tags"`, a doc's versions are, for each tag matching `tag-pattern` on the [main line of history](glossary.md) of the built ref, the newest commit at or before the tag that touches the doc.
+  A matching tag on a commit off the main line, such as one inside a merged branch, does not count.
   A tag whose commit does not touch the doc keeps the version the doc had then, and tags that keep the same version give it once, under the first of those tags.
   A link in such a version leads to the linked doc as it was at that tag ([DSR-11](site.md#rendering)), so a reader of a release sees every doc as it was in that release.
   The version picker shows each version's date, short id and tag name with its commit message, and the version's page address keeps its commit's short id, so addresses stay the same when a project switches between all commits and tags.

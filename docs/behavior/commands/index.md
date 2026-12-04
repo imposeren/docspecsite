@@ -42,10 +42,17 @@ A command-line error (an unknown option, or an option value that is not valid, s
 
 | Command | Does |
 | -- | -- |
-| `check [--optional-checks C,…] [--no-hints] [--fail-on N \| --strict]` | Runs every check ([DSR-20](check.md#requirements), [DSR-33](../docs-format.md#requirements)) on the working tree (the files as they are now on disk). `--no-hints` leaves out the hint lines under the problems ([DSR-51](check.md#requirements)). `--fail-on N` makes warnings at level `N` or above fail the check, and `--strict` is `--fail-on 1` ([check](check.md#warnings)). `--optional-checks` adds the optional checks it names: `code`, the code check ([DSR-36](check.md#requirements)), and the checks of the backend in use, such as `git:staged`, which reports docs marked in git as deleted or renamed in the next commit ("staged") ([DSR-6](../versioning-backends.md#versions-of-a-doc), [DSR-43](../versioning-backends.md#requirements)). |
+| `check [--optional-checks C,…] [--no-hints] [--fail-on N \| --strict]` | Runs every check ([DSR-20](check.md#requirements), [DSR-33](../docs-format.md#requirements)) on the working tree (the files as they are now on disk); its options are listed below the table. |
 | `list [--layer L] [--status S] [--component C] [--tag T] [--milestone M] [--priority P] [--format text\|json]` | Prints the docs whose front matter matches every given filter, from the working tree ([DSR-17](list.md#requirements)). |
 | `backlinks <path> [--format text\|json]` | Prints the docs that link to `<path>` through body links, `related`, `redirect_to` or `superseded_by`, from the working tree ([DSR-28](backlinks.md#requirements)). |
 | `build [--ref REF] [--out site] [--parts P,…] [--renderer R] [--include-worktree] [--strict]` | Renders the static site with the chosen [renderer](../site.md#renderers); with version control, from the history of a [ref](../glossary.md), by default the commit that is checked out ([DSR-7](../site.md#rendering) … [DSR-19](../code-reference.md#requirements)). |
+
+The options of `check`:
+
+- `--no-hints` leaves out the hint lines under the problems ([DSR-51](check.md#requirements)).
+- `--fail-on N` makes warnings at level `N` or above fail the check, and `--strict` is `--fail-on 1` ([check](check.md#warnings)).
+- `--optional-checks` adds the optional checks it names: `code`, the code check ([DSR-36](check.md#requirements)), and the checks of the backend in use.
+  One such check is `git:staged`, which reports docs marked in git as deleted or renamed in the next commit ("staged") ([DSR-6](../versioning-backends.md#versions-of-a-doc), [DSR-43](../versioning-backends.md#requirements)).
 
 ## Input that cannot be used
 
@@ -60,10 +67,19 @@ warning: <path>: <reason>; left out
 
 The known cases:
 
-- A package directory directly inside a code directory whose name Python cannot import (letters, digits and underscores, not starting with a digit, not a reserved word such as `class`), such as `src/a.b`: `directory name "a.b" is not a valid Python package name`. Only these top-level names are checked; subpackages are loaded as the code reference's reader handles them. With no valid package left, the code reference has no modules.
-- A path in `code-dirs` that is a symlink pointing to a file instead of a directory: `symlink to a file, not a directory`. That path is left out.
-- A link with nothing after `code:`, such as `[see](code:)`, in a doc's text: `empty code: target`. It is shown as its text, with no link and no marker. `build` warns about it only for the doc's latest version, as for an unresolvable link. In a docstring, every `code:` link is a problem of the code check, whatever comes after `code:` ([check.md](check.md#what-the-check-reports)).
-- A file under `docs/`, a doc or any other file, whose name is not valid UTF-8: `name is not valid UTF-8, which breaks links to the rendered page`. The build gives it no page and does not copy it; `list` still lists such a doc, and `backlinks` finds no links to it, since a link is text and cannot name it. Wherever such a name is printed, each byte that is not UTF-8 shows as `\x` and two hex digits, such as `docs/guides/caf\xe9.md`. Outside `docs/`, such as in the code, a file is read under its name as it is.
+- A package directory directly inside a code directory whose name Python cannot import (letters, digits and underscores, not starting with a digit, not a reserved word such as `class`), such as `src/a.b`: `directory name "a.b" is not a valid Python package name`.
+  Only these top-level names are checked; subpackages are loaded as the code reference's reader handles them.
+  With no valid package left, the code reference has no modules.
+- A path in `code-dirs` that is a symlink pointing to a file instead of a directory: `symlink to a file, not a directory`.
+  That path is left out.
+- A link with nothing after `code:`, such as `[see](code:)`, in a doc's text: `empty code: target`.
+  It is shown as its text, with no link and no marker.
+  `build` warns about it only for the doc's latest version, as for an unresolvable link.
+  In a docstring, every `code:` link is a problem of the code check, whatever comes after `code:` ([check.md](check.md#what-the-check-reports)).
+- A file under `docs/`, a doc or any other file, whose name is not valid UTF-8: `name is not valid UTF-8, which breaks links to the rendered page`.
+  The build gives it no page and does not copy it; `list` still lists such a doc, and `backlinks` finds no links to it, since a link is text and cannot name it.
+  Wherever such a name is printed, each byte that is not UTF-8 shows as `\x` and two hex digits, such as `docs/guides/caf\xe9.md`.
+  Outside `docs/`, such as in the code, a file is read under its name as it is.
 - A commit subject that is not valid UTF-8: shown with `�` in place of each invalid byte sequence, with no problem or warning.
 
 ## Output into a pipe that closes early

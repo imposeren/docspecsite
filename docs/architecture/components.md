@@ -26,10 +26,17 @@ Add a component here in the same change that first uses it.
 | `cli` | The `docspecsite` command line, its settings file (`docspecsite.toml`) and how it reports errors. |
 | `checks` | `docspecsite check`: front matter, ADR file names, links, indexes, names, and the optional checks. |
 | `queries` | `docspecsite list` and `docspecsite backlinks`: answers about the docs without rendering. |
-| `site` | `docspecsite build`: the build front and its site renderers (`sphinx`, and the temporary `internal` one), per-doc history from the versioning backend, rendered pages, diffs, index pages, search, the machine listing and the build cache. |
+| `site` | `docspecsite build`: the build and what it renders, listed below the table. |
 | `versioning` | Versioning backends: choosing one, the `git` and `none` backends, the contract other backends implement, and their optional checks. |
 | `code-reference` | Loading a project's Python code, its reference pages, and links between docs and code. |
 | `distribution` | How other repos get docspecsite: the Docker image, the prek hook and release tags. |
+
+The `site` component covers:
+
+- the build front and its site renderers (`sphinx`, and the temporary `internal` one);
+- per-doc history from the versioning backend;
+- rendered pages, diffs and index pages;
+- search, the machine listing and the build cache.
 
 ## Project infrastructure
 
