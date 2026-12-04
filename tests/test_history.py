@@ -392,6 +392,31 @@ def test_path_that_was_a_symlink_keeps_regular_versions(history_repo: HistoryRep
     assert len(versions) == 2
 
 
+def test_doc_deleted_and_added_again_keeps_versions_before_delete(history_repo: HistoryRepo):
+    root, _ = history_repo
+    write_doc(root, "meta/back.md", "First.\n")
+    first_sha = make_commit(root, "spec: add back", "2026-11-06T12:00:00+00:00")
+    (root / "docs/meta/back.md").unlink()
+    make_commit(root, "spec: delete back", "2026-11-07T12:00:00+00:00")
+    write_doc(root, "meta/back.md", "Third.\n")
+    third_sha = make_commit(root, "spec: add back again", "2026-11-08T12:00:00+00:00")
+    versions = History.load(Git(root), "main").versions_by_path["meta/back.md"]
+    assert [v.commit.sha for v in versions if v.commit is not None] == [third_sha, first_sha]
+    assert len(versions) == 2
+
+
+def test_renamed_doc_starts_new_history_and_old_path_is_gone(history_repo: HistoryRepo):
+    root, _ = history_repo
+    write_doc(root, "meta/old-name.md", "Text.\n")
+    make_commit(root, "spec: add old-name", "2026-11-06T12:00:00+00:00")
+    run_git(root, "mv", "docs/meta/old-name.md", "docs/meta/new-name.md")
+    rename_sha = make_commit(root, "spec: rename old-name to new-name", "2026-11-07T12:00:00+00:00")
+    versions_by_path = History.load(Git(root), "main").versions_by_path
+    assert [v.commit.sha for v in versions_by_path["meta/new-name.md"] if v.commit is not None] == [rename_sha]
+    assert len(versions_by_path["meta/new-name.md"]) == 1
+    assert "meta/old-name.md" not in versions_by_path
+
+
 def test_worktree_doc_replacing_committed_symlink_is_new_doc(history_repo: HistoryRepo) -> None:
     root, _ = history_repo
     (root / "docs/meta/alias.md").symlink_to("a.md")

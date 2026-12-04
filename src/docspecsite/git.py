@@ -101,39 +101,6 @@ class Change:
     """Whether the file is a symlink after the change; false when it was deleted."""
 
 
-@dataclass(frozen=True)
-class StagedChange:
-    """Change of one file staged in the git index."""
-
-    status: str
-    """The ``--name-status`` letter, with the similarity score for a rename or copy, e.g. ``D`` or ``R100``."""
-
-    old_path: str
-    """Repository-relative path of the file, before the change for a rename or copy."""
-
-    new_path: str | None
-    """Repository-relative path of the renamed or copied file; None for any other change."""
-
-    @staticmethod
-    def has_new_path(status: str) -> bool:
-        """Return whether a ``--name-status`` letter marks a rename or copy, which has a new path.
-
-        Args:
-            status: The ``--name-status`` letter, with the similarity score for a rename or copy, e.g. ``R100``.
-        """
-        return status[0] in "RC"
-
-    @property
-    def is_deleted(self) -> bool:
-        """Whether the change deletes the file."""
-        return self.status == "D"
-
-    @property
-    def is_renamed(self) -> bool:
-        """Whether the change renames the file (a copy is not a rename)."""
-        return self.status.startswith("R")
-
-
 class Git:
     """Read-only queries on the git repository at its ``root`` attribute."""
 
@@ -341,30 +308,6 @@ class Git:
             hash_output = self.run("hash-object", "--", *chunk)
             sha_by_path.update(zip(chunk, hash_output.decode().split(), strict=True))
         return sha_by_path
-
-    def list_staged_changes(self, prefix: str) -> list[StagedChange]:
-        """Return the changes staged under a path prefix, compared with ``HEAD``, with renames detected.
-
-        Paths are decoded as file names are (undecodable bytes kept as surrogate escapes), never quoted.
-
-        Args:
-            prefix: Repo-relative pathspec limiting the changes, e.g. ``docs/``; returned paths stay repo-relative.
-
-        Raises:
-            GitError: The repository root is not a git working tree, or git fails otherwise.
-        """
-        diff_output = self.run("diff", "--cached", "--name-status", "-M", "-z", "--", prefix)
-        changes: list[StagedChange] = []
-        tokens = iter(diff_output.split(b"\0"))
-        for token in tokens:
-            if not token:
-                continue
-            status = token.decode()
-            old_path = os.fsdecode(next(tokens))
-            # A rename or copy is followed by its new path.
-            new_path = os.fsdecode(next(tokens)) if StagedChange.has_new_path(status) else None
-            changes.append(StagedChange(status, old_path, new_path))
-        return changes
 
     def read_blobs(self, shas: Iterable[str]) -> dict[str, bytes]:
         """Return the contents of blobs, by blob SHA hash.

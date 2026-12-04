@@ -40,8 +40,6 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 
 ## Versioning
 
-> **Changed, not built yet.** DSR-6 is reworded: [versioning-backends.md](versioning-backends.md#versions-of-a-doc).
-
 - **DSR-4**, **DSR-5**, **DSR-6** Versions come from the version control, history is per doc, and a doc may be deleted or renamed: [versioning-backends.md](versioning-backends.md#versions-of-a-doc).
 
 ## Rendering

@@ -96,9 +96,7 @@ def test_title_is_not_checked_when_front_matter_does_not_load() -> None:
 
 def test_run_checks_titles(docs_tree: Path) -> None:
     write_doc(docs_tree, "meta/s.md", "Some text\n\n# S\n\n> **Not built yet.**\n", status="implemented")
-    problems = [
-        (p.line_number, p.message) for p in Checker(docs_tree).run(include_staged=False) if p.path == "meta/s.md"
-    ]
+    problems = [(p.line_number, p.message) for p in Checker(docs_tree).run() if p.path == "meta/s.md"]
     assert problems == [
         (11, _NOT_TITLE),
         (15, 'status note "Not built yet." ("specified") right under the doc\'s title "# S"'),
@@ -107,6 +105,6 @@ def test_run_checks_titles(docs_tree: Path) -> None:
 
 def test_run_skips_title_check_when_front_matter_does_not_load(docs_tree: Path) -> None:
     (docs_tree / "docs" / "meta" / "bad.md").write_text("---\n[\n---\n\nText.\n")
-    messages = [p.message for p in Checker(docs_tree).run(include_staged=False) if p.path == "meta/bad.md"]
+    messages = [p.message for p in Checker(docs_tree).run() if p.path == "meta/bad.md"]
     assert len(messages) == 1
     assert messages[0].startswith("front matter is not valid YAML")

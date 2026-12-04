@@ -190,7 +190,7 @@ def test_without_inherited_members_a_member_is_found_only_where_it_is_defined(
 
 def _check_role(root: Path, role: str, widgets_source: str | None = None) -> list[str]:
     write_example_ui(root, role, widgets_source)
-    problems = Checker(root).run(include_staged=False, optional_checks=frozenset({OptionalCheck.CODE}))
+    problems = Checker(root).run(optional_checks=frozenset({OptionalCheck.CODE}))
     return [str(p) for p in problems if isinstance(p, Problem) and p.path == "src/example/ui.py"]
 
 
@@ -255,7 +255,7 @@ def test_without_inherited_members_one_at_the_inheriting_class_is_a_problem_in_t
 
 def test_the_check_finds_an_inherited_member_for_a_code_link(example_tree: Path):
     write_doc(example_tree, "architecture/build.md", "# Build\n\n[attempt](code:example.build.FastBuilder.attempt)\n")
-    problems = Checker(example_tree).run(include_staged=False)
+    problems = Checker(example_tree).run()
     assert [p for p in problems if isinstance(p, Problem) and p.path == "architecture/build.md"] == []
 
 
@@ -266,7 +266,7 @@ def test_without_inherited_members_the_check_reports_a_code_link_to_one_at_the_i
     link = "[attempt](code:example.build.FastBuilder.attempt)"
     doc_path = write_doc(example_tree, "architecture/build.md", f"# Build\n\n{link}\n")
     link_line_number = doc_path.read_text(encoding="utf-8").splitlines().index(link) + 1
-    problems = Checker(example_tree).run(include_staged=False)
+    problems = Checker(example_tree).run()
     assert [str(p) for p in problems if isinstance(p, Problem) and p.path == "architecture/build.md"] == [
         (
             f"docs/architecture/build.md:{link_line_number}: code: link to unknown code element: "
@@ -294,7 +294,7 @@ def test_a_code_link_in_a_docstring_is_a_problem_in_the_code_check(example_tree:
 
 def test_the_check_without_the_code_check_does_not_look_at_docstrings(example_tree: Path) -> None:
     write_example_ui(example_tree, "[the builder](code:example.build.SiteBuilder)")
-    problems = Checker(example_tree).run(include_staged=False)
+    problems = Checker(example_tree).run()
     assert [p for p in problems if isinstance(p, Problem) and p.path == "src/example/ui.py"] == []
 
 

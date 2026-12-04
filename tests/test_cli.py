@@ -14,7 +14,6 @@ from conftest import (
     make_commit,
     run_git,
     write_doc,
-    write_guides,
     write_roles_module,
     write_scenario_docs,
 )
@@ -51,13 +50,14 @@ def test_version_prints_name_and_version(capsys: pytest.CaptureFixture[str]) -> 
     assert capsys.readouterr().out.strip() == f"docspecsite {project['version']}"
 
 
-@pytest.mark.parametrize("command", ["check", "build"])
-def test_help_shows_set_defaults_only(capsys: pytest.CaptureFixture[str], command: str) -> None:
+@pytest.mark.parametrize(("command", "default_note"), [("check", "(default: True)"), ("build", "(default: False)")])
+def test_help_shows_set_defaults_only(capsys: pytest.CaptureFixture[str], command: str, default_note: str):
     with pytest.raises(SystemExit) as exc:
         main([command, "--help"])
     assert exc.value.code == 0
-    help_text = capsys.readouterr().out
-    assert "(default: False)" in help_text
+    # argparse wraps the help to the terminal width, which can break a default note over two lines
+    help_text = " ".join(capsys.readouterr().out.split())
+    assert default_note in help_text
     assert "(default: None)" not in help_text
     assert "(default: frozenset())" not in help_text
 
@@ -239,31 +239,11 @@ def test_cli_check_prints_status_note_hints(docs_tree: Path, capsys: pytest.Capt
     )
 
 
-def test_cli_check_staged_outside_git(
-    docs_tree: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(docs_tree.parent))
-    assert main(["--repo", str(docs_tree), "check", "--staged"]) == 1
-    assert capsys.readouterr().err.startswith("docspecsite check --staged: git diff failed")
-
-
-def test_cli_check_staged_prints_non_utf8_names_on_strict_stdout(git_repo: Path) -> None:
-    for name in (b"\xff.md", b"r\xfe.md"):
-        (git_repo / "docs" / os.fsdecode(name)).write_text("x\n")
-    make_commit(git_repo, "add")
-    run_git(git_repo, "rm", "-q", f"docs/{os.fsdecode(b'\xff.md')}")
-    run_git(git_repo, "mv", f"docs/{os.fsdecode(b'r\xfe.md')}", f"docs/{os.fsdecode(b'n\xfd.md')}")
-    completed = subprocess.run(
-        [sys.executable, "-m", "docspecsite.cli", "--repo", str(git_repo), "check", "--staged"],
-        capture_output=True,
-        text=True,
-        env={**os.environ, "PYTHONIOENCODING": "utf-8:strict"},
-        check=False,
-    )
-    assert completed.returncode == 1
-    assert "Traceback" not in completed.stderr
-    assert "docs/\\xff.md: deleted; " in completed.stdout
-    assert "docs/r\\xfe.md: renamed to docs/n\\xfd.md; " in completed.stdout
+def test_cli_check_staged_is_usage_error(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+    with pytest.raises(SystemExit) as exc:
+        main(["--repo", str(docs_tree), "check", "--staged"])
+    assert exc.value.code == 2
+    assert "unrecognized arguments: --staged" in capsys.readouterr().err
 
 
 def test_cli_list(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -589,28 +569,6 @@ def test_cli_runs_when_git_cannot_tell_the_top_level(
     assert capsys.readouterr().err == ""
 
 
-def _commit_guides_with_symlink(root: Path, target: str) -> None:
-    write_guides(root)
-    (root / "static").mkdir()
-    (root / "static" / "flow.png").write_text("x\n")
-    (root / "docs" / "guides" / "alias.md").symlink_to(target)
-    make_commit(root, "add guides")
-
-
-def test_staged_delete_of_symlink_passes(git_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    _commit_guides_with_symlink(git_repo, "setup.md")
-    run_git(git_repo, "rm", "-q", "docs/guides/alias.md")
-    assert main(["--repo", str(git_repo), "check", "--staged"]) == 0
-    assert capsys.readouterr().out == ""
-
-
-def test_staged_rename_of_symlink_passes(git_repo: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    _commit_guides_with_symlink(git_repo, "../../static/flow.png")
-    run_git(git_repo, "mv", "docs/guides/alias.md", "docs/guides/flow.png")
-    assert main(["--repo", str(git_repo), "check", "--staged"]) == 0
-    assert capsys.readouterr().out == ""
-
-
 def _start_feature_branch(root: Path) -> list[str]:
     """Add ``docs/guides/setup.md`` on ``main``, then check out ``feat/x`` with two commits that change it.
 
@@ -907,6 +865,14 @@ def test_cli_read_error_shows_bytes_of_a_non_utf8_name(docs_tree: Path, command:
     _, stderr, code = _run_with_strict_utf8_output(docs_tree, *command)
     assert code == 1
     assert stderr.startswith(f"docspecsite {command[0]}: docs/guides/caf\\xe9.md: "), stderr
+
+
+def test_cli_check_shows_bytes_of_a_non_utf8_name(docs_tree: Path):
+    _add_non_utf8_doc(docs_tree, b"Text.\n")
+    stdout, stderr, code = _run_with_strict_utf8_output(docs_tree, "check", "--no-hints")
+    assert code == 1
+    assert "Traceback" not in stderr
+    assert "docs/guides/caf\\xe9.md: name is not valid UTF-8, which breaks links to the rendered page\n" in stdout
 
 
 def _run_with_reader_gone(repo: Path, *args: str) -> tuple[str, int]:

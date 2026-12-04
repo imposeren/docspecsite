@@ -29,7 +29,7 @@ Each command's options, output and exit codes are in a doc of its own.
 
 ## Running a command
 
-> **Changed, not built yet.** Git is the only version control, and `check --staged` is still accepted: it rejects deletes and renames ([check.md](check.md#requirements)).
+> **Changed, not built yet.** Git is the only version control.
 
 `docspecsite [--repo DIR] <command> [options]` works on the docs of one repo: the current directory, or `DIR` given with `--repo` (the [checked repo](../glossary.md)).
 docspecsite works only on a repo's top level: `docs/` and `docspecsite.toml` are at the top of the checked repo, never in a subdirectory of a larger repo.

@@ -3,7 +3,7 @@
 docspecsite checks a repo's docs and renders every version of every doc from git history to a static site.
 It is the tool behind the [docs-driven template](https://github.com/imposeren/docs-driven-template): projects keep their spec as Markdown docs with front matter in `docs/`, and docspecsite enforces the template's rules and shows each doc with its own history.
 
-- `docspecsite check` — front matter, ADR file names, links, `index.md` children lists, file names, and no deleted or renamed docs.
+- `docspecsite check` — front matter, ADR file names, links, `index.md` children lists and file names.
 - `docspecsite list` / `docspecsite backlinks` — find docs by front matter, and the docs that link to a doc, without rendering.
 - `docspecsite build` — a static site with a page, a diff and a version picker for every version of every doc, loud old-version warnings, version-aware links, tag, component and status indexes, and a code reference generated from Python code.
 
@@ -11,7 +11,7 @@ It is the tool behind the [docs-driven template](https://github.com/imposeren/do
 
 A project pins one release tag (`vX.Y.Z` below: use the latest [release tag](https://github.com/imposeren/docspecsite/tags)) in two places:
 
-- `.pre-commit-config.yaml` — the `docs-check` hook runs `docspecsite check --staged` on every commit:
+- `.pre-commit-config.yaml` — the `docs-check` hook runs `docspecsite check` on every commit:
 
   ```yaml
   - repo: https://github.com/imposeren/docspecsite

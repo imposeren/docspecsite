@@ -26,7 +26,7 @@ SHORT_FRONT_MATTER: dict[str, object] = {"summary": None, "components": None, "t
 
 
 def find_warnings(root: Path) -> list[str]:
-    return [str(problem) for problem in Checker(root).run(include_staged=False) if problem.is_warning]
+    return [str(problem) for problem in Checker(root).run() if problem.is_warning]
 
 
 def make_line(length: int, middle: str = "") -> str:

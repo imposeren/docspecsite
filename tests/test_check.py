@@ -10,7 +10,6 @@ from conftest import (
     ROOT_INDEX_WITH_GUIDES,
     edit_text,
     move_sample_package_to_root,
-    run_git,
     write_doc,
     write_guides,
     write_roles_module,
@@ -21,7 +20,6 @@ from markdown_it.token import Token
 from docspecsite.check import Checker, CodeLinkCheck, OptionalCheck
 from docspecsite.config import ProjectConfig
 from docspecsite.docset import DocSet
-from docspecsite.git import GitError
 from docspecsite.markdown import MarkdownText
 from docspecsite.problems import Problem
 from docspecsite.warning_kinds import WarningKindName
@@ -151,60 +149,15 @@ def test_check_indexes_empty_directory_needs_no_children_section(docs_tree: Path
     assert find_index_problems(docs_tree) == []
 
 
-def test_staged_delete_and_rename(git_repo: Path) -> None:
-    run_git(git_repo, "rm", "-q", "docs/roadmap.md")
-    run_git(git_repo, "mv", "docs/meta/vocabulary.md", "docs/meta/words.md")
-    (git_repo / "docs" / "index.md").write_text("changed but not staged\n")
-    problems = [str(p) for p in Checker(git_repo).find_staged_deletes_renames()]
-    assert len(problems) == 2
-    assert problems[0].startswith("docs/meta/vocabulary.md: renamed to docs/meta/words.md")
-    assert problems[1].startswith("docs/roadmap.md: deleted")
-    assert all("redirect doc" in p for p in problems)
-
-
-def test_staged_rename_of_path_with_quote_and_delete_of_non_ascii(git_repo: Path) -> None:
-    for name in ('meta/say "hi".md', "ü.md"):
-        (git_repo / "docs" / name).write_text("x\n")
-    run_git(git_repo, "add", "docs")
-    run_git(git_repo, "commit", "-q", "-m", "add")
-    run_git(git_repo, "mv", 'docs/meta/say "hi".md', 'docs/meta/say "bye".md')
-    run_git(git_repo, "rm", "-q", "docs/ü.md")
-    problems = [str(p) for p in Checker(git_repo).find_staged_deletes_renames()]
-    assert len(problems) == 2
-    assert problems[0].startswith('docs/meta/say "hi".md: renamed to docs/meta/say "bye".md; ')
-    assert problems[1].startswith("docs/ü.md: deleted; ")
-
-
-def test_staged_delete_of_non_utf8_name(git_repo: Path) -> None:
-    name = os.fsdecode(b"\xff.md")
-    (git_repo / "docs" / name).write_text("x\n")
-    run_git(git_repo, "add", "docs")
-    run_git(git_repo, "commit", "-q", "-m", "add")
-    run_git(git_repo, "rm", "-q", f"docs/{name}")
-    [problem] = Checker(git_repo).find_staged_deletes_renames()
-    assert (problem.path, problem.message.split(";")[0]) == (name, "deleted")
-
-
-def test_staged_nothing(git_repo: Path) -> None:
-    assert Checker(git_repo).find_staged_deletes_renames() == []
-
-
-def test_staged_outside_git(docs_tree: Path) -> None:
-    with pytest.raises(GitError) as raised:
-        Checker(docs_tree).find_staged_deletes_renames()
-    assert raised.value.message == "git %s failed: %s"
-    assert str(raised.value).startswith("git diff failed: ")
-
-
 def test_run_clean_tree(docs_tree: Path) -> None:
-    assert Checker(docs_tree).run(include_staged=False) == []
+    assert Checker(docs_tree).run() == []
 
 
 @pytest.mark.parametrize("hints", [("first", "second"), ("second", "first"), (None, "first")])
 def test_run_keeps_the_first_hint_of_a_repeated_problem(docs_tree: Path, hints: tuple[str | None, str]) -> None:
     checker = Checker(docs_tree)
     checker.loading_problems.extend(Problem("meta/x.md", 1, "same", hint=hint) for hint in hints)
-    assert [p.hint for p in checker.run(include_staged=False)] == [hints[0]]
+    assert [p.hint for p in checker.run()] == [hints[0]]
 
 
 def test_run_uses_project_status_note_texts(docs_tree: Path) -> None:
@@ -215,13 +168,13 @@ def test_run_uses_project_status_note_texts(docs_tree: Path) -> None:
     write_doc(docs_tree, "meta/s.md", body, status=["implemented", "specified"])
     # The default text alone in a single-status doc: a problem only if the defaults still counted.
     write_doc(docs_tree, "meta/t.md", "# T\n\n## A\n\n> **Not built yet.**\n", status="implemented")
-    problems = Checker(docs_tree).run(include_staged=False)
+    problems = Checker(docs_tree).run()
     assert [p for p in problems if p.path in ("meta/s.md", "meta/t.md")] == []
 
 
 def test_run_bad_front_matter_still_checks_links(docs_tree: Path) -> None:
     (docs_tree / "docs" / "meta" / "bad.md").write_text("# Bad\n\n- [x](nope.md) — x\n")
-    messages = [str(p) for p in Checker(docs_tree).run(include_staged=False)]
+    messages = [str(p) for p in Checker(docs_tree).run()]
     assert "docs/meta/bad.md: no front matter" in messages
     assert any(m.startswith("docs/meta/bad.md:3: broken link") for m in messages)
     assert messages == sorted(messages)
@@ -230,13 +183,13 @@ def test_run_bad_front_matter_still_checks_links(docs_tree: Path) -> None:
 def test_run_uses_default_status_note_texts_without_settings(docs_tree: Path) -> None:
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[status-notes\n", encoding="utf-8")
     write_doc(docs_tree, "meta/s.md", "# S\n\n## A\n\n> **Not built yet.**\n", status=["implemented", "specified"])
-    assert [p for p in Checker(docs_tree).run(include_staged=False) if p.path == "meta/s.md"] == []
+    assert [p for p in Checker(docs_tree).run() if p.path == "meta/s.md"] == []
 
 
 @pytest.mark.parametrize("optional_checks", [frozenset(), frozenset({OptionalCheck.CODE})])
 def test_run_reports_unknown_code_component(docs_tree: Path, optional_checks: frozenset[OptionalCheck]) -> None:
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text('[code-components]\n"example.api" = ["core", "backned"]\n')
-    problems = Checker(docs_tree).run(include_staged=False, optional_checks=optional_checks)
+    problems = Checker(docs_tree).run(optional_checks=optional_checks)
     assert (
         'docspecsite.toml: "code-components" of "example.api" has an unknown component: "backned" '
         "(add it to architecture/components.md)"
@@ -247,7 +200,7 @@ def test_run_reports_unknown_code_component(docs_tree: Path, optional_checks: fr
 def test_run_reports_invalid_config(docs_tree: Path) -> None:
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[code-components\n")
     (docs_tree / "docs" / "meta" / "bad.md").write_text("# Bad\n")
-    problems = Checker(docs_tree).run(include_staged=False)
+    problems = Checker(docs_tree).run()
     bad = [p for p in problems if p.path == ProjectConfig.CONFIG_FILE]
     assert len(bad) == 1
     assert not bad[0].under_docs
@@ -259,14 +212,14 @@ def test_run_reports_invalid_config(docs_tree: Path) -> None:
 def test_run_reports_unreadable_config_naming_it_once(docs_tree: Path) -> None:
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr-prefix = "DSS"\n')
     (docs_tree / ProjectConfig.CONFIG_FILE).chmod(0)
-    [bad] = [str(p) for p in Checker(docs_tree).run(include_staged=False) if p.path == ProjectConfig.CONFIG_FILE]
+    [bad] = [str(p) for p in Checker(docs_tree).run() if p.path == ProjectConfig.CONFIG_FILE]
     assert bad.startswith("docspecsite.toml: cannot be read: ")
     assert bad.count(ProjectConfig.CONFIG_FILE) == 2  # the location, and the path in the OS error
 
 
 def test_run_reports_undecodable_code_as_code_problem(code_tree: Path) -> None:
     (code_tree / "tools/sample/src/sample/__init__.py").write_bytes(b'"""Bad \xff."""\n')
-    problems = Checker(code_tree).run(include_staged=False)
+    problems = Checker(code_tree).run()
     assert not [p for p in problems if p.path == ProjectConfig.CONFIG_FILE]
     [bad] = [p for p in problems if "cannot load code" in p.message]
     assert bad.path in ("(code)", "tools/sample/src/sample/bad.py")
@@ -278,7 +231,7 @@ def test_run_reports_code_value_error_as_code_problem(code_tree: Path, monkeypat
         raise ValueError("bad code")
 
     monkeypatch.setattr("docspecsite.coderef.griffe.load", raise_value_error)
-    [bad] = [p for p in Checker(code_tree).run(include_staged=False) if "cannot load code" in p.message]
+    [bad] = [p for p in Checker(code_tree).run() if "cannot load code" in p.message]
     assert bad.message == "cannot load code: cannot load the code of package sample: bad code"
 
 
@@ -287,11 +240,7 @@ def test_run_reports_code_outside_its_package_dir_as_code_problem(code_tree: Pat
     assert checker.codebase is not None
     package = checker.codebase.packages_by_name["sample"]
     checker.codebase.packages_by_name["sample"] = replace(package, package_dir=tmp_path / "elsewhere" / "sample")
-    [bad] = [
-        p
-        for p in checker.run(include_staged=False, optional_checks=frozenset({OptionalCheck.CODE}))
-        if "cannot load code" in p.message
-    ]
+    [bad] = [p for p in checker.run(optional_checks=frozenset({OptionalCheck.CODE})) if "cannot load code" in p.message]
     assert "outside" in bad.message
     assert "sample" in bad.message
 
@@ -301,7 +250,7 @@ def test_run_reports_undecodable_doc_and_checks_the_others(docs_tree: Path) -> N
     _list_in_meta_index(docs_tree, "latin")
     write_doc(docs_tree, "meta/a.md", "# A\n\n[x](nope.md)\n")
     _list_in_meta_index(docs_tree, "a")
-    messages = [str(p) for p in Checker(docs_tree).run(include_staged=False)]
+    messages = [str(p) for p in Checker(docs_tree).run()]
     assert "docs/meta/latin.md: not valid UTF-8 (invalid continuation byte at byte 14)" in messages
     assert any(m.startswith("docs/meta/a.md:") and "nope.md does not exist" in m for m in messages)
 
@@ -317,14 +266,14 @@ def test_run_reports_unreadable_doc(docs_tree: Path) -> None:
     write_doc(docs_tree, "meta/locked.md")
     _list_in_meta_index(docs_tree, "locked")
     (docs_tree / "docs/meta/locked.md").chmod(0)
-    messages = [str(p) for p in Checker(docs_tree).run(include_staged=False)]
+    messages = [str(p) for p in Checker(docs_tree).run()]
     assert messages == ["docs/meta/locked.md: cannot be read: Permission denied"]
 
 
 def test_run_reports_undecodable_vocabulary_doc(docs_tree: Path) -> None:
     vocabulary_file = docs_tree / "docs/meta/vocabulary.md"
     vocabulary_file.write_bytes(vocabulary_file.read_bytes() + b"\xff\n")
-    messages = [str(p) for p in Checker(docs_tree).run(include_staged=False)]
+    messages = [str(p) for p in Checker(docs_tree).run()]
     assert any(m.startswith("docs/meta/vocabulary.md: not valid UTF-8 (invalid start byte at byte ") for m in messages)
 
 
@@ -344,9 +293,7 @@ def test_run_reports_a_package_in_two_code_dirs(code_tree: Path) -> None:
     other = code_tree / "tools/other/src/sample"
     other.mkdir(parents=True)
     (other / "__init__.py").write_text('"""Other sample."""\n', encoding="utf-8")
-    messages = [
-        str(p) for p in Checker(code_tree).run(include_staged=False, optional_checks=frozenset({OptionalCheck.CODE}))
-    ]
+    messages = [str(p) for p in Checker(code_tree).run(optional_checks=frozenset({OptionalCheck.CODE}))]
     assert messages == [
         "(code): cannot load code: package sample is in more than one code directory: tools/other/src, tools/sample/src"
     ]
@@ -357,9 +304,7 @@ def test_package_dir_with_dot_is_problem_and_left_out(code_tree: Path) -> None:
     package_dir.mkdir()
     (package_dir / "__init__.py").write_text('"""See :meth:`nope`."""\n', encoding="utf-8")
     write_roles_module(code_tree, 'def f() -> None:\n    """See :meth:`gone`."""\n')
-    problems = [
-        str(p) for p in Checker(code_tree).run(include_staged=False, optional_checks=frozenset({OptionalCheck.CODE}))
-    ]
+    problems = [str(p) for p in Checker(code_tree).run(optional_checks=frozenset({OptionalCheck.CODE}))]
     assert 'tools/sample/src/a.b: directory name "a.b" is not a valid Python package name' in problems
     assert any(problem.startswith("tools/sample/src/sample/roles.py:2:") for problem in problems), problems
     assert not any("nope" in problem for problem in problems), problems
@@ -372,7 +317,7 @@ def test_run_reports_docs_at_reserved_paths(docs_tree: Path) -> None:
     write_doc(docs_tree, "reference/code/index.md")
     write_doc(docs_tree, "reference/code/pkg/api/index.md")
     message = "reserved path: the doc's page would take the URL of"
-    reserved = [str(p) for p in Checker(docs_tree).run(include_staged=False) if "reserved path" in p.message]
+    reserved = [str(p) for p in Checker(docs_tree).run() if "reserved path" in p.message]
     assert reserved == [
         f"docs/meta/a/v/x.md: {message} the version pages of docs/meta/a.md",
         f"docs/reference/code/pkg/api/index.md: {message} the code reference pages",
@@ -395,13 +340,13 @@ def test_run_reports_docs_at_reserved_paths_of_either_renderer(
 ):
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(f'[site]\nrenderer = "{renderer_name}"\n')
     write_doc(docs_tree, path)
-    reserved = [str(p) for p in Checker(docs_tree).run(include_staged=False) if "reserved path" in p.message]
+    reserved = [str(p) for p in Checker(docs_tree).run() if "reserved path" in p.message]
     assert reserved == [f"docs/{path}: reserved path: the doc's page would take the URL of {owner}"]
 
 
 def test_run_reports_schema_problems(docs_tree: Path) -> None:
     write_doc(docs_tree, "meta/a.md", components=["nope"])
-    messages = [str(p) for p in Checker(docs_tree).run(include_staged=False)]
+    messages = [str(p) for p in Checker(docs_tree).run()]
     assert any('unknown component "nope"' in m for m in messages)
 
 
@@ -416,7 +361,7 @@ def test_templates_are_not_docs(docs_tree: Path) -> None:
     (docs_tree / "docs" / "meta" / "templates" / "x.md").write_text(
         "---\ntitle: <Name>\nsummary: <One sentence: what.>\nlayer: behavior\n---\n\n[s](<same/path>.md)\n"
     )
-    assert Checker(docs_tree).run(include_staged=False) == []
+    assert Checker(docs_tree).run() == []
     assert "meta/templates/x.md" not in [d.path for d in DocSet.load(docs_tree)]
     assert "meta/templates/index.md" in [d.path for d in DocSet.load(docs_tree)]
 
@@ -428,7 +373,7 @@ def _list_in_meta_index(root: Path, name: str) -> None:
 def test_run_resolves_code_links(code_tree: Path) -> None:
     write_doc(code_tree, "meta/x.md", "# X\n\nSee [t](code:sample.mod.Thing).\n", code=["sample.mod"])
     _list_in_meta_index(code_tree, "x")
-    assert [str(p) for p in Checker(code_tree).run(include_staged=False)] == []
+    assert [str(p) for p in Checker(code_tree).run()] == []
 
 
 def test_check_code_links_unknown(code_tree: Path) -> None:
@@ -456,14 +401,12 @@ def test_check_docs_lines(code_tree: Path) -> None:
 
 def test_check_ignores_docs_lines(code_tree: Path) -> None:
     expected = _break_docs_line(code_tree)
-    assert expected not in [str(p) for p in Checker(code_tree).run(include_staged=False)]
+    assert expected not in [str(p) for p in Checker(code_tree).run()]
 
 
 def test_check_code_reports_docs_lines(code_tree: Path) -> None:
     expected = _break_docs_line(code_tree)
-    assert expected in [
-        str(p) for p in Checker(code_tree).run(include_staged=False, optional_checks=frozenset({OptionalCheck.CODE}))
-    ]
+    assert expected in [str(p) for p in Checker(code_tree).run(optional_checks=frozenset({OptionalCheck.CODE}))]
 
 
 def test_check_code_reports_unknown_references(code_tree: Path) -> None:
@@ -476,9 +419,7 @@ def test_check_code_reports_unknown_references(code_tree: Path) -> None:
         "        Known :meth:`.go`, unknown :meth:`.nope`, and [x](code:sample.gone).\n"
         '        """\n',
     )
-    problems = [
-        str(p) for p in Checker(code_tree).run(include_staged=False, optional_checks=frozenset({OptionalCheck.CODE}))
-    ]
+    problems = [str(p) for p in Checker(code_tree).run(optional_checks=frozenset({OptionalCheck.CODE}))]
     file = "tools/sample/src/sample/roles.py"
     assert f'{file}:{5}: unknown code element: ":meth:`.nope`"' in problems
     assert (
@@ -490,9 +431,7 @@ def test_check_code_reports_unknown_references(code_tree: Path) -> None:
 
 def test_check_code_reports_empty_code_target_in_docstring(code_tree: Path) -> None:
     write_roles_module(code_tree, 'def f() -> None:\n    """Go.\n\n    See [this](code:).\n    """\n')
-    problems = [
-        str(p) for p in Checker(code_tree).run(include_staged=False, optional_checks=frozenset({OptionalCheck.CODE}))
-    ]
+    problems = [str(p) for p in Checker(code_tree).run(optional_checks=frozenset({OptionalCheck.CODE}))]
     assert (
         "tools/sample/src/sample/roles.py:4: code: link in a docstring; docstrings refer to code with roles\n"
         "  hint: write a role that names the code element, or remove the link"
@@ -502,7 +441,7 @@ def test_check_code_reports_empty_code_target_in_docstring(code_tree: Path) -> N
 def test_run_reports_unknown_code_link(code_tree: Path) -> None:
     write_doc(code_tree, "meta/x.md", "# X\n\nSee [t](code:sample.nope).\n")
     _list_in_meta_index(code_tree, "x")
-    [problem] = Checker(code_tree).run(include_staged=False)
+    [problem] = Checker(code_tree).run()
     assert str(problem).endswith("code: link to unknown code element: sample.nope")
 
 
@@ -532,9 +471,7 @@ def test_run_reports_unlocatable_docs_line(code_tree: Path) -> None:
         mod.read_text(encoding="utf-8") + "\n\ndef f() -> None:\n    'Title.\\n\\nDocs: meta/vocabulary.md'\n",
         encoding="utf-8",
     )
-    problems = [
-        str(p) for p in Checker(code_tree).run(include_staged=False, optional_checks=frozenset({OptionalCheck.CODE}))
-    ]
+    problems = [str(p) for p in Checker(code_tree).run(optional_checks=frozenset({OptionalCheck.CODE}))]
     assert any(p.startswith("tools/sample/src/sample/mod.py") and "cannot locate Docs: lines" in p for p in problems)
 
 
@@ -566,7 +503,7 @@ def test_run_takes_adr_prefix_from_config(docs_tree: Path) -> None:
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr-prefix = "DSS"\nexternal-adr-prefixes = ["BASE", "PYRF"]\n')
     for name in ("BASE-0001-a.md", "DSS-0001-b.md", "APP-0001-c.md", "PYRF-0001-d.md"):
         write_doc(docs_tree, f"architecture/decisions/{name}", decision="accepted", date="2026-11-18")
-    found = [p for p in Checker(docs_tree).run(include_staged=False) if "ADR file name" in p.message]
+    found = [p for p in Checker(docs_tree).run() if "ADR file name" in p.message]
     assert [(p.path, p.message) for p in found] == [
         (
             "architecture/decisions/APP-0001-c.md",
@@ -602,21 +539,21 @@ def test_run_takes_adr_prefix_from_config(docs_tree: Path) -> None:
 )
 def test_run_reports_config_problems(docs_tree: Path, text: str, messages: list[str]) -> None:
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(text)
-    found = [p for p in Checker(docs_tree).run(include_staged=False) if p.path == ProjectConfig.CONFIG_FILE]
+    found = [p for p in Checker(docs_tree).run() if p.path == ProjectConfig.CONFIG_FILE]
     assert [(p.message, p.under_docs) for p in found] == [(message, False) for message in messages]
 
 
 def test_run_skips_adr_names_when_config_is_invalid(docs_tree: Path) -> None:
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[code-components\n")
     write_doc(docs_tree, "architecture/decisions/DSS-0001-b.md", decision="accepted", date="2026-11-18")
-    assert not [p for p in Checker(docs_tree).run(include_staged=False) if "ADR file name" in p.message]
+    assert not [p for p in Checker(docs_tree).run() if "ADR file name" in p.message]
 
 
 def test_run_finds_code_in_the_repo_root(code_tree: Path) -> None:
     move_sample_package_to_root(code_tree)
     write_doc(code_tree, "meta/x.md", "# X\n\nSee [t](code:sample.mod.Thing).\n", code=["sample.mod"])
     _list_in_meta_index(code_tree, "x")
-    assert [str(p) for p in Checker(code_tree).run(include_staged=False)] == []
+    assert [str(p) for p in Checker(code_tree).run()] == []
 
 
 def write_vendor_shared(root: Path, *names: str) -> None:
@@ -626,16 +563,12 @@ def write_vendor_shared(root: Path, *names: str) -> None:
 
 
 def run_check(root: Path) -> str:
-    return "\n".join(str(p) for p in Checker(root).run(include_staged=False))
+    return "\n".join(str(p) for p in Checker(root).run())
 
 
 def find_problems_at(root: Path, path: str) -> list[str]:
     """Return the problems on a path relative to ``docs/`` or below it."""
-    return [
-        str(p)
-        for p in Checker(root).run(include_staged=False)
-        if p.under_docs and (p.path == path or p.path.startswith(f"{path}/"))
-    ]
+    return [str(p) for p in Checker(root).run() if p.under_docs and (p.path == path or p.path.startswith(f"{path}/"))]
 
 
 @pytest.mark.parametrize(
@@ -905,9 +838,7 @@ def test_template_subdirectory_index_not_required(docs_tree: Path) -> None:
     (docs_tree / "docs" / "meta" / "templates" / "adr" / "index.md").write_text("<Index>\n")
     (docs_tree / "docs" / "meta" / "templates" / "adr" / "x.md").write_text("<Template>\n")
     (docs_tree / "docs" / "meta" / "templates" / "deeper" / "more").mkdir(parents=True)
-    assert [str(p) for p in Checker(docs_tree).run(include_staged=False)] == [
-        "docs/meta/templates/index.md: child deeper/ is not listed"
-    ]
+    assert [str(p) for p in Checker(docs_tree).run()] == ["docs/meta/templates/index.md: child deeper/ is not listed"]
 
 
 @pytest.mark.parametrize("link", ["guides/#setup", "guides#setup"])
@@ -946,7 +877,7 @@ def test_body_parsed_once_with_code_check(code_tree: Path, monkeypatch: pytest.M
     _list_in_meta_index(code_tree, "x")
     checker = Checker(code_tree)
     assert checker.codebase is not None
-    assert checker.run(include_staged=False) == []
+    assert checker.run() == []
     bodies = Counter(doc.body for doc in checker.doc_set)
     assert {body: parsed_texts[body] for body in bodies} == bodies
 

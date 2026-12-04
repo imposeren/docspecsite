@@ -68,7 +68,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 ### Versions of a doc
 
-> **Changed, not built yet.** Git is the only version control, and the `docs-check` hook still rejects deletes and renames with `check --staged`.
+> **Changed, not built yet.** Git is the only version control.
 
 - **DSR-4** Versions come from the project's [version control](glossary.md), git by default: every [revision](glossary.md) on the [main line of history](glossary.md) that adds or changes a doc is a version of it ([meta/versioning.md](../meta/versioning.md)).
   Where versions come from, and the choice of building without version control, is in this doc ([DSR-40](#requirements), [DSR-41](#requirements)).

@@ -23,8 +23,7 @@ How to set this up is in [guides/using-docspecsite.md](../guides/using-docspecsi
 
 ## Requirements
 
-> **Changed, not built yet.** The `docs-check` hook still runs `check --staged`, which rejects deletes and renames.
-> Git is the only version control, and every build needs it.
+> **Changed, not built yet.** Git is the only version control, and every build needs it.
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 

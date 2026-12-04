@@ -34,8 +34,7 @@ The exit code says whether there were problems, or warnings at a level that the 
 
 ## Requirements
 
-> **Changed, not built yet.** `check --staged` still rejects deletes and renames, and the `docs-check` hook runs it.
-> Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
+> **Changed, not built yet.** Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
 

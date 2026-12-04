@@ -102,11 +102,6 @@ class CommandParser:
             "check", help="validate the docs", formatter_class=CommandParser.HelpFormatter
         )
         check_parser.add_argument(
-            "--staged",
-            action="store_true",
-            help="also reject staged deletes and renames under docs/",
-        )
-        check_parser.add_argument(
             "--optional-checks",
             metavar="C,…",
             type=partial(CommandParser.parse_choices, OptionalCheck),
@@ -200,24 +195,20 @@ class CommandParser:
 def run_check_command(args: argparse.Namespace) -> int:
     """Run the ``check`` command and print its problems, then its warnings, and their counts on stderr.
 
-    Returns exit status 1 when problems are found, when a warning's level is at or above the run's fail-on, or when
-    ``staged`` is set outside git, else 0. The fail-on is ``fail_on`` when given, else the ``[check]`` setting, else 0.
+    Returns exit status 1 when problems are found or when a warning's level is at or above the run's fail-on, else 0.
+    The fail-on is ``fail_on`` when given, else the ``[check]`` setting, else 0.
 
     Docs: behavior/commands/check.md#what-the-check-reports
     Docs: architecture/check-warnings.md#the-check-command
 
     Args:
-        args: Parsed ``check`` options; ``repo``, ``staged``, ``optional_checks`` (the set of
+        args: Parsed ``check`` options; ``repo``, ``optional_checks`` (the set of
             :class:`~docspecsite.check.OptionalCheck` to run as well), ``show_hints`` (whether to print the hint
             lines under the problems) and ``fail_on`` (the level from which a warning fails the check; None when the
             command line gives none) are used.
     """
     checker = Checker(args.repo)
-    try:
-        problems = checker.run(include_staged=args.staged, optional_checks=args.optional_checks)
-    except GitError as exc:
-        print(f"docspecsite check --staged: {exc}", file=sys.stderr)
-        return 1
+    problems = checker.run(optional_checks=args.optional_checks)
     for problem in problems:
         print(problem.format_report(show_hint=args.show_hints))
     warning_count = sum(problem.is_warning for problem in problems)
@@ -381,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
     Docs: behavior/commands/index.md#output-into-a-pipe-that-closes-early
 
     Args:
-        argv: Arguments after the program name, e.g. ``["check", "--staged"]``; None reads ``sys.argv``.
+        argv: Arguments after the program name, e.g. ``["check", "--strict"]``; None reads ``sys.argv``.
     """
     parser = CommandParser.build()
     args = parser.parse_args(argv)

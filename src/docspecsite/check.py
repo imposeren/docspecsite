@@ -1,6 +1,6 @@
 """The checks of a repository's docs.
 
-They cover front matter, links, code links, status notes, titles, indexes, names, reserved paths and staged deletes.
+They cover front matter, links, code links, status notes, titles, indexes, names and reserved paths.
 
 Docs: behavior/commands/check.md#requirements
 Docs: architecture/docs-tooling.md
@@ -36,7 +36,6 @@ from .docs import (
     make_dir_index_path,
 )
 from .docset import DocSet
-from .git import Git
 from .links import DocLinks, Ref
 from .markdown import MarkdownText, SectionNote
 from .problems import DocCheck, Problem
@@ -659,8 +658,6 @@ class Checker:
     """Where a symlink that is a problem leads, as its problem says it, by its kind."""
 
     # Problem texts
-    KEEP_AS_REDIRECT_ADVICE = "docs are never deleted or renamed; keep the file as a redirect doc (meta/versioning.md)"
-
     FORBIDDEN_NAME_MESSAGE = 'name contains "#", "%" or "?", which break links to the rendered page'
 
     SYMLINK_MESSAGE = 'symlink to "{target}" leads {end}'
@@ -670,9 +667,6 @@ class Checker:
     )
 
     # State
-    git: Git
-    """The repository's git, asked for the staged changes."""
-
     loading_problems: list[Problem]
     """The problems found so far while loading the settings and the code."""
 
@@ -689,7 +683,6 @@ class Checker:
             root: Repository root whose working-tree docs, ``docspecsite.toml`` and code are checked.
         """
         self.root = root
-        self.git = Git(root)
         self.loading_problems = []
 
     @cached_property
@@ -842,7 +835,7 @@ class Checker:
             doc_checks.append(CodeLinkCheck(self.codebase))
         return doc_checks
 
-    def run(self, include_staged: bool, optional_checks: frozenset[OptionalCheck] = frozenset()) -> list[Problem]:
+    def run(self, optional_checks: frozenset[OptionalCheck] = frozenset()) -> list[Problem]:
         """Run all checks of the docs and return the problems found, sorted and without duplicates, warnings last.
 
         Each warning gets its kind's level, and warnings at level 0 are left out. Of problems that differ only in their
@@ -858,11 +851,7 @@ class Checker:
         Docs: architecture/check-warnings.md#the-level-step-and-the-pass-or-fail-decision
 
         Args:
-            include_staged: Also report docs staged as deleted or renamed; needs git.
             optional_checks: The optional checks to run as well.
-
-        Raises:
-            GitError: ``include_staged`` is set and the repository root is not a git working tree.
         """
         # Read first: loading the settings records their problems, which must be in place before they are copied below.
         check_settings = self.check_settings
@@ -883,8 +872,6 @@ class Checker:
                 problems.extend(self.check_code_references())
         except (CodeError, griffe.GriffeError) as error:
             problems.append(self.make_code_problem(error))
-        if include_staged:
-            problems.extend(self.find_staged_deletes_renames())
         # Read last: the checks above load the settings and the code, which records their problems.
         problems.extend(self.loading_problems)
         return sorted(
@@ -1188,30 +1175,3 @@ class Checker:
             {*self.doc_set.by_path, *self.doc_set.read_errors_by_path}, frozenset(SiteRendererName)
         )
         return [Problem(path, None, RESERVED_PATH_MESSAGE % owner) for path, owner in sorted(owners_by_path.items())]
-
-    def find_staged_deletes_renames(self) -> list[Problem]:
-        """Return the problems for docs that are staged as deleted or renamed in git.
-
-        Docs are never deleted or renamed; a doc that moves or goes away is kept as a redirect doc. A path that is a
-        symlink in ``HEAD`` may be deleted or renamed.
-
-        Raises:
-            GitError: The repository root is not a git working tree.
-        """
-        changes = [
-            change for change in self.git.list_staged_changes(DOCS_DIR) if change.is_deleted or change.is_renamed
-        ]
-        if not changes:
-            return []
-        # A symlink never was a doc, so it may be removed or renamed.
-        tree = {file.path: file.entry for file in self.git.list_tree("HEAD", [DOCS_DIR])}
-        problems: list[Problem] = []
-        for change in changes:
-            if tree[change.old_path].is_symlink:
-                continue
-            old = change.old_path.removeprefix(DOCS_DIR)
-            if change.is_deleted:
-                problems.append(Problem(old, None, f"deleted; {self.KEEP_AS_REDIRECT_ADVICE}"))
-            elif change.is_renamed:
-                problems.append(Problem(old, None, f"renamed to {change.new_path}; {self.KEEP_AS_REDIRECT_ADVICE}"))
-        return problems
