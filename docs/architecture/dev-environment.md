@@ -19,7 +19,7 @@ related:
 # Development environment
 
 Everything runs through **docker compose**, defined in `compose.yaml` at the repo root, as in every repo started from the template ([BASE-0003](decisions/BASE-0003-docker-compose-as-entry-point.md), an [architecture decision record](../meta/glossary.md#adr)).
-The services run the `dev` target of the `Dockerfile`: the same Python and locked dependencies as the image other repos build ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)), plus the development group (pytest, Ruff, Pyrefly), with docspecsite installed editable from `/repo`, where this checkout is mounted.
+The services run the `dev` target of the `Dockerfile`: the same Python and locked dependencies as the image other repos build ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)), plus the development group (pytest with pytest-xdist, Ruff, Pyrefly), with docspecsite installed editable from `/repo`, where this checkout is mounted.
 So every command runs the source being worked on.
 
 ## Host requirements
@@ -57,7 +57,7 @@ Nothing removes it automatically; exemptions are rare enough to track by hand.
 | Service | Profile | Runs |
 | -- | -- | -- |
 | `dev` | `dev` (run-once) | Any command in the dev image (`docspecsite-dev:local`), e.g. `docker compose run --rm dev ruff format --check`. |
-| `test` | `dev` (run-once) | `pytest`; pytest's arguments can follow, e.g. `docker compose run --rm test -k config`. |
+| `test` | `dev` (run-once) | `pytest`, with the tests spread over one pytest-xdist worker per CPU core (`-n auto` in pytest's settings in `pyproject.toml`); pytest's arguments can follow, e.g. `docker compose run --rm test -k config`, and `-n 0` runs them in one process, e.g. to stop at a breakpoint. |
 | `lint` | `dev` (run-once) | `ruff check`; arguments can follow, as for every tool service. |
 | `format` | `dev` (run-once) | `ruff format` (rewrites files); `docker compose run --rm format --check` only reports. |
 | `typecheck` | `dev` (run-once) | `pyrefly check`, strict. |

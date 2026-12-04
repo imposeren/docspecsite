@@ -58,7 +58,7 @@ Where a role leads follows the rules of Sphinx's Python domain, which [DSR-34](.
 
 - one lookup on `Codebase` in `docspecsite.coderef` serves the code check and the `internal` renderer's code pages;
 - the `sphinx` renderer leaves the lookup to Sphinx's Python domain itself ([below](#code-reference-of-the-sphinx-renderer));
-- a test compares the two on docspecsite's own code reference ([Operational notes](#operational-notes)).
+- tests compare the two on known edge cases in an example package ([Operational notes](#operational-notes)).
 
 Which of several matching elements a role leads to is not fixed and may differ between the site and the code check, so the warning that lists them all is the signal.
 How the lookup applies each rule is in the docstrings of `docspecsite.coderef`.
@@ -100,8 +100,10 @@ Source links take the file and lines from autoapi's own parse, so there is no th
 ## Operational notes
 
 - **Two code readers.** `check --optional-checks code` and the `internal` renderer look roles up with docspecsite's own lookup over griffe; the `sphinx` renderer's code reference is read by autoapi and resolved by Sphinx's Python domain itself; why the check keeps a lookup of its own is in [DSS-0009](decisions/DSS-0009-sphinx-site-renderer.md#consequences).
-  A test builds docspecsite's own code reference with the `sphinx` renderer and fails on a role that resolves in one but not the other, or to different elements; for a role whose target matches several elements, where the pick may differ, it compares the two sets of matches instead.
-  Its cases cover both values of the `inherited-members` setting, and with `"project"` it also compares the inherited members the two readers hold.
+  Tests compare the two readers on controlled cases in the example package of the `example_tree` test fixture, each a known edge case built on its own, not on docspecsite's own code, which grows without bound and repeats similar cases.
+  Each case builds the example package with the `sphinx` renderer and fails on a role that resolves in one reader but not the other, or to different elements; for a role whose target matches several elements, where the pick may differ, it compares the two sets of matches instead.
+  The cases cover both values of the `inherited-members` setting, and with `"project"` they also compare the inherited members the two readers hold.
+  A disagreement found in practice becomes a new case there.
 
 ## Decisions
 

@@ -42,6 +42,7 @@ Documentation terms (ADR, layer, status…) are in [meta/glossary.md](../meta/gl
 | **Pygments** | Python syntax highlighter that Sphinx uses for code blocks; the `sphinx` renderer calls it itself for its diff pages, which show their diff as a highlighted `diff` block ([site/archive-pages.md](site/archive-pages.md)). |
 | **Pyrefly** | Fast Python type checker from Meta; checks type hints without running the code. |
 | **pytest** | Python test runner. |
+| **pytest-xdist** | pytest plugin that spreads the tests over several worker processes; `-n auto` starts one per CPU core, `-n 0` runs them in one process. |
 | **Python domain** | Sphinx's part for Python objects: it records each documented object with its kind and resolves roles such as `` :class:`.Name` `` to them; its lookup rules are the ones of [DSR-34](../behavior/code-reference.md#requirements) ([code-reference.md](code-reference.md)). |
 | **Python optional dependencies** | A named, optional set of dependencies of a Python package, declared under `[project.optional-dependencies]` in its `pyproject.toml` and installed with `package[name]`, such as `docspecsite[<backend>]`. |
 | **reStructuredText** | The markup format of docutils and Sphinx, with directives (`.. note::`) for blocks and roles (`` :meth:`…` ``) for inline references; sphinx-autoapi writes its code pages in it, while docspecsite's docs and docstrings are Markdown. |

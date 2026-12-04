@@ -24,7 +24,8 @@ docspecsite is one Python package that reads a repo's `docs/` and its history th
 - **The method's rules are not configuration.**
   docspecsite implements the rules of the template's `docs/meta/`; only project settings (ADR prefix, source URL, code location) are configurable ([behavior/configuration.md](../behavior/configuration.md)).
 - **Established libraries, each for a reason.**
-  Reach for an established library before writing docspecsite's own code; every dependency is listed with its reason in [docs-tooling.md](docs-tooling.md#dependencies), and a new one needs an ADR ([DSR-23](../behavior/distribution.md#requirements)).
+  Reach for an established library before writing docspecsite's own code; every runtime dependency is listed with its reason in [docs-tooling.md](docs-tooling.md#dependencies), and a new one needs an ADR ([DSR-23](../behavior/distribution.md#requirements)).
+  Development-only tools are exempt: the main ones (the test runner, the linter, the type checker) are named there, and a helper such as a pytest plugin needs neither a listing nor an ADR.
 - **Static output.**
   The site is plain files that need no server-side code ([DSR-25](../behavior/site.md#building)).
 - **No registry.**

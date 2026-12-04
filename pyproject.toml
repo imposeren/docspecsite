@@ -31,6 +31,7 @@ build-backend = "uv_build"
 dev = [
     "pyrefly==1.4.0",
     "pytest>=9.2.0",
+    "pytest-xdist>=3.8.0",
     "ruff==0.17.3",
 ]
 
@@ -41,6 +42,8 @@ exclude-newer = "14 days"
 
 [tool.pytest]
 testpaths = ["tests"]
+# Spread the tests over pytest-xdist workers (docs/architecture/dev-environment.md#services); `-n 0` turns it off, e.g. to debug.
+addopts = ["-n", "auto"]
 filterwarnings = [
     "error",
     # MyST-Parser 5.2.0's reference resolver reads Sphinx's deprecated `app` attribute; nothing docspecsite can change.

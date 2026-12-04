@@ -1,9 +1,8 @@
 """The two code readers agree: the roles of the docstrings resolve alike with griffe and with sphinx-autoapi.
 
 The code check and the `internal` renderer find role targets with docspecsite's own lookup over griffe; the `sphinx`
-renderer reads the code with autoapi and finds them with Sphinx's Python domain. The cases are docspecsite's own code
-and the package of the ``example_tree`` fixture (docs/architecture/code-reference.md#operational-notes, Two code
-readers).
+renderer reads the code with autoapi and finds them with Sphinx's Python domain. The cases are known edge cases in the
+package of the ``example_tree`` fixture (docs/architecture/code-reference.md#operational-notes, Two code readers).
 """
 
 import warnings
@@ -23,14 +22,11 @@ from docspecsite.coderef import Codebase, ParsedDocstring, RoleLookup
 from docspecsite.config import ProjectConfig, SiteRendererName
 from docspecsite.errors import DocspecsiteWarning
 from docspecsite.markdown import MarkdownText
-from docspecsite.parts import Part
 from docspecsite.roles import RoleRef
 from docspecsite.sphinx.code import DocstringRoles, SphinxCode
 
 # A role of a docstring: the dotted path of the element whose docstring holds it, and the role as written.
 type DocstringRole = tuple[str, str]
-
-_REPO_ROOT = Path(__file__).parents[1]
 
 
 @dataclass
@@ -111,20 +107,6 @@ def _compare_readers(root: Path, record: _SphinxRecord) -> list[str]:
         if not is_same:
             differences.append(f"{owner}: {role}: sphinx {sphinx_lookup} / griffe {griffe_lookup}")
     return sorted(differences)
-
-
-def test_the_readers_agree_on_docspecsites_own_code(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    with _record_sphinx_lookups(monkeypatch) as record:
-        run_build(
-            _REPO_ROOT,
-            "HEAD",
-            tmp_path / "site",
-            include_worktree=True,
-            parts=frozenset({Part.CODE}),
-            renderer=SiteRendererName.SPHINX,
-        )
-    assert len(record.lookups) > 100
-    assert _compare_readers(_REPO_ROOT, record) == []
 
 
 _EXAMPLE_ROLES = [
