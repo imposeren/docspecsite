@@ -19,7 +19,7 @@ Documentation terms (layer, status, redirect doc, version of a doc…) are in [m
 | -- | -- |
 | **ADR prefix** | The letters before the number in an ADR ID, such as `BASE` in `BASE-0002`. |
 | **archive page** | With the `sphinx` [site renderer](site.md#renderers), the plainer page a version of a doc has at its own address (every older version, and the latest version's lasting page) or the page of a diff. |
-| **checked repo** | The folder whose `docs/` docspecsite works on: the current directory, or the one given with `--repo`. With git, it is the top level of a git repository. |
+| **checked repo** | The folder whose `docs/` docspecsite works on: the current directory, or the one given with `--repo`. It is the top level of the project's repo, never a subdirectory of a git repository ([commands/](commands/index.md#running-a-command)). |
 | **code reference** | Pages generated from a project's Python code and its docstrings, one per module, for the latest code only. |
 | **fail-on** | The threshold of one run of `docspecsite check`: a warning whose level is at or above it fails the check ([check-warnings.md](check-warnings.md#levels-and-fail-on)). |
 | **link pattern** | The address of a file or folder on the repo's web host, with placeholders such as `{path}` that docspecsite fills in for each link; set per backend ([configuration.md](configuration.md#versioning)). |

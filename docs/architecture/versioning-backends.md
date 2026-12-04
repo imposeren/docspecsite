@@ -60,12 +60,13 @@ flowchart LR
 
 ### Start of every command
 
-1. Read `docspecsite.toml` from disk (unchanged, by `ProjectConfig`); the `[versioning]` table's `backend` key is parsed with the other top-level keys by `ProjectConfigParser`.
-2. Select the backend ([Finding a backend](#finding-a-backend)) and let it parse its own table, with the existing parser's messages, so its problems join the other settings problems: `check` reports them, `list` and `build` stop on a wrong value and warn about an unknown key ([DSR-32](../behavior/configuration.md#requirements)).
-3. Validate the options that depend on the backend: the names in `--optional-checks`, `--ref` (rejected when the backend takes no revision) and `--include-worktree` (ignored when the backend has no working-copy version).
+1. Stop when the checked repo is a subdirectory of a git work tree: `docspecsite.cli.main` calls `docspecsite.git.Git.require_top_level` before anything else, whatever the settings say ([behavior/commands/](../behavior/commands/index.md#running-a-command)).
+2. Read `docspecsite.toml` from disk (unchanged, by `ProjectConfig`); the `[versioning]` table's `backend` key is parsed with the other top-level keys by `ProjectConfigParser`.
+3. Select the backend ([Finding a backend](#finding-a-backend)) and let it parse its own table, with the existing parser's messages, so its problems join the other settings problems: `check` reports them, `list` and `build` stop on a wrong value and warn about an unknown key ([DSR-32](../behavior/configuration.md#requirements)).
+4. Validate the options that depend on the backend: the names in `--optional-checks`, `--ref` (rejected when the backend takes no revision) and `--include-worktree` (ignored when the backend has no working-copy version).
    An invalid one is a command-line error, exit code 2, through the argument parser's usage error, as for `--parts`.
-   Since the available checks are known only after step 2, `--optional-checks` is read as text by the argument parser and turned into checks here.
-4. Run the command with the selected backend.
+   Since the available checks are known only after step 3, `--optional-checks` is read as text by the argument parser and turned into checks here.
+5. Run the command with the selected backend.
 
 `build` prints `versioning: <name>` (with ` (auto)` when auto-detection picked it) before the first page.
 
@@ -77,7 +78,7 @@ flowchart LR
 - **`auto`** asks each registered backend class whether it can handle the checked repo, through a class-level detection method that needs no settings: git, when the `git` program is found and the directory is the top level of a git work tree; a Mercurial plugin, when `.hg/` exists.
   Exactly one → that backend; none → `none`; several → an error naming them, which stops every command (exit code 1).
   A built-in backend whose [Python optional dependencies](glossary.md) are not installed (its imports fail) is left out of `auto`; when named explicitly, the missing dependencies are its error.
-  To keep today's behavior for a subdirectory of a git repo, git's detection tells "inside a git work tree, not at its top level" apart from "no git repo": the former stops every command with today's error, also under `auto` ([behavior/commands/](../behavior/commands/index.md#running-a-command)).
+  A subdirectory of a git work tree never reaches `auto`: step 1 of [Start of every command](#start-of-every-command) has stopped the command.
 - **An explicit name or path is strict:** the selected backend's own check that it can handle the repo failing is an error that stops every command; nothing falls back.
 - **An unknown name or a path that cannot be loaded** is a settings problem on `backend`: `check` reports it and goes on with `auto`; `list`, `build` and `backlinks` stop with an error naming the setting.
 - Each backend class has a fixed **name**, the one it is registered under by its package; its settings table is `[versioning.<name>]` and its checks are `<name>:<check>`, also when it is loaded by import path.

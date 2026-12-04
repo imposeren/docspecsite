@@ -19,7 +19,6 @@ related:
   - behavior/configuration.md
   - behavior/versioning-backends.md
   - behavior/web-api-reference.md
-  - behavior/repo-subdirectory.md
   - behavior/doc-symlinks.md
   - behavior/status-notes.md
   - behavior/check-warnings.md
@@ -81,7 +80,7 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 
 ## Other subjects
 
-- **DSR-37** A docs project in a subdirectory of a git repo: [repo-subdirectory.md](repo-subdirectory.md).
+- **DSR-37** Retired and not reused: docspecsite works only on a repo's top level ([commands/](commands/index.md#running-a-command)).
 - **DSR-38**, **DSR-40** to **DSR-43** Where versions come from, versions from tags only, link patterns and backend checks: [versioning-backends.md](versioning-backends.md).
 - **DSR-39** Symlinks under `docs/`: [doc-symlinks.md](doc-symlinks.md#requirements).
 - **DSR-44** to **DSR-50** Partly built docs: [status-notes.md](status-notes.md#requirements).

@@ -1,6 +1,6 @@
 ---
 title: Commands — scenarios
-summary: Exact cases for what the commands share — input that docspecsite cannot use and output into a pipe that closes early — with the cases of the check, the build and `backlinks` in docs of their own.
+summary: Exact cases for what the commands share — the repo they work on, input that docspecsite cannot use and output into a pipe that closes early — with the cases of the check, the build and `backlinks` in docs of their own.
 layer: scenarios
 components: [checks, site, code-reference, queries]
 tags: [cli]
@@ -13,8 +13,31 @@ related:
 
 # Commands — scenarios
 
-These scenarios pin down what the [commands](../../behavior/commands/index.md) share: how the check and the build treat input they cannot use, such as a file name that is not UTF-8, and how `list` and `backlinks` treat output into a pipe that closes early.
+These scenarios pin down what the [commands](../../behavior/commands/index.md) share: that they work only on a repo's top level, how the check and the build treat input they cannot use, such as a file name that is not UTF-8, and how `list` and `backlinks` treat output into a pipe that closes early.
 The cases of the check, the build and `backlinks` are in the docs below; the rest of the commands is pinned down by [behavior/commands/](../../behavior/commands/index.md) and the tests.
+
+## The repo a command works on
+
+docspecsite works only on a repo's top level, and a subdirectory of a git repository stops every command, whatever the `backend` setting ([behavior/commands/](../../behavior/commands/index.md#running-a-command)).
+
+```gherkin
+Feature: The repo a command works on
+  As a docs author
+  I want docspecsite to refuse a subdirectory of my repository
+  So that it never checks or builds only part of a project as if it were the whole
+
+  Scenario Outline: A subdirectory of a git repository, with backend <backend>
+    Given a project in a subdirectory of a git repository
+    And its docspecsite.toml sets backend to "<backend>"
+    When I run any docspecsite command there
+    Then it stops with an error and exit code 1
+
+    Examples:
+      | backend |
+      | auto    |
+      | git     |
+      | none    |
+```
 
 ## Input that cannot be used
 

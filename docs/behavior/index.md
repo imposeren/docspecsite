@@ -36,7 +36,7 @@ Only project settings, such as the repo's ADR prefix, are configuration.
 - [check-warnings.md](check-warnings.md) — The kinds of the check's warnings, what each one reports, their levels and limits, and the threshold that makes a warning fail the check.
 - [configuration.md](configuration.md) — The `docspecsite.toml` settings file at the root of a checked repo.
 - [web-api-reference.md](web-api-reference.md) — The HTTP API reference rendered from a committed web API schema.
-- [repo-subdirectory.md](repo-subdirectory.md) — Support for a docs project in a subdirectory of a git repo.
+- [repo-subdirectory.md](repo-subdirectory.md) — Removed: docspecsite works only on a repo's top level ([commands/](commands/index.md#running-a-command)).
 - [versioning-backends.md](versioning-backends.md) — The choice of where versions come from: git, no version control, or another version control from a separate package; versions from tags only.
 - [tag-versions.md](tag-versions.md) — Merged into versioning-backends.md.
 - [doc-symlinks.md](doc-symlinks.md) — How a symlink (a file that only points to another file or directory) under `docs/` is judged by what it leads to, in the check, listings and the site.

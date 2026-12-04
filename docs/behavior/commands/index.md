@@ -16,7 +16,6 @@ related:
   - behavior/commands/build.md
   - behavior/configuration.md
   - behavior/versioning-backends.md
-  - behavior/repo-subdirectory.md
   - behavior/limits.md
   - behavior/requirements.md
   - architecture/docs-tooling.md
@@ -33,10 +32,13 @@ Each command's options, output and exit codes are in a doc of its own.
 > **Changed, not built yet.** Git is the only version control; `--optional-checks` knows only `code`, and deletes and renames are still rejected by `check --staged` ([check.md](check.md#what-the-check-reports)).
 
 `docspecsite [--repo DIR] <command> [options]` works on the docs of one repo: the current directory, or `DIR` given with `--repo` (the [checked repo](../glossary.md)).
-Every command reads `docspecsite.toml` from disk first ([configuration.md](../configuration.md)), then picks the [versioning backend](../glossary.md), the part of docspecsite that reads the project's version control ([versioning-backends.md](../versioning-backends.md)).
+docspecsite works only on a repo's top level: `docs/` and `docspecsite.toml` are at the top of the checked repo, never in a subdirectory of a larger repo.
+A subdirectory of a git repository stops every command with an error and exit code 1, whatever the `backend` setting.
+Git submodules and repositories nested inside the checked repo are not supported.
+
+At a repo's top level, every command reads `docspecsite.toml` from disk first ([configuration.md](../configuration.md)), then picks the [versioning backend](../glossary.md), the part of docspecsite that reads the project's version control ([versioning-backends.md](../versioning-backends.md)).
 These stop every command with an error and exit code 1: a backend chosen by name that cannot read the checked repo (such as `git` outside a git repository), and `auto` finding more than one backend that recognizes it.
 `list`, `build` and `backlinks` also stop when `backend` names no installed backend; `check` reports that as a problem ([configuration.md](../configuration.md#versioning)).
-A subdirectory of a git repository stops every command with an error and exit code 1, also with `auto`, unless `backend = "none"` (for a docs project in a subdirectory, see [repo-subdirectory.md](../repo-subdirectory.md)).
 `docspecsite --version` prints the installed version.
 A command-line error (an unknown option, or an option value that is not valid, such as an unknown name in `--parts` or `--optional-checks`) stops the command before it starts, with a usage message on stderr (the command's error output) and exit code 2.
 

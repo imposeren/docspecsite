@@ -1,28 +1,16 @@
 ---
-title: Docs project in a repo subdirectory
-summary: docspecsite works on a docs project that lives in a subdirectory of a git repo, such as one service of a monorepo.
+title: Docs project in a repo subdirectory (removed)
+summary: Removed; docspecsite works only on a repo's top level, never on a docs project in a subdirectory of a larger repo.
 layer: behavior
-status: specified
-milestone: later
-priority: could
-components: [cli, checks, queries, site]
-tags: [requirements, cli, versioning]
-related:
-  - behavior/commands/index.md
-  - behavior/requirements.md
+status: redirect
+components: []
+tags: []
+related: []
+redirect_kind: removed
+reason: docspecsite is for simple repos whose docs project is the whole repo, so a docs project in a repo subdirectory is not supported and its requirement DSR-37 is retired.
 ---
 
-# Docs project in a repo subdirectory
+# Docs project in a repo subdirectory (removed)
 
-A monorepo can hold several projects, each with its own `docs/`, `docspecsite.toml` and code.
-docspecsite then works on one of them, given with `--repo` or as the current directory.
-Until this is built, a subdirectory of a git repo stops every command with an error ([commands/](commands/index.md#running-a-command)).
-
-This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
-
-- **DSR-37** The checked repo can be a subdirectory of a git repository.
-  Paths in settings and output stay relative to that subdirectory, and a doc's versions are the commits that touch it, as for a repo of its own.
-
-## Not decided yet
-
-- Whether settings and `source-url` links need the subdirectory's path in the repository, or docspecsite finds it from git.
+Removed, and nothing replaces it: docspecsite works only on a repo's top level ([Running a command](commands/index.md#running-a-command)).
+docspecsite is for simple repos whose docs project is the whole repo, so a subdirectory of a git repository stops every command with an error, and requirement DSR-37 is retired.

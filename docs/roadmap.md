@@ -41,5 +41,4 @@ Dependency locks take only releases at least 14 days old ([DSS-0008](architectur
 
 The `later` row in detail:
 
-- a docs project in a repo subdirectory ([behavior/repo-subdirectory.md](behavior/repo-subdirectory.md));
 - where versions come from, including versions from tags only ([behavior/versioning-backends.md](behavior/versioning-backends.md)).

@@ -39,7 +39,7 @@ The `backend` setting in the `[versioning]` section of `docspecsite.toml` says w
 
 With `auto`, when no backend or more than one recognizes the folder:
 
-- If none does, the site is built without versions, as with `none`; a folder inside a git repo that is not its top level is the exception: every command stops, as [commands/](commands/index.md#running-a-command) says.
+- If none does, the site is built without versions, as with `none`.
 - If more than one does, every command stops and asks the project to set `backend`.
 
 `build` says at its start which backend it uses, and whether it was picked by `auto`, for example `versioning: git (auto)`, so a site without versions is never a surprise.
@@ -102,8 +102,7 @@ A project that releases with git tags can set `versions = "tags"` in `[versionin
 ## What it does not do
 
 - It does not read `docspecsite.toml` through the version control: the settings always come from the file on disk ([configuration.md](configuration.md)).
-- It does not change where the docs live: they are always in `docs/` at the top of the checked repo.
-  A docs project in a subdirectory of a repo is a separate plan ([repo-subdirectory.md](repo-subdirectory.md)).
+- It does not change where the docs live: they are always in `docs/` at the top of the checked repo, which is never a subdirectory of a larger repo ([commands/](commands/index.md#running-a-command)).
 
 ## Not decided yet
 
