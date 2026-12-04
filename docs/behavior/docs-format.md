@@ -2,7 +2,7 @@
 title: Docs format
 summary: What a doc is to docspecsite — a Markdown file with YAML front matter in docs/, readable without the tooling, whose title is its one level-1 heading right after the front matter; how ADR files are named; and the scenario docs, whose build status docspecsite ignores and which name the docs they give cases for.
 layer: behavior
-status: implemented
+status: [implemented, changed]
 milestone: first-release
 priority: must
 components: [checks, site]
@@ -12,6 +12,7 @@ related:
   - behavior/requirements.md
   - behavior/commands/check.md
   - behavior/status-notes.md
+  - behavior/check-warnings.md
   - architecture/docs-tooling.md
   - architecture/statuses.md
   - meta/lifecycle.md
@@ -48,6 +49,8 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 ### Layers without a build status
 
+> **Changed, not built yet.** The warning for `implemented` has no kind and no level yet.
+
 A doc's [build status](../meta/glossary.md#build-status) says how far the code has caught up with it: `specified`, `changed` or `implemented`.
 Some layers have none: the method lists them ([meta/lifecycle.md](../meta/lifecycle.md#layers-without-a-build-status)), and today it lists only `scenarios`, whose cases belong to rules that behavior and ui docs own.
 Which layers these are is the method's rule, not a project setting.
@@ -59,6 +62,7 @@ Which layers these are is the method's rule, not a project setting.
   What is left of the `status` field once the build statuses are ignored is checked as every doc's `status` is ([DSR-44](status-notes.md#requirements), [DSR-46](status-notes.md#requirements)): `status: [draft, specified]` reads as `draft`, while a `status` written with no value, such as `status: []`, gets the same problem as in any other doc.
   Status notes read as ordinary notes.
   The check gives one warning for a `status` that holds `implemented`: the value is ignored, but it can mislead a reader once the doc that owns the rules changes and nobody updates it ([check.md](commands/check.md#docs-without-a-build-status)); `specified` and `changed` are ignored without a warning.
+  The warning's kind is `front-matter.ignored-build-status`, and its level is in [check-warnings.md](check-warnings.md#front-matterignored-build-status).
 
   A current or `draft` scenario doc names in its `related` front-matter field at least one behavior or ui doc that is neither `deprecated` nor `redirect`: the docs whose rules it gives cases for ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)).
   The check reports a list that names no such doc; a missing or malformed `related` gets only its own front-matter problem, and the rule skips an `index.md`, whose children carry the links, and a doc whose `status` the check reports.

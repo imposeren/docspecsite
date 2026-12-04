@@ -1,6 +1,6 @@
 ---
 title: Configuration — docspecsite.toml
-summary: The optional `docspecsite.toml` file at the root of a checked repo — the repo's ADR prefix, its web URL, where its Python code is and which components it belongs to, the Contents-list threshold, which renderer draws the site, which inherited members the code reference lists, and where versions come from.
+summary: The optional `docspecsite.toml` file at the root of a checked repo — the repo's ADR prefix, its web URL, where its Python code is and which components it belongs to, the Contents-list threshold, which renderer draws the site, which inherited members the code reference lists, where versions come from, and the warning levels and limits of `check`.
 layer: behavior
 status: [specified, changed, implemented]
 milestone: first-release
@@ -13,6 +13,8 @@ related:
   - meta/structure.md
   - guides/using-docspecsite.md
   - behavior/versioning-backends.md
+  - behavior/check-warnings.md
+  - scenarios/check-warnings.md
   - scenarios/commands/check.md
   - scenarios/commands/build.md
   - behavior/site.md
@@ -29,11 +31,11 @@ Every command reads the file as it is on disk in the checked-out files, never a 
 
 ## Requirements
 
-> **Changed, not built yet.** There is no `[versioning]` table: where versions come from is not a setting yet.
+> **Changed, not built yet.** There is no `[versioning]` or `[check]` table: where versions come from and the warning levels of `check` are not settings yet.
 
 This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
-- **DSR-32** Project settings live in `docspecsite.toml` at the root of the checked repo (this doc): the repo's ADR prefix, its web URL, where its code is and which components the code belongs to, the Contents-list threshold, which site renderer draws the site ([site.md](site.md#renderers)), which inherited members the code reference lists ([code-reference.md](code-reference.md#requirements)), and where versions come from ([versioning-backends.md](versioning-backends.md)).
+- **DSR-32** Project settings live in `docspecsite.toml` at the root of the checked repo (this doc): the repo's ADR prefix, its web URL, where its code is and which components the code belongs to, the Contents-list threshold, which site renderer draws the site ([site.md](site.md#renderers)), which inherited members the code reference lists ([code-reference.md](code-reference.md#requirements)), where versions come from ([versioning-backends.md](versioning-backends.md)), and the levels and limits of the check's warnings with the level that fails the check ([check-warnings.md](check-warnings.md#requirements)).
   The file is always read from disk, never through the version control.
   The file is optional; a missing setting takes its default.
   The check reports an unknown setting or an invalid value as a problem, and the setting takes its default; `list` and `build` stop on an invalid value or a file that is not valid TOML, and warn about an unknown setting, which they ignore.
@@ -91,6 +93,46 @@ The problems `check` reports for `status-notes`:
 The problem `check` reports for an unknown component in `code-components`, here `backned` under the key `example.api`:
 
 - `"code-components" of "example.api" has an unknown component: "backned" (add it to architecture/components.md)`, in the same form as for an unknown component in a doc's `components`
+
+### `[check]`
+
+The `[check]` table holds the settings of the check's warnings: the threshold that makes a warning fail the check, and each warning kind's level and limit ([check-warnings.md](check-warnings.md)).
+Only `check` reads it.
+`list`, `build` and `backlinks` skip the whole table, as they skip the section of a backend not in use ([Versioning](#versioning)), so nothing in it stops them or gets a warning from them.
+
+```toml
+[check]
+fail-on = 3
+
+[check.warnings.text.line-length]
+level = 2
+limit = 800
+
+[check.warnings.text.sentences-per-line]
+extra-abbreviations = ["approx.", "incl."]
+```
+
+| Key | Default | Meaning |
+| -- | -- | -- |
+| `fail-on` | `0` | A whole number of 0 or more. A warning whose level is at or above it fails the check, and `0` fails on no warning. For one run, `--fail-on` or `--strict` takes its place ([check-warnings.md](check-warnings.md#levels-and-fail-on)). |
+
+Each warning kind has a table of its own, `[check.warnings.<name>]`, where `<name>` is the kind's name.
+The table is plain nested TOML, written without quotes: its path below `check.warnings`, joined with `.`, is the kind's name.
+So `[check.warnings.text.line-length]` holds the settings of `text.line-length`.
+Nested tables keep a kind's name the same in the settings file and in the printed warnings, with no quotes to add or forget.
+A quoted name, such as `[check.warnings."text.line-length"]`, is not a kind's table: it is an unknown setting, named by its path, so each kind's table has one way to be written.
+The defaults are in [The warning kinds](check-warnings.md#the-warning-kinds).
+
+| Key | Default | Meaning |
+| -- | -- | -- |
+| `level` | the kind's default level | A whole number of 0 or more; `0` turns the kind off. |
+| `limit` | the kind's default limit | A whole number of 1 or more. Only `text.line-length`, `text.sentences-per-line`, `text.table-cell-length` and `doc.size` have it. |
+| `extra-abbreviations` | none | Only for `text.sentences-per-line`: a list of abbreviations added to the built-in ones ([Where a sentence ends](check-warnings.md#where-a-sentence-ends)). |
+| `sentence-end` | the default expression | Only for `text.sentences-per-line`: a regular expression that replaces the default one for where a sentence ends. |
+
+`check` reports a wrong key or value in `[check]` or in a kind's table as a problem on `docspecsite.toml`, as at the start of [Settings](#settings): an unknown key is ignored, and a setting with a wrong value takes its default.
+A problem about a key inside these tables names the key by its dotted path, such as `unknown setting "check.warnings.text.line-lenght"`.
+When `docspecsite.toml` cannot be read, such as a file that is not valid TOML, every kind takes its default level and limit, and the file gives no fail-on, so it comes from the command line or is 0.
 
 ## Site
 

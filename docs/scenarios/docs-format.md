@@ -161,7 +161,7 @@ Feature: Ignoring the build status of a scenario doc
     When I run the check
     Then the output for the doc is:
       """
-      warning: docs/scenarios/import.md:1: "implemented" in "status" is ignored: the "scenarios" layer has no build status, and the value can mislead a reader once the doc that owns the rules changes and nobody updates it
+      warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: "implemented" in "status" is ignored: the "scenarios" layer has no build status, and the value can mislead a reader once the doc that owns the rules changes and nobody updates it
       """
 
   Scenario Outline: An implemented status in a list gives one warning

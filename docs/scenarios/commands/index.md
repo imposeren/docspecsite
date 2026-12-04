@@ -77,7 +77,7 @@ Feature: Output into a pipe that closes early
 
 ## Children
 
-- [check.md](check.md) — The characters that file names may not contain, the anchors of links to a directory, warnings in the check with `check --strict`, an unknown component in `code-components` in the check, and docs at the address of a page either renderer generates.
+- [check.md](check.md) — The characters that file names may not contain, the anchors of links to a directory, warnings in the check with `check --strict` and `check --fail-on`, an unknown component in `code-components` in the check, and docs at the address of a page either renderer generates.
 - [build.md](build.md) — The revision a build shows by default, source links of a preview and of a symlinked code directory, body links whose target is found or not found, unknown components in `code-components` in the build, choosing the renderer, and with the standard renderer: rebuilds that leave no page stale, archive pages, the documentation tool's warnings and a failure inside it.
 - [backlinks.md](backlinks.md) — The backlinks of a doc template.
 

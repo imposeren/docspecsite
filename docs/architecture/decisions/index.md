@@ -48,3 +48,4 @@ Each line gives the ADR's `decision` and `status`, then its title ([meta/lifecyc
 - [DSS-0007](DSS-0007-git-command-line.md) — proposed, specified — git through its command line, not a git library
 - [DSS-0008](DSS-0008-dependency-cooldown.md) — accepted, implemented — A 14-day dependency cooldown in the uv project
 - [DSS-0009](DSS-0009-sphinx-site-renderer.md) — accepted, implemented — Sphinx as the site renderer, behind a renderer seam
+- [DSS-0010](DSS-0010-warning-levels-in-check.md) — accepted, specified — Numeric warning levels with one fail-on, resolved in one place on the parsed Markdown

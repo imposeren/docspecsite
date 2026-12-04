@@ -39,6 +39,7 @@ docspecsite is one Python package that reads a repo's `docs/` and its history th
 - [site/](site/index.md) — How the site is built: the build front, the renderer seam, output layout, page anatomy and caches, and the `sphinx` and temporary `internal` renderers.
 - [code-reference.md](code-reference.md) — Code reference: reading the code at the built revision, links between docs and code, roles in docstrings, and the code check.
 - [distribution.md](distribution.md) — Distribution: the Docker image, the prek hook and how other repos pin docspecsite.
+- [check-warnings.md](check-warnings.md) — How the check's warnings are built: the registry of warning kinds, the `[check]` settings, the one step that resolves levels and fail-on, and the text checks on the parsed Markdown.
 - [versioning-backends.md](versioning-backends.md) — Pluggable versioning backends: the history-level contract, finding a backend, the git and none backends.
 - [components.md](components.md) — The list of components (front-matter values and path segments).
 - [dev-environment.md](dev-environment.md) — docker compose as the entry point for working on docspecsite; the dev and runtime images.

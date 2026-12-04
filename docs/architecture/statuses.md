@@ -2,7 +2,7 @@
 title: Statuses, status notes and ADR IDs
 summary: How docspecsite parses a doc's status once into one type every reader uses, reads section notes from the Markdown parser's blocks, checks status notes, titles and a scenario doc's related list against the rules, and accepts ADR file names by their prefixes.
 layer: architecture
-status: implemented
+status: [implemented, changed]
 code: [docspecsite.docs, docspecsite.schema, docspecsite.check, docspecsite.markdown]
 milestone: first-release
 priority: must
@@ -16,6 +16,7 @@ related:
   - meta/lifecycle.md
   - meta/structure.md
   - architecture/docs-tooling.md
+  - architecture/check-warnings.md
 ---
 
 # Statuses, status notes and ADR IDs
@@ -25,6 +26,8 @@ ADR (architecture decision record) file names are checked against the repo's own
 Requirements are cited as `DSR-N` (docs system requirement), defined in [behavior/status-notes.md](../behavior/status-notes.md) and [behavior/docs-format.md](../behavior/docs-format.md).
 
 ## Statuses and status notes
+
+> **Changed, not built yet.**
 
 A doc's `status` is one value or, for a partly built doc, a list ([behavior/status-notes.md](../behavior/status-notes.md), DSR-44 to DSR-49); in a [layer without a build status](../meta/lifecycle.md#layers-without-a-build-status), today the scenarios layer, docspecsite ignores the build statuses, the `milestone` and `priority` fields and status notes ([DSR-53](../behavior/docs-format.md#layers-without-a-build-status)).
 The status is parsed once into one type that every reader uses; the section notes are read from the Markdown parser's block structure; and the checks compare them with the rules: the front-matter check, the status note check, the check of a scenario doc's `related` list, and the title check that keeps each doc's title in its place (DSR-52).
@@ -52,7 +55,7 @@ flowchart TD
   A `status` of the wrong shape gives no values, so the doc is left off the status board like one with an unknown status; a doc with no values matches no `list --status`, has an empty text column and `null` in JSON, no `status:` part in `llms.txt` and no badge.
 - **Front-matter check.** `FrontMatterCheck` reports an invalid `status` (DSR-44), and a single-only value in a list and a value listed twice, with hints (DSR-46), and checks the milestone and the priority, all from the doc's `DocStatus`.
   For a doc in a layer of that table, `status` is not a required field, and a `status` whose values were all left out counts as not written; any other `status` is checked by the same rules as in every doc.
-  It gives the [DSR-53](../behavior/docs-format.md#layers-without-a-build-status) warning when the left-out values hold `implemented`, as a `Problem` marked as a warning; `check` prints the warnings after the problems and, with `--strict`, exits with 1 when there is any, with the counts unchanged ([behavior/commands/check.md](../behavior/commands/check.md#what-the-check-reports)).
+  It gives the [DSR-53](../behavior/docs-format.md#layers-without-a-build-status) warning when the left-out values hold `implemented`, as a `Problem` with the warning kind `front-matter.ignored-build-status`; `check` prints the warnings after the problems and exits with 1 when the kind's level is at or above the run's fail-on, with the counts unchanged ([check-warnings.md](check-warnings.md), [behavior/commands/check.md](../behavior/commands/check.md#what-the-check-reports)).
 - **Title and sections.** `docspecsite.markdown.MarkdownText` is the one place that decides which heading is the doc's title: the first level-1 heading at the top level, in either style.
   The title check and the section notes both take the title from it, so they never disagree.
   Every other top-level heading opens a section, and sections form no tree: a section's status is its own status note's, else the first value, and nothing is compared between a heading and the headings above or below it.

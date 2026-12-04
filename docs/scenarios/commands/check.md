@@ -1,10 +1,11 @@
 ---
 title: The check command — scenarios
-summary: Exact cases for the characters that file and directory names may not contain, the anchors of links to a directory, warnings in the check and `check --strict`, an unknown component in `code-components`, and docs whose page would take the address of a page either renderer generates.
+summary: Exact cases for the characters that file and directory names may not contain, the anchors of links to a directory, warnings in the check, `check --strict` and `check --fail-on`, an unknown component in `code-components`, and docs whose page would take the address of a page either renderer generates.
 layer: scenarios
 components: [checks, code-reference]
 tags: [cli]
 related:
+  - behavior/check-warnings.md
   - behavior/commands/check.md
   - behavior/configuration.md
   - behavior/docs-format.md
@@ -88,8 +89,9 @@ Feature: Checking links to a directory
 
 ## Warnings in the check
 
-The check prints its warnings after the problems and still exits with 0 when there is no problem; `--strict` makes warnings count as problems ([check](../../behavior/commands/check.md#what-the-check-reports)).
-The warning in these cases is the one for `implemented` in a scenario doc's `status` ([DSR-53](../../behavior/docs-format.md#layers-without-a-build-status)).
+The check prints its warnings after the problems, each with its level and kind, and exits with 0 when there is no problem and no warning at or above the run's fail-on; `--strict` is the same as `--fail-on 1` ([check](../../behavior/commands/check.md#warnings), [Levels and fail-on](../../behavior/check-warnings.md#levels-and-fail-on)).
+The warning in these cases is the one for `implemented` in a scenario doc's `status`, of the kind `front-matter.ignored-build-status` at level 2 ([DSR-53](../../behavior/docs-format.md#layers-without-a-build-status)).
+The cases for levels, `fail-on` and the other warning kinds are in [check-warnings.md](../check-warnings.md).
 
 ```gherkin
 Feature: Warnings in the check
@@ -101,7 +103,7 @@ Feature: Warnings in the check
     Given a scenario doc "docs/scenarios/import.md" with status implemented
     And no doc has a problem
     When I run the check
-    Then the output is the warning line for "docs/scenarios/import.md", starting with "warning: "
+    Then the output is the warning line for "docs/scenarios/import.md", starting with "warning(level=2): front-matter.ignored-build-status: "
     And the exit code is 0
 
   Scenario: Warnings come after the problems
@@ -115,7 +117,21 @@ Feature: Warnings in the check
     Given a scenario doc "docs/scenarios/import.md" with status implemented
     And no doc has a problem
     When I run the check with --strict
-    Then the output is the warning line for "docs/scenarios/import.md", starting with "warning: "
+    Then the output is the warning line for "docs/scenarios/import.md", starting with "warning(level=2): front-matter.ignored-build-status: "
+    And the exit code is 1
+
+  Scenario: --fail-on 3 lets a warning of level 2 pass
+    Given a scenario doc "docs/scenarios/import.md" with status implemented
+    And no doc has a problem
+    When I run the check with --fail-on 3
+    Then the output is the warning line for "docs/scenarios/import.md"
+    And the exit code is 0
+
+  Scenario: --fail-on 2 fails on a warning of level 2
+    Given a scenario doc "docs/scenarios/import.md" with status implemented
+    And no doc has a problem
+    When I run the check with --fail-on 2
+    Then the output is the warning line for "docs/scenarios/import.md"
     And the exit code is 1
 
   Scenario: --strict passes without warnings or problems

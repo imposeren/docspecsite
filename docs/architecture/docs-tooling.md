@@ -37,6 +37,7 @@ related:
   - scenarios/commands/check.md
   - scenarios/commands/build.md
   - behavior/doc-symlinks.md
+  - architecture/check-warnings.md
 ---
 
 # How docspecsite works
@@ -129,7 +130,7 @@ Errors in `docspecsite build` stay local to the page they occur in ([behavior/co
 An expected failure (a doc version that is not valid UTF-8, a doc at a reserved path) is an error line for that page.
 Code that cannot be loaded is a warning instead, since it affects no single page: the code reference is built without modules, and `code:` links get the "no longer exists" marker.
 Any other exception is a bug in docspecsite: it is reported as a Python warning of category `docspecsite.InternalErrorWarning`, raised while the exception is being handled, so the warning carries the original traceback.
-The build's own warnings (such as unresolvable links) are Python warnings of category `docspecsite.DocspecsiteWarning`; the check's warnings are not: they are problems marked as warnings ([statuses.md](statuses.md#statuses-and-status-notes), [behavior/commands/check.md](../behavior/commands/check.md#what-the-check-reports)).
+The build's own warnings (such as unresolvable links) are Python warnings of category `docspecsite.DocspecsiteWarning`; the check's warnings are not: each is a `Problem` that names its warning kind and gets the kind's level in the check, as [check-warnings.md](check-warnings.md) describes.
 Both build warning categories go through Python's warning filters, so `PYTHONWARNINGS` can turn them into errors. Python reads it before docspecsite can be imported, so a filter names the built-in base category and the module that issues the warning: `PYTHONWARNINGS=error::RuntimeWarning:docspecsite.build` stops the build at the first internal error, with its traceback (useful while working on docspecsite).
 With `--strict`, the build sets `error` filters for both warning categories.
 With the `sphinx` renderer, Sphinx's, MyST's and docutils' warnings become `DocspecsiteWarning`s, and an exception inside Sphinx is reported as an `InternalErrorWarning` and then fails the whole build ([site/sphinx.md](site/sphinx.md#errors-and-warnings)).

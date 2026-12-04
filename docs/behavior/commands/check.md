@@ -1,6 +1,6 @@
 ---
 title: The check command
-summary: The `check` command — what it validates (DSR-20), hints under problems (DSR-51), the code check (DSR-36) and the other optional checks, warnings, `--strict` and exit codes.
+summary: The `check` command — what it validates (DSR-20), hints under problems (DSR-51), the code check (DSR-36) and the other optional checks, warnings with their levels, `--fail-on`, `--strict` and exit codes.
 layer: behavior
 status: [implemented, changed]
 milestone: first-release
@@ -11,6 +11,7 @@ tags: [cli, checks]
 related:
   - scenarios/code-reference.md
   - scenarios/commands/check.md
+  - scenarios/check-warnings.md
   - behavior/commands/index.md
   - behavior/commands/build.md
   - behavior/docs-format.md
@@ -21,6 +22,7 @@ related:
   - behavior/distribution.md
   - behavior/versioning-backends.md
   - behavior/requirements.md
+  - behavior/check-warnings.md
   - architecture/docs-tooling.md
 ---
 
@@ -28,7 +30,7 @@ related:
 
 `docspecsite check` validates the docs in the working tree (the files as they are now on disk) and prints each problem it finds on its own line, with a hint on how to fix it when there is one.
 Optional checks add the references in the code and the checks of the version control's backend; warnings point at what deserves a look without breaking a rule.
-The exit code says whether there were problems, or, with `--strict`, warnings too.
+The exit code says whether there were problems, or warnings at a level that the run's fail-on threshold makes fail.
 
 ## Requirements
 
@@ -183,20 +185,42 @@ Without `code-dirs` the code check adds nothing.
 
 The problems in `docspecsite.toml` are given with each setting in [configuration.md](../configuration.md#settings); an unknown component in `[code-components]` is reported by every `check`, with or without the `code` check.
 
-A warning is something the check found that does not break a rule but deserves a look, such as an ignored value that can mislead a reader ([DSR-53](../docs-format.md#layers-without-a-build-status)).
-Each warning is printed on its own line, in the form of a problem line with `warning: ` before it (`warning: docs/<path>:<line>: <message>`), without a hint; the warnings come after all the problems.
-`--strict` makes the check exit with 1 when there is any warning; the warnings and the counts are printed the same way as without it.
-It is meant for CI, as `build --strict` is.
+### Warnings
 
-The exit code is 0 when no problem is found, also when there are warnings, and 1 when there are problems or, with `--strict`, warnings.
+> **Changed, not built yet.** Warnings are still printed as `warning: docs/<path>:<line>: <message>`, without kind or level, and `--strict` fails on any warning, since `--fail-on` and the `[check]` settings do not exist yet.
+
+A warning is something the check found that does not break a rule but deserves a look, such as an ignored value that can mislead a reader ([DSR-53](../docs-format.md#layers-without-a-build-status)) or a line that holds too many sentences.
+Every warning belongs to a warning kind and carries that kind's level ([DSR-54](../check-warnings.md#requirements)).
+The kinds, their levels and limits, and what each one reports are in [check-warnings.md](../check-warnings.md#the-warning-kinds).
+
+Each warning is printed on its own line, without a hint, as a problem line with `warning(level=<n>): <kind>: ` before it:
+
+```
+warning(level=2): text.line-length: docs/behavior/commands/check.md:39: line of 1674 characters, 109% over the limit of 800
+```
+
+A warning about a whole file, such as an oversized doc, has no line number.
+The warnings come after all the problems, sorted by path, then line, then message.
+A warning without a line number comes before the warnings with lines of the same path.
+The warning count counts only the printed warnings, so the warnings of a kind that is off are not in it.
+The other commands print their warnings with a plain `warning: ` before them; only `check` names the level and the kind.
+
+`--fail-on <n>` sets the run's fail-on, a whole number of 0 or more, and `--strict` is a short form of it.
+Which fail-on a run takes, what `--fail-on 0` and `--strict` do, and which kinds are off are in [Levels and fail-on](../check-warnings.md#levels-and-fail-on).
+Whatever the fail-on, the warnings and the counts are printed the same way.
+Both options are meant for CI, as `build --strict` is.
+
+The exit code is 0 when there is no problem and no warning at or above the run's fail-on, and 1 otherwise.
 
 ### Docs without a build status
 
+> **Changed, not built yet.** The warning is still printed with a plain `warning: ` before it, without its kind and level.
+
 In a doc of a [layer without a build status](../../meta/lifecycle.md#layers-without-a-build-status), today a scenario doc, the check ignores what [DSR-53](../docs-format.md#layers-without-a-build-status) says it ignores, and reports this warning and this problem, both on the doc's first line.
-A `status` field that holds `implemented`, as a single value or in a list:
+A `status` field that holds `implemented`, as a single value or in a list, gets a warning of the kind `front-matter.ignored-build-status`, at the level that [check-warnings.md](../check-warnings.md#front-matterignored-build-status) gives:
 
 ```
-warning: docs/scenarios/import.md:1: "implemented" in "status" is ignored: the "scenarios" layer has no build status, and the value can mislead a reader once the doc that owns the rules changes and nobody updates it
+warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: "implemented" in "status" is ignored: the "scenarios" layer has no build status, and the value can mislead a reader once the doc that owns the rules changes and nobody updates it
 ```
 
 A `related` front-matter field that names no behavior or ui doc that is neither `deprecated` nor `redirect`:
@@ -211,5 +235,6 @@ When the `related` field names a behavior or ui doc that is `deprecated`, the hi
 ## See also
 
 - [Scenarios](../../scenarios/commands/check.md) — exact cases for file names, links to a directory, warnings and unknown components in the check.
+- [check-warnings.md](../check-warnings.md) — the warning kinds, their levels and limits, and what each one measures.
 - [docs-format.md](../docs-format.md) — the rules on a doc's title and on docs without a build status that the check enforces.
 - [doc-symlinks.md](../doc-symlinks.md) — how the check judges a symlink under `docs/`.
