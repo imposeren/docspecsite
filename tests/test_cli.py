@@ -557,7 +557,7 @@ def test_cli_stops_at_a_subdirectory_of_a_git_repo(
     subdirectory = git_repo / "docs"
     assert main(["--repo", str(subdirectory), *command]) == 1
     assert capsys.readouterr().err == (
-        f"docspecsite: {subdirectory} must be the top level of its git repo (subdirectories are not supported yet)\n"
+        f"docspecsite: {subdirectory} must be the top level of its git repo (subdirectories are not supported)\n"
     )
 
 

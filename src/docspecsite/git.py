@@ -227,7 +227,7 @@ class Git:
             return
         if prefix:
             raise GitError(
-                "%s must be the top level of its git repo (subdirectories are not supported yet)", self.root.resolve()
+                "%s must be the top level of its git repo (subdirectories are not supported)", self.root.resolve()
             )
 
     def list_first_parent(self, sha: str) -> list[Commit]:
