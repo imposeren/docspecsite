@@ -142,7 +142,8 @@ The docs check enforces the status notes:
 - a doc with a single status has no status notes.
 
 When a section with a status note is built, its status note is removed, and a value whose last status note is gone leaves the list; a list with one value left may stay a list, and means the same as that single value.
-The first value may change as the work goes on, such as from `[specified, implemented]` to `[implemented, specified]` once most sections are built: the doc's status notes are then redone, so every section whose state differs from the new first value gets its status note, and the status notes of the new first value are removed.
+The first value may change as the work goes on, such as from `[specified, implemented]` to `[implemented, specified]` once most sections are built.
+The doc's status notes are then redone: every section whose state differs from the new first value gets its status note, and the status notes of the new first value are removed.
 `check` reports a status note left with the new first value, but it cannot tell a section without one that should now carry one, so redoing the status notes goes section by section.
 
 ## ADRs

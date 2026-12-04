@@ -2,7 +2,7 @@
 title: Writing docs
 summary: How to write a doc that works for both humans and AI agents — page shape, style per layer, size limits, and the templates to start from.
 layer: meta
-status: [implemented, changed, specified]
+status: implemented
 components: [docs-system]
 tags: [meta, writing, style, templates]
 related:
@@ -33,8 +33,6 @@ The front matter and the title are required, and `docspecsite check` enforces th
 5. **See also** — links across layers and to deeper docs, each with a few words on what the reader will find there.
 
 ## Writing for agents as well as humans
-
-> **Changed, not built yet.** The pinned docspecsite release does not report the `doc.size` warning kind yet. The rules hold without it.
 
 - **Self-contained at its depth.**
   Define terms or link to where they are defined; do not rely on the reader having read sibling docs.
@@ -68,8 +66,6 @@ New terms are added to the right glossary in the same change: [meta/glossary.md]
 
 ## Line breaks
 
-> **Changed, not built yet.** The pinned docspecsite release does not report the `text.sentences-per-line` and `text.line-length` warning kinds yet; the rule holds without it.
-
 Each sentence goes on its own line.
 There is still no hard wrap: a paragraph is never wrapped at a fixed width, because re-wrapping turns a one-word edit into a multi-line diff.
 Readers use soft wrap, and one sentence per line makes diffs and `git blame` work per sentence.
@@ -82,8 +78,6 @@ The check reports these as the `text.sentences-per-line` and `text.line-length` 
 Formatters must preserve line breaks as written.
 
 ## Long sentences
-
-> **Not built yet.** The pinned docspecsite release does not report the `text.table-cell-length` warning kind yet. The rules hold without it.
 
 The forms below apply only to a sentence over 120 characters of visible text.
 A sentence at or under that limit stays as it is, such as one that lists five or six short items.
@@ -107,8 +101,6 @@ When a reader would need to read it twice, it is rephrased or split.
 It stays only when a split would lose the link between its parts.
 
 ## Parentheses
-
-> **Not built yet.** The pinned docspecsite release does not report the `text.nested-parentheses` warning kind yet; the rule holds without it.
 
 A parenthesis stays short.
 One of about 12 words or fewer that serves the sentence's point stays, even one with its own verb that explains.
@@ -140,13 +132,18 @@ The check reports a nested parenthesis as the `text.nested-parentheses` warning 
   Concepts, capabilities, rules, limits.
   Test: could a non-developer user review it?
   Exact encodings go to a list, a table or scenario cases, not into running prose.
-- **scenarios** — Gherkin in ```` ```gherkin ```` blocks. One `Feature` per doc (or per section), one behavior per `Scenario`, actor stated in each. Each `Feature`'s intro, the text before its block, links the section of the behavior or ui doc whose rule it gives cases for ([lifecycle.md](lifecycle.md#scenario-docs)). Use `Background` for shared setup and `Scenario Outline` + `Examples` for variations. Steps describe *what*, not *how* ("When I place the order", not "When I click the blue button").
+- **scenarios** — Gherkin in ```` ```gherkin ```` blocks.
+  One `Feature` per doc (or per section), one behavior per `Scenario`, actor stated in each.
+  Each `Feature`'s intro, the text before its block, links the section of the behavior or ui doc whose rule it gives cases for ([lifecycle.md](lifecycle.md#scenario-docs)).
+  Use `Background` for shared setup and `Scenario Outline` + `Examples` for variations.
+  Steps describe *what*, not *how* ("When I place the order", not "When I click the blue button").
 - **architecture** — technical, with reasoning.
   It names the parts that carry a design decision and leaves a full catalogue of classes or modules to the code reference.
   Diagrams as Mermaid code blocks.
   Decisions as ADRs ([architecture decision records](glossary.md#adr)); design docs link to the ADRs that justify them.
 - **ui** — what the user sees: screens, flows, layout; diagrams as Mermaid or committed images. No implementation details.
-- **guides** — imperative, numbered steps with exact commands, what success looks like, and how to undo. Link to architecture for the *why*.
+- **guides** — imperative, numbered steps with exact commands, what success looks like, and how to undo.
+  Link to architecture for the *why*.
 - **agents** — imperative and short.
   Rules first, explanations after.
 - **docstrings** (shown in the reference layer) — the contract of the code element: what, inputs, outputs, errors, and `Docs:` links to the spec it implements.

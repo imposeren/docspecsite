@@ -2,7 +2,7 @@
 title: Working from specs
 summary: How agents (and people) design new work with the user, prepare a task brief from the specs, turn specified docs into code, write or change specs, and record technical decisions as ADRs.
 layer: agents
-status: [implemented, specified]
+status: implemented
 components: [agents]
 tags: [agents, workflow, adr, project-management]
 related:
@@ -23,7 +23,8 @@ A doc together with its [mirrored](../meta/structure.md#mirrored-paths) counterp
    It has six parts:
    - **Scope:** each doc and section to build, with its status (`specified`, `changed`, or the status notes of a partly built doc) and, for `changed` docs, the commit that changed them.
      Work the user has already described as a task (a list of code-only fixes whose spec is right, say) goes below that as one line, a link to the list or its items word for word when it is only in the request, not mapped doc by doc or turned into questions.
-   - **Acceptance criteria:** links to the scenario sections that decide whether the work is done: those whose `Feature` intros link the sections being built ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)); a rule is quoted word for word only where one exact value or message decides the outcome.
+   - **Acceptance criteria:** links to the scenario sections that decide whether the work is done: those whose `Feature` intros link the sections being built ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)).
+     A rule is quoted word for word only where one exact value or message decides the outcome.
    - **Decisions:** the ADRs that apply, and each decision the task needs that no ADR covers.
    - **Open questions:** each place where a builder would build something wrong without an answer and a wrong choice is costly to undo (stored data, an interface or message others rely on, a rule in another doc) — a rule the work needs that no doc gives, two docs that disagree, a needed decision without an ADR — each with a recommended answer.
    - **Defaults:** each other case in the scope's sections where the choice changes what a user sees, with the default the brief proposes; a case where any reasonable choice gives the same result, and misuse the scope's docs do not touch, is not listed.
@@ -33,7 +34,9 @@ A doc together with its [mirrored](../meta/structure.md#mirrored-paths) counterp
    No new questions are prepared after that, unless one of the user's own answers opens a new point: then one follow-up question about that point, asked the same way.
    Each answer, and each accepted default, is written into the docs by its kind:
    a missing rule, or two docs that disagree, by a spec fix (a `spec:` commit, as in [changing what the system does](#changing-what-the-system-does)); a needed decision by a `proposed` ADR with the answer as its recommendation, which the user decides ([below](#decision-records-adrs)).
-   These spec fixes get one **consistency review** of their diff by a fresh agent that did not write them, limited to consistency checks (does the fix agree with the docs around it, say each fact once, read one way, describe the target state); its findings are fixed or go to the user, and the fixes are not reviewed again.
+   These spec fixes get one **consistency review** of their diff by a fresh agent that did not write them, limited to consistency checks.
+   It checks that the fix agrees with the docs around it, says each fact once, reads one way and describes the target state.
+   Its findings are fixed or go to the user, and the fixes are not reviewed again.
    Then the brief is updated once, only where the fixes changed something, without a new search for gaps, and the user reviews it.
 4. Only then is the rest of the plan written, citing the brief and the docs; each plan task names the docs from the brief that it needs, so an implementer starts from those links; those docs are also what the task's spec review checks its code against.
    The final review checks the code against the docs in the brief's scope ([step 6 below](#implementing-a-specified-doc)).
@@ -68,7 +71,9 @@ A doc together with its [mirrored](../meta/structure.md#mirrored-paths) counterp
 
 ## Changing what the system does
 
-Edit the docs to describe the **new target state** in every layer concerned (behavior → scenarios → ui → architecture), set them to `changed` (for what the code already implements in an older form) or `specified` (for what is new), or mark only the sections that change ([meta/lifecycle.md](../meta/lifecycle.md#partly-built-docs)); a scenario doc is edited in place without a build status, and the section that owns its new or changed cases is marked `changed` when it is `implemented` ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)); commit them together with a subject like `spec: <what changed>`.
+Edit the docs to describe the **new target state** in every layer concerned (behavior → scenarios → ui → architecture), set them to `changed` (for what the code already implements in an older form) or `specified` (for what is new), or mark only the sections that change ([meta/lifecycle.md](../meta/lifecycle.md#partly-built-docs)).
+A scenario doc is edited in place without a build status, and the section that owns its new or changed cases is marked `changed` when it is `implemented` ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)).
+Commit them together with a subject like `spec: <what changed>`.
 That commit is the change request; implementing it follows the steps above.
 Write and edit the doc text as [Writing and editing doc text](#writing-and-editing-doc-text) says.
 
@@ -85,7 +90,8 @@ In Claude Code this is the superpowers `brainstorming` skill, then `writing-plan
    Where the note conflicts with existing docs or ADRs, the conflict goes to the user instead of the note winning.
    Then a fresh subagent that has not seen the design or the code reads the behavior, scenario and ui docs the `spec-writer` lists in its report, and rewrites what a non-developer user would not understand.
    Its rewrite is checked for meaning: another fresh subagent compares the text before and after it and lists every rule, case, condition, default or message that was lost, added or changed; each one is fixed or goes to the user.
-   Then a builder check on the specs: a fresh subagent that can read the code, and look up its symbols and their uses with the language server where the project has one, reads the new and changed specs as the planner of their implementation would, and lists every place where it would have to guess: a missing message or rule, a case two requirements answer differently, a planned code location that does not fit the code; each one is fixed in the spec or goes to the user.
+   Then a builder check on the specs: a fresh subagent that can read the code, and look up its symbols and their uses with the language server where the project has one, reads the new and changed specs as the planner of their implementation would, and lists every place where it would have to guess: a missing message or rule, a case two requirements answer differently, a planned code location that does not fit the code.
+   Each one is fixed in the spec or goes to the user.
    The user reviews the specs after these steps, so they read the text once, in its final form; each step is its own commit on the spec branch, so its changes show as a plain diff.
 3. **Plan:** only once those docs are `specified` (scenario docs: agreed, without `status`), an implementation plan in `notes/<topic>/plan.md` that cites them as its spec, starting with a [task brief](#preparing-a-task-brief) for work that touches two or more docs in one layer, or sections of a partly built doc; then [implementing](#implementing-a-specified-doc) as above.
 
@@ -107,8 +113,6 @@ Use the `/new-doc` skill (Claude Code) or copy a [template](../meta/templates/in
 Write its text as [Writing and editing doc text](#writing-and-editing-doc-text) says.
 
 ## Writing and editing doc text
-
-> **Not built yet.** The pinned docspecsite release does not report the `text.sentences-per-line`, `text.line-length` and `doc.size` warning kinds yet.
 
 Follow these steps whenever you write or edit a doc.
 

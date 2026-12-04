@@ -24,3 +24,7 @@ docspecsite = ["cli"]
 "docspecsite.urls" = ["site"]
 "docspecsite.coderef" = ["code-reference"]
 "docspecsite.codeindex" = ["code-reference"]
+
+# Warnings of this level or above fail the check (docs/behavior/check-warnings.md).
+[check]
+fail-on = 3

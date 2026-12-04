@@ -28,7 +28,9 @@ Rule: the **first use** of an abbreviation or project-specific term in a doc is 
 A short doc recording *one* technical decision: context, options considered, the decision, consequences.
 Unlike other docs it is never rewritten; a changed decision gets a new ADR that *supersedes* the old one.
 Has a `decision` state: `proposed` → `accepted` → (`superseded`). Lives in `architecture/decisions/`. See [lifecycle.md](lifecycle.md#adrs).
-Its ID is `<PREFIX>-NNNN`: the repo's prefix and a number from that prefix's own sequence, e.g. `BASE-0002` for an ADR that comes from the template. IDs are unique across repos, so other repos cite an ADR by its ID. See [structure.md](structure.md#adr-ids).
+Its ID is `<PREFIX>-NNNN`: the repo's prefix and a number from that prefix's own sequence, e.g. `BASE-0002` for an ADR that comes from the template.
+IDs are unique across repos, so other repos cite an ADR by its ID.
+See [structure.md](structure.md#adr-ids).
 
 ### Backlink
 
@@ -47,11 +49,14 @@ Architecture docs cite these numbers to say which requirement a design element s
 
 ### Depth
 
-How detailed a doc is, given by its position in its layer's directory tree; `index.md` at a layer's root is depth 0. See [structure.md](structure.md#depth).
+How detailed a doc is, given by its position in its layer's directory tree; `index.md` at a layer's root is depth 0.
+See [structure.md](structure.md#depth).
 
 ### Document brief
 
-The paragraph right after a doc's title, its level-1 heading: the whole doc in 2–5 sentences, so a reader who stops there has a correct picture. Not the front-matter `summary`, which is one sentence for listings. See [authoring.md](authoring.md#page-shape).
+The paragraph right after a doc's title, its level-1 heading: the whole doc in 2–5 sentences, so a reader who stops there has a correct picture.
+Not the front-matter `summary`, which is one sentence for listings.
+See [authoring.md](authoring.md#page-shape).
 
 ### Front matter
 
@@ -64,7 +69,8 @@ Used in the scenarios layer.
 
 ### Layer
 
-One parallel view of the whole system for a particular reader: meta, behavior, scenarios, architecture, ui, guides, agents, reference. See [layers.md](layers.md).
+One parallel view of the whole system for a particular reader: meta, behavior, scenarios, architecture, ui, guides, agents, reference.
+See [layers.md](layers.md).
 
 ### Reference layer
 
@@ -72,7 +78,8 @@ Precise lookup information: code reference and HTTP API reference (both generate
 
 ### Milestone
 
-A named step of the project's roadmap (listed in `roadmap.md` at the docs root). Docs' `milestone` field says which step their target state belongs to.
+A named step of the project's roadmap (listed in `roadmap.md` at the docs root).
+Docs' `milestone` field says which step their target state belongs to.
 
 ### Mirrored path
 
@@ -89,11 +96,15 @@ How important a doc's target state is within its milestone: `must`, `should` or 
 
 ### Redirect doc
 
-What a doc becomes instead of being deleted or renamed: `status: redirect` plus `redirect_kind` (what happened), `redirect_to` (where the content went) and `reason` (why). It is a normal page with a notice and a link, never an automatic redirect. See [versioning.md](versioning.md#no-delete-no-rename).
+What a doc becomes instead of being deleted or renamed: `status: redirect` plus `redirect_kind` (what happened), `redirect_to` (where the content went) and `reason` (why).
+It is a normal page with a notice and a link, never an automatic redirect.
+See [versioning.md](versioning.md#no-delete-no-rename).
 
 ### Section note
 
-A note line in the block right after a heading, before any other content, recognized by the bold label at its start, such as a [status note](#status-note). A note line with an unknown label is ordinary text. See [lifecycle.md](lifecycle.md#section-notes).
+A note line in the block right after a heading, before any other content, recognized by the bold label at its start, such as a [status note](#status-note).
+A note line with an unknown label is ordinary text.
+See [lifecycle.md](lifecycle.md#section-notes).
 
 ### Spec
 
@@ -102,17 +113,25 @@ Here: any doc in `docs/` — a description of the system's target state.
 
 ### Status
 
-Where a doc is in its lifecycle: `draft`, `specified` (agreed, not built — i.e. work to do), `changed` (agreed, built in an older form — also work to do), `implemented`, `deprecated`, `redirect`. A partly built doc lists several of `implemented`, `specified` and `changed`, and marks its sections with [status notes](#status-note). Some layers have no [build status](#build-status). See [lifecycle.md](lifecycle.md).
+Where a doc is in its lifecycle: `draft`, `specified` (agreed, not built — i.e. work to do), `changed` (agreed, built in an older form — also work to do), `implemented`, `deprecated`, `redirect`.
+A partly built doc lists several of `implemented`, `specified` and `changed`, and marks its sections with [status notes](#status-note).
+Some layers have no [build status](#build-status).
+See [lifecycle.md](lifecycle.md).
 
 ### Build status
 
-The `status` values that say how far the code has caught up with a doc: `specified`, `changed` and `implemented`. Docs in the layers listed in lifecycle.md, today scenario docs, carry none ([lifecycle.md](lifecycle.md#layers-without-a-build-status)).
+The `status` values that say how far the code has caught up with a doc: `specified`, `changed` and `implemented`.
+Docs in the layers listed in lifecycle.md, today scenario docs, carry none ([lifecycle.md](lifecycle.md#layers-without-a-build-status)).
 
 ### Status note
 
-The kind of [section note](#section-note), such as `> **Not built yet.**`, that gives its section, a heading and its text up to the next heading of any level, a status other than the doc's first `status` value, in a partly built doc. It does not cover the sections under deeper headings below it. A section has at most one; the doc's title and its [document brief](#document-brief) carry none, as the doc's whole `status` describes them. See [lifecycle.md](lifecycle.md#status-notes).
+The kind of [section note](#section-note), such as `> **Not built yet.**`, that gives its section, a heading and its text up to the next heading of any level, a status other than the doc's first `status` value, in a partly built doc.
+It does not cover the sections under deeper headings below it.
+A section has at most one; the doc's title and its [document brief](#document-brief) carry none, as the doc's whole `status` describes them.
+See [lifecycle.md](lifecycle.md#status-notes).
 
 ### Version (of a doc)
 
-A revision (commit) on the main line of the project's version control — usually git — that changed the doc. See [versioning.md](versioning.md).
+A revision (commit) on the main line of the project's version control — usually git — that changed the doc.
+See [versioning.md](versioning.md).
 Without version control, a doc has only its current version.
