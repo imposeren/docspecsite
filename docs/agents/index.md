@@ -2,7 +2,7 @@
 title: Usage by Agents
 summary: Entry point for AI agents (and people using them) — the hard rules, how to read docs economically, how to turn specs into work, and Claude Code setup.
 layer: agents
-status: implemented
+status: [implemented, changed]
 components: [agents]
 tags: [overview, agents, claude]
 related:
@@ -16,11 +16,14 @@ Agents should read this page fully, then only the deeper docs their task needs.
 
 ## Hard rules
 
+> **Changed, not built yet.** docspecsite `v0.4.0` and older reject a commit that deletes or renames a file under `docs/`; a project that pins one of them skips the docs check for such a commit ([meta/versioning.md](../meta/versioning.md#deleting-and-renaming)).
+
 1. **Docs are the spec.**
    Read the relevant docs before changing code; change docs before (or together with) code.
    Never let code contradict an `implemented` doc.
-2. **Never delete or rename files under `docs/`.**
-   Use a redirect doc ([meta/versioning.md](../meta/versioning.md#no-delete-no-rename)).
+2. **Delete or rename a doc only when the task says so.**
+   When the task does not say whether a redirect doc stays in the doc's place, ask.
+   The commit message and the links to the doc follow [meta/versioning.md](../meta/versioning.md#deleting-and-renaming).
 3. **Specs, not tickets.**
    Write docs as the target state, in present tense; no "TODO", "fix", "will add" ([meta/lifecycle.md](../meta/lifecycle.md)).
 4. **Keep `status` honest.**

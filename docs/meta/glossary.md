@@ -96,9 +96,9 @@ How important a doc's target state is within its milestone: `must`, `should` or 
 
 ### Redirect doc
 
-What a doc becomes instead of being deleted or renamed: `status: redirect` plus `redirect_kind` (what happened), `redirect_to` (where the content went) and `reason` (why).
+What a doc may become in place of being deleted or renamed: `status: redirect` plus `redirect_kind` (what happened), `redirect_to` (where the content went) and `reason` (why).
 It is a normal page with a notice and a link, never an automatic redirect.
-See [versioning.md](versioning.md#no-delete-no-rename).
+See [versioning.md](versioning.md#deleting-and-renaming).
 
 ### Section note
 

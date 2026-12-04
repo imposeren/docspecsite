@@ -18,7 +18,7 @@ related:
 ## Context
 
 The project is documentation-driven and developed largely with AI agents.
-We need (a) fast deterministic checks — especially docs integrity and no-delete/rename — and (b) review that understands intent, e.g. "does this code match its spec?", before code reaches the shared remote.
+We need (a) fast deterministic checks — especially the docs checks for front matter, links and indexes — and (b) review that understands intent, e.g. "does this code match its spec?", before code reaches the shared remote.
 
 ## Options considered
 

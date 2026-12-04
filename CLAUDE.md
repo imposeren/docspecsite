@@ -23,8 +23,9 @@ docspecsite checks a repo's docs against the docs-driven method and renders ever
 ## Hard rules
 
 1. Docs before (or with) code; code must not contradict an `implemented` doc.
-2. **Never delete or rename files under `docs/`.**
-   Replace them with a redirect doc (`status: redirect`, `redirect_kind:`, `redirect_to:`, `reason:`).
+2. **Delete or rename a doc only when the task says so.**
+   When the task does not say whether a redirect doc stays in the doc's place, ask.
+   The commit message and the links to the doc follow `docs/meta/versioning.md#deleting-and-renaming`.
 3. Write docs as the target state in present tense.
    No TODOs, change requests or bug reports in docs.
 4. Keep `status` honest: `specified` = to do, `changed` = to do over an older form, `implemented` = true in the code; a partly built doc lists several and gives the sections that differ status notes (`docs/meta/lifecycle.md#partly-built-docs`).

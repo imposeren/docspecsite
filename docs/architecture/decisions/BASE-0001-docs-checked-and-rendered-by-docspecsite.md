@@ -17,7 +17,7 @@ related:
 
 ## Context
 
-The [meta rules](../../meta/index.md) need tooling: checks for front matter, links, indexes and the no-delete/no-rename rule on every commit, a status listing that works as the task list, and a site that shows the history of every doc, with loud old versions and links in old versions that lead to contemporary versions.
+The [meta rules](../../meta/index.md) need tooling: checks for front matter, links and indexes on every commit, a status listing that works as the task list, and a site that shows the history of every doc, with loud old versions and links in old versions that lead to contemporary versions.
 What such tooling must provide is specified in [docspecsite's docs](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/index.md).
 Several projects follow the same method, in different languages, and each should get rule changes without copying code.
 

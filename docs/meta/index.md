@@ -2,7 +2,7 @@
 title: Documentation method
 summary: Overview of the documentation system — layers, depth, front matter, linking, versioning and lifecycle — and the rules every doc follows.
 layer: meta
-status: implemented
+status: [implemented, changed]
 components: [docs-system]
 tags: [overview, meta, rules]
 related:
@@ -22,6 +22,8 @@ What any docs tooling must provide is specified in [docspecsite's docs](https://
 
 ## The rules in one screen
 
+> **Changed, not built yet.** docspecsite `v0.4.0` and older reject a commit that deletes or renames a file under `docs/`; a project that pins one of them skips the docs check for such a commit ([versioning.md](versioning.md#deleting-and-renaming)).
+
 1. **Markdown only**, each file starting with YAML front matter → [front-matter.md](front-matter.md).
 2. **Layers** are parallel views of the same system; **depth** is how detailed a doc is → [layers.md](layers.md), [structure.md](structure.md).
 3. **Every directory has an `index.md`** that summarizes what is below it.
@@ -29,7 +31,7 @@ What any docs tooling must provide is specified in [docspecsite's docs](https://
 5. **Link down and across** (up is implied by the path); links must work in raw Markdown → [linking.md](linking.md).
 6. **A commit is a version** (in the project's version control, usually git).
    Edit freely, commit deliberately → [versioning.md](versioning.md).
-7. **Never delete or rename a doc** — turn it into a redirect doc instead → [versioning.md](versioning.md#no-delete-no-rename).
+7. **A doc may be deleted or renamed**, with the reason in the commit message, or kept as a redirect doc → [versioning.md](versioning.md#deleting-and-renaming).
 8. **Docs describe the target state**, not changes or bugs; `status` tracks how far the code has caught up → [lifecycle.md](lifecycle.md).
 9. **Summary first.**
    A reader (human or agent) should be able to stop after the document brief, the first paragraph → [authoring.md](authoring.md).
@@ -40,7 +42,7 @@ What any docs tooling must provide is specified in [docspecsite's docs](https://
 - [structure.md](structure.md) — Directory layout, depth, `index.md`, mirrored paths, growing a doc into a folder.
 - [front-matter.md](front-matter.md) — Required and optional fields and their meaning.
 - [linking.md](linking.md) — Link kinds (up/down/across/code), link syntax, backlinks.
-- [versioning.md](versioning.md) — Commits (revisions) as versions, no-delete/no-rename, redirect docs.
+- [versioning.md](versioning.md) — Commits (revisions) as versions, deleting and renaming docs, redirect docs.
 - [lifecycle.md](lifecycle.md) — `status` values and how docs act as a task list.
 - [authoring.md](authoring.md) — Writing style per layer and the doc [templates](templates/index.md).
 - [templates/](templates/index.md) — Copy-and-fill starting points for each kind of doc.

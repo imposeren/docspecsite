@@ -20,7 +20,7 @@ Create a doc that follows `docs/meta/` rules on the first try.
 4. **Wire it in:**
    - list it under `## Children` in the parent `index.md` (`- [name.md](name.md) — …`) **with a one-line description** of what the reader finds there (`docs/meta/structure.md#every-directory-has-an-indexmd`): tooling can list files, but only a person can say what each one is for, and that line is what lets readers and agents choose without opening every doc.
      Create the parent `index.md` from `index-doc.md` if the directory is new;
-   - if the parent was a single file `x.md` that now needs children, follow `docs/meta/structure.md#growing-a-doc-into-a-directory` (never rename; leave a redirect doc);
+   - if the parent was a single file `x.md` that now needs children, follow `docs/meta/structure.md#growing-a-doc-into-a-directory`;
    - add `related:` entries both ways with counterparts in other layers;
    - ADRs: the line in `docs/architecture/decisions/index.md` is `- [<PREFIX>-NNNN](<PREFIX>-NNNN-<slug>.md) — <decision>, <status> — <title>` (`docs/meta/lifecycle.md#adrs`).
 5. **Write** the `summary` sentence and the document brief (the first paragraph) so a reader can stop there (`docs/meta/authoring.md`).

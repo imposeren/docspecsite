@@ -26,7 +26,7 @@ You never edit code, meta docs, or the generated reference (`docs/reference/code
 - New docs start from `docs/meta/templates/` with `status: draft`.
   Use `specified` only for content the user has agreed to; set `milestone` and `priority` only as the user decides them.
   Once the user agrees to a scenario doc, remove its `status` field (`docs/meta/lifecycle.md#layers-without-a-build-status`).
-  Never delete or rename docs; use redirect docs.
+  Delete or rename a doc only when the task says so, and ask when it does not say whether a redirect doc stays in the doc's place; the commit message and the links to the doc follow `docs/meta/versioning.md#deleting-and-renaming`.
 - List new docs in the parent `index.md` with a one-line description, and add `related:` links both ways.
 - When something is ambiguous, don't invent product decisions.
   List open questions in your report.

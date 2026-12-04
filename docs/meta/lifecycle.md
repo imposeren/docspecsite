@@ -33,6 +33,7 @@ A bug is code that contradicts an `implemented` doc; for a scenario doc, a case 
 | `redirect` | Renamed, moved, merged, split, replaced or removed; see `redirect_kind`, `redirect_to`, `reason`. | No |
 
 Transitions: `draft → specified → implemented`; `implemented → changed → implemented`; any → `deprecated` → `redirect`.
+A doc's life ends as a `redirect`, or with the doc's deletion ([versioning.md](versioning.md#deleting-and-renaming)).
 When an `implemented` doc is edited to describe new behavior, it becomes `changed` until the code catches up.
 When only some of its sections change, or a doc is built in parts, it lists several statuses and marks its sections ([below](#partly-built-docs)).
 For docs that describe practices rather than code (meta, agents), `implemented` means "in effect".
@@ -52,6 +53,7 @@ It may have `status: draft`, `deprecated` or `redirect`, also as a one-value lis
 Without `status`, it is a current, agreed doc.
 
 Transitions: `draft` → no `status` (the field is removed when the user agrees to the doc) → `deprecated` → `redirect`; `draft` → `redirect`.
+Such a doc's life, too, ends as a `redirect` or with its deletion.
 
 ```mermaid
 stateDiagram-v2
