@@ -43,7 +43,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   A leading `spec:` or `docs:` prefix is removed from the message, since it carries no information there.
 - **DSR-9** Each non-latest version shows a **loud, persistent "OLD VERSION — not the current spec" warning** with a link to the latest version, and a marker in the page title.
 - **DSR-10** Each version can show a **diff** against its previous version.
-- **DSR-11** Links inside an old version resolve to the version of the target current at that revision; if the target did not exist yet, to its latest version, marked as newer ([meta/versioning.md](../meta/versioning.md#links-in-old-versions)).
+- **DSR-11** Links inside an old version resolve to the version of the target current at that revision; if the target's path had been deleted then and was added again later, to the target's version from before the delete; if the target did not exist yet, to its latest version, marked as newer; if the target is not in the latest docs, the link shows "not found" ([meta/versioning.md](../meta/versioning.md#links-in-old-versions)).
 - **DSR-12** Redirect docs **never redirect automatically**.
   They render as normal pages with a prominent notice: what happened (`redirect_kind`), a link to the replacement doc(s) (`redirect_to`, when there is one), and the `reason`.
   Their version history stays available like any other doc's.

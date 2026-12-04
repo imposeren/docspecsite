@@ -1,6 +1,6 @@
 ---
 title: Where versions come from — scenarios
-summary: Exact cases for choosing where versions come from — automatic choice, git, no version control, a backend from another package, versions from tags only, link patterns and backend checks.
+summary: Exact cases for choosing where versions come from — automatic choice, git, no version control, a backend from another package, deleted and renamed docs, versions from tags only and link patterns.
 layer: scenarios
 components: [versioning]
 tags: [versioning, configuration]
@@ -12,7 +12,7 @@ related:
 
 # Where versions come from — scenarios
 
-These scenarios pin down [Where versions come from](../behavior/versioning-backends.md): how the [versioning backend](../behavior/glossary.md) (the part of docspecsite that reads the project's version control) is chosen, what a site without version control looks like, versions from tags only, link patterns, and backend checks.
+These scenarios pin down [Where versions come from](../behavior/versioning-backends.md): how the [versioning backend](../behavior/glossary.md) (the part of docspecsite that reads the project's version control) is chosen, what a site without version control looks like, the versions of deleted and renamed docs, versions from tags only and link patterns.
 The rules every version follows once a backend has given it (version pages, pickers, old-version warnings) are in [behavior/site.md](../behavior/site.md#rendering), not here.
 
 ## Choosing a backend
@@ -125,10 +125,6 @@ Feature: Building without version control
     When I build the site
     Then the code reference shows that package as it is on disk
 
-  Scenario: The git check is not available
-    When I run check with --optional-checks git:staged
-    Then the command stops with a command-line error that lists the available checks
-
   Scenario: Source links need a link pattern
     Given source-url is set and versioning.none sets no link pattern
     When I build the site
@@ -143,6 +139,47 @@ Feature: Building without version control
     Given versioning.none sets file-link to "{source-url}/blob/{revision}/{path}"
     When I check the docs
     Then a problem on docspecsite.toml says the pattern names a revision
+```
+
+## Deleted and renamed docs
+
+A doc may be deleted or renamed, and a path used again after a delete keeps its history ([DSR-6](../behavior/versioning-backends.md#versions-of-a-doc)).
+
+```gherkin
+Feature: Deleted and renamed docs
+  As a docs author
+  I want to delete or rename a doc without leaving a redirect doc behind
+  So that docs/ holds only docs that say something
+
+  Background:
+    Given the git backend is in use
+
+  Scenario: Deleting a doc passes the check
+    Given a commit that deletes a doc that no other doc links to
+    When I run check
+    Then no problem names the deleted doc
+
+  Scenario: Deleting a doc that a doc still links to
+    Given a commit that deletes a doc
+    And another doc still links to it
+    When I run check
+    Then a problem names the broken link in the doc that links to it
+
+  Scenario: A deleted doc has no pages
+    Given a doc changed in commits A and B and deleted in commit C
+    When I build the site from commit C
+    Then the site has no page for the doc, old versions included
+
+  Scenario: A renamed doc starts a new history
+    Given a doc changed in commits A and B and renamed in commit C
+    When I build the site from commit C
+    Then the doc at the new path has one version, commit C
+    And the site has no page for the old path
+
+  Scenario: A path used again keeps its history
+    Given a doc changed in commits A and B, deleted in commit C and added again at the same path in commit D
+    When I build the site from commit D
+    Then the doc has three versions: commits A, B and D
 ```
 
 ## Versions from tags only
@@ -163,6 +200,12 @@ Feature: Versions from tags only
     And tag "v1" is on commit A, tag "nightly" on commit B, and tag "v2" on a later commit that does not touch the doc
     When I build the site
     Then the doc has two versions: commit A under "v1", and commit B under "v2"
+
+  Scenario: A tag after a doc's delete gives it no version
+    Given a doc changed in commit A, deleted in commit B and added again in commit C
+    And tag "v1" is on commit A, tag "v2" on commit B, and tag "v3" on commit C
+    When I build the site
+    Then the doc has two versions: commit A under "v1", and commit C under "v3"
 
   Scenario: Tags that keep the same version give it once
     Given a doc changed only in commit A
@@ -202,29 +245,6 @@ Feature: Link patterns
     And versioning.git sets file-link to "{source-url}/-/blob/{revision}/{path}"
     When I build the site
     Then each code reference page links to its source file under "https://gitlab.example.com/group/project/-/blob/<commit>/"
-```
-
-## Backend checks
-
-A backend offers optional checks of its own, such as `git:staged` ([DSR-43](../behavior/versioning-backends.md#requirements), [Rules and limits](../behavior/versioning-backends.md#rules-and-limits)).
-
-```gherkin
-Feature: Backend checks
-  As a docs author
-  I want the commit hook to stop commits that delete or rename docs
-  So that old versions and outside links keep working
-
-  Scenario: The git check rejects a staged delete
-    Given the git backend is in use
-    And a doc is staged as deleted in git
-    When I run check with --optional-checks git:staged
-    Then a problem names the deleted doc
-    And the exit code is 1
-
-  Scenario: Optional checks of docspecsite and the backend together
-    Given the git backend is in use
-    When I run check with --optional-checks code,git:staged
-    Then both the code check and the git check run
 ```
 
 ## Settings for versions from tags

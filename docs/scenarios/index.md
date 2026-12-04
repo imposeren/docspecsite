@@ -25,7 +25,7 @@ Scenarios use these actor phrasings consistently:
 
 ## Children
 
-- [versioning-backends.md](versioning-backends.md) — Choosing where versions come from, building without version control, versions from tags only, link patterns and versioning backend checks.
+- [versioning-backends.md](versioning-backends.md) — Choosing where versions come from, building without version control, deleted and renamed docs, versions from tags only and link patterns.
 - [status-notes.md](status-notes.md) — Partly built docs: status lists and status notes in the check, `list` and on the site, and how a doc without a status is listed and shown.
 - [requirements.md](requirements.md) — The index of the requirements' scenarios: a doc's title and docs without a build status in docs-format.md, file names and links to a directory in commands/check.md, and roles in docstrings in code-reference.md.
 - [docs-format.md](docs-format.md) — The docs check's rules on a doc's title, and the heading a page without one shows; scenario docs, whose build status is ignored, and the docs they name in `related`.

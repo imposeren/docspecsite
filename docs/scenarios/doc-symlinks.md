@@ -1,6 +1,6 @@
 ---
 title: Symlinked docs — scenarios
-summary: Exact cases for symlinks under docs/, judged by what they lead to — first, for each kind of symlink, what the check, the listings and the site do with it, also inside a symlinked directory; then what is particular to the check (hints, indexes, templates, links, removing a symlink), to the site (versions, previews, the built revision) and to loops of symlinks.
+summary: Exact cases for symlinks under docs/, judged by what they lead to — first, for each kind of symlink, what the check, the listings and the site do with it, also inside a symlinked directory; then what is particular to the check (hints, indexes, templates, links), to the site (versions, previews, the built revision) and to loops of symlinks.
 layer: scenarios
 components: [checks, site]
 tags: [checks, versioning]
@@ -306,32 +306,6 @@ Feature: Symlinks in the check
     And a doc links to "guides/old.png"
     When I run the check
     Then the check reports a broken link for "guides/old.png"
-```
-
-### Removing and renaming a symlink
-
-A symlink is never a doc, so the `git:staged` check (which reports docs deleted or renamed in the next commit) passes over a path that was a symlink in the last commit ([DSR-39](../behavior/doc-symlinks.md#requirements)).
-
-```gherkin
-Feature: Removing and renaming a symlink
-  As a docs author
-  I want to remove or rename a symlink under docs/ without a check problem
-  So that the rule never to delete or rename docs does not hold back a symlink, which never was a doc
-
-  Scenario: Removing a symlink is allowed
-    Given the git backend is in use
-    And "docs/guides/alias.md" was committed as a symlink to "setup.md"
-    And its removal is staged in git
-    When I run check with --optional-checks git:staged
-    Then the check reports no problem for "docs/guides/alias.md"
-
-  Scenario: Renaming a symlink is allowed
-    Given the git backend is in use
-    And "docs/guides/alias.md" was committed as a symlink to "../../static/flow.png", an image outside docs/
-    And its move to "docs/guides/flow.png" is staged in git
-    When I run check with --optional-checks git:staged
-    Then the check reports no problem for "docs/guides/alias.md"
-    And the check reports no problem for "docs/guides/flow.png"
 ```
 
 ### A symlinked image in the check

@@ -2,7 +2,7 @@
 title: Symlinked docs
 summary: A symlink under docs/ is judged by what it leads to, never by its own name — one that leads to a doc, to a directory with a doc inside, out of the repo or to nothing is a check problem, with a hint that depends on where it leads, and listings and the site leave such docs out; one that leads to another file, such as an image, or to a directory without docs is allowed and reaches the site as what it leads to.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, site]
@@ -29,8 +29,6 @@ The limit comes from how the tool reads and renders docs, like the reserved path
 
 ## Requirements
 
-> **Changed, not built yet.** The `git:staged` check is still the `--staged` option.
-
 This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
 - **DSR-39** A symlink under `docs/` is judged by what it leads to in the end, never by its own name ([How a symlink is followed](#how-a-symlink-is-followed)).
@@ -41,7 +39,6 @@ This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering lis
   A symlink is never a doc, and nothing reached through one is: `list` and `backlinks` leave them out, the site has no pages for them, and a link to one is a broken link ([Listings and links](#listings-and-links), [On the site](#on-the-site)).
   Doc templates are not docs, and no check looks at them, so a symlink inside `docs/meta/templates/` is not reported.
   A symlink needs no `index.md` and no entry in one ([DSR-20](commands/check.md#requirements)).
-  A symlink may be removed or renamed: the rule that files under `docs/` are never deleted or renamed ([DSR-6](versioning-backends.md#versions-of-a-doc)) is for docs, and a symlink never was one, so the `git:staged` check passes over a path that was a symlink in the last commit.
   The exact problem lines and hints are in [check.md](commands/check.md#what-the-check-reports).
 
 ## How a symlink is followed

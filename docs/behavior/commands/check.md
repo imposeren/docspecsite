@@ -1,6 +1,6 @@
 ---
 title: The check command
-summary: The `check` command — what it validates (DSR-20), hints under problems (DSR-51), the code check (DSR-36) and the other optional checks, warnings with their levels, `--fail-on`, `--strict` and exit codes.
+summary: The `check` command — what it validates (DSR-20), hints under problems (DSR-51), the code check (DSR-36), warnings with their levels, `--fail-on`, `--strict` and exit codes.
 layer: behavior
 status: [implemented, changed]
 milestone: first-release
@@ -29,12 +29,12 @@ related:
 # The check command
 
 `docspecsite check` validates the docs in the working tree (the files as they are now on disk) and prints each problem it finds on its own line, with a hint on how to fix it when there is one.
-Optional checks add the references in the code and the checks of the version control's backend; warnings point at what deserves a look without breaking a rule.
+An optional check adds the references in the code; warnings point at what deserves a look without breaking a rule.
 The exit code says whether there were problems, or warnings at a level that the run's fail-on threshold makes fail.
 
 ## Requirements
 
-> **Changed, not built yet.** The deletes-and-renames check is still `check --staged`.
+> **Changed, not built yet.** `check --staged` still rejects deletes and renames, and the `docs-check` hook runs it.
 > Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
@@ -55,7 +55,7 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
   It also checks that a partly built doc's statuses and its status notes agree ([DSR-44](../status-notes.md#requirements) to [DSR-46](../status-notes.md#requirements)), and that a scenario doc names the docs it gives cases for ([DSR-53](../docs-format.md#layers-without-a-build-status)).
   Doc templates are not docs and are not checked ([meta/structure.md](../../meta/structure.md#outside-docs)).
   The code is not checked: specs may change before it does ([meta/linking.md](../../meta/linking.md#code-links)).
-  Deletes and renames under `docs/` ([DSR-6](../versioning-backends.md#versions-of-a-doc)) are an optional check of the version control's backend ([DSR-43](../versioning-backends.md#requirements)).
+  Deletes and renames under `docs/` are not checked: a doc may be deleted or renamed ([DSR-6](../versioning-backends.md#versions-of-a-doc)), and links to it from the docs that stay are checked like any other link.
 
 - **DSR-51** A problem may carry a **hint**: a line right under the problem that says how to fix it in this case, such as which value to add and the text of the field as it then reads ([check](#what-the-check-reports)).
   The problem line always has the same form, so scripts can match it; the wording of the hint differs from case to case, and `check --no-hints` leaves hints out.
@@ -66,8 +66,6 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
 How projects run the check before each commit and in CI is in [distribution.md](../distribution.md) ([DSR-21](../distribution.md#requirements)).
 
 ## What the check reports
-
-> **Changed, not built yet.** The `git:staged` check is still the `--staged` option, which the `docs-check` hook runs, and `--optional-checks` knows only `code`.
 
 Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/` (such as a `Docs:` line in code found by the `code` check).
 The line number, with its colon, is left out only when the problem concerns the whole file, such as an invalid `docspecsite.toml` (`docspecsite.toml: <message>`).
@@ -185,10 +183,8 @@ Each of these problems names the statuses involved and carries a hint ([DSR-46](
 Then stderr gets a count of the problems, `<n> problem(s)`, when there are problems, and a count of the warnings, `<n> warning(s)`, when there are warnings; with warnings only, just the warning count is printed.
 
 `--optional-checks` names the optional checks to run, separated by commas without spaces.
-docspecsite's own optional checks have plain names (`code`); a backend's checks are named `<backend>:<check>` (`git:staged`).
-Only docspecsite's own checks and those of the backend in use are available: any other name, such as `git:staged` with `backend = "none"`, or an empty list, is a command-line error whose message lists the available checks.
-The `git:staged` check (`--optional-checks git:staged`) is a problem for each doc that git has staged as deleted or renamed ([DSR-6](../versioning-backends.md#versions-of-a-doc)); the `docs-check` commit hook runs it.
-It passes over a path that was a symlink in the last commit: a symlink never was a doc, so it may be removed or renamed ([DSR-39](../doc-symlinks.md#requirements)).
+The optional checks are docspecsite's own: `code`.
+Any other name, or an empty list, is a command-line error whose message lists the available checks.
 The `code` check (`--optional-checks code`) checks the code in the settings' `code-dirs`, from the working tree: each `Docs:` line and Sphinx role in a docstring is a problem on its code file and line when its target is not found.
 A role whose target is another package's name, such as `pathlib.Path` or a name built into Python such as `ValueError`, is passed over ([DSR-34](../code-reference.md#requirements)).
 The problems, in this order, for a role whose target is not found, for a `Docs:` line that names a doc that does not exist, and for one that names a heading its doc does not have:

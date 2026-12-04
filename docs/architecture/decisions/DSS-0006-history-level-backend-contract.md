@@ -27,7 +27,7 @@ The contract between core and a backend decides how much of git's model leaks in
 
 1. **Low-level contract** — a backend gives primitives (resolve a revision, a linear list of revisions, changes per path, contents, the working tree, staged changes, export of files); history, version selection and tags stay in core.
    Backends are small, but the contract is shaped by git (first-parent history, blobs, staging), `none` must fake revisions, and tag selection becomes a core feature that other systems must map to.
-2. **History-level contract** — a backend returns the finished version history (versions with id, short id, date, message, label, position and content key; the texts; the files at the built revision), its capabilities, link patterns and optional checks.
+2. **History-level contract** — a backend returns the finished version history (versions with id, short id, date, message, label, position and content key; the texts; the files at the built revision), its capabilities and link patterns.
    `none` is trivial, git-only options stay in git, and a plugin has full control; each plugin author writes their own version listing.
 3. **History-level contract, with the git backend in two layers** — option 2 as the public contract.
    The git backend is a history-level class (settings, commits or tags) built on a low-level git class (today's `Git`), both documented, so a plugin can replace only the low-level part or subclass the history part.

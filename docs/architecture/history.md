@@ -35,7 +35,9 @@ With the `none` backend each doc has one version from disk and no `/v/` pages.
 The git backend, with `versions = "commits"` (the default), builds it as follows; `versions = "tags"` selects from the same lists ([versioning-backends.md](versioning-backends.md#git-backend)).
 
 - Ordered version list: `git rev-list --first-parent <ref>` (linear, newest first).
-- Versions of a doc: commits from that list that touch its path (`git log --first-parent --format=%H%x00%cI%x00%s <ref> -- <path>`) ([DSR-4](../behavior/versioning-backends.md#versions-of-a-doc), [DSR-5](../behavior/versioning-backends.md#versions-of-a-doc)).
+- Change list of a path: the commits from that list that add, change or delete the path, from the whole history of the path (`git log --first-parent --format=%H%x00%cI%x00%s <ref> -- <path>`).
+- Versions of a doc: the commits of its path's change list that add or change the path ([DSR-4](../behavior/versioning-backends.md#versions-of-a-doc), [DSR-5](../behavior/versioning-backends.md#versions-of-a-doc)).
+  A commit that deletes the path is no version, so a path used again after a delete keeps its versions from before the delete ([DSR-6](../behavior/versioning-backends.md#versions-of-a-doc)).
 - Content of a version: `git show <commit>:<path>`, decoded as UTF-8 with a leading byte order mark dropped, as `check` reads the working tree.
 - Paths in git's output are kept as their bytes, so a name that is not valid UTF-8 still maps back to its file ([behavior/commands/](../behavior/commands/index.md#input-that-cannot-be-used)).
 - git runs at the top level of the checked repo, and its `log` output is read with `--no-show-signature`, so a user's `log.showSignature` cannot put gpg output into it.
@@ -46,6 +48,7 @@ Version-aware link resolution ([DSR-11](../behavior/site.md#rendering)), in core
 With git commits mode the position is the commit's place in the first-parent list.
 
 - If B has none, link to B's latest and add a "newer doc" marker.
+- A link written while B's path was deleted leads to B's version from before the delete, since the deleting commit is no version of B.
 - A body link to a target that is not found is text with the "not found" marker, whatever kind of file it names (one marker, since the build cannot tell a deleted doc from a typo or a missing image); `related` and `redirect_to` entries and `Docs:` lines in code do not use this marker.
   [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does) defines which targets are found.
 - `SiteBuilder` puts the found repo file paths together and gives them to the `Resolver` (`docspecsite.urls`): the files of the built revision's tree and, with `--include-worktree`, the non-Markdown files under `docs/` that git sees in the working tree, both read by `Git`.
@@ -93,7 +96,6 @@ The target is looked up where the part reads its other files: on disk for `check
 It never reads outside the repo, and takes its kinds and the hint from the rule for following a symlink.
 A reported directory is one problem; inside a directory that is not reported, a symlink that leads out of the repo or to nothing is reported at its path below the directory's symlink.
 The index check takes no symlink as a directory that needs an `index.md` or as a child to list, and the link check gives a link to a symlink that leads to a doc, to a reported directory or to a `.md` file inside a symlinked directory its own message ([behavior/commands/check.md](../behavior/commands/check.md#what-the-check-reports)).
-The staged check in `Checker` passes over a path that is a symlink in the tree of `HEAD`.
 
 ## Where these rules live
 

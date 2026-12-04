@@ -40,7 +40,9 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 
 ## Versioning
 
-- **DSR-4**, **DSR-5**, **DSR-6** Versions come from the version control, history is per doc, and files under `docs/` are never deleted or renamed: [versioning-backends.md](versioning-backends.md#versions-of-a-doc).
+> **Changed, not built yet.** DSR-6 is reworded: [versioning-backends.md](versioning-backends.md#versions-of-a-doc).
+
+- **DSR-4**, **DSR-5**, **DSR-6** Versions come from the version control, history is per doc, and a doc may be deleted or renamed: [versioning-backends.md](versioning-backends.md#versions-of-a-doc).
 
 ## Rendering
 
@@ -81,6 +83,7 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 ## Other subjects
 
 - **DSR-37** Retired and not reused: docspecsite works only on a repo's top level ([commands/](commands/index.md#running-a-command)).
-- **DSR-38**, **DSR-40** to **DSR-43** Where versions come from, versions from tags only, link patterns and backend checks: [versioning-backends.md](versioning-backends.md).
+- **DSR-38**, **DSR-40** to **DSR-42** Where versions come from, versions from tags only and link patterns: [versioning-backends.md](versioning-backends.md).
+- **DSR-43** Retired and not reused: a versioning backend offers no checks of its own ([versioning-backends.md](versioning-backends.md#rules-and-limits)).
 - **DSR-39** Symlinks under `docs/`: [doc-symlinks.md](doc-symlinks.md#requirements).
 - **DSR-44** to **DSR-50** Partly built docs: [status-notes.md](status-notes.md#requirements).

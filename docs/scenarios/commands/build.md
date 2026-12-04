@@ -1,6 +1,6 @@
 ---
 title: The build command — scenarios
-summary: Exact cases for the revision a build shows by default, for the source links of changed code in a preview and of a symlinked code directory, for body links whose target is found or not found, for unknown components in `code-components` in the build, for choosing the renderer that draws the site, and, with the standard renderer, for rebuilds that leave no page stale, for the archive pages it shows every version at its own address and every diff on, for the documentation tool's warnings and for a failure inside that tool.
+summary: Exact cases for the revision a build shows by default, for the source links of changed code in a preview and of a symlinked code directory, for body links whose target is found or not found, for an old version's link to a doc deleted then and added again later, for unknown components in `code-components` in the build, for choosing the renderer that draws the site, and, with the standard renderer, for rebuilds that leave no page stale, for the archive pages it shows every version at its own address and every diff on, for the documentation tool's warnings and for a failure inside that tool.
 layer: scenarios
 components: [site, code-reference]
 tags: [cli, rendering]
@@ -20,6 +20,7 @@ These scenarios pin down parts of `docspecsite build` in [The build command](../
 The first is which [revision](../../behavior/glossary.md) a build shows when no `--ref` is given, with or without a preview of the working tree (the files as they are now on disk), built with `--include-worktree`.
 The second is which code pages of such a preview link to their source.
 The third is which link targets count as found, and how a body link (a link in a doc's text) whose target is not found is shown.
+A case pins where an old version's link leads when its target was deleted then and added again later.
 Further cases cover the source links of a path in `code-dirs` that is a symlink, unknown components in the `[code-components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and which [renderer](../../behavior/site.md#renderers) draws the site.
 With the standard renderer, further cases cover rebuilds that leave no page stale, what its [archive pages](../../behavior/site.md#archive-pages) show, the documentation tool's warnings and a failure inside that tool.
 
@@ -126,6 +127,14 @@ Feature: Links whose target is not found
     When I build the site
     Then that version's page shows the link's text with the marker "not found" and no link
 
+  Scenario: An old version's link to a deleted doc
+    Given the text of an old version of doc X links to doc Y
+    And the text of the latest version of doc X does not link to doc Y
+    And doc Y was deleted after that version and is not in the built revision
+    When I build the site
+    Then that version's page shows the link's text with the marker "not found" and no link
+    And the build gives no warning about that link
+
   Scenario: A link to a symlinked doc is not found
     Given "docs/guides/alias.md" is committed as a symlink to "setup.md"
     And the text of the latest version of another doc links to "alias.md"
@@ -138,6 +147,25 @@ Feature: Links whose target is not found
     And an uncommitted change that makes the text of the doc "docs/meta/index.md" link to "templates/note.md"
     When I build the site with --include-worktree
     Then the working copy version of "meta/index.md" shows that link's text with the marker "not found" and no link
+```
+
+### A link to a doc deleted and added again
+
+A link in an old version that was written while its target's path was deleted leads to the target's version from before the delete, when that path was added again later ([DSR-11](../../behavior/site.md#rendering)).
+
+```gherkin
+Feature: A link to a doc deleted and added again
+  As a reader of an old version
+  I want its link to a doc that was deleted then to show that doc as it last was
+  So that I do not read a later doc that only reuses the path
+
+  Scenario: An old version's link to a doc deleted then and added again later
+    Given doc B is committed at commit B
+    And doc B is deleted at commit C
+    And doc B is added again at commit D
+    And the text of a version of doc X from between commit C and commit D links to doc B
+    When I build the site
+    Then that link leads to doc B's version from commit B
 ```
 
 ### Uncommitted files in a preview

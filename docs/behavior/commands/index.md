@@ -29,7 +29,7 @@ Each command's options, output and exit codes are in a doc of its own.
 
 ## Running a command
 
-> **Changed, not built yet.** Git is the only version control; `--optional-checks` knows only `code`, and deletes and renames are still rejected by `check --staged` ([check.md](check.md#what-the-check-reports)).
+> **Changed, not built yet.** Git is the only version control, and `check --staged` is still accepted: it rejects deletes and renames ([check.md](check.md#requirements)).
 
 `docspecsite [--repo DIR] <command> [options]` works on the docs of one repo: the current directory, or `DIR` given with `--repo` (the [checked repo](../glossary.md)).
 docspecsite works only on a repo's top level: `docs/` and `docspecsite.toml` are at the top of the checked repo, never in a subdirectory of a larger repo.
@@ -53,8 +53,7 @@ The options of `check`:
 
 - `--no-hints` leaves out the hint lines under the problems ([DSR-51](check.md#requirements)).
 - `--fail-on N` makes warnings at level `N` or above fail the check, and `--strict` is `--fail-on 1` ([check](check.md#warnings)).
-- `--optional-checks` adds the optional checks it names: `code`, the code check ([DSR-36](check.md#requirements)), and the checks of the backend in use.
-  One such check is `git:staged`, which reports docs marked in git as deleted or renamed in the next commit ("staged") ([DSR-6](../versioning-backends.md#versions-of-a-doc), [DSR-43](../versioning-backends.md#requirements)).
+- `--optional-checks` adds the optional checks it names ([check](check.md#what-the-check-reports), [DSR-36](check.md#requirements)).
 
 ## Input that cannot be used
 

@@ -1,6 +1,6 @@
 ---
 title: Versioning backends
-summary: How docspecsite reads versions through a pluggable backend — the history-level contract core uses, finding a backend (auto-detection, entry points, import paths), per-backend settings and optional checks, the two-layer git backend with commits and tags modes, and the versionless none backend.
+summary: How docspecsite reads versions through a pluggable backend — the history-level contract core uses, finding a backend (auto-detection, entry points, import paths), per-backend settings, the two-layer git backend with commits and tags modes, and the versionless none backend.
 layer: architecture
 status: specified
 milestone: later
@@ -23,7 +23,7 @@ code: [docspecsite.git, docspecsite.history]
 docspecsite's core (checks, link resolution, cache, pages, version picker, diffs, indexes) works on a finished **version history** that a **versioning backend** returns; it never runs a version control program itself.
 A backend is a class behind one history-level contract ([DSS-0006](decisions/DSS-0006-history-level-backend-contract.md), an [architecture decision record](../meta/glossary.md#adr)), found by name through the Python entry-point group `docspecsite.versioning` or loaded from a `package.module:Class` path ([DSS-0005](decisions/DSS-0005-entry-points-for-backends.md)).
 docspecsite ships two: `git`, which reads history with the `git` command line ([DSS-0007](decisions/DSS-0007-git-command-line.md)) and is itself built from a history-level class on top of a low-level git class, and `none`, which reads everything from disk and gives each doc one version.
-The behavior is in [behavior/versioning-backends.md](../behavior/versioning-backends.md) (DSR-38, DSR-40 to DSR-43).
+The behavior is in [behavior/versioning-backends.md](../behavior/versioning-backends.md) (DSR-38, DSR-40 to DSR-42).
 
 ## Responsibilities and boundaries
 
@@ -32,10 +32,10 @@ The behavior is in [behavior/versioning-backends.md](../behavior/versioning-back
 | Reading `docspecsite.toml` from disk ([docs-tooling.md](docs-tooling.md#configuration)), the top-level `[versioning]` table and the choice of backend | Validating its own `[versioning.<name>]` table |
 | Version-aware link resolution ([DSR-11](../behavior/site.md#rendering)), from each version's position | Which revisions are versions, their ids, labels, messages, positions and content keys |
 | The cache, pages, picker, diffs, indexes, `llms.txt`, the code reference | The doc texts and the files at the built revision (code directories, assets under `docs/`) |
-| The `check` rules, and `--optional-checks` parsing over core and backend checks | Its optional checks, and their problems |
+| The `check` rules and `--optional-checks` parsing | — |
 | Filling link patterns with `{source-url}` and `{path}` | Default link patterns, and the `{revision}` value |
 
-Nothing outside the backends knows about commits, blobs, first-parent history or the staging area: those are the git backend's terms ([anti-goal](#rejected-designs)).
+Nothing outside the backends knows about commits, blobs or first-parent history: those are the git backend's terms ([anti-goal](#rejected-designs)).
 Core stays free of `if backend == "none"` branches: what differs between backends is asked from the backend's capabilities ([Contract](#contract)).
 
 ## Design
@@ -48,7 +48,6 @@ flowchart LR
     select --> backend["selected backend"]
     backend --> history["version history"]
     backend --> files["files at the built revision"]
-    backend --> checks["optional checks"]
     history --> core["core: links, cache, pages, picker, diffs, indexes"]
     files --> core
     subgraph gitb["git backend"]
@@ -63,9 +62,8 @@ flowchart LR
 1. Stop when the checked repo is a subdirectory of a git work tree: `docspecsite.cli.main` calls `docspecsite.git.Git.require_top_level` before anything else, whatever the settings say ([behavior/commands/](../behavior/commands/index.md#running-a-command)).
 2. Read `docspecsite.toml` from disk (unchanged, by `ProjectConfig`); the `[versioning]` table's `backend` key is parsed with the other top-level keys by `ProjectConfigParser`.
 3. Select the backend ([Finding a backend](#finding-a-backend)) and let it parse its own table, with the existing parser's messages, so its problems join the other settings problems: `check` reports them, `list` and `build` stop on a wrong value and warn about an unknown key ([DSR-32](../behavior/configuration.md#requirements)).
-4. Validate the options that depend on the backend: the names in `--optional-checks`, `--ref` (rejected when the backend takes no revision) and `--include-worktree` (ignored when the backend has no working-copy version).
+4. Validate the options that depend on the backend: `--ref` (rejected when the backend takes no revision) and `--include-worktree` (ignored when the backend has no working-copy version).
    An invalid one is a command-line error, exit code 2, through the argument parser's usage error, as for `--parts`.
-   Since the available checks are known only after step 3, `--optional-checks` is read as text by the argument parser and turned into checks here.
 5. Run the command with the selected backend.
 
 `build` prints `versioning: <name>` (with ` (auto)` when auto-detection picked it) before the first page.
@@ -81,7 +79,7 @@ flowchart LR
   A subdirectory of a git work tree never reaches `auto`: step 1 of [Start of every command](#start-of-every-command) has stopped the command.
 - **An explicit name or path is strict:** the selected backend's own check that it can handle the repo failing is an error that stops every command; nothing falls back.
 - **An unknown name or a path that cannot be loaded** is a settings problem on `backend`: `check` reports it and goes on with `auto`; `list`, `build` and `backlinks` stop with an error naming the setting.
-- Each backend class has a fixed **name**, the one it is registered under by its package; its settings table is `[versioning.<name>]` and its checks are `<name>:<check>`, also when it is loaded by import path.
+- Each backend class has a fixed **name**, the one it is registered under by its package; its settings table is `[versioning.<name>]`, also when it is loaded by import path.
   The table of another backend is not read, so it raises no warning.
 
 ### Contract
@@ -91,7 +89,7 @@ Whether it is a protocol or an abstract base class is the builder's call too.
 
 | Part | Meaning |
 | -- | -- |
-| name | The backend's name: its settings table and its checks' namespace. |
+| name | The backend's name, which names its settings table. |
 | detection | Class-level: whether it can handle a directory (for `auto`), without settings. |
 | settings | Parses its `[versioning.<name>]` table into its own settings object, returning problems the way `ProjectConfigParser` does. |
 | capabilities | Which features it has, as the list below the table says. |
@@ -99,7 +97,6 @@ Whether it is a protocol or an abstract base class is the builder's call too.
 | files | The code directories and the non-Markdown files under `docs/` (assets), as the text below the table says. |
 | repo file paths | The paths of the repo files a link can lead to, which core's link resolution takes as found ([build.md](../behavior/commands/build.md#what-the-build-does)), as the text below the table says. |
 | link patterns | Default `file-link` and `dir-link` patterns and the `{revision}` value of the built revision. |
-| optional checks | Its checks by name; each runs on the checked repo and returns problems in `check`'s form. |
 
 The **capabilities** row in detail: whether the backend
 
@@ -148,22 +145,11 @@ The working-copy version keeps today's form (short id `worktree`, position -1).
 
 Today's `docspecsite.history.History` and `Version` become the core side of this: `Version` loses its git `Commit` in favour of the fields above, and the git calls with which `History` loads the versions move into the git backend.
 
-### Optional checks
-
-Core's optional checks keep their plain names (`code`); a backend's are offered under `<name>:<check>`.
-The available set is one decision, made in one place: core's checks plus the selected backend's.
-`Choice` keeps the parser of comma-separated names; for the dynamic part, the parser takes the available names instead of only a `Choice` subclass's members, so its "no … given" and "available: …" messages stay the same.
-How a backend hands its checks to core (a mapping from name to a callable, or check objects) is the builder's call.
-
-The git backend's `staged` check is today's `Checker` staged-changes rule (on the staged changes `Git` lists, [DSR-6](../behavior/versioning-backends.md#versions-of-a-doc)).
-`check --staged` is removed without an alias, and the prek hook's entry becomes `docspecsite check --optional-checks git:staged` in the same release.
-That is an incompatible change of the public interface ([versioning.md](versioning.md#public-interface)).
-
 ### git backend
 
 Two documented, public extension points:
 
-- **The low-level git class** — today's `docspecsite.git.Git`: `resolve`, `list_first_parent`, `list_changes`, `read_tree`, `read_blobs`, `hash_files`, `list_worktree_files`, `list_staged_changes`, `extract`, plus listing tags (`git for-each-ref refs/tags`, with each tag's peeled commit).
+- **The low-level git class** — today's `docspecsite.git.Git`: `resolve`, `list_first_parent`, `list_changes`, `read_tree`, `read_blobs`, `hash_files`, `list_worktree_files`, `extract`, plus listing tags (`git for-each-ref refs/tags`, with each tag's peeled commit).
   It runs `git` as today ([history.md](history.md)).
 - **The git history class** — the history-level backend: it reads `[versioning.git]`, selects versions and implements the contract by calling the low-level class (template method: version selection here, primitives there).
 
@@ -175,7 +161,10 @@ Both classes are public API: their method signatures follow the release rules ([
 **`versions = "tags"`** ([DSR-38](../behavior/versioning-backends.md#versions-from-tags-only)):
 
 1. List the tags matching `tag-pattern` (`fnmatch` on the tag name, as `git tag --list` matches) whose peeled commit is on the built revision's first-parent list; order them by that position.
-2. For each doc and each tag, its version is the doc's newest commit at or before the tag's position (from the same per-path change list as commits mode).
+2. For each doc and each tag, its version is the doc's newest commit at or before the tag's position, taken from the path's change list ([history.md](history.md#versions-of-a-doc)).
+   That list keeps the commits that delete the path, which commits mode leaves out when it picks versions.
+   Tags mode uses them to see that a doc was deleted at a tag.
+   When the doc's newest change at or before the tag deletes its path, the tag gives the doc no version.
    Consecutive tags with the same version give one version, labelled with the first (oldest) of those tags.
 3. The version's position is that tag's position, so [DSR-11](../behavior/site.md#rendering) resolution in a version at tag `v2` finds the target's version at `v2`; its id and short id stay the commit's, so URLs equal those of commits mode.
 4. Whether commits after the newest tag are versions stays open ([behavior](../behavior/versioning-backends.md#not-decided-yet)).
@@ -197,12 +186,11 @@ It reads a symlink's target where it reads the other files: in the tree of the b
 - Files: the `code-dirs` directories and the non-Markdown files under `docs/` from disk (as `--include-worktree` reads them today), leaving out names starting with `.`; a symlink there is followed on disk as the files row of the [contract](#contract) says.
 - Repo file paths: the files on disk under the checked repo, without the paths the contract excludes: a symlink that leads to a doc, a `.md` file inside a symlinked directory under `docs/`, and a symlink left out of the files.
 - Link patterns: none by default; `[versioning.none]` may set patterns, and one with `{revision}` is a settings problem.
-- No optional checks, so the delete/rename rule is not checked.
 
 ## Interfaces
 
 - Settings: [behavior/configuration.md](../behavior/configuration.md#versioning).
-- Commands: `--ref`, `--include-worktree` and `--optional-checks` per backend ([behavior/commands/](../behavior/commands/index.md)).
+- Commands: `--ref` and `--include-worktree` per backend ([behavior/commands/](../behavior/commands/index.md)).
 - Entry-point group `docspecsite.versioning`: name → backend class; a third-party package declares it in `[project.entry-points."docspecsite.versioning"]` of its `pyproject.toml`.
 
 ## Operational notes
@@ -215,7 +203,7 @@ It reads a symlink's target where it reads the other files: in the tree of the b
 
 - **A low-level contract** (resolve, linear revisions, per-path changes, contents, staging, export) with history and version selection in core: smaller backends, but git-shaped, `none` would fake revisions, and tags would become a core feature ([DSS-0006](decisions/DSS-0006-history-level-backend-contract.md)).
 - **Reading settings through the version control**: settings stay a light, file-only step read before any backend exists ([docs-tooling.md](docs-tooling.md#configuration)).
-- **Backend command options** (such as keeping `--staged`): options would change with the selected backend; settings tables and namespaced optional checks cover the same needs.
+- **Backend command options**: options would change with the selected backend; settings tables cover the same needs.
 
 ## Decisions
 

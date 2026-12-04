@@ -54,10 +54,9 @@ repos:
 
       # docspecsite checks its own docs with its own source, not a released tag.
       - id: docs-check
-        name: docspecsite check --staged
+        name: docspecsite check
         language: system
-        entry: uv run docspecsite check --staged
+        entry: uv run docspecsite check
         pass_filenames: false
-        # Every commit: prek passes no deleted files to hooks, so a files: filter
-        # would skip a commit that only deletes or renames a doc.
+        # Every commit: see docs/architecture/distribution.md#prek-hook.
         always_run: true

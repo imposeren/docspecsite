@@ -41,10 +41,13 @@ The `dev` target shares the base (Python, git, Mermaid) and installs every depen
 
 ## prek hook
 
-`.pre-commit-hooks.yaml` defines one hook, `docs-check`: `docspecsite check --optional-checks git:staged` with `language: python`, so prek installs docspecsite from this repo at the pinned tag into an environment of its own, with all its dependencies, the Sphinx packages included, though the check never imports them.
+`.pre-commit-hooks.yaml` defines one hook, `docs-check`: `docspecsite check` with `language: python`, so prek installs docspecsite from this repo at the pinned tag into an environment of its own, with all its dependencies, the Sphinx packages included, though the check never imports them.
 prek installs from `pyproject.toml`, not from `uv.lock`, so the hook holds the same packages as the image but not always the same versions: a package pinned to an exact version in `pyproject.toml` matches, the others may be newer than the image's.
 A third-party backend is added to the hook's environment through `additional_dependencies`.
-It runs on every commit (`always_run`, no file names passed), because a commit that only deletes or renames a doc stages no file that a filter could match ([DSR-6](../behavior/versioning-backends.md#versions-of-a-doc), [DSR-21](../behavior/distribution.md#requirements)).
+It runs on every commit (`always_run`, no file names passed) ([DSR-21](../behavior/distribution.md#requirements)).
+`check` reads the whole `docs/` tree, not the staged files, so it needs no file names.
+A commit that only deletes or renames a doc can break links in the docs that stay ([DSR-6](../behavior/versioning-backends.md#versions-of-a-doc)).
+prek passes no deleted files to a hook, so a `files:` filter would skip exactly that commit.
 
 ## How other repos use docspecsite
 
@@ -53,7 +56,7 @@ Its settings are in its own `docspecsite.toml`.
 Step by step: [guides/using-docspecsite.md](../guides/using-docspecsite.md).
 How releases are named: [versioning.md](versioning.md).
 
-docspecsite checks its own docs with its own source, not a release: its `.pre-commit-config.yaml` runs `uv run docspecsite check --optional-checks git:staged` ([quality-gate.md](quality-gate.md)).
+docspecsite checks its own docs with its own source, not a release: its `.pre-commit-config.yaml` runs `uv run docspecsite check` ([quality-gate.md](quality-gate.md)).
 
 ## See also
 
