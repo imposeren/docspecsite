@@ -1,5 +1,5 @@
 ---
-title: How the site is built — the build front and its site renderers
+title: Site build
 summary: The design of `docspecsite build` around a renderer seam — one build front that prepares the input and writes the output, the site's output layout, parts, page anatomy and caches that every renderer shares, and the two site renderers, the default `sphinx` one and the temporary `internal` one.
 layer: architecture
 status: [implemented, changed]
@@ -21,7 +21,7 @@ related:
 code: [docspecsite.build, docspecsite.site_renderers, docspecsite.sitedocs, docspecsite.indexes, docspecsite.diskcache, docspecsite.urls]
 ---
 
-# How the site is built — the build front and its site renderers
+# Site build
 
 `docspecsite build` has one **build front** that reads the settings, loads the history, the docs, the code at the ref and the parts, and writes the result to `--out`.
 Between those steps a **site renderer** turns the prepared input into the site's files ([DSS-0009](../decisions/DSS-0009-sphinx-site-renderer.md), an [architecture decision record](../../meta/glossary.md#adr)).

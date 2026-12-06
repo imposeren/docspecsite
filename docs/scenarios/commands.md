@@ -13,5 +13,5 @@ reason: The scenarios follow the behavior doc of the commands, which became a di
 
 # Commands — scenarios (became a directory)
 
-Became a directory — see [Commands — scenarios](commands/index.md), which keeps the cases the commands share and links the cases of each command.
+Became a directory — see [Commands](commands/index.md), which keeps the cases the commands share and links the cases of each command.
 The scenarios follow [the behavior doc of the commands](../behavior/commands/index.md), which became a directory with a doc for each command.

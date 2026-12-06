@@ -24,6 +24,8 @@ The front matter and the title are required, and `docspecsite check` enforces th
    It is the doc's only level-1 heading; every other heading is level 2 or deeper.
    The check reports text before the title, a doc without one, and a second level-1 heading.
    No "Up" link: the parent is implied by the path and rendered as a breadcrumb.
+   An `index.md` title also names its folder: the site shows it above the folder's docs in the sidebar and the breadcrumb.
+   So it is the section's name, short and plain, that reads well as their parent, such as "Architecture" rather than "Architecture overview".
 3. **Document brief** — the paragraph right after the title: the whole doc in 2–5 sentences.
    It is not the front-matter `summary`, which is one sentence for listings and indexes.
    Someone who reads only this should come away with a correct picture.

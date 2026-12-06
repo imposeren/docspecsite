@@ -1,5 +1,5 @@
 ---
-title: Commands — scenarios
+title: Commands
 summary: Exact cases for what the commands share — the repo they work on, input that docspecsite cannot use and output into a pipe that closes early — with the cases of the check, the build and `backlinks` in docs of their own.
 layer: scenarios
 components: [checks, site, code-reference, queries]
@@ -11,7 +11,7 @@ related:
   - scenarios/commands/backlinks.md
 ---
 
-# Commands — scenarios
+# Commands
 
 These scenarios pin down what the [commands](../../behavior/commands/index.md) share: that they work only on a repo's top level, how the check and the build treat input they cannot use, such as a file name that is not UTF-8, and how `list` and `backlinks` treat output into a pipe that closes early.
 The cases of the check, the build and `backlinks` are in the docs below; the rest of the commands is pinned down by [behavior/commands/](../../behavior/commands/index.md) and the tests.

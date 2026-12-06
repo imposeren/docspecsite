@@ -1,5 +1,5 @@
 ---
-title: Generated reference
+title: Reference
 summary: Entry point for precise lookup information about docspecsite — the code reference generated from its Python package.
 layer: reference
 status: implemented
