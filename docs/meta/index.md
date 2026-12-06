@@ -2,7 +2,7 @@
 title: Documentation method
 summary: Overview of the documentation system — layers, depth, front matter, linking, versioning and lifecycle — and the rules every doc follows.
 layer: meta
-status: [implemented, changed]
+status: implemented
 components: [docs-system]
 tags: [overview, meta, rules]
 related:
@@ -21,8 +21,6 @@ It is deliberately **tool-agnostic**: it states rules and requirements, never wh
 What any docs tooling must provide is specified in [docspecsite's docs](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/index.md), the tool that checks and renders these docs; this project's tooling choices live in [architecture/docs-tooling.md](../architecture/docs-tooling.md).
 
 ## The rules in one screen
-
-> **Changed, not built yet.** docspecsite `v0.4.0` and older reject a commit that deletes or renames a file under `docs/`; a project that pins one of them skips the docs check for such a commit ([versioning.md](versioning.md#deleting-and-renaming)).
 
 1. **Markdown only**, each file starting with YAML front matter → [front-matter.md](front-matter.md).
 2. **Layers** are parallel views of the same system; **depth** is how detailed a doc is → [layers.md](layers.md), [structure.md](structure.md).

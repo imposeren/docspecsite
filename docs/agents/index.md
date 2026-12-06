@@ -2,7 +2,7 @@
 title: Usage by Agents
 summary: Entry point for AI agents (and people using them) — the hard rules, how to read docs economically, how to turn specs into work, and Claude Code setup.
 layer: agents
-status: [implemented, changed]
+status: implemented
 components: [agents]
 tags: [overview, agents, claude]
 related:
@@ -15,8 +15,6 @@ The root `CLAUDE.md` is a short, always-loaded entry point; this layer holds the
 Agents should read this page fully, then only the deeper docs their task needs.
 
 ## Hard rules
-
-> **Changed, not built yet.** docspecsite `v0.4.0` and older reject a commit that deletes or renames a file under `docs/`; a project that pins one of them skips the docs check for such a commit ([meta/versioning.md](../meta/versioning.md#deleting-and-renaming)).
 
 1. **Docs are the spec.**
    Read the relevant docs before changing code; change docs before (or together with) code.

@@ -2,7 +2,7 @@
 title: Versioning, redirects and history
 summary: Revisions (commits) of the project's version control are doc versions; a doc may be deleted or renamed, or kept as a redirect doc; old versions are always clearly marked and link to their contemporaries.
 layer: meta
-status: [implemented, changed]
+status: implemented
 components: [docs-system]
 tags: [meta, versioning, version-control, redirects, rules]
 related:
@@ -28,8 +28,6 @@ Consequences:
 - Prefer committing a doc together with its counterparts in other layers when they change together, so their versions line up.
 
 ## Deleting and renaming
-
-> **Changed, not built yet.** docspecsite `v0.4.0` and older reject a commit that deletes or renames a file under `docs/`; a project that pins one of them skips the docs check for such a commit (`SKIP=docs-check git commit …`).
 
 A doc under `docs/` may be deleted or renamed.
 A rename is a delete plus an add: the doc at the new path starts a history of its own.

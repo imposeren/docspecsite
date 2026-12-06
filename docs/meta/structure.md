@@ -2,7 +2,7 @@
 title: Directory structure and depth
 summary: How docs are laid out on disk — one directory per layer, an index.md in every directory, depth derived from the path, and mirrored paths across layers.
 layer: meta
-status: [implemented, changed]
+status: implemented
 components: [docs-system]
 tags: [meta, structure, depth, rules]
 related:
@@ -78,8 +78,6 @@ Not every part needs a doc in every layer — e.g. most infrastructure topics ex
 A part's path segments should come from the project's components (see [vocabulary.md](vocabulary.md)) where possible.
 
 ## Growing a doc into a directory
-
-> **Changed, not built yet.** docspecsite `v0.4.0` and older reject a commit that deletes or renames a file under `docs/`; a project that pins one of them skips the docs check for such a commit ([versioning.md](versioning.md#deleting-and-renaming)).
 
 A part starts as a single file `x.md`.
 When it needs sub-docs:
