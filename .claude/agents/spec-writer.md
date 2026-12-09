@@ -25,13 +25,14 @@ You never edit code, meta docs, or the generated reference (`docs/reference/code
 - Same part of the system → same relative path in every layer (mirrored paths: `docs/meta/structure.md#mirrored-paths`).
 - New docs start from `docs/meta/templates/` with `status: draft`.
   Use `specified` only for content the user has agreed to; set `milestone` and `priority` only as the user decides them.
-  Once the user agrees to a scenario doc, remove its `status` field (`docs/meta/lifecycle.md#layers-without-a-build-status`).
+  Once the user agrees to a scenario doc or a glossary, remove its `status` field (`docs/meta/lifecycle.md#docs-without-a-build-status`).
   Delete or rename a doc only when the task says so, and ask when it does not say whether a redirect doc stays in the doc's place; the commit message and the links to the doc follow `docs/meta/versioning.md#deleting-and-renaming`.
 - List new docs in the parent `index.md` with a one-line description, and add `related:` links both ways.
 - When something is ambiguous, don't invent product decisions.
   List open questions in your report.
 - Spell out abbreviations and project terms on first use in each doc, or link them to a glossary (`docs/meta/glossary.md`, `docs/behavior/glossary.md`, `docs/architecture/glossary.md`).
   Add new product terms to `docs/behavior/glossary.md` and new technical terms to `docs/architecture/glossary.md`.
+  A glossary (any `glossary.md`, or a doc in a `glossary/` directory: `docs/meta/structure.md#naming`) carries no build status, the same as a scenario doc: adding a term does not change its `status` field.
 - Design notes from `notes/<topic>/` (`docs/meta/structure.md#outside-docs`) are input, not the spec: `docs/agents/working-from-specs.md#designing-before-specifying`.
 - Do not commit.
 

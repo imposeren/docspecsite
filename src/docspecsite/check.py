@@ -337,7 +337,7 @@ class StatusNoteCheck(DocCheck):
         ordinary notes.
 
         Docs: behavior/status-notes.md#requirements
-        Docs: behavior/docs-format.md#layers-without-a-build-status
+        Docs: behavior/docs-format.md#docs-without-a-build-status
 
         Args:
             doc: Parsed doc whose ``status`` and body are compared; problems are located in its file.
@@ -555,7 +555,7 @@ class RelatedOwnersCheck(DocCheck):
 
     Such a doc names that doc in ``related``.
 
-    Docs: behavior/docs-format.md#layers-without-a-build-status
+    Docs: behavior/docs-format.md#docs-without-a-build-status
     Docs: behavior/commands/check.md#docs-without-a-build-status
     Docs: architecture/statuses.md#statuses-and-status-notes
     """

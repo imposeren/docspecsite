@@ -51,7 +51,7 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
   - every doc has its title in its place ([DSR-52](../docs-format.md#requirements));
   - no doc's page takes the URL of a generated page ([architecture/site/index.md](../../architecture/site/index.md#output-layout)).
 
-  It also checks that a partly built doc's statuses and its status notes agree ([DSR-44](../status-notes.md#requirements) to [DSR-46](../status-notes.md#requirements)), and that a scenario doc names the docs it gives cases for ([DSR-53](../docs-format.md#layers-without-a-build-status)).
+  It also checks that a partly built doc's statuses and its status notes agree ([DSR-44](../status-notes.md#requirements) to [DSR-46](../status-notes.md#requirements)), and that a scenario doc names the docs it gives cases for ([DSR-53](../docs-format.md#docs-without-a-build-status)).
   Doc templates are not docs and are not checked ([meta/structure.md](../../meta/structure.md#outside-docs)).
   The code is not checked: specs may change before it does ([meta/linking.md](../../meta/linking.md#code-links)).
   Deletes and renames under `docs/` are not checked: a doc may be deleted or renamed ([DSR-6](../versioning-backends.md#versions-of-a-doc)), and links to it from the docs that stay are checked like any other link.
@@ -212,7 +212,7 @@ The problems in `docspecsite.toml` are given with each setting in [configuration
 
 ### Warnings
 
-A warning is something the check found that does not break a rule but deserves a look, such as an ignored value that can mislead a reader ([DSR-53](../docs-format.md#layers-without-a-build-status)) or a line that holds too many sentences.
+A warning is something the check found that does not break a rule but deserves a look, such as an ignored value that can mislead a reader ([DSR-53](../docs-format.md#docs-without-a-build-status)) or a line that holds too many sentences.
 Every warning belongs to a warning kind and carries that kind's level ([DSR-54](../check-warnings.md#requirements)).
 The kinds, their levels and limits, and what each one reports are in [check-warnings.md](../check-warnings.md#the-warning-kinds).
 
@@ -237,17 +237,21 @@ The exit code is 0 when there is no problem and no warning at or above the run's
 
 ### Docs without a build status
 
-In a doc of a [layer without a build status](../../meta/lifecycle.md#layers-without-a-build-status), today a scenario doc, the check ignores what [DSR-53](../docs-format.md#layers-without-a-build-status) says it ignores, and reports this warning and this problem, both on the doc's first line.
-A `status` field that holds `implemented`, as a single value or in a list, gets a warning of the kind `front-matter.ignored-build-status`, at the level that [check-warnings.md](../check-warnings.md#front-matterignored-build-status) gives:
+> **Changed, not built yet.** A glossary is checked like any other doc of its layer and counts for the problem below, and the warning and the problem have their older texts.
+
+In a [doc without a build status](../../meta/lifecycle.md#docs-without-a-build-status), the check ignores what [DSR-53](../docs-format.md#docs-without-a-build-status) says it ignores.
+It can report the warning below, and in a scenario doc also the problem below, both on the doc's first line.
+A `status` field that holds `implemented`, as a single value or in a list, gets a warning of the kind `front-matter.ignored-build-status`, at the level that [check-warnings.md](../check-warnings.md#front-matterignored-build-status) gives.
+It reads, in a scenario doc and in a glossary alike:
 
 ```
-warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: "implemented" in "status" is ignored: the "scenarios" layer has no build status, and the value can mislead a reader once the doc that owns the rules changes and nobody updates it
+warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: "implemented" in "status" is ignored: this doc has no build status, so nobody keeps the value true and it can mislead a reader
 ```
 
-A `related` front-matter field that names no behavior or ui doc that is neither `deprecated` nor `redirect`:
+The problem is for scenario docs only: a `related` front-matter field that names no behavior or ui doc with a build status that is neither `deprecated` nor `redirect`:
 
 ```
-docs/scenarios/import.md:1: "related" names no behavior or ui doc that is neither deprecated nor redirect
+docs/scenarios/import.md:1: "related" names no behavior or ui doc with a build status that is neither deprecated nor redirect
   hint: add to "related" the behavior or ui docs whose rules this doc gives cases for
 ```
 

@@ -30,7 +30,7 @@ docspecsite checks a repo's docs against the docs-driven method and renders ever
    No TODOs, change requests or bug reports in docs.
 4. Keep `status` honest: `specified` = to do, `changed` = to do over an older form, `implemented` = true in the code; a partly built doc lists several and gives the sections that differ status notes (`docs/meta/lifecycle.md#partly-built-docs`).
 5. A technical choice not covered by an ADR (architecture decision record, in `docs/architecture/decisions/`) → write a `decision: proposed` ADR and ask.
-6. Every doc has front matter (`title, summary, layer, status, components, tags, related`; scenario docs have no build status: `docs/meta/lifecycle.md#layers-without-a-build-status`); components come from `docs/architecture/components.md`.
+6. Every doc has front matter (`title, summary, layer, status, components, tags, related`; scenario docs and glossaries have no build status: `docs/meta/lifecycle.md#docs-without-a-build-status`); components come from `docs/architecture/components.md`.
 7. Body links are relative to the file; front-matter paths are relative to `docs/`.
    All links must resolve.
 8. Don't commit unless asked.

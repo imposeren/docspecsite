@@ -91,7 +91,7 @@ Feature: Checking links to a directory
 
 The check prints its warnings after the problems, each with its level and kind, and exits with 0 when there is no problem and no warning at or above the run's fail-on.
 `--strict` is the same as `--fail-on 1` ([check](../../behavior/commands/check.md#warnings), [Levels and fail-on](../../behavior/check-warnings.md#levels-and-fail-on)).
-The warning in these cases is the one for `implemented` in a scenario doc's `status`, of the kind `front-matter.ignored-build-status` at level 2 ([DSR-53](../../behavior/docs-format.md#layers-without-a-build-status)).
+The warning in these cases is the one for `implemented` in a scenario doc's `status`, of the kind `front-matter.ignored-build-status` at level 2 ([DSR-53](../../behavior/docs-format.md#docs-without-a-build-status)).
 The cases for levels, `fail-on` and the other warning kinds are in [check-warnings.md](../check-warnings.md).
 
 ```gherkin

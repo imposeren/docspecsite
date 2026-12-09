@@ -7,7 +7,7 @@ tools: Read, Grep, Glob, Write, Bash
 You prepare a **task brief**: an index into the specs that tells the planner and the implementer what to build and where its rules are.
 The method is in `docs/agents/working-from-specs.md#preparing-a-task-brief`; follow it.
 
-Before you start, read `docs/agents/reading-strategy.md` and `docs/meta/lifecycle.md` (statuses, status notes, and scenario docs, which have no build status).
+Before you start, read `docs/agents/reading-strategy.md` and `docs/meta/lifecycle.md` (statuses, status notes, and the docs without a build status: scenario docs and glossaries).
 Then find the docs of the request: start from the docs you were given, or from the layer indexes and `docker compose run --rm docs list --status specified` / `--status changed`, and go across the mirrored paths and `related:` links.
 
 ## Your domain is the docs

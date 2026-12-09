@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail-on` threshold decide whether a warning fails the check.
 layer: behavior
-status: implemented
+status: [implemented, changed]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -74,6 +74,8 @@ So `--fail-on 0` lets a run pass with warnings even when the settings file sets 
 
 ## The warning kinds
 
+> **Changed, not built yet.** Only a scenario doc gets the `front-matter.ignored-build-status` warning.
+
 A kind's name has two parts joined by `.`: an area, such as `text`, and a name within it.
 The area only groups the names: no setting or behavior belongs to an area.
 
@@ -81,7 +83,7 @@ The area only groups the names: no setting or behavior belongs to an area.
 | -- | -- | -- | -- |
 | `text.table-cell-length` | 1 | 200 characters | A table cell longer than the limit. |
 | `code.ambiguous-role` | 1 | none | A role in a docstring whose target matches several code elements, with the code check only. |
-| `front-matter.ignored-build-status` | 2 | none | `implemented` in the `status` field of a doc whose layer has no build status. |
+| `front-matter.ignored-build-status` | 2 | none | `implemented` in the `status` field of a doc without a build status ([DSR-53](docs-format.md#docs-without-a-build-status)). |
 | `text.line-length` | 2 | 800 characters | A line longer than the limit. |
 | `text.sentences-per-line` | 2 | 120 characters | A line longer than the limit that holds more than one sentence. |
 | `doc.size` | 2 | 30,000 characters | A doc file longer than the limit. |
@@ -263,8 +265,10 @@ warning(level=2): doc.size: docs/architecture/docs-tooling.md: doc of 56012 char
 
 ## `front-matter.ignored-build-status`
 
-A doc in a layer without a build status, today a scenario doc, gets this warning when its `status` field holds `implemented`, as [DSR-53](docs-format.md#layers-without-a-build-status) says.
-The warning is on the doc's first line, and its message is in [check.md](commands/check.md#docs-without-a-build-status).
+> **Changed, not built yet.** Only a scenario doc gets this warning, and its message names the scenarios layer.
+
+A doc without a build status gets this warning when its `status` field holds `implemented`, as [DSR-53](docs-format.md#docs-without-a-build-status) says.
+The warning is on the doc's first line, and its message, the same for every doc without a build status, is in [check.md](commands/check.md#docs-without-a-build-status).
 
 ```
 warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: "implemented" in "status" is ignored: …

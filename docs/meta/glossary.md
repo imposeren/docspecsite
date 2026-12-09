@@ -67,6 +67,11 @@ The YAML block at the top of each doc holding its metadata. See [front-matter.md
 A structured plain-language format for scenarios: `Feature`, `Scenario`, `Given` (context), `When` (action), `Then` (outcome).
 Used in the scenarios layer.
 
+### Glossary
+
+A doc that defines terms; [structure.md](structure.md#naming) says which docs are glossaries.
+It has no [build status](#build-status).
+
 ### Layer
 
 One parallel view of the whole system for a particular reader: meta, behavior, scenarios, architecture, ui, guides, agents, reference.
@@ -115,13 +120,13 @@ Here: any doc in `docs/` — a description of the system's target state.
 
 Where a doc is in its lifecycle: `draft`, `specified` (agreed, not built — i.e. work to do), `changed` (agreed, built in an older form — also work to do), `implemented`, `deprecated`, `redirect`.
 A partly built doc lists several of `implemented`, `specified` and `changed`, and marks its sections with [status notes](#status-note).
-Some layers have no [build status](#build-status).
+Scenario docs and glossaries have no [build status](#build-status).
 See [lifecycle.md](lifecycle.md).
 
 ### Build status
 
 The `status` values that say how far the code has caught up with a doc: `specified`, `changed` and `implemented`.
-Docs in the layers listed in lifecycle.md, today scenario docs, carry none ([lifecycle.md](lifecycle.md#layers-without-a-build-status)).
+Scenario docs and [glossaries](#glossary) carry none ([lifecycle.md](lifecycle.md#docs-without-a-build-status)).
 
 ### Status note
 

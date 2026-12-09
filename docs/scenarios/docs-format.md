@@ -1,6 +1,6 @@
 ---
 title: Docs format — scenarios
-summary: Exact cases for the docs check's rule on a doc's title (text before it, a doc without one, a second level-1 heading, docs whose front matter does not load) and the heading a page without one shows, and for scenario docs, whose build status, milestone, priority and status notes are ignored and which name the docs they give cases for.
+summary: Exact cases for the docs check's rule on a doc's title, the heading a page without one shows, and the docs without a build status.
 layer: scenarios
 components: [checks]
 tags: [checks]
@@ -14,7 +14,7 @@ related:
 
 # Docs format — scenarios
 
-These scenarios pin down two rules of [Docs format](../behavior/docs-format.md): where a doc's title is, and what sets a scenario doc apart, since it has no [build status](../meta/glossary.md#build-status).
+These scenarios pin down two rules of [Docs format](../behavior/docs-format.md): where a doc's title is, and what sets scenario docs and glossaries apart, since they have no [build status](../meta/glossary.md#build-status).
 The exact problem lines and hints are in [check.md](../behavior/commands/check.md#what-the-check-reports).
 The other rules of the docs format are pinned down by [commands/check.md](../behavior/commands/check.md) and the tests.
 
@@ -133,9 +133,11 @@ Feature: Checking a doc's title
 
 ## Docs without a build status
 
-These cases pin down the first part of [DSR-53](../behavior/docs-format.md#layers-without-a-build-status): in a scenario doc, docspecsite ignores a build status (`specified`, `changed`, `implemented`), the `milestone` and `priority` fields and status notes, and warns about `implemented`.
+These cases pin down the first part of [DSR-53](../behavior/docs-format.md#docs-without-a-build-status): in a scenario doc or a glossary, docspecsite ignores a build status (`specified`, `changed`, `implemented`), the `milestone` and `priority` fields and status notes, and warns about `implemented`.
 How listings and the site show a doc without a status is in [status-notes.md](status-notes.md#listing-partly-built-docs).
 Every scenario doc below names a current behavior doc in its `related` front-matter field unless the case says otherwise.
+The glossary cases show where a glossary differs from a scenario doc or might be mistaken for one.
+The cases on ignored values and status notes, and those on listings and the site, hold for a glossary as they do for a scenario doc.
 
 ```gherkin
 Feature: Ignoring the build status of a scenario doc
@@ -165,7 +167,7 @@ Feature: Ignoring the build status of a scenario doc
     When I run the check
     Then the output for the doc is:
       """
-      warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: "implemented" in "status" is ignored: the "scenarios" layer has no build status, and the value can mislead a reader once the doc that owns the rules changes and nobody updates it
+      warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: "implemented" in "status" is ignored: this doc has no build status, so nobody keeps the value true and it can mislead a reader
       """
 
   Scenario Outline: An implemented status in a list gives one warning
@@ -233,6 +235,62 @@ Feature: Ignoring the build status of a scenario doc
 ```
 
 ```gherkin
+Feature: Ignoring the build status of a glossary
+  As a docs author
+  I want docspecsite to read a glossary as if it had no build status, milestone, priority or status notes
+  So that a glossary can gain terms without claiming anything about the code
+
+  Scenario: An implemented status in a glossary gives one warning
+    Given a doc "docs/behavior/glossary.md" with status implemented
+    When I run the check
+    Then the output for the doc is:
+      """
+      warning(level=2): front-matter.ignored-build-status: docs/behavior/glossary.md:1: "implemented" in "status" is ignored: this doc has no build status, so nobody keeps the value true and it can mislead a reader
+      """
+
+  Scenario: Other values in a glossary are ignored without a warning
+    Given a doc "docs/behavior/glossary.md" with status specified, milestone "someday", which the roadmap does not list, and priority "high"
+    And its section "## Terms" starts with "> **Not built yet.**"
+    When I run the check
+    Then the check reports no problem and no warning for the doc
+
+  Scenario: An agreed glossary without a status is current
+    Given a doc "docs/architecture/glossary.md" without "status"
+    When I run the check
+    Then the check reports no problem and no warning for the doc
+    When I list the docs with status implemented
+    Then the doc is not listed
+
+  Scenario: A draft glossary is still listed as a draft
+    Given a doc "docs/glossary.md" with status draft
+    When I list the docs with status draft
+    Then the doc is listed with the status draft
+
+  Scenario: A doc below a glossary directory is a glossary
+    Given a doc "docs/behavior/glossary/sub/terms.md" without "status"
+    When I run the check
+    Then the check reports no problem and no warning for the doc
+
+  Scenario: A doc whose name only starts with "glossary" is not a glossary
+    Given a doc "docs/behavior/glossary-old.md" without "status"
+    When I run the check
+    Then the check reports that the required field "status" is missing
+
+  Scenario: A glossary in the scenarios directory is read as a glossary
+    Given a doc "docs/scenarios/glossary.md" with status implemented and the related list []
+    When I run the check
+    Then the output for the doc is:
+      """
+      warning(level=2): front-matter.ignored-build-status: docs/scenarios/glossary.md:1: "implemented" in "status" is ignored: this doc has no build status, so nobody keeps the value true and it can mislead a reader
+      """
+
+  Scenario: A glossary need not name the docs it gives cases for
+    Given a doc "docs/behavior/glossary.md" without "status", whose "layer" field says behavior and whose related list is []
+    When I run the check
+    Then the check reports no problem about "related"
+```
+
+```gherkin
 Feature: Ignored values in listings and on the site
   As a docs author
   I want listings and the site to show a scenario doc as if it had no build status, milestone or priority
@@ -265,7 +323,7 @@ Feature: Ignored values in listings and on the site
 
 ## The docs a scenario doc gives cases for
 
-These cases pin down the second part of [DSR-53](../behavior/docs-format.md#layers-without-a-build-status): a scenario doc without `status` (an agreed one) or with `status: draft` names in its `related` front-matter field at least one behavior or ui doc that is neither `deprecated` nor `redirect`.
+These cases pin down the second part of [DSR-53](../behavior/docs-format.md#docs-without-a-build-status): a scenario doc without `status` (an agreed one) or with `status: draft` names in its `related` front-matter field at least one behavior or ui doc that is neither `deprecated` nor `redirect`.
 
 ```gherkin
 Feature: Checking the docs a scenario doc gives cases for
@@ -291,20 +349,25 @@ Feature: Checking the docs a scenario doc gives cases for
     When I run the check
     Then the output for the doc is:
       """
-      docs/scenarios/import.md:1: "related" names no behavior or ui doc that is neither deprecated nor redirect
+      docs/scenarios/import.md:1: "related" names no behavior or ui doc with a build status that is neither deprecated nor redirect
         hint: add to "related" the behavior or ui docs whose rules this doc gives cases for
       """
 
   Scenario: A related list with docs of other layers only
     Given a scenario doc without "status" whose related list is [architecture/import.md, scenarios/export.md]
     When I run the check
-    Then the check reports that "related" names no behavior or ui doc that is neither deprecated nor redirect
+    Then the check reports that "related" names no behavior or ui doc with a build status that is neither deprecated nor redirect
+
+  Scenario: A related list with a glossary only
+    Given a scenario doc without "status" whose related list is [behavior/glossary.md]
+    When I run the check
+    Then the check reports that "related" names no behavior or ui doc with a build status that is neither deprecated nor redirect
 
   Scenario: A related list with a deprecated behavior doc only
     Given a scenario doc without "status" whose related list is [behavior/import.md]
     And "behavior/import.md" has status deprecated
     When I run the check
-    Then the check reports that "related" names no behavior or ui doc that is neither deprecated nor redirect
+    Then the check reports that "related" names no behavior or ui doc with a build status that is neither deprecated nor redirect
     And its hint also offers to write "status: deprecated" if they are all deprecated
 
   Scenario: A related entry that is not a doc does not count
@@ -312,7 +375,7 @@ Feature: Checking the docs a scenario doc gives cases for
     And there is no doc "behavior/gone.md"
     When I run the check
     Then the check reports a broken link to "behavior/gone.md"
-    And it reports that "related" names no behavior or ui doc that is neither deprecated nor redirect
+    And it reports that "related" names no behavior or ui doc with a build status that is neither deprecated nor redirect
 
   Scenario: A missing related list is a missing field
     Given a scenario doc without "status" and without "related"
@@ -343,5 +406,5 @@ Feature: Checking the docs a scenario doc gives cases for
 
 - [behavior/docs-format.md](../behavior/docs-format.md#requirements) — DSR-52, the rule on a doc's title.
 - [behavior/commands/check.md](../behavior/commands/check.md#what-the-check-reports) — the problem lines and hints of the check.
-- [behavior/docs-format.md](../behavior/docs-format.md#layers-without-a-build-status) — DSR-53, the docs without a build status.
+- [behavior/docs-format.md](../behavior/docs-format.md#docs-without-a-build-status) — DSR-53, the docs without a build status.
 - [scenarios/status-notes.md](status-notes.md) — how the title and the sections below it get their status, and how a doc without a status is listed and shown.

@@ -82,7 +82,7 @@ LAYERS_WITHOUT_BUILD_STATUS: Mapping[str, tuple[Layer, ...]] = MappingProxyType(
 
 A method rule, not a setting.
 
-Docs: behavior/docs-format.md#layers-without-a-build-status
+Docs: behavior/docs-format.md#docs-without-a-build-status
 Docs: architecture/statuses.md#statuses-and-status-notes
 """
 
@@ -115,7 +115,7 @@ class DocStatus:
     reader sees the doc as if they were not written.
 
     Docs: behavior/status-notes.md#requirements
-    Docs: behavior/docs-format.md#layers-without-a-build-status
+    Docs: behavior/docs-format.md#docs-without-a-build-status
     Docs: architecture/statuses.md#statuses-and-status-notes
     """
 

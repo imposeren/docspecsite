@@ -22,8 +22,8 @@ This page lists each feature and the doc that holds it.
 
 ## Docs without a build status
 
-- "Ignoring the build status of a scenario doc" and "Ignored values in listings and on the site" ([DSR-53](../behavior/docs-format.md#layers-without-a-build-status)): [docs-format.md](docs-format.md#docs-without-a-build-status).
-- "Checking the docs a scenario doc gives cases for" ([DSR-53](../behavior/docs-format.md#layers-without-a-build-status)): [docs-format.md](docs-format.md#the-docs-a-scenario-doc-gives-cases-for).
+- "Ignoring the build status of a scenario doc", "Ignoring the build status of a glossary" and "Ignored values in listings and on the site" ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)): [docs-format.md](docs-format.md#docs-without-a-build-status).
+- "Checking the docs a scenario doc gives cases for" ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)): [docs-format.md](docs-format.md#the-docs-a-scenario-doc-gives-cases-for).
 
 ## File and directory names
 

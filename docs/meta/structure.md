@@ -2,7 +2,7 @@
 title: Directory structure and depth
 summary: How docs are laid out on disk — one directory per layer, an index.md in every directory, depth derived from the path, and mirrored paths across layers.
 layer: meta
-status: implemented
+status: [implemented, changed]
 components: [docs-system]
 tags: [meta, structure, depth, rules]
 related:
@@ -88,9 +88,13 @@ When it needs sub-docs:
 
 ## Naming
 
+> **Changed, not built yet.** Glossaries still need a build status under docspecsite `v0.5.0` and older ([lifecycle.md](lifecycle.md#docs-without-a-build-status)).
+
 - lowercase, words separated by `-`: `order-sync.md`;
 - no `#`, `%` or `?` in file or directory names: they have a meaning in URLs and break links to the rendered page;
 - name the *thing*, not an action: `checkout.md`, not `add-checkout.md`;
+- a glossary is named `glossary.md`, in any directory; one that grows into a directory becomes `glossary/` ([growing a doc into a directory](#growing-a-doc-into-a-directory)).
+  Every doc named `glossary.md`, and every doc below a directory named `glossary/` at any depth, is a glossary: a doc that defines terms and has no build status ([lifecycle.md](lifecycle.md#docs-without-a-build-status));
 - ADRs ([architecture decision records](glossary.md#adr)): `architecture/decisions/<PREFIX>-NNNN-<slug>.md`, see [ADR IDs](#adr-ids).
 
 ## ADR IDs

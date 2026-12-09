@@ -2,7 +2,7 @@
 title: Statuses, status notes and ADR IDs
 summary: How docspecsite parses a doc's status once into one type every reader uses, reads section notes from the Markdown parser's blocks, checks status notes, titles and a scenario doc's related list against the rules, and accepts ADR file names by their prefixes.
 layer: architecture
-status: implemented
+status: [implemented, changed]
 code: [docspecsite.docs, docspecsite.schema, docspecsite.check, docspecsite.markdown]
 milestone: first-release
 priority: must
@@ -28,8 +28,10 @@ Requirements are cited as `DSR-N` (docs system requirement), defined in [behavio
 
 ## Statuses and status notes
 
+> **Changed, not built yet.** Only the layer table decides which docs have no build status, so a glossary is read like any other doc of its layer, also by the related check, and the warning names the doc's layer.
+
 A doc's `status` is one value or, for a partly built doc, a list ([behavior/status-notes.md](../behavior/status-notes.md), DSR-44 to DSR-49).
-In a [layer without a build status](../meta/lifecycle.md#layers-without-a-build-status), today the scenarios layer, docspecsite ignores the build statuses, the `milestone` and `priority` fields and status notes ([DSR-53](../behavior/docs-format.md#layers-without-a-build-status)).
+In a [doc without a build status](../meta/lifecycle.md#docs-without-a-build-status), docspecsite ignores the build statuses, the `milestone` and `priority` fields and status notes ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)).
 The status is parsed once into one type that every reader uses.
 The section notes are read from the Markdown parser's block structure.
 The checks compare them with the rules:
@@ -48,22 +50,40 @@ flowchart TD
   N -- yes --> Own["A section with the status note's status"]
 ```
 
+Whether a doc has a build status is decided by its path first, then by its directory's layer:
+
+```mermaid
+flowchart TD
+  P["doc path"] --> G{"a glossary's path<br/>(file glossary.md or a directory glossary)?"}
+  G -- yes --> GL["no build status;<br/>related check skipped"]
+  G -- no --> L{"directory's layer in the table?"}
+  L -- yes --> SC["no build status;<br/>related check runs"]
+  L -- no --> B["build status as in every doc"]
+```
+
 - **Vocabulary.** `docspecsite.docs` holds the closed vocabularies as enums: the statuses (`Status`, in the status board's order, with the build statuses as a named subset), the layers (`Layer`), the priorities (`Priority`, also the status board's order) and the roadmap fields (`RoadmapField`).
   `docspecsite.schema` builds on it and holds the default status note texts by status and the one rule for a valid `status` front-matter field.
   The project's `status-notes` setting, held by `ProjectConfig`, replaces default texts.
-- **Layers without a build status.** `docspecsite.docs` holds the one table of them, keyed by `Layer`, next to the values a status list may hold, since `DocStatus` needs both and `docspecsite.schema` already builds on `docspecsite.docs`: each such layer, mapped to the layers whose docs its docs must name in `related` (today `scenarios` → `behavior`, `ui`).
+- **Docs without a build status.** Two method rules say which docs these are, both in `docspecsite.docs`, and neither is a setting in `docspecsite.toml` ([guiding principles](index.md#guiding-principles)).
+  The table of layers without a build status is keyed by `Layer` and sits next to the values a status list may hold, since `DocStatus` needs both and `docspecsite.schema` already builds on `docspecsite.docs`.
+  It maps each such layer to the layers whose docs its docs must name in `related` (today `scenarios` → `behavior`, `ui`).
   `DocStatus` and the related check read the table, never a layer name, so another such layer is one more entry, added once the method's `docs/meta/` names it.
-  It is a method rule, not a setting in `docspecsite.toml` ([guiding principles](index.md#guiding-principles)).
-  A doc's layer for these rules is the one of its directory, so a wrong `layer` field gives its own problem and does not change which rules apply.
+  A function next to the table tests whether a doc's path, relative to `docs/`, is a glossary's: its file name is `glossary.md`, or one of its directories is named `glossary` ([meta/structure.md](../meta/structure.md#naming)).
+  A doc has no build status when its layer is in the table or its path is a glossary's.
+  `DocStatus` decides this once per doc, when it is built from the front matter and the path, and keeps the answer as `is_build_tracked`, which every other reader uses.
+  The related check reads the table and skips a glossary's path, so its rule stays with scenario docs.
+  A doc's layer for these rules is the one of its directory, and a glossary is found by its path alone: a wrong `layer` field gets its own problem, and neither it nor the tags change which rules apply.
 - **Parsed status.** `docspecsite.docs.DocStatus` is the parsed `status` with the `milestone` and `priority` fields, built once per doc from its front matter and its path (by `Doc`, and once per version for the site's pages), and every reader of them goes through it instead of reading the front matter: the front-matter check, the `list` filters and output, `llms.txt`, index entries, the status board and the page badges (parse, don't validate).
-  This is the one place where the ignoring of [DSR-53](../behavior/docs-format.md#layers-without-a-build-status) happens: for a doc in a layer of that table, `DocStatus` leaves out the build statuses, the milestone and the priority, so every reader sees the doc as if they were not written, in every version.
+  This is the one place where the ignoring of [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) happens: for a doc without a build status, `DocStatus` leaves out the build statuses, the milestone and the priority, so every reader sees the doc as if they were not written, in every version.
   It keeps the build statuses it left out apart from its values, for the warning only.
   A single value and a one-value list give the same `DocStatus`; its values stay in the doc's order with duplicates kept, so the check can report them.
   It formats itself for listings, for JSON and for hints.
   A `status` of the wrong shape gives no values, so the doc is left off the status board like one with an unknown status; a doc with no values matches no `list --status`, has an empty text column and `null` in JSON, no `status:` part in `llms.txt` and no badge.
 - **Front-matter check.** `FrontMatterCheck` reports an invalid `status` (DSR-44), and a single-only value in a list and a value listed twice, with hints (DSR-46), and checks the milestone and the priority, all from the doc's `DocStatus`.
-  For a doc in a layer of that table, `status` is not a required field, and a `status` whose values were all left out counts as not written; any other `status` is checked by the same rules as in every doc.
-  It gives the [DSR-53](../behavior/docs-format.md#layers-without-a-build-status) warning when the left-out values hold `implemented`, as a `Problem` with the warning kind `front-matter.ignored-build-status`.
+  For a doc without a build status, `status` is not a required field, and a `status` whose values were all left out counts as not written.
+  Any other `status` is checked by the same rules as in every doc.
+  It gives the [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) warning when the left-out values hold `implemented`, as a `Problem` with the warning kind `front-matter.ignored-build-status`.
+  The message is the same for every doc without a build status: the reasons why the value can mislead are in [DSR-53](../behavior/docs-format.md#docs-without-a-build-status), and the message text in [behavior/commands/check.md](../behavior/commands/check.md#docs-without-a-build-status).
   `check` prints the warnings after the problems and exits with 1 when the kind's level is at or above the run's fail-on, with the counts unchanged ([check-warnings.md](check-warnings.md), [behavior/commands/check.md](../behavior/commands/check.md#what-the-check-reports)).
 - **Title and sections.** `docspecsite.markdown.MarkdownText` is the one place that decides which heading is the doc's title: the first level-1 heading at the top level, in either style.
   The title check and the section notes both take the title from it, so they never disagree.
@@ -76,12 +96,14 @@ flowchart TD
 - **Status note check.** `StatusNoteCheck`, a `DocCheck`, compares a doc's `DocStatus` with its status notes (DSR-46).
   One mistake gives one problem: it skips a doc whose `status` the front-matter check rejects, a status note under the title gives only the title problem, and a second status note in a section gives only its own problem while its status still counts as given.
   Its hints are built from the `DocStatus` with a value added or removed, and offer adding a value only when the result is a valid `status`.
-  It skips a doc whose layer has no build status, so its status notes stay ordinary text (DSR-53).
-- **Related check.** `RelatedOwnersCheck`, a `DocCheck` in `docspecsite.check` built by `Checker` with the loaded `DocSet`, reports a doc in a layer of that table whose `DocStatus` has no values or is `draft`, and whose `related` front-matter field names no doc of the mapped layers whose `DocStatus` is neither `deprecated` nor `redirect` (DSR-53).
+  It skips a doc without a build status, so its status notes stay ordinary text (DSR-53).
+- **Related check.** `RelatedOwnersCheck`, a `DocCheck` in `docspecsite.check` built by `Checker` with the loaded `DocSet`, reports a doc in a layer of that table whose `DocStatus` has no values or is `draft`, and whose `related` front-matter field names no doc of the mapped layers whose `DocStatus` has a build status and is neither `deprecated` nor `redirect` (DSR-53).
+  It reads `is_build_tracked` from the `DocStatus` of each named doc, so a named glossary does not count.
   It reads the other docs' statuses from the `DocSet`, so it needs no second read of any file; an entry that is not a doc of the `DocSet` does not count, and the link check reports it.
   It reads the entries as `DocLinks` reads every front-matter link (anchor removed, path normalized), so an entry names the same doc for it as for the link check.
   Its hint offers `status: deprecated` when one of the named docs of the mapped layers is `deprecated`.
   It skips:
+  - a glossary, by the same path test as `DocStatus`;
   - an `index.md`;
   - a `deprecated` or `redirect` doc;
   - a doc whose `status` the front-matter check rejects;

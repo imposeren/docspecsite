@@ -2,7 +2,7 @@
 title: Front matter
 summary: The YAML header every doc starts with — required fields, optional fields, allowed values, and an example.
 layer: meta
-status: implemented
+status: [implemented, changed]
 components: [docs-system]
 tags: [meta, front-matter, rules]
 related:
@@ -34,17 +34,19 @@ code: [my_project.orders.checkout]
 
 ## Fields
 
+> **Changed, not built yet.** Glossaries still need a build status under docspecsite `v0.5.0` and older ([lifecycle.md](lifecycle.md#docs-without-a-build-status)).
+
 | Field | Required | Meaning |
 | -- | -- | -- |
 | `title` | yes | Human title. Usually also the text of the doc's title ([authoring.md](authoring.md#page-shape)). |
 | `summary` | yes | **One sentence.** Shown in indexes and listings; agents use it to decide whether to open the doc. Make it specific. |
 | `layer` | yes | `root`, `meta`, `behavior`, `scenarios`, `architecture`, `ui`, `guides`, `agents`, `reference`. Must match the directory. |
-| `status` | yes, except in a [layer without a build status](lifecycle.md#layers-without-a-build-status) | Lifecycle state, see [lifecycle.md](lifecycle.md): one value, or a list for a partly built doc (see below the table). |
+| `status` | yes, except in a [doc without a build status](lifecycle.md#docs-without-a-build-status) | Lifecycle state, see [lifecycle.md](lifecycle.md): one value, or a list for a partly built doc (see below the table). |
 | `components` | yes (may be `[]`) | Parts of the system this doc is about. Values from the project's component list (see [vocabulary.md](vocabulary.md)). |
 | `tags` | yes (may be `[]`) | Free keywords for search and tag indexes. Lowercase, `-`-separated. |
 | `related` | yes (may be `[]`, except in a current or `draft` scenario doc: [lifecycle.md](lifecycle.md#scenario-docs)) | Sideways / cross-layer links: paths **relative to `docs/`**. Parent and children are implied by directories and are not listed. See [linking.md](linking.md). For a scenario doc, see below the table. |
-| `milestone` | no | The roadmap milestone this doc's target state belongs to (*when*); one of the milestones listed in the project's `roadmap.md`. Mostly set on `specified` docs. Not used in a [layer without a build status](lifecycle.md#layers-without-a-build-status). |
-| `priority` | no | How important the doc's target state is **within its milestone**: `must`, `should` or `could` (see below the table). Not used in a [layer without a build status](lifecycle.md#layers-without-a-build-status). |
+| `milestone` | no | The roadmap milestone this doc's target state belongs to (*when*); one of the milestones listed in the project's `roadmap.md`. Mostly set on `specified` docs. Not used in a [doc without a build status](lifecycle.md#docs-without-a-build-status). |
+| `priority` | no | How important the doc's target state is **within its milestone**: `must`, `should` or `could` (see below the table). Not used in a [doc without a build status](lifecycle.md#docs-without-a-build-status). |
 | `code` | no | Dotted code paths (modules, classes, functions) this doc describes. Creates links to code reference pages and "described in" backlinks on them. |
 | `redirect_kind` | when `status: redirect` | What happened: one of the values listed below the table. |
 | `redirect_to` | when `status: redirect`, except `removed` | Path (relative to `docs/`) of the doc with the content now (or, for `replaced`, of the doc describing the replacement); a list of paths for `split`. |
