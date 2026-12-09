@@ -37,7 +37,7 @@ code: [my_project.orders.checkout]
 | Field | Required | Meaning |
 | -- | -- | -- |
 | `title` | yes | Human title. Usually also the text of the doc's title ([authoring.md](authoring.md#page-shape)). |
-| `summary` | yes | **One sentence.** Shown in indexes and listings; agents use it to decide whether to open the doc. Make it specific. |
+| `summary` | yes | **One sentence** on what the doc is for and which topics it covers, not how its subject works. Shown in indexes and listings; agents use it to decide whether to open the doc. |
 | `layer` | yes | `root`, `meta`, `behavior`, `scenarios`, `architecture`, `ui`, `guides`, `agents`, `reference`. Must match the directory. |
 | `status` | yes, except in a [doc without a build status](lifecycle.md#docs-without-a-build-status) | Lifecycle state, see [lifecycle.md](lifecycle.md): one value, or a list for a partly built doc (see below the table). |
 | `components` | yes (may be `[]`) | Parts of the system this doc is about. Values from the project's component list (see [vocabulary.md](vocabulary.md)). |

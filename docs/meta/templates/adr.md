@@ -8,7 +8,7 @@ date: YYYY-MM-DD
 components: [<component>]
 tags: [adr]
 related:
-  - architecture/<design doc this decision shapes>.md
+  - architecture/<design doc this decision shapes, only once it exists>.md
 ---
 
 # <PREFIX>-NNNN: <Decision title>
@@ -28,4 +28,4 @@ related:
 
 ## Consequences
 
-<What becomes easier, what becomes harder, what follow-up it implies.>
+<What becomes easier, what becomes harder, what follow-up it implies. Up to five sentences on how the choice is used; more goes to a design doc.>

@@ -60,6 +60,8 @@ Before you write a design down, apply the questions in `docs/agents/working-from
 - **Every non-trivial technical choice gets an ADR** from `docs/meta/templates/adr.md`, with real options and trade-offs, `decision: proposed` and a recommendation.
   Only the user accepts ADRs.
   Add it to `docs/architecture/decisions/index.md`.
+  The ADR holds the choice, the reasons and the consequences, with up to five sentences on how the choice is used.
+  More of what gets built with the choice goes into a design doc (`docs/agents/working-from-specs.md`, "Decision records (ADRs)").
 - Design docs from `docs/meta/templates/architecture-doc.md`, at the mirrored path of the behavior they implement.
   Link to the ADRs that justify them.
   Use Mermaid for diagrams.

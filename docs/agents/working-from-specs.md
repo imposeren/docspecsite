@@ -80,6 +80,7 @@ Write and edit the doc text as [Writing and editing doc text](#writing-and-editi
 ## Designing before specifying
 
 New design work (a feature, a component, a cross-cutting change) is first worked out with the user in a **design note**, and only then written down as specs.
+A technical choice is design work too, once its discussion decides what gets built with it ([decision records](#decision-records-adrs)).
 In Claude Code this is the superpowers `brainstorming` skill, then `writing-plans`; the rules below replace those skills' default locations and steps.
 
 1. **Design note:** `notes/<topic>/design.md` in the work branch's [notes folder](../meta/structure.md#outside-docs).
@@ -131,6 +132,18 @@ Step 4 limits the fixes to your own lines, so that a small spec change does not 
 ## Decision records (ADRs)
 
 An ADR records **one technical decision**: context, options considered, what was chosen, consequences.
+It holds the choice, the reasons and the consequences at the level of the choice.
+Its Consequences may say in up to five sentences how the choice is used, a rule or a setting included.
+A choice has become design work once its discussion decides more than that of what gets built with it:
+
+- rules the system follows, such as limits, retries or order;
+- data it keeps, such as records and statuses;
+- flows between parts;
+- how the chosen tool or service is called: its API calls and settings.
+
+It then continues as a design note ([designing before specifying](#designing-before-specifying)).
+What gets built with the choice goes into a design doc, and the ADR keeps the choice and names that design doc in its `related:` list.
+
 Unlike other docs it keeps its reasoning forever; when a decision changes, a **new** ADR supersedes the old one ([meta/lifecycle.md](../meta/lifecycle.md#adrs)).
 Its ID uses this repo's prefix and the next number of that prefix ([meta/structure.md](../meta/structure.md#adr-ids)).
 
