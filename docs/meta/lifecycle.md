@@ -2,7 +2,7 @@
 title: Doc lifecycle and docs as a task list
 summary: The status values a doc moves through, what each means, how a partly built doc lists several statuses and marks its sections, which docs have no build status, how ADR decisions fit in, and how statuses turn the docs into the project's task list.
 layer: meta
-status: [implemented, changed]
+status: implemented
 components: [docs-system]
 tags: [meta, status, lifecycle, project-management, rules]
 related:
@@ -42,8 +42,6 @@ A parent doc's status summarizes its children: if any child is `specified` or `c
 
 ## Docs without a build status
 
-> **Changed, not built yet.** docspecsite `v0.5.0` and older know only scenario docs as docs without a build status: they treat a glossary like any other doc of its layer, so a project that pins one of them keeps a build status in its glossaries.
-
 `specified`, `changed` and `implemented` are the **build status** values: they say how far the code has caught up with a doc.
 These docs have no build status:
 
@@ -76,8 +74,6 @@ The other ignored values and status notes give neither a problem nor a warning.
 The status views of the docs tooling (`list --status`, the status board, the status badge of a page) leave such docs out, except those with `draft`, `deprecated` or `redirect`.
 
 ### Scenario docs
-
-> **Changed, not built yet.** docspecsite `v0.5.0` and older also count a glossary in the behavior or ui directory as a doc a scenario doc gives cases for.
 
 The behavior and ui docs a scenario doc gives cases for are in its `related` front-matter field, which may also name other docs, such as architecture docs, glossaries or other scenario docs.
 Only a doc with a build status can be one that a scenario doc gives cases for, since the cases follow its status: a glossary does not count, also in the behavior or ui directory.

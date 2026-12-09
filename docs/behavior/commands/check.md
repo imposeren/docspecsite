@@ -237,8 +237,6 @@ The exit code is 0 when there is no problem and no warning at or above the run's
 
 ### Docs without a build status
 
-> **Changed, not built yet.** A glossary is checked like any other doc of its layer and counts for the problem below, and the warning and the problem have their older texts.
-
 In a [doc without a build status](../../meta/lifecycle.md#docs-without-a-build-status), the check ignores what [DSR-53](../docs-format.md#docs-without-a-build-status) says it ignores.
 It can report the warning below, and in a scenario doc also the problem below, both on the doc's first line.
 A `status` field that holds `implemented`, as a single value or in a list, gets a warning of the kind `front-matter.ignored-build-status`, at the level that [check-warnings.md](../check-warnings.md#front-matterignored-build-status) gives.

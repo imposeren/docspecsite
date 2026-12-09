@@ -115,12 +115,12 @@ ROOT_INDEX_WITH_GUIDES = (
     "## Children\n\n- [roadmap.md](roadmap.md) — M.\n- [meta/index.md](meta/index.md) — R.\n"
     "- [architecture/index.md](architecture/index.md) — A.\n- [guides/](guides/index.md) — G.\n"
 )
-SCENARIO_IMPLEMENTED_MESSAGE = (
-    '"implemented" in "status" is ignored: the "scenarios" layer has no build status, and the value can mislead a '
-    "reader once the doc that owns the rules changes and nobody updates it"
+IGNORED_IMPLEMENTED_MESSAGE = (
+    '"implemented" in "status" is ignored: this doc has no build status, so nobody keeps the value true and it can '
+    "mislead a reader"
 )
 SCENARIO_IMPLEMENTED_WARNING = (
-    "warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: " + SCENARIO_IMPLEMENTED_MESSAGE
+    "warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: " + IGNORED_IMPLEMENTED_MESSAGE
 )
 
 

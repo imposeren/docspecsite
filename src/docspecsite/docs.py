@@ -87,6 +87,23 @@ Docs: architecture/statuses.md#statuses-and-status-notes
 """
 
 
+def is_glossary(path: str) -> bool:
+    """Return whether a doc path is a glossary's, which has no build status whatever its layer.
+
+    A path is a glossary's when its file is named ``glossary.md`` or one of its directories, at any depth, is named
+    ``glossary``. A name that only starts with it, such as ``glossary-old.md``, does not count. A method rule, not a
+    setting.
+
+    Docs: behavior/docs-format.md#docs-without-a-build-status
+    Docs: architecture/statuses.md#statuses-and-status-notes
+
+    Args:
+        path: Doc path relative to ``docs/``.
+    """
+    *directories, file_name = path.split("/")
+    return file_name == "glossary.md" or "glossary" in directories
+
+
 class Priority(StrEnum):
     """A doc's ``priority`` within its milestone, from the most to the least important.
 
@@ -111,8 +128,8 @@ class RoadmapField(StrEnum):
 class DocStatus:
     """The ``status`` of a doc, one value or a list of them, with the doc's ``milestone`` and ``priority`` fields.
 
-    In a layer without a build status, the build statuses, the milestone and the priority are left out, so every
-    reader sees the doc as if they were not written.
+    In a doc without a build status, one in a layer without one or a glossary, the build statuses, the milestone and
+    the priority are left out, so every reader sees the doc as if they were not written.
 
     Docs: behavior/status-notes.md#requirements
     Docs: behavior/docs-format.md#docs-without-a-build-status
@@ -131,21 +148,21 @@ class DocStatus:
     """Whether the front matter has ``status`` and not all of its values were left out."""
 
     is_build_tracked: bool = True
-    """Whether the layer of the doc's directory has a build status."""
+    """Whether the doc has a build status: it is no glossary, and the layer of its directory has one."""
 
     @classmethod
     def from_front_matter(cls, front_matter: Mapping[str, object], path: str) -> Self:
         """Read the status, milestone and priority of a doc's front matter.
 
         A string status is one value and a list of strings is its items; anything else (a missing field, a number, a
-        mapping, a list with a non-string item) gives no values. In a layer without a build status, which the doc's
-        directory decides whatever its ``layer`` field says, the build statuses, the milestone and the priority are
-        left out.
+        mapping, a list with a non-string item) gives no values. In a doc without a build status, a glossary or a doc
+        in a layer without one, the build statuses, the milestone and the priority are left out. The path decides
+        this, whatever the ``layer`` field says.
 
         Args:
             front_matter: Parsed front matter of a doc; its ``status``, ``milestone`` and ``priority`` fields are
                 read, the mapping is kept for the last two.
-            path: Doc path relative to ``docs/``, whose directory gives the layer.
+            path: Doc path relative to ``docs/``, which tells a glossary and whose directory gives the layer.
         """
         raw = front_matter.get("status")
         if isinstance(raw, str):
@@ -157,7 +174,7 @@ class DocStatus:
         status = cls(
             written_values,
             front_matter,
-            is_build_tracked=derive_dir_layer(path) not in LAYERS_WITHOUT_BUILD_STATUS,
+            is_build_tracked=not is_glossary(path) and derive_dir_layer(path) not in LAYERS_WITHOUT_BUILD_STATUS,
         )
         is_written = "status" in front_matter and not (status.ignored_values and not status.values)
         return replace(status, is_written=is_written)
@@ -166,20 +183,20 @@ class DocStatus:
     def values(self) -> tuple[str, ...]:
         """The values as written, in doc order, duplicates kept.
 
-        In a layer without a build status, the build statuses are left out.
+        In a doc without a build status, the build statuses are left out.
         """
         return tuple(value for value in self.written_values if not self.is_ignored(value))
 
     @property
     def ignored_values(self) -> tuple[str, ...]:
-        """Build statuses left out of :attr:`values` in a layer without a build status, in doc order.
+        """Build statuses left out of :attr:`values` in a doc without a build status, in doc order.
 
         They are read only for the warning about them.
         """
         return tuple(value for value in self.written_values if self.is_ignored(value))
 
     def is_ignored(self, value: str) -> bool:
-        """Return whether a written value is left out of :attr:`values`: a build status in a layer without one.
+        """Return whether a written value is left out of :attr:`values`: a build status in a doc without one.
 
         Args:
             value: One value of the ``status`` field.
@@ -190,7 +207,7 @@ class DocStatus:
     def roadmap_front_matter(self) -> Mapping[str, object]:
         """The front matter the milestone and the priority are read from.
 
-        It is the doc's own, empty in a layer without a build status.
+        It is the doc's own, empty in a doc without a build status.
         """
         return self.front_matter if self.is_build_tracked else {}
 
@@ -216,12 +233,12 @@ class DocStatus:
 
     @property
     def milestone(self) -> str | None:
-        """The milestone as text; None when the doc has none, it is null, or the layer has no build status."""
+        """The milestone as text, None when the doc has none, it is null, or the doc has no build status."""
         return self._read_roadmap_text(RoadmapField.MILESTONE)
 
     @property
     def priority(self) -> str | None:
-        """The priority as text; None when the doc has none, it is null, or the layer has no build status."""
+        """The priority as text, None when the doc has none, it is null, or the doc has no build status."""
         return self._read_roadmap_text(RoadmapField.PRIORITY)
 
     def _read_roadmap_text(self, name: RoadmapField) -> str | None:
@@ -370,12 +387,12 @@ class Doc:
 def is_redirect(front_matter: Mapping[str, object], path: str) -> bool:
     """Return whether front matter belongs to a redirect doc (``status: redirect`` or ``[redirect]``).
 
-    A redirect doc is kept in place of a doc that moved or went away. In a layer without a build status, build
+    A redirect doc is kept in place of a doc that moved or went away. In a doc without a build status, build
     statuses next to ``redirect`` are left out.
 
     Args:
         front_matter: Parsed front matter of a doc; only its ``status`` field is read.
-        path: Doc path relative to ``docs/``, whose directory gives the layer.
+        path: Doc path relative to ``docs/``, which tells a glossary and whose directory gives the layer.
     """
     return DocStatus.from_front_matter(front_matter, path).is_redirect
 

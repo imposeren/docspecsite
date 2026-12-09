@@ -1,7 +1,7 @@
 import datetime
 
 import pytest
-from conftest import SCENARIO_IMPLEMENTED_MESSAGE, make_doc
+from conftest import IGNORED_IMPLEMENTED_MESSAGE, make_doc
 
 from docspecsite.docs import Doc, DocStatus
 from docspecsite.problems import Problem
@@ -373,7 +373,7 @@ def test_a_status_hint_in_a_scenario_doc_keeps_the_ignored_values(status: list[s
 def test_an_implemented_status_gives_one_warning() -> None:
     problems = collect_problems(make_scenario_doc(status="implemented"))
     assert [(p.path, p.line_number, p.kind_name, p.level, p.message) for p in problems] == [
-        ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, None, SCENARIO_IMPLEMENTED_MESSAGE)
+        ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, None, IGNORED_IMPLEMENTED_MESSAGE)
     ]
 
 
@@ -383,7 +383,7 @@ def test_an_implemented_status_gives_one_warning() -> None:
 def test_an_implemented_status_in_a_list_gives_one_warning(status: list[str]) -> None:
     problems = collect_problems(make_scenario_doc(status=status))
     assert [(p.path, p.line_number, p.kind_name, p.level, p.message) for p in problems] == [
-        ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, None, SCENARIO_IMPLEMENTED_MESSAGE)
+        ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, None, IGNORED_IMPLEMENTED_MESSAGE)
     ]
 
 
@@ -411,9 +411,33 @@ def test_the_directory_decides_the_layer_of_a_scenario_doc() -> None:
     problems = collect_problems(make_scenario_doc(status="implemented", layer="behavior"))
     assert [(p.path, p.line_number, p.kind_name, p.message) for p in problems] == [
         ("scenarios/import.md", 1, None, 'layer "behavior" does not match the directory (expected "scenarios")'),
-        ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, SCENARIO_IMPLEMENTED_MESSAGE),
+        ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, IGNORED_IMPLEMENTED_MESSAGE),
     ]
 
 
 def test_docs_of_other_layers_still_need_a_status() -> None:
     assert_one(make_doc("behavior/import.md", status=None), 'missing required field "status"')
+
+
+@pytest.mark.parametrize("path", ["behavior/glossary.md", "scenarios/glossary.md"])
+def test_an_implemented_status_in_a_glossary_gives_one_warning(path: str):
+    problems = collect_problems(make_doc(path, status="implemented"))
+    assert [(p.path, p.line_number, p.kind_name, p.level, p.message) for p in problems] == [
+        (path, 1, WarningKindName.IGNORED_BUILD_STATUS, None, IGNORED_IMPLEMENTED_MESSAGE)
+    ]
+
+
+def test_other_values_in_a_glossary_are_ignored_without_a_warning():
+    glossary = make_doc("behavior/glossary.md", status="specified", milestone="someday", priority="high")
+    problems = collect_problems(glossary)
+    assert problems == []
+
+
+@pytest.mark.parametrize("path", ["architecture/glossary.md", "behavior/glossary/sub/terms.md"])
+def test_an_agreed_glossary_without_a_status_passes(path: str):
+    problems = collect_problems(make_doc(path, status=None))
+    assert problems == []
+
+
+def test_a_doc_whose_name_only_starts_with_glossary_still_needs_a_status():
+    assert_one(make_doc("behavior/glossary-old.md", status=None), 'missing required field "status"')

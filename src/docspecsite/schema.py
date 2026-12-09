@@ -148,7 +148,7 @@ class FrontMatterCheck:
     """Required fields whose value must be a list of strings."""
 
     REQUIRED_FIELDS = ("title", "summary", "layer", "status", *REQUIRED_LISTS)
-    """Fields every doc's front matter must have; ``status`` only in a layer with a build status."""
+    """Fields every doc's front matter must have, ``status`` only in a doc with a build status."""
 
     REQUIRED_STRINGS = ("title", "summary")
     """Required fields whose value must be non-empty text."""
@@ -162,8 +162,8 @@ class FrontMatterCheck:
 
     # Messages
     IGNORED_IMPLEMENTED_MESSAGE = (
-        '"implemented" in "status" is ignored: the "{layer}" layer has no build status, and the value can mislead a '
-        "reader once the doc that owns the rules changes and nobody updates it"
+        '"implemented" in "status" is ignored: this doc has no build status, so nobody keeps the value true and it '
+        "can mislead a reader"
     )
 
     # Allowed values
@@ -221,7 +221,7 @@ class FrontMatterCheck:
     def get_required_fields(self) -> tuple[str, ...]:
         """Return the fields the doc's front matter must have.
 
-        They are :attr:`REQUIRED_FIELDS`, without ``status`` in a layer without a build status.
+        They are :attr:`REQUIRED_FIELDS`, without ``status`` in a doc without a build status.
         """
         if self.doc.status.is_build_tracked:
             return self.REQUIRED_FIELDS
@@ -346,16 +346,14 @@ class FrontMatterCheck:
                 )
 
     def check_ignored_statuses(self) -> None:
-        """Record the warning about an ignored ``implemented`` status, once, in a layer without a build status.
+        """Record the warning about an ignored ``implemented`` status, once, in a doc without a build status.
 
         Docs: behavior/docs-format.md#docs-without-a-build-status
         Docs: behavior/commands/check.md#docs-without-a-build-status
         """
-        if Status.IMPLEMENTED in self.doc.status.ignored_values:
-            layer = derive_dir_layer(self.doc.path)
-            self.report(
-                self.IGNORED_IMPLEMENTED_MESSAGE.format(layer=layer), kind_name=WarningKindName.IGNORED_BUILD_STATUS
-            )
+        if Status.IMPLEMENTED not in self.doc.status.ignored_values:
+            return
+        self.report(self.IGNORED_IMPLEMENTED_MESSAGE, kind_name=WarningKindName.IGNORED_BUILD_STATUS)
 
     def check_redirect_rules(self) -> None:
         """Record any violations of the rules for ``redirect_*`` fields and ``reason``."""

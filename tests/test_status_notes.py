@@ -204,11 +204,11 @@ def test_unknown_label_passes() -> None:
     assert check_doc("# I\n\n## A\n\n> **Deprecated soon.** Use the new import.\n", "implemented") == []
 
 
-def test_status_notes_in_a_scenario_doc_are_ordinary_notes() -> None:
-    doc = make_doc(
-        "scenarios/import.md", "# Import\n\n> **Built.**\n\n## Export\n\n> **Not built yet.**\n", 10, status="draft"
-    )
-    assert StatusNoteCheck(STATUS_NOTES).check(doc) == []
+@pytest.mark.parametrize(("path", "status"), [("scenarios/import.md", "draft"), ("behavior/glossary.md", "specified")])
+def test_status_notes_in_a_doc_without_a_build_status_are_ordinary_notes(path: str, status: str):
+    doc = make_doc(path, "# Import\n\n> **Built.**\n\n## Export\n\n> **Not built yet.**\n", 10, status=status)
+    problems = StatusNoteCheck(STATUS_NOTES).check(doc)
+    assert problems == []
 
 
 def test_a_status_note_in_a_scenario_doc_with_ignored_statuses_is_ordinary() -> None:

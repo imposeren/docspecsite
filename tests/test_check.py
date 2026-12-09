@@ -7,6 +7,7 @@ from pathlib import Path
 
 import pytest
 from conftest import (
+    IGNORED_IMPLEMENTED_MESSAGE,
     ROOT_INDEX_WITH_GUIDES,
     edit_text,
     move_sample_package_to_root,
@@ -25,7 +26,8 @@ from docspecsite.problems import Problem
 from docspecsite.warning_kinds import WarningKindName
 
 RELATED_PROBLEM = (
-    'docs/scenarios/import.md:1: "related" names no behavior or ui doc that is neither deprecated nor redirect'
+    'docs/scenarios/import.md:1: "related" names no behavior or ui doc with a build status that is neither deprecated '
+    "nor redirect"
 )
 RELATED_HINT = '  hint: add to "related" the behavior or ui docs whose rules this doc gives cases for'
 
@@ -914,6 +916,14 @@ def test_a_related_list_with_docs_of_other_layers_only(docs_tree: Path) -> None:
     assert [p.splitlines()[0] for p in find_scenario_problems(docs_tree)] == [RELATED_PROBLEM]
 
 
+@pytest.mark.parametrize("glossary_status", [pytest.param(None, id="current"), "deprecated"])
+def test_a_related_list_with_a_glossary_only(docs_tree: Path, glossary_status: str | None) -> None:
+    write_scenario_docs(docs_tree, related=["behavior/glossary.md"])
+    write_doc(docs_tree, "behavior/glossary.md", "# Glossary\n", status=glossary_status)
+    problems = find_scenario_problems(docs_tree)
+    assert problems == [f"{RELATED_PROBLEM}\n{RELATED_HINT}"]
+
+
 def test_a_related_list_with_a_deprecated_behavior_doc_only(docs_tree: Path) -> None:
     write_scenario_docs(docs_tree, related=["behavior/old.md"])
     write_doc(docs_tree, "behavior/old.md", "# Old\n", status="deprecated")
@@ -968,6 +978,24 @@ def test_a_related_entry_naming_a_directory_or_a_path_outside_docs_does_not_coun
     write_scenario_docs(docs_tree, related=related)
     (docs_tree / "README.md").write_text("Readme.\n", encoding="utf-8")
     assert RELATED_PROBLEM in [p.splitlines()[0] for p in find_scenario_problems(docs_tree)]
+
+
+def test_a_glossary_in_the_scenarios_directory_is_read_as_a_glossary(docs_tree: Path):
+    write_scenario_docs(docs_tree)
+    write_doc(docs_tree, "scenarios/glossary.md", "# Glossary\n", status="implemented", related=[])
+    problems = find_problems_at(docs_tree, "scenarios/glossary.md")
+    assert problems == [
+        "warning(level=2): front-matter.ignored-build-status: docs/scenarios/glossary.md:1: "
+        + IGNORED_IMPLEMENTED_MESSAGE
+    ]
+
+
+@pytest.mark.parametrize("related", [[], ["architecture/components.md"]])
+def test_a_glossary_below_scenarios_need_not_name_the_docs_it_gives_cases_for(docs_tree: Path, related: list[str]):
+    write_scenario_docs(docs_tree)
+    write_doc(docs_tree, "scenarios/glossary/terms.md", "# Terms\n", status=None, related=related)
+    problems = find_problems_at(docs_tree, "scenarios/glossary/terms.md")
+    assert problems == []
 
 
 def test_a_scenario_doc_whose_front_matter_does_not_load_gets_only_its_loading_problem(docs_tree: Path) -> None:

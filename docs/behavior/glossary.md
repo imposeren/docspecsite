@@ -2,7 +2,6 @@
 title: Glossary — docspecsite terms
 summary: Plain-language definitions of the terms docspecsite's docs and output use — archive page, checked repo, link pattern, main line of history, problem, ref, revision, site, site renderer, symlink, version control, versioning backend, versionless site, code reference, ADR prefix, warning kind, warning level, fail-on, text block.
 layer: behavior
-status: changed
 components: []
 tags: [glossary]
 related:

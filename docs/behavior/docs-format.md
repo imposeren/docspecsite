@@ -2,7 +2,7 @@
 title: Docs format
 summary: What docspecsite takes as a doc — the files and their front matter, where a doc's title is, how ADR files are named, and which docs have no build status.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: first-release
 priority: must
 components: [checks, site]
@@ -48,8 +48,6 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   When `docspecsite.toml` is not valid TOML, the prefixes are unknown and this rule is skipped.
 
 ### Docs without a build status
-
-> **Changed, not built yet.** Only scenario docs are docs without a build status: a glossary is read like any other doc of its layer, also as a doc a scenario doc gives cases for, and the warning has its older text.
 
 A doc's [build status](../meta/glossary.md#build-status) says how far the code has caught up with it: `specified`, `changed` or `implemented`.
 Some docs have none: the method lists them ([meta/lifecycle.md](../meta/lifecycle.md#docs-without-a-build-status)).

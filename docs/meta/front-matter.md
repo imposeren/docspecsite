@@ -2,7 +2,7 @@
 title: Front matter
 summary: The YAML header every doc starts with — required fields, optional fields, allowed values, and an example.
 layer: meta
-status: [implemented, changed]
+status: implemented
 components: [docs-system]
 tags: [meta, front-matter, rules]
 related:
@@ -33,8 +33,6 @@ code: [my_project.orders.checkout]
 ```
 
 ## Fields
-
-> **Changed, not built yet.** Glossaries still need a build status under docspecsite `v0.5.0` and older ([lifecycle.md](lifecycle.md#docs-without-a-build-status)).
 
 | Field | Required | Meaning |
 | -- | -- | -- |

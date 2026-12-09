@@ -118,6 +118,36 @@ def test_the_directory_decides_the_layer() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    "path",
+    [
+        "glossary.md",
+        "behavior/glossary.md",
+        "scenarios/glossary.md",
+        "behavior/glossary/terms.md",
+        "behavior/glossary/sub/terms.md",
+        "glossary/terms.md",
+    ],
+)
+def test_a_glossary_path_leaves_out_the_build_status(path: str):
+    status = DocStatus.from_front_matter({"status": "implemented", "milestone": "later", "priority": "must"}, path)
+    assert (status.values, status.ignored_values, status.milestone, status.priority) == (
+        (),
+        ("implemented",),
+        None,
+        None,
+    )
+    assert (status.is_written, status.is_build_tracked) == (False, False)
+
+
+@pytest.mark.parametrize(
+    "path", ["behavior/glossary-old.md", "behavior/my-glossary.md", "behavior/glossaries/terms.md", "glossary.txt.md"]
+)
+def test_a_path_only_resembling_a_glossary_keeps_the_build_status(path: str):
+    status = DocStatus.from_front_matter({"status": "implemented"}, path)
+    assert (status.values, status.is_build_tracked) == (("implemented",), True)
+
+
 def test_docs_of_other_layers_keep_milestone_and_priority() -> None:
     status = DocStatus.from_front_matter(
         {"status": "specified", "milestone": "later", "priority": "must"}, "behavior/x.md"

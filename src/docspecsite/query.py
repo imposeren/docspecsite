@@ -80,7 +80,7 @@ def read_list_field(doc: Doc, field: str) -> object:
     """Return a doc's value of a front-matter field as listings show it and filters match it.
 
     ``status`` is read as the doc's status: a string for one value, a list for more, None for none. ``milestone`` and
-    ``priority`` are the values as written, None in a layer without a build status. Any other field is the value as
+    ``priority`` are the values as written, None in a doc without a build status. Any other field is the value as
     written.
 
     Docs: behavior/status-notes.md#requirements

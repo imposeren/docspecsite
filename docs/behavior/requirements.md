@@ -61,8 +61,6 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 
 ## Checks
 
-> **Changed, not built yet.** DSR-53 also covers glossaries: [docs-format.md](docs-format.md#docs-without-a-build-status).
-
 - **DSR-20**, **DSR-51**, **DSR-36** What the check validates, hints under problems, and the code check: [check.md](commands/check.md#requirements).
 - **DSR-52**, **DSR-33** A doc's title, and how ADR files are named: [docs-format.md](docs-format.md#requirements).
 - **DSR-53** Docs without a build status: their build status, milestone, priority and status notes ignored, a warning for `implemented`, and the docs a scenario doc gives cases for in `related`: [docs-format.md](docs-format.md#docs-without-a-build-status).

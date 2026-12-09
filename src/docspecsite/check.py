@@ -30,6 +30,7 @@ from .docs import (
     derive_dir_layer,
     derive_doc_path,
     is_dir_index,
+    is_glossary,
     is_in_templates_dir,
     is_str_list,
     is_template,
@@ -333,8 +334,8 @@ class StatusNoteCheck(DocCheck):
         note, the first by line; each later one is a problem whose status still counts as given. A section status note
         is a problem in a doc with a single status, when its status is not listed, or when it gives the doc's first
         status. Each listed value after the first must be given by a status note. The full rules are the project's
-        requirement DSR-46. A doc in a layer without a build status is not checked either: its status notes are
-        ordinary notes.
+        requirement DSR-46. A doc without a build status is not checked either: its status notes are ordinary
+        notes.
 
         Docs: behavior/status-notes.md#requirements
         Docs: behavior/docs-format.md#docs-without-a-build-status
@@ -551,9 +552,10 @@ class TitleCheck(DocCheck):
 
 
 class RelatedOwnersCheck(DocCheck):
-    """The check that a doc without a build status names a current doc whose rules it gives cases for.
+    """The check that a doc in a layer without a build status names a current doc whose rules it gives cases for.
 
-    Such a doc names that doc in ``related``.
+    Such a doc, when it is not a glossary, names that doc in ``related``. A glossary it names may stay there but does
+    not count, since it has no build status.
 
     Docs: behavior/docs-format.md#docs-without-a-build-status
     Docs: behavior/commands/check.md#docs-without-a-build-status
@@ -561,7 +563,9 @@ class RelatedOwnersCheck(DocCheck):
     """
 
     # Messages
-    NO_CURRENT_OWNER_MESSAGE = '"related" names no {layers} doc that is neither deprecated nor redirect'
+    NO_CURRENT_OWNER_MESSAGE = (
+        '"related" names no {layers} doc with a build status that is neither deprecated nor redirect'
+    )
     ADD_OWNERS_HINT = 'add to "related" the {layers} docs whose rules this doc gives cases for'
     DEPRECATE_DOC_HINT = ', or write "status: deprecated" if they are all deprecated'
 
@@ -580,17 +584,18 @@ class RelatedOwnersCheck(DocCheck):
     def check(self, doc: Doc) -> list[Problem]:
         """Return the problems of a doc's ``related`` list: one if it names no current doc it gives cases for.
 
-        Only a doc in a layer without a build status is checked, and only when it is current or a draft; an
-        ``index.md``, a ``deprecated`` or ``redirect`` doc, a doc whose ``status`` the front-matter check rejects and
-        a doc without a ``related`` list of strings are not. A ``related`` entry counts when it names a doc of the
-        loaded docs in one of those layers that is neither ``deprecated`` nor ``redirect``. The problem is on the
-        doc's first line; its hint offers deprecating the doc when a named doc of those layers is ``deprecated``.
+        Only a doc in a layer without a build status is checked, and only when it is current or a draft. A glossary,
+        an ``index.md``, a ``deprecated`` or ``redirect`` doc, a doc whose ``status`` the front-matter check rejects
+        and a doc without a ``related`` list of strings are not. A ``related`` entry counts when it names a doc of the
+        loaded docs in one of those layers that has a build status (a glossary has none) and is neither ``deprecated``
+        nor ``redirect``. The problem is on the doc's first line; its hint offers deprecating the doc when a named doc
+        of those layers is ``deprecated``.
 
         Args:
             doc: Parsed doc whose ``related`` list is checked.
         """
         owner_layers = LAYERS_WITHOUT_BUILD_STATUS.get(derive_dir_layer(doc.path))
-        if owner_layers is None or is_dir_index(doc.path) or not self.is_checked(doc):
+        if owner_layers is None or is_glossary(doc.path) or is_dir_index(doc.path) or not self.is_checked(doc):
             return []
         owners = self.find_named_owners(doc, owner_layers)
         if any(not owner.status.is_retired for owner in owners):
@@ -613,9 +618,10 @@ class RelatedOwnersCheck(DocCheck):
         return not doc.status.is_written or doc.status.values == (Status.DRAFT,)
 
     def find_named_owners(self, doc: Doc, owner_layers: tuple[Layer, ...]) -> list[Doc]:
-        """Return the docs of the given layers that a doc's ``related`` list names, in list order.
+        """Return the docs with a build status of the given layers that a doc's ``related`` list names, in list order.
 
-        An entry is read as the link check reads it; one that names no doc of :attr:`doc_set` is left out.
+        An entry is read as the link check reads it; one that names no doc of :attr:`doc_set`, or a glossary, is left
+        out.
 
         Args:
             doc: Doc whose ``related`` list is read.
@@ -625,7 +631,7 @@ class RelatedOwnersCheck(DocCheck):
         for ref in DocLinks(doc).build_front_matter_refs():
             path = derive_doc_path(ref.target) if ref.kind == "related" else None
             owner = self.doc_set.by_path.get(path) if path is not None else None
-            if owner is not None and derive_dir_layer(owner.path) in owner_layers:
+            if owner is not None and owner.status.is_build_tracked and derive_dir_layer(owner.path) in owner_layers:
                 owners.append(owner)
         return owners
 

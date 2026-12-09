@@ -2,7 +2,7 @@
 title: Directory structure and depth
 summary: How docs are laid out on disk — one directory per layer, an index.md in every directory, depth derived from the path, and mirrored paths across layers.
 layer: meta
-status: [implemented, changed]
+status: implemented
 components: [docs-system]
 tags: [meta, structure, depth, rules]
 related:
@@ -87,8 +87,6 @@ When it needs sub-docs:
 3. delete `x.md`, or keep it as a **redirect doc** (`redirect_kind: became-directory`) pointing to `x/index.md` ([versioning.md](versioning.md#deleting-and-renaming)).
 
 ## Naming
-
-> **Changed, not built yet.** Glossaries still need a build status under docspecsite `v0.5.0` and older ([lifecycle.md](lifecycle.md#docs-without-a-build-status)).
 
 - lowercase, words separated by `-`: `order-sync.md`;
 - no `#`, `%` or `?` in file or directory names: they have a meaning in URLs and break links to the rendered page;

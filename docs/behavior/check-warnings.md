@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail-on` threshold decide whether a warning fails the check.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -73,8 +73,6 @@ The command line comes first so that continuous integration (CI) can be stricter
 So `--fail-on 0` lets a run pass with warnings even when the settings file sets a threshold.
 
 ## The warning kinds
-
-> **Changed, not built yet.** Only a scenario doc gets the `front-matter.ignored-build-status` warning.
 
 A kind's name has two parts joined by `.`: an area, such as `text`, and a name within it.
 The area only groups the names: no setting or behavior belongs to an area.
@@ -264,8 +262,6 @@ warning(level=2): doc.size: docs/architecture/docs-tooling.md: doc of 56012 char
 ```
 
 ## `front-matter.ignored-build-status`
-
-> **Changed, not built yet.** Only a scenario doc gets this warning, and its message names the scenarios layer.
 
 A doc without a build status gets this warning when its `status` field holds `implemented`, as [DSR-53](docs-format.md#docs-without-a-build-status) says.
 The warning is on the doc's first line, and its message, the same for every doc without a build status, is in [check.md](commands/check.md#docs-without-a-build-status).
