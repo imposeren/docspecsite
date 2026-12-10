@@ -21,7 +21,7 @@ related:
 The [`sphinx` renderer](sphinx.md) replaces the `internal` renderer, and this doc may not describe everything the `internal` renderer does.
 
 The `internal` renderer is the custom renderer of [DSS-0001](../decisions/DSS-0001-custom-per-doc-history-renderer.md) (an [architecture decision record](../../meta/glossary.md#adr)), kept behind the renderer seam only for the migration to the `sphinx` renderer, which [DSS-0009](../decisions/DSS-0009-sphinx-site-renderer.md) chose.
-A later release removes it with the `renderer` setting, the `--renderer` option and the `toc-min-headings` setting, which only it reads ([index.md](index.md#responsibilities-and-boundaries)).
+A later release removes it with the `renderer` setting, the `--renderer` option and the `toc-min-headings` setting, which only it reads ([index.md](index.md#context-and-scope)).
 Until then it stays as it is: new behavior of the site is built in the `sphinx` renderer only.
 This doc holds what is specific to it; what both renderers share (the build front, the output layout, the page anatomy, the caches' keys and roots) is in [index.md](index.md), and the `sphinx` renderer's site in [sphinx.md](sphinx.md) and [archive-pages.md](archive-pages.md).
 

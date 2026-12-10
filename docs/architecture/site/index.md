@@ -30,7 +30,7 @@ The `sphinx` renderer draws the latest doc pages, the index pages and the code r
 A diff page shows source text, highlighted with Pygments, and never goes through Sphinx.
 What the site shows is in [behavior/site.md](../../behavior/site.md); the history and link resolution are in [history.md](../history.md), statuses in [statuses.md](../statuses.md), and the code reference in [code-reference.md](../code-reference.md).
 
-## Responsibilities and boundaries
+## Context and scope
 
 - The build front owns everything a renderer must not decide twice: the backend and the ref, the loaded docs (`DocSet`) and history, the code at the ref, the parts, the version-aware link targets and markers, `--strict`, the output directory and the summary line.
 - A site renderer only places that input on pages: it alone decides the page layout, the HTML, and which files the site gets at which output paths; the front writes exactly the files the renderer lists.

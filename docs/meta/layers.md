@@ -8,12 +8,18 @@ tags: [meta, layers, rules]
 related:
   - meta/structure.md
   - meta/authoring.md
+  - meta/architecture-docs.md
 ---
 
 # Documentation layers
 
 A **layer** is one parallel view of the whole system, written for a particular reader and purpose.
 Layers are not sequential steps: the same feature typically appears in several layers at once, at mirrored paths (see [structure.md](structure.md#mirrored-paths)).
+
+**Each fact has one owning layer.**
+Another layer may name the fact in one clause with a link, and then adds only what its own reader needs and the owner does not say.
+Each layer below says what it owns and what it leaves to which layer.
+[Choosing a layer](#choosing-a-layer) gives the tests for a sentence.
 
 ## Overview
 
@@ -37,6 +43,9 @@ Changes here change how every other doc is written, so they should be rare and d
 ## behavior
 
 Plain-language requirements: concepts, capabilities, rules and constraints the way a non-developer would explain them.
+Behavior owns the rules of the product: what a person or an operator can do, see and rely on, and why.
+It leaves exact cases to scenarios, the look and wording of screens to ui, and how a rule is kept to architecture.
+Until the ui doc of a screen exists, a behavior doc may keep the words that the screen shows.
 **Not here:** class names, endpoints, database tables, library names.
 If a sentence would only make sense to a developer, it belongs in architecture.
 
@@ -45,20 +54,33 @@ If a sentence would only make sense to a developer, it belongs in architecture.
 Concrete, checkable situations in **Gherkin** (Feature / Scenario / Given / When / Then), embedded in Markdown so docs keep front matter and prose.
 Each scenario names its actor ("As an anonymous visitor", "As a signed-in customer with a saved payment method").
 Scenarios are precise enough to become automated acceptance tests later.
+They own the exact cases: concrete values in, a concrete outcome out.
+They leave the rule in general words to behavior, which each `Feature` links, and add no rule of their own.
 A scenario doc has no build status; each `Feature` links the section of the behavior or ui doc that owns its rule ([lifecycle.md](lifecycle.md#scenario-docs)).
 **Not here:** implementation details; UI pixel specifics unless they *are* the behavior.
 
 ## architecture
 
 Technical design: services, data model, integrations, infrastructure, tooling, and **decisions** recorded as ADRs ([architecture decision records](glossary.md#adr)) in `architecture/decisions/`.
-Explains *why*, including options rejected.
-It describes components, data, flows, invariants and decisions with their reasons, by their exact names.
-**Not here:** per-function or per-endpoint reference (that is the reference layer), and a library's internals or line-level mechanics: those belong in the code's docstrings and, for an algorithm that is not obvious, in a comment where it is implemented.
+Architecture owns how the system keeps the rules: the parts, their data and relations, flows, what is written in one database transaction, locks and leases, timeouts and recovery, and where each limit and setting is read and checked.
+It also owns the rules that only the system has, such as a lock order, and the guarantees the system itself keeps, such as what a crash leaves.
+It names each of them, and the place where each product rule is enforced, by their exact names.
+It says why this way, links the ADRs, and names the ways not taken that a builder would likely try ([architecture-docs.md](architecture-docs.md#ways-not-taken)).
+Its headings and how a doc is cut are in [architecture-docs.md](architecture-docs.md).
+An ADR owns one technology choice: the options, the pick, the reasons, and a short note on its use ([working-from-specs.md](../agents/working-from-specs.md#decision-records-adrs)).
+What is built with the choice is architecture's.
+**Not here:**
+
+- the product's rules: an architecture doc links the rule in behavior and says where and how it is enforced;
+- per-function or per-endpoint reference (that is the reference layer);
+- a library's internals or line-level mechanics: those belong in the code's docstrings and, for an algorithm that is not obvious, in a comment where it is implemented.
 
 ## ui
 
 The user interface: screens, user flows between them, layout and wireframes, and design-system rules (components, colors, typography).
 Describes what users *see*; the behavior layer says what the system *does*, scenarios say exactly what happens.
+Ui owns what is on a screen and how a person moves: screens, controls, their states, the exact words shown.
+It leaves whether something is allowed, and when, to behavior.
 **Not here:** frontend implementation (that is architecture).
 Wireframes and flows are kept as text-based diagrams (Mermaid) or images committed next to the doc.
 
@@ -89,7 +111,6 @@ Ask who needs the sentence you are writing:
 
 - a non-developer needs it → **behavior**
 - a tester needs to verify it → **scenarios**
-- a developer needs to build or operate it → **architecture**
 - it explains one function's contract → **docstring** (appears in **reference**)
 - it defines a web API endpoint → the endpoint's code and schema (appears in **reference**)
 - it says how to perform a task, step by step → **guides**
@@ -97,4 +118,46 @@ Ask who needs the sentence you are writing:
 - it is a fact about a third-party platform (API capabilities, limits, terms) → **reference** (`reference/external/`)
 - it tells an agent how to behave → **agents**
 
-The same fact may legitimately appear in several layers at different levels of technicality; each layer then links to the others ([linking.md](linking.md)).
+For a sentence that states a rule or a limit, two tests decide between behavior, scenarios, ui, architecture and an ADR.
+They are tests for a writer and a reviewer.
+Nobody goes through a doc sentence by sentence with them.
+
+**The thought test.**
+Imagine the system were built another way (nothing is rebuilt).
+Is the sentence still true?
+
+- Still true, and a person could check it in the running app: a product rule.
+  It belongs to **behavior**, and elsewhere it is a link.
+- Still true only for these concrete values: a **scenario**.
+- True only while this screen looks this way: **ui**.
+- No longer true: **architecture**.
+- It compares this way with another: the **ADR**, or "Ways not taken" of the architecture doc.
+
+**The tie-breaker**, for a sentence in an architecture doc that the thought test leaves in doubt: take the sentence out.
+Does a builder lose where or how something is done, or only what is done?
+Losing only "what" means the link already carried it.
+
+```mermaid
+flowchart TD
+    S["A sentence that states a rule or a limit"] --> A{"Still true if the system were built another way?"}
+    A -- no --> ARCH["architecture"]
+    A -- yes --> B{"Compares this way with another?"}
+    B -- yes --> ADR["the ADR, or Ways not taken"]
+    B -- no --> C{"True only for these concrete values?"}
+    C -- yes --> SC["scenarios"]
+    C -- no --> D{"True only while a screen looks this way?"}
+    D -- yes --> UI["ui"]
+    D -- no --> E{"Can a person check it in the running app?"}
+    E -- yes --> BEH["behavior, and a link elsewhere"]
+    E -- no --> SYS["architecture, as a rule only the system has"]
+    ARCH -. in doubt .-> T{"Taken out, does a builder lose where or how?"}
+    T -- no --> L["a link to behavior"]
+```
+
+**A rule that has no behavior home.**
+A rule that a person or an operator can observe gets its behavior home before the architecture that enforces it is written.
+When the area has no behavior doc, the writer adds the section or the doc first.
+A behavior doc is named after what the person knows, so its path may differ from the path of the architecture part that enforces its rules, and `related:` links the two both ways.
+A rule that only the system has needs no behavior home.
+
+A layer that names a fact another layer owns links it ([linking.md](linking.md)).

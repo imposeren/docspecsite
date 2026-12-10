@@ -74,7 +74,7 @@ The design: [site/index.md](../site/index.md).
 ## Consequences
 
 - **Dependencies.** About 25 packages more in the image and in the prek hook's environment, each listed with its reason in [docs-tooling.md](../docs-tooling.md#dependencies).
-  [DSR-23](../../behavior/distribution.md#requirements) and the guiding principle on dependencies ([architecture/index.md](../index.md#guiding-principles)) are reworded to the need: an established library before docspecsite's own code, each dependency with its reason, a new one by decision.
+  [DSR-23](../../behavior/distribution.md#requirements) and the guiding principle on dependencies ([architecture/index.md](../index.md#solution-strategy)) are reworded to the need: an established library before docspecsite's own code, each dependency with its reason, a new one by decision.
   Pygments, which Sphinx already brings, becomes a direct dependency for the highlighting of diff pages, which do not go through Sphinx ([site/archive-pages.md](../site/archive-pages.md#archive-pages)).
 - **Two code readers** (known risk).
   `check --optional-checks code` reads the code with griffe, the site's code reference with sphinx-autoapi and astroid.

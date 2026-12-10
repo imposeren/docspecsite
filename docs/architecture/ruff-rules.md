@@ -38,26 +38,29 @@ The default set is the one the pinned Ruff version enables when no rules are sel
 A Ruff upgrade can add rules to it; the upgrade fixes their hits in its own commit.
 The rule sets below are listed even where the default set already has some of their rules, so they stay checked if a later default set drops them:
 
-| Rules | What they check |
-| -- | -- |
-| `E`, `W` | pycodestyle errors and warnings: indentation, whitespace, line length, statement layout. |
-| `F` | Pyflakes: undefined and unused names, unused imports, invalid syntax-level constructs. |
-| `I` | Import sorting into sections (see below). |
-| `UP` | pyupgrade: newer syntax where the project's Python version allows it (e.g. `list[int]` instead of `List[int]`). |
-| `B` | flake8-bugbear: likely bugs, such as mutable default arguments or calls in defaults. |
-| `N` | pep8-naming: naming conventions, e.g. `CamelCase` classes and exception names ending in `Error`. |
-| `ISC` | Implicit string concatenation: long strings are split as adjacent literals in parentheses, not joined with `+`. |
-| `S101` | No `assert` outside tests (it disappears under `python -O`); tests are exempt. |
-| `BLE001` | No catch-all `except Exception`; a deliberate one carries a `# noqa: BLE001` with its reason. |
-| `PLW0603` | No `global` statements. |
-| `TID252` | Relative imports only one level deep (`from .x`, never `from ..x`). |
-| `D1` | Public modules, classes, functions and methods have a docstring; tests are exempt. |
-| `D205`, `D212` | A docstring's summary is one line that starts on the line of the opening quotes, followed by a blank line. |
-| `D417` | Every parameter is documented in the `Args:` section of a docstring (Google convention, set in the base). |
-| `PLC0415` | Imports sit at the top of the module; a deliberate import inside a function is for an optional dependency and carries a `# noqa: PLC0415` with its reason. |
-| `ERA001` | No commented-out code. |
-| `TD003` | A `TODO` comment links to an issue. |
-| `C901`, `PLR0912`, `PLR0915` | Size limits per function, at Ruff's defaults: McCabe complexity at most 10, at most 12 branches, at most 50 statements. A function kept over a limit carries a `# noqa: <code>` with its reason. |
+- `E`, `W`: pycodestyle errors and warnings: indentation, whitespace, line length, statement layout.
+- `F`: Pyflakes: undefined and unused names, unused imports, invalid syntax-level constructs.
+- `I`: import sorting into sections (see below).
+- `UP`: pyupgrade: newer syntax where the project's Python version allows it (e.g. `list[int]` instead of `List[int]`).
+- `B`: flake8-bugbear: likely bugs, such as mutable default arguments or calls in defaults.
+- `N`: pep8-naming: naming conventions, e.g. `CamelCase` classes and exception names ending in `Error`.
+- `ISC`: implicit string concatenation: long strings are split as adjacent literals in parentheses, not joined with `+`.
+- `S101`: no `assert` outside tests, since it disappears under `python -O`.
+  Tests are exempt (below).
+- `BLE001`: no catch-all `except Exception`.
+  A deliberate one carries a `# noqa: BLE001` with its reason.
+- `PLW0603`: no `global` statements.
+- `TID252`: relative imports only one level deep (`from .x`, never `from ..x`).
+- `D1`: public modules, classes, functions and methods have a docstring.
+  Tests are exempt (below).
+- `D205`, `D212`: a docstring's summary is one line that starts on the line of the opening quotes, followed by a blank line.
+- `D417`: every parameter is documented in the `Args:` section of a docstring (Google convention, set in the base).
+- `PLC0415`: imports sit at the top of the module.
+  A deliberate import inside a function is for an optional dependency and carries a `# noqa: PLC0415` with its reason.
+- `ERA001`: no commented-out code.
+- `TD003`: a `TODO` comment links to an issue.
+- `C901`, `PLR0912`, `PLR0915`: size limits per function, at Ruff's defaults: McCabe complexity at most 10, at most 12 branches, at most 50 statements.
+  A function kept over a limit carries a `# noqa: <code>` with its reason.
 
 Imports come in four blank-line-separated sections: standard library, third-party, first-party (the project's own package, as the tests import it), and the package's own modules as single-dot relative imports (`from .x import …`; `from ..x` is not allowed).
 

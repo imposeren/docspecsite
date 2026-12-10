@@ -27,13 +27,13 @@ related:
 
 ## Project Claude files
 
-| Path | Purpose |
-| -- | -- |
-| `CLAUDE.md` | Always-loaded entry point: project, hard rules, commands, pointers. |
-| `.claude/skills/new-doc/SKILL.md` | The `/new-doc` skill. |
-| `.claude/agents/spec-writer.md` | Subagent for the spec in every layer: behavior, scenarios, ui and architecture docs, `proposed` ADRs (architecture decision records) and external platform facts; doesn't touch code. |
-| `.claude/agents/task-collector.md` | Subagent for the task brief that starts a plan: the docs and sections to build, acceptance criteria, ADRs, open questions, proposed defaults and a reading list; reads only the docs. |
-| `.claude/settings.local.json` | Personal settings (gitignored). |
+- `CLAUDE.md`: Always-loaded entry point: project, hard rules, commands, pointers.
+- `.claude/skills/new-doc/SKILL.md`: The `/new-doc` skill.
+- `.claude/agents/spec-writer.md`: Subagent for the spec in every layer: behavior, scenarios, ui and architecture docs, `proposed` ADRs (architecture decision records) and external platform facts.
+  It doesn't touch code.
+- `.claude/agents/task-collector.md`: Subagent for the task brief that starts a plan: the docs and sections to build, acceptance criteria, ADRs, open questions, proposed defaults and a reading list.
+  It reads only the docs.
+- `.claude/settings.local.json`: Personal settings (gitignored).
 
 The `spec-writer` agent's model and effort come from the project's Copier answers `spec_writer_model` and `spec_writer_effort` (empty: the session's).
 

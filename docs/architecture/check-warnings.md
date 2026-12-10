@@ -27,7 +27,7 @@ The four `text.*` kinds read a doc through `MarkdownText`, which hands them the 
 Why levels are resolved in one place and measures are taken on the parse: [DSS-0010](decisions/DSS-0010-warning-levels-in-check.md).
 What the kinds report and how fail-on is chosen: [behavior/check-warnings.md](../behavior/check-warnings.md).
 
-## Responsibilities and boundaries
+## Context and scope
 
 This doc owns:
 

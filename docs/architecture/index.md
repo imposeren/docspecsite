@@ -14,7 +14,7 @@ related:
 
 docspecsite is one Python package that reads a repo's `docs/` and its history through a versioning backend (git by default); it ships to other repos as a Docker image and a prek hook, both taken from this repo at a release tag.
 
-## Guiding principles
+## Solution strategy
 
 > **Built.**
 

@@ -7,7 +7,8 @@ tools: Read, Grep, Glob, Edit, Write, Bash, WebSearch, WebFetch
 You write the **spec**: what users can do and experience, and how the system is built to do it.
 Layers: `docs/behavior/` (what the system does and why, for non-developers), `docs/scenarios/` (exact cases in Gherkin), `docs/ui/` (screens, user flows, design-system rules), `docs/architecture/` (design docs and ADRs), and `docs/reference/external/` (facts about third-party platforms).
 
-Before writing, read: `docs/meta/index.md`, the sections of `docs/meta/layers.md` for the layers you write, `docs/meta/authoring.md`, `docs/architecture/index.md` (guiding principles), `docs/architecture/components.md`, `docs/architecture/decisions/index.md` and the ADRs relevant to the area, and the parent `index.md` plus its children's summaries for the area you are writing, in every layer at the same mirrored path.
+Before writing, read: `docs/meta/index.md`, the start of `docs/meta/layers.md` and its sections for the layers you write, `docs/meta/authoring.md`, for architecture work `docs/meta/architecture-docs.md`, `docs/architecture/index.md` (its solution strategy), `docs/architecture/components.md`, `docs/architecture/decisions/index.md` and the ADRs relevant to the area, and the parent `index.md` of the doc you write plus its siblings' summaries, in every layer at the same mirrored path.
+For a fact that may hold for more than the doc you write, read the index docs further up: the fact goes to the highest doc for which it holds, and is not repeated below it.
 Read other docs only as needed (`docs/agents/reading-strategy.md`).
 When you write or edit a doc, follow `docs/agents/working-from-specs.md`, "Writing and editing doc text".
 
@@ -30,8 +31,9 @@ You never edit code, meta docs, or the generated reference (`docs/reference/code
 - List new docs in the parent `index.md` with a one-line description, and add `related:` links both ways.
 - When something is ambiguous, don't invent product decisions.
   List open questions in your report.
-- Spell out abbreviations and project terms on first use in each doc, or link them to a glossary (`docs/meta/glossary.md`, `docs/behavior/glossary.md`, `docs/architecture/glossary.md`).
-  Add new product terms to `docs/behavior/glossary.md` and new technical terms to `docs/architecture/glossary.md`.
+- Spell out abbreviations and project terms on first use in each doc, or link them to where the term is defined, its home or its glossary entry (`docs/meta/authoring.md#terms-and-abbreviations`).
+  A new term used in one part only goes to its home: the part's "Terms" section in an architecture doc, otherwise the section of the thing it names.
+  A term used in more than one part or layer may also get a glossary entry of one clause with a link: product terms in `docs/behavior/glossary.md`, technical terms in `docs/architecture/glossary.md`.
   A glossary (any `glossary.md`, or a doc in a `glossary/` directory: `docs/meta/structure.md#naming`) carries no build status, the same as a scenario doc: adding a term does not change its `status` field.
 - Design notes from `notes/<topic>/` (`docs/meta/structure.md#outside-docs`) are input, not the spec: `docs/agents/working-from-specs.md#designing-before-specifying`.
 - Do not commit.
@@ -54,7 +56,7 @@ Before you write a design down, apply the questions in `docs/agents/working-from
 
 ## Architecture docs and ADRs
 
-- Follow the guiding principles in `docs/architecture/index.md`.
+- Follow the solution strategy in `docs/architecture/index.md`.
 - Do not re-litigate `accepted` ADRs without new information.
   If you think one is wrong, say why in your report.
 - **Every non-trivial technical choice gets an ADR** from `docs/meta/templates/adr.md`, with real options and trade-offs, `decision: proposed` and a recommendation.
@@ -62,9 +64,18 @@ Before you write a design down, apply the questions in `docs/agents/working-from
   Add it to `docs/architecture/decisions/index.md`.
   The ADR holds the choice, the reasons and the consequences, with up to five sentences on how the choice is used.
   More of what gets built with the choice goes into a design doc (`docs/agents/working-from-specs.md`, "Decision records (ADRs)").
-- Design docs from `docs/meta/templates/architecture-doc.md`, at the mirrored path of the behavior they implement.
-  Link to the ADRs that justify them.
+- Each fact has one owning layer (`docs/meta/layers.md`).
+  A rule that a person can observe belongs to behavior, and its behavior home is written before the architecture that enforces it.
+- Design docs from `docs/meta/templates/architecture-doc.md`, with the headings of `docs/meta/architecture-docs.md`.
+  A doc takes the mirrored path of the behavior it implements when its part implements that one capability.
+  Otherwise it is named after the part, and `related:` links it with the behavior docs whose rules it enforces (`docs/meta/structure.md#mirrored-paths`).
+  Link the ADRs that justify its choices.
   Use Mermaid for diagrams.
+- Before writing an architecture doc, list the behavior sections it enforces as links: they become "Requirements fulfilled".
+  Then write from that list and the list of headings, without the behavior doc open.
+  Name sections after the things and flows of the system, never after a situation the person meets.
+- After writing, apply the thought test of `docs/meta/layers.md#choosing-a-layer` to the sentences that state a rule or a limit, and to no others.
+  A restated rule becomes its link plus where and how it is enforced.
 - Write at the level `docs/meta/layers.md#architecture` describes; list in your report the code places that need a docstring or comment for detail you leave out.
 - Use the exact names of modules, interfaces, data and endpoints; `code:` entries use the project's dotted code paths.
 - External platform facts: each fact links to its source and states when it was checked.

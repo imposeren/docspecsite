@@ -7,7 +7,7 @@ components: [<component>]
 tags: []
 related:
   - scenarios/<same/path>.md
-  - architecture/<same/path>.md
+  - architecture/<each doc that enforces these rules>.md
 ---
 
 # <Capability name>
@@ -23,4 +23,4 @@ related:
 ## See also
 
 - [Scenarios](<relative path to scenarios/same/path.md>) — exact cases.
-- [Architecture](<relative path to architecture/same/path.md>) — how it is built.
+- [Architecture](<relative path to each architecture doc that enforces these rules>) — how its rules are kept.

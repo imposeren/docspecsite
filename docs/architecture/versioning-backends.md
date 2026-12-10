@@ -25,7 +25,7 @@ A backend is a class behind one history-level contract ([DSS-0006](decisions/DSS
 docspecsite ships two: `git`, which reads history with the `git` command line ([DSS-0007](decisions/DSS-0007-git-command-line.md)) and is itself built from a history-level class on top of a low-level git class, and `none`, which reads everything from disk and gives each doc one version.
 The behavior is in [behavior/versioning-backends.md](../behavior/versioning-backends.md) (DSR-38, DSR-40 to DSR-42).
 
-## Responsibilities and boundaries
+## Context and scope
 
 | Core | Backend |
 | -- | -- |

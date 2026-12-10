@@ -38,6 +38,8 @@ The front matter and the title are required, and `docspecsite check` enforces th
 
 - **Self-contained at its depth.**
   Define terms or link to where they are defined; do not rely on the reader having read sibling docs.
+  A link with a one-clause gist counts as self-contained for a fact that another layer owns.
+  A doc does not repeat what the index docs above it say: a reader who misses context finds it there ([architecture-docs.md](architecture-docs.md#where-a-piece-goes)).
 - **Point, don't paste.**
   Never copy what a deeper doc says: summarize it in one line and link it.
   Duplicated details drift apart.
@@ -45,7 +47,12 @@ The front matter and the title are required, and `docspecsite check` enforces th
   It keeps the link, a gist of one clause, and what this doc adds.
   The same holds for a detail that a third party owns, such as a tool or a standard: name the owner, or link its page under `docs/reference/external/`.
   A scenario doc's Feature introduction links the rule it has cases for and does not restate it.
-  The same fact at another technical level is not a restatement: each layer says its own part and links the others.
+  Between layers the same holds: each fact has one owning layer, and another layer names it in one clause with a link and adds only its own part ([layers.md](layers.md)).
+- **Two columns are a list.**
+  A table is for three or more columns compared down the rows.
+  Content with two columns is a list, `- **Item**: text`.
+  A table that tooling reads stays a table, such as the component list in `architecture/components.md`, the vocabularies in [vocabulary.md](vocabulary.md) and the milestones in `roadmap.md`.
+  A glossary with a heading per term keeps its headings, because other docs link their anchors.
 - **Say what is *not* covered** and where it lives, when a reader is likely to look here for it.
 - **Be concrete.**
   Exact names, values, limits and examples beat adjectives.
@@ -56,15 +63,21 @@ The front matter and the title are required, and `docspecsite check` enforces th
 - **Present tense, target state.**
   "The system does X", never "we will add X" or "X was changed".
   A spec says what the system does.
-  Why another way was not taken goes to the ADR of the decision, or stays in the design note, and the spec links the ADR.
+  Why another way was not taken goes to the ADR of the decision, or briefly to an architecture doc's "Ways not taken" ([architecture-docs.md](architecture-docs.md#ways-not-taken)), and the spec links the ADR.
   A statement of what is not covered, with where it lives, stays allowed.
 
 ## Terms and abbreviations
 
-The **first use** of an abbreviation or project-specific term in each doc is either spelled out — "ADR (architecture decision record)" — or linked to its glossary entry.
+The **first use** of an abbreviation or project-specific term in each doc is either spelled out — "ADR (architecture decision record)" — or linked to where the term is defined: its home, or its glossary entry.
 A doc may be the first one someone (or an agent) reads, so never assume terms were introduced elsewhere.
 IDs defined in another doc (e.g. requirement numbers like DSR-3, or ADR IDs like BASE-0004) are always **links** to where they are defined, at every mention, not only the first.
-New terms are added to the right glossary in the same change: [meta/glossary.md](glossary.md) (documentation terms), [behavior/glossary.md](../behavior/glossary.md) (product terms), [architecture/glossary.md](../architecture/glossary.md) (technical terms and tools).
+A term has one **home**, where it is defined in full: the "Terms" section of the part that uses it, or the section of the thing it names.
+
+- A term used in one part only (one doc, or one folder) is defined at its home and is not in a glossary.
+- A term used in more than one part or layer may also have a glossary entry: one clause and a link to its home.
+- A term without a home, such as a tool's name, is defined in the glossary itself.
+
+Glossary entries go to the right glossary in the same change: [meta/glossary.md](glossary.md) (documentation terms), [behavior/glossary.md](../behavior/glossary.md) (product terms), [architecture/glossary.md](../architecture/glossary.md) (technical terms and tools).
 
 ## Line breaks
 
@@ -120,7 +133,7 @@ These move out of a parenthesis:
 - **A detail a third party owns.**
   Name the owner instead of restating a tool's or a standard's rules, as in "one that pip accepts" or "not a valid Python identifier".
 - **A term definition.**
-  It becomes a link to the term's glossary entry: "ADR (architecture decision record)" becomes a link to the glossary's ADR entry.
+  It becomes a link to where the term is defined, its home or its glossary entry: "ADR (architecture decision record)" becomes a link to the glossary's ADR entry.
 - **Our own system's details.**
   A few short examples are fine, as in "letters, digits and underscores, etc.".
   The full rule spelled out goes to its own sentence or to the section that owns it.
@@ -141,6 +154,9 @@ The check reports a nested parenthesis as the `text.nested-parentheses` warning 
   Steps describe *what*, not *how* ("When I place the order", not "When I click the blue button").
 - **architecture** — technical, with reasoning.
   It names the parts that carry a design decision and leaves a full catalogue of classes or modules to the code reference.
+  It holds what stays true across a rewrite of the code: which part owns what, what is written in one database transaction, the lock and its order, what a failure leaves and who repairs it, where a setting is read.
+  It holds each capability of an interface with its purpose and limits, at the place that uses it, and leaves the names, types and defaults of arguments to the docstring.
+  Its headings come from [architecture-docs.md](architecture-docs.md).
   Diagrams as Mermaid code blocks.
   Decisions as ADRs ([architecture decision records](glossary.md#adr)); design docs link to the ADRs that justify them.
 - **ui** — what the user sees: screens, flows, layout; diagrams as Mermaid or committed images. No implementation details.

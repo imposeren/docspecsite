@@ -62,7 +62,7 @@ flowchart TD
 - **Vocabulary.** `docspecsite.docs` holds the closed vocabularies as enums: the statuses (`Status`, in the status board's order, with the build statuses as a named subset), the layers (`Layer`), the priorities (`Priority`, also the status board's order) and the roadmap fields (`RoadmapField`).
   `docspecsite.schema` builds on it and holds the default status note texts by status and the one rule for a valid `status` front-matter field.
   The project's `status-notes` setting, held by `ProjectConfig`, replaces default texts.
-- **Docs without a build status.** Two method rules say which docs these are, both in `docspecsite.docs`, and neither is a setting in `docspecsite.toml` ([guiding principles](index.md#guiding-principles)).
+- **Docs without a build status.** Two method rules say which docs these are, both in `docspecsite.docs`, and neither is a setting in `docspecsite.toml` ([guiding principles](index.md#solution-strategy)).
   The table of layers without a build status is keyed by `Layer` and sits next to the values a status list may hold, since `DocStatus` needs both and `docspecsite.schema` already builds on `docspecsite.docs`.
   It maps each such layer to the layers whose docs its docs must name in `related` (today `scenarios` → `behavior`, `ui`).
   `DocStatus` and the related check read the table, never a layer name, so another such layer is one more entry, added once the method's `docs/meta/` names it.

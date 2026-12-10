@@ -17,7 +17,7 @@ Each glossary covers its own kind of term:
 - **product terms** (what users see and talk about) — [behavior/glossary.md](../behavior/glossary.md);
 - **technical terms and tools** — [architecture/glossary.md](../architecture/glossary.md).
 
-Rule: the **first use** of an abbreviation or project-specific term in a doc is either spelled out or linked to its glossary entry ([authoring.md](authoring.md#terms-and-abbreviations)).
+Rule: the **first use** of an abbreviation or project-specific term in a doc is either spelled out or linked to where the term is defined, its home or its glossary entry ([authoring.md](authoring.md#terms-and-abbreviations)).
 
 ## Terms
 

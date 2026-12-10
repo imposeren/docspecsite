@@ -16,6 +16,8 @@ related:
 
 Work that touches two or more docs in one layer, or sections of a partly built doc first gets a **task brief**: an index into the specs that says what to build and where its rules are.
 A doc together with its [mirrored](../meta/structure.md#mirrored-paths) counterparts in other layers counts as one doc: work on one whole doc and its mirrors goes straight to the plan.
+A counterpart that `related:` links where the paths differ counts as a mirror too, at most one per layer.
+Work that touches two or more docs of one layer still gets a task brief, also when the `related:` field links them all to one doc.
 
 1. A fresh agent that works only over the docs (in Claude Code, the `task-collector` agent) writes the brief as the first section of the plan file, `notes/<topic>/plan.md` in the work branch's [notes folder](../meta/structure.md#outside-docs).
    It does not read the code: where the change goes in the code is for the planner and the implementer to find.
@@ -29,6 +31,7 @@ A doc together with its [mirrored](../meta/structure.md#mirrored-paths) counterp
    - **Open questions:** each place where a builder would build something wrong without an answer and a wrong choice is costly to undo (stored data, an interface or message others rely on, a rule in another doc) — a rule the work needs that no doc gives, two docs that disagree, a needed decision without an ADR — each with a recommended answer.
    - **Defaults:** each other case in the scope's sections where the choice changes what a user sees, with the default the brief proposes; a case where any reasonable choice gives the same result, and misuse the scope's docs do not touch, is not listed.
    - **Reading list:** each doc to read, with one line on what the implementer needs from it.
+     It names an index doc above an architecture doc where that doc relies on it for context, since a doc does not repeat what its parents say ([reading-strategy.md](reading-strategy.md#steps)).
 3. The open questions go to the user in at most two rounds of dialog; the questions left after them, and the defaults, are shown in one message, each with why it should be answered or the default taken for it, and the user may answer any of them there.
    The user accepts or replaces each default; a replaced default is handled as an answered question.
    No new questions are prepared after that, unless one of the user's own answers opens a new point: then one follow-up question about that point, asked the same way.
@@ -73,6 +76,8 @@ A doc together with its [mirrored](../meta/structure.md#mirrored-paths) counterp
 
 Edit the docs to describe the **new target state** in every layer concerned (behavior → scenarios → ui → architecture), set them to `changed` (for what the code already implements in an older form) or `specified` (for what is new), or mark only the sections that change ([meta/lifecycle.md](../meta/lifecycle.md#partly-built-docs)).
 A scenario doc is edited in place without a build status, and the section that owns its new or changed cases is marked `changed` when it is `implemented` ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)).
+A change is written in the layer that owns the fact ([meta/layers.md](../meta/layers.md)).
+The other layers change only where their own part changes.
 Commit them together with a subject like `spec: <what changed>`.
 That commit is the change request; implementing it follows the steps above.
 Write and edit the doc text as [Writing and editing doc text](#writing-and-editing-doc-text) says.
@@ -88,11 +93,13 @@ In Claude Code this is the superpowers `brainstorming` skill, then `writing-plan
    It is a working note of the branch: nothing under `docs/` links to it.
 2. **Specs:** once the user approves the design, the listed docs are written as usual (the [meta rules](../meta/index.md), the agents' own rules), with the note as input, not as the spec.
    They stand on their own and don't copy the note's structure; technical choices become `proposed` ADRs ([below](#decision-records-adrs)).
+   The note's open points and likely changes stay in the note, and its weighed approaches go to an architecture doc's "Ways not taken" only as far as [meta/architecture-docs.md](../meta/architecture-docs.md#ways-not-taken) allows.
    Where the note conflicts with existing docs or ADRs, the conflict goes to the user instead of the note winning.
    Then a fresh subagent that has not seen the design or the code reads the behavior, scenario and ui docs the `spec-writer` lists in its report, and rewrites what a non-developer user would not understand.
    Its rewrite is checked for meaning: another fresh subagent compares the text before and after it and lists every rule, case, condition, default or message that was lost, added or changed; each one is fixed or goes to the user.
    Then a builder check on the specs: a fresh subagent that can read the code, and look up its symbols and their uses with the language server where the project has one, reads the new and changed specs as the planner of their implementation would, and lists every place where it would have to guess: a missing message or rule, a case two requirements answer differently, a planned code location that does not fit the code.
    Each one is fixed in the spec or goes to the user.
+   A missing rule is fixed in the layer that owns it, and the other layer gets at most a link.
    The user reviews the specs after these steps, so they read the text once, in its final form; each step is its own commit on the spec branch, so its changes show as a plain diff.
 3. **Plan:** only once those docs are `specified` (scenario docs: agreed, without `status`), an implementation plan in `notes/<topic>/plan.md` that cites them as its spec, starting with a [task brief](#preparing-a-task-brief) for work that touches two or more docs in one layer, or sections of a partly built doc; then [implementing](#implementing-a-specified-doc) as above.
 
@@ -110,7 +117,7 @@ Every design, in a design note or written straight into specs, questions each as
 
 ## Writing a new doc
 
-Use the `/new-doc` skill (Claude Code) or copy a [template](../meta/templates/index.md); place it at the mirrored path; list it in the parent `index.md` with a one-line description; add `related:` links both ways.
+Use the `/new-doc` skill (Claude Code) or copy a [template](../meta/templates/index.md); place it at the mirrored path, or for an architecture doc as [meta/structure.md](../meta/structure.md#mirrored-paths) says; list it in the parent `index.md` with a one-line description; add `related:` links both ways.
 Write its text as [Writing and editing doc text](#writing-and-editing-doc-text) says.
 
 ## Writing and editing doc text
@@ -128,6 +135,7 @@ Follow these steps whenever you write or edit a doc.
    The "Keep it small" item of [authoring.md](../meta/authoring.md#writing-for-agents-as-well-as-humans) says why the split is advice.
 
 Step 4 limits the fixes to your own lines, so that a small spec change does not turn into a rewrite of the doc.
+A fix after a review follows the same rule as a change: it goes to the layer that owns the fact, and the other layers get at most a link.
 
 ## Decision records (ADRs)
 

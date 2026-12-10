@@ -20,21 +20,17 @@ Claude Code talks to the server through a plugin and gives the agent an `LSP` to
 This project's languages and their language servers, chosen when it was created from the template; the plugins are enabled in `.claude/settings.json`, so everyone working in the repo gets the same ones.
 How to add a plugin marketplace and enable a plugin: [Claude Code's plugin docs](https://code.claude.com/docs/en/discover-plugins).
 
-| Language | Server |
-| -- | -- |
-| Python | `pyrefly-lsp@claude-pyrefly-lsp` ([PYRF-0001](../architecture/decisions/PYRF-0001-pyrefly-language-server.md)) |
+- **Python**: `pyrefly-lsp@claude-pyrefly-lsp` ([PYRF-0001](../architecture/decisions/PYRF-0001-pyrefly-language-server.md))
 
 For a language added later, use the official `<language>-lsp` plugin for it from Anthropic's `claude-plugins-official` marketplace, if there is one, such as `pyright-lsp`, `typescript-lsp`, `gopls-lsp` or `rust-analyzer-lsp`, and enable it in `.claude/settings.json`.
 The plugin only tells Claude Code how to start the server; the server itself must be installed where the plugin's README says.
 
 ## Which tool
 
-| Question | Use |
-| -- | -- |
-| Where is X defined? Who uses X? | `LSP` tool: go to definition, find references. |
-| Signature, types and docstring of one symbol | `LSP` tool: hover. |
-| Outline of one file | `LSP` tool: document symbols. |
-| Type errors after an edit | Reported automatically after each edit; no command needed. |
+- **Where X is defined, and who uses X**: the `LSP` tool's go to definition and find references.
+- **Signature, types and docstring of one symbol**: the `LSP` tool's hover.
+- **Outline of one file**: the `LSP` tool's document symbols.
+- **Type errors after an edit**: reported automatically after each edit, with no command needed.
 
 ## Rules
 

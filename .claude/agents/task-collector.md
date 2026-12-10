@@ -63,6 +63,8 @@ Already described as a task: <link to the list, or its items word for word when 
 - docs/<path>.md — <what the implementer needs from it>
 ```
 
+List an index doc above an architecture doc where that doc relies on it for context, as `working-from-specs.md#preparing-a-task-brief` says.
+
 For a `changed` doc or section, give the commit that changed it (`git log --format='%h %as %s' -- docs/<path>`), so the implementer can read the diff.
 
 ## Report

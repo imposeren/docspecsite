@@ -37,6 +37,7 @@ What any docs tooling must provide is specified in [docspecsite's docs](https://
 ## Docs in this folder
 
 - [layers.md](layers.md) — What each layer is for and what does *not* belong in it.
+- [architecture-docs.md](architecture-docs.md) — The headings an architecture doc picks from, and how it links the rules it enforces.
 - [structure.md](structure.md) — Directory layout, depth, `index.md`, mirrored paths, growing a doc into a folder.
 - [front-matter.md](front-matter.md) — Required and optional fields and their meaning.
 - [linking.md](linking.md) — Link kinds (up/down/across/code), link syntax, backlinks.

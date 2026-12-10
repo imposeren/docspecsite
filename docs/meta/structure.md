@@ -9,6 +9,7 @@ related:
   - meta/layers.md
   - meta/linking.md
   - meta/versioning.md
+  - meta/architecture-docs.md
 ---
 
 # Directory structure and depth
@@ -75,6 +76,9 @@ architecture/orders/checkout.md   how it is implemented
 
 This lets humans and agents guess where the counterpart lives, and lets tooling flag missing counterparts.
 Not every part needs a doc in every layer — e.g. most infrastructure topics exist only in architecture.
+An architecture doc takes the mirrored path when its part implements that one capability.
+A part that serves several capabilities, or none directly, such as a job queue, is named after the part, and `related:` links it with the behavior docs whose rules it enforces, both ways.
+A doc mirrors the path, never the headings: an architecture doc's sections come from [architecture-docs.md](architecture-docs.md), not from the behavior doc's outline.
 A part's path segments should come from the project's components (see [vocabulary.md](vocabulary.md)) where possible.
 
 ## Growing a doc into a directory

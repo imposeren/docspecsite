@@ -107,13 +107,12 @@ A note line with a label that is not a known kind is ordinary text, so new kinds
 
 ### Status notes
 
-A status note is a section note that starts with one of these exact texts; they are the docs tooling's defaults, and a project may set its own, for example to write its docs in another language.
+A status note is a section note that starts with one of these exact texts.
+They are the docs tooling's defaults, and a project may set its own, for example to write its docs in another language.
 
-| Status note | The section is |
-| -- | -- |
-| `> **Not built yet.**` | `specified`: not built at all. |
-| `> **Changed, not built yet.**` | `changed`: the code implements an older form of this section. |
-| `> **Built.**` | `implemented`, in a doc whose first value is `specified` or `changed`. |
+- `> **Not built yet.**`: the section is `specified`, not built at all.
+- `> **Changed, not built yet.**`: the section is `changed`, and the code implements an older form of it.
+- `> **Built.**`: the section is `implemented`, in a doc whose first value is `specified` or `changed`.
 
 Text may follow on the same line, such as what still works the old way: `> **Changed, not built yet.** Exports still use the old file name.`
 A status note is plain text: it reads as an ordinary note on GitHub, in editors and on the rendered site.
@@ -158,11 +157,11 @@ The doc's status notes are then redone: every section whose state differs from t
 
 Architecture decision records ([ADRs](glossary.md#adr)) also carry `decision`:
 
-| `decision` | Meaning |
-| -- | -- |
-| `proposed` | Suggested, not yet agreed. |
-| `accepted` | Agreed. Its `status` then tracks whether it is built (`specified` / `implemented`). |
-| `superseded` | Replaced; `superseded_by` points to the newer ADR. ADR text is not rewritten. |
+- `proposed`: suggested, not yet agreed.
+- `accepted`: agreed.
+  Its `status` front-matter field then tracks whether it is built (`specified` / `implemented`).
+- `superseded`: replaced by a newer ADR, which `superseded_by` points to.
+  ADR text is not rewritten.
 
 The ADR index (`architecture/decisions/index.md`) lists each ADR as `- [<PREFIX>-NNNN](<PREFIX>-NNNN-<slug>.md) — <decision>, <status> — <title>`, so both are visible at a glance; it groups ADRs by prefix ([structure.md](structure.md#adr-ids)).
 
