@@ -101,13 +101,13 @@ def test_check_indexes_children(docs_tree: Path) -> None:
         "# Guides\n\n"
         "Prose mentioning [prose.md](prose.md) does not count.\n\n"
         "- [early.md](early.md) — A list before the section does not count.\n\n"
-        "## Children\n\n"
+        "## Docs in this folder\n\n"
         "- [listed.md](listed.md) — Has a description.\n"
         "- [bare.md](bare.md)\n"
         "- [one/](one/) — A directory linked as a directory.\n"
         "- [two/](two/index.md) — Linked via its index.\n\n"
         "| Doc | About |\n|---|---|\n| [row.md](row.md) | A table row does not count. |\n\n"
-        "### Notes\n\n- [sub.md](sub.md) — A subsection still belongs to Children.\n\n"
+        "### Notes\n\n- [sub.md](sub.md) — A subsection still belongs to the docs list.\n\n"
         "## See also\n\n- [after.md](after.md) — After the section does not count.\n",
     )
     for name in ("listed", "bare", "row", "prose", "early", "after", "sub", "unlisted"):
@@ -118,7 +118,7 @@ def test_check_indexes_children(docs_tree: Path) -> None:
     write_doc(
         docs_tree,
         "index.md",
-        "## Children\n\n- [roadmap.md](roadmap.md) — M.\n- [meta/index.md](meta/index.md) — R.\n"
+        "## Docs in this folder\n\n- [roadmap.md](roadmap.md) — M.\n- [meta/index.md](meta/index.md) — R.\n"
         "- [architecture/index.md](architecture/index.md) — A.\n- [guides/](guides/index.md) — G.\n",
     )
     problems = find_index_problems(docs_tree)
@@ -139,14 +139,14 @@ def test_check_indexes_children(docs_tree: Path) -> None:
 
 def test_check_indexes_without_children_section(docs_tree: Path) -> None:
     write_doc(docs_tree, "index.md", ROOT_INDEX_WITH_GUIDES)
-    write_doc(docs_tree, "guides/index.md", "# Guides\n\n- [a.md](a.md) — Listed, but not under Children.\n")
+    write_doc(docs_tree, "guides/index.md", "# Guides\n\n- [a.md](a.md) — Listed, but not under the docs list.\n")
     write_doc(docs_tree, "guides/a.md")
     assert find_index_problems(docs_tree) == ["docs/guides/index.md: child a.md is not listed"]
 
 
 def test_check_indexes_empty_directory_needs_no_children_section(docs_tree: Path) -> None:
     write_doc(docs_tree, "index.md", ROOT_INDEX_WITH_GUIDES)
-    write_doc(docs_tree, "guides/index.md", "# Guides\n\n## Children\n\n- [empty/](empty/index.md) — E.\n")
+    write_doc(docs_tree, "guides/index.md", "# Guides\n\n## Docs in this folder\n\n- [empty/](empty/index.md) — E.\n")
     write_doc(docs_tree, "guides/empty/index.md", "# Nothing below\n")
     assert find_index_problems(docs_tree) == []
 
@@ -356,10 +356,12 @@ def test_templates_are_not_docs(docs_tree: Path) -> None:
     write_doc(
         docs_tree,
         "meta/index.md",
-        "# Meta\n\n## Children\n\n"
+        "# Meta\n\n## Docs in this folder\n\n"
         "- [vocabulary.md](vocabulary.md) — Words.\n- [templates/](templates/index.md) — Templates.\n",
     )
-    write_doc(docs_tree, "meta/templates/index.md", "# Templates\n\n## Children\n\n- [x.md](x.md) — A template.\n")
+    write_doc(
+        docs_tree, "meta/templates/index.md", "# Templates\n\n## Docs in this folder\n\n- [x.md](x.md) — A template.\n"
+    )
     (docs_tree / "docs" / "meta" / "templates" / "x.md").write_text(
         "---\ntitle: <Name>\nsummary: <One sentence: what.>\nlayer: behavior\n---\n\n[s](<same/path>.md)\n"
     )
@@ -832,10 +834,14 @@ def test_template_subdirectory_index_not_required(docs_tree: Path) -> None:
     write_doc(
         docs_tree,
         "meta/index.md",
-        "# Meta\n\n## Children\n\n"
+        "# Meta\n\n## Docs in this folder\n\n"
         "- [vocabulary.md](vocabulary.md) — Words.\n- [templates/](templates/index.md) — Templates.\n",
     )
-    write_doc(docs_tree, "meta/templates/index.md", "# Templates\n\n## Children\n\n- [adr/](adr/index.md) — ADRs.\n")
+    write_doc(
+        docs_tree,
+        "meta/templates/index.md",
+        "# Templates\n\n## Docs in this folder\n\n- [adr/](adr/index.md) — ADRs.\n",
+    )
     (docs_tree / "docs" / "meta" / "templates" / "adr").mkdir()
     (docs_tree / "docs" / "meta" / "templates" / "adr" / "index.md").write_text("<Index>\n")
     (docs_tree / "docs" / "meta" / "templates" / "adr" / "x.md").write_text("<Template>\n")
@@ -967,7 +973,7 @@ def test_docs_the_rule_does_not_apply_to(docs_tree: Path, case: str) -> None:
     front_matter = front_matter_by_case.get(case, {})
     file = write_doc(docs_tree, path, "# Doc\n", related=[], **front_matter)
     if case == "index":
-        edit_text(file, lambda text: text + "\n## Children\n\n- [import.md](import.md) — Import.\n")
+        edit_text(file, lambda text: text + "\n## Docs in this folder\n\n- [import.md](import.md) — Import.\n")
     assert not any('"related" names' in p for p in find_problems_at(docs_tree, path))
 
 

@@ -31,7 +31,7 @@ docspecsite is one Python package that reads a repo's `docs/` and its history th
 - **No registry.**
   Other repos build the image and install the hook straight from this repo's git tags ([distribution.md](distribution.md#how-other-repos-use-docspecsite)).
 
-## Children
+## Docs in this folder
 
 - [docs-tooling.md](docs-tooling.md) — How docspecsite works: repository layout, dependencies, modules, configuration and error reporting, with links to the docs of each part.
 - [history.md](history.md) — History model: the versions of each doc from the backend, version-aware links, the working copy, and what a doc and a symlink under `docs/` are.

@@ -460,8 +460,9 @@ class MarkdownText:
         Each is an :class:`Entry` with its link targets and other text. The text is typically an ``index.md`` body.
 
         Args:
-            section: Exact text of a heading, such as ``Children``; only list items under it count (subsections
-                included), up to the next heading of the same or a higher level. None counts every list item.
+            section: Exact text of a heading, such as ``Docs in this folder``. Only list items under it count
+                (subsections included), up to the next heading of the same or a higher level.
+                None counts every list item.
         """
         tokens = self.tokens
         in_section_flags = self.mark_in_section(section)

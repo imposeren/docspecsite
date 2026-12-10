@@ -107,11 +107,11 @@ def test_list_entries() -> None:
 def test_list_entries_section() -> None:
     text = (
         "# T\n\n- [x.md](x.md) — before\n\n"
-        "## Children\n\n- [a.md](a.md) — A.\n\n### Sub\n\n- [b.md](b.md) — B.\n\n"
+        "## Docs in this folder\n\n- [a.md](a.md) — A.\n\n### Sub\n\n- [b.md](b.md) — B.\n\n"
         "## See also\n\n- [y.md](y.md) — after\n"
     )
-    assert [e.targets for e in MarkdownText(text).list_entries("Children")] == [("a.md",), ("b.md",)]
-    assert MarkdownText("# T\n\n- [x.md](x.md) — x\n").list_entries("Children") == []
+    assert [e.targets for e in MarkdownText(text).list_entries("Docs in this folder")] == [("a.md",), ("b.md",)]
+    assert MarkdownText("# T\n\n- [x.md](x.md) — x\n").list_entries("Docs in this folder") == []
 
 
 def test_extract_links_includes_images() -> None:

@@ -110,9 +110,9 @@ def _helper() -> None:
     """Private."""
 '''
 
-GUIDES_INDEX = "# Guides\n\n## Setup\n\n## Children\n\n- [setup.md](setup.md) — Setup.\n"
+GUIDES_INDEX = "# Guides\n\n## Setup\n\n## Docs in this folder\n\n- [setup.md](setup.md) — Setup.\n"
 ROOT_INDEX_WITH_GUIDES = (
-    "## Children\n\n- [roadmap.md](roadmap.md) — M.\n- [meta/index.md](meta/index.md) — R.\n"
+    "## Docs in this folder\n\n- [roadmap.md](roadmap.md) — M.\n- [meta/index.md](meta/index.md) — R.\n"
     "- [architecture/index.md](architecture/index.md) — A.\n- [guides/](guides/index.md) — G.\n"
 )
 IGNORED_IMPLEMENTED_MESSAGE = (
@@ -299,7 +299,7 @@ def docs_tree(tmp_path: Path) -> Path:
     write_doc(
         tmp_path,
         "index.md",
-        "# Docs\n\n## Children\n\n"
+        "# Docs\n\n## Docs in this folder\n\n"
         "- [roadmap.md](roadmap.md) — Milestones.\n"
         "- [meta/index.md](meta/index.md) — Rules.\n"
         "- [architecture/index.md](architecture/index.md) — How it is built.\n",
@@ -308,13 +308,13 @@ def docs_tree(tmp_path: Path) -> Path:
     write_doc(
         tmp_path,
         "meta/index.md",
-        "# Meta\n\n## Children\n\n- [vocabulary.md](vocabulary.md) — Components and tags.\n",
+        "# Meta\n\n## Docs in this folder\n\n- [vocabulary.md](vocabulary.md) — Components and tags.\n",
     )
     write_doc(tmp_path, "meta/vocabulary.md", _VOCABULARY)
     write_doc(
         tmp_path,
         "architecture/index.md",
-        "# Architecture\n\n## Children\n\n- [components.md](components.md) — The components.\n",
+        "# Architecture\n\n## Docs in this folder\n\n- [components.md](components.md) — The components.\n",
     )
     write_doc(tmp_path, "architecture/components.md", _COMPONENTS)
     return tmp_path
@@ -332,16 +332,18 @@ def write_scenario_docs(root: Path, **front_matter: object) -> None:
     write_doc(
         root,
         "index.md",
-        "# Docs\n\n## Children\n\n"
+        "# Docs\n\n## Docs in this folder\n\n"
         "- [roadmap.md](roadmap.md) — Milestones.\n"
         "- [meta/index.md](meta/index.md) — Rules.\n"
         "- [architecture/index.md](architecture/index.md) — How it is built.\n"
         "- [behavior/](behavior/index.md) — What it does.\n"
         "- [scenarios/](scenarios/index.md) — Exact cases.\n",
     )
-    write_doc(root, "behavior/index.md", "# Behavior\n\n## Children\n\n- [import.md](import.md) — Import.\n")
+    write_doc(root, "behavior/index.md", "# Behavior\n\n## Docs in this folder\n\n- [import.md](import.md) — Import.\n")
     write_doc(root, "behavior/import.md", "# Import\n")
-    write_doc(root, "scenarios/index.md", "# Scenarios\n\n## Children\n\n- [import.md](import.md) — Import.\n")
+    write_doc(
+        root, "scenarios/index.md", "# Scenarios\n\n## Docs in this folder\n\n- [import.md](import.md) — Import.\n"
+    )
     write_doc(
         root, "scenarios/import.md", "# Import\n", **{"status": None, "related": ["behavior/import.md"], **front_matter}
     )
@@ -502,7 +504,7 @@ def git_repo(docs_tree: Path) -> Path:
 
 def _write_meta_index(root: Path, children: list[str]) -> None:
     items = "".join(f"- [{name}]({name}) — Doc {name}.\n" for name in ["vocabulary.md", *children])
-    write_doc(root, "meta/index.md", f"# Meta\n\n## Children\n\n{items}")
+    write_doc(root, "meta/index.md", f"# Meta\n\n## Docs in this folder\n\n{items}")
 
 
 @pytest.fixture

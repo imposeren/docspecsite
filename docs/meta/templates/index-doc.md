@@ -13,7 +13,7 @@ related:
 
 <2–5 sentence overview of the whole area. A reader who stops here has a correct picture.>
 
-## Children
+## Docs in this folder
 
 - [<child>.md](<child>.md) — <one line>
 - [<child dir>/](<child dir>/index.md) — <one line>

@@ -148,7 +148,7 @@ Every page has these parts ([DSR-8](../../behavior/site.md#rendering), [DSR-14](
 - the related + backlinks panel.
 
 Code pages also list their submodules.
-Doc index pages list their children in their own `## Children` section.
+Doc index pages list their children in their own `## Docs in this folder` section.
 
 With the `sphinx` renderer, these elements sit on furo's layout, and version and diff pages are archive pages in a reduced layout ([sphinx.md](sphinx.md#page-layout)); the `internal` renderer adds a generated Contents list to the body ([internal.md](internal.md#contents)).
 
@@ -193,7 +193,7 @@ Each cache is best-effort: a failing cache directory (read-only, full) only disa
 - [DSS-0009 — Sphinx as the site renderer, behind a renderer seam](../decisions/DSS-0009-sphinx-site-renderer.md)
 - [DSS-0001 — Custom static renderer with per-doc git history](../decisions/DSS-0001-custom-per-doc-history-renderer.md) (superseded; the `internal` renderer)
 
-## Children
+## Docs in this folder
 
 - [sphinx.md](sphinx.md) — The default `sphinx` renderer: Sphinx in-process with MyST-Parser, sphinx-autoapi, furo and docspecsite's extension; its output layout, warnings and reliance on upstream code.
 - [archive-pages.md](archive-pages.md) — The `sphinx` renderer's version and diff pages in a reduced layout of docspecsite's own, and the plain-text cache of their bodies.

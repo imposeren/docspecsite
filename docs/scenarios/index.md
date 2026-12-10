@@ -23,7 +23,7 @@ Scenarios use these actor phrasings consistently:
 - "a docs author" — a person or agent who writes or changes docs in a project and commits them.
 - "a reader" — someone who reads a project's rendered site.
 
-## Children
+## Docs in this folder
 
 - [versioning-backends.md](versioning-backends.md) — Choosing where versions come from, building without version control, deleted and renamed docs, versions from tags only and link patterns.
 - [status-notes.md](status-notes.md) — Partly built docs: status lists and status notes in the check, `list` and on the site, and how a doc without a status is listed and shown.

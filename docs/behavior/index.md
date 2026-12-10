@@ -23,7 +23,7 @@ docspecsite is the tool behind the [docs-driven template](https://github.com/imp
 It implements the rules of the method's `docs/meta/` layer ([meta/](../meta/index.md)); it does not make those rules configurable.
 Only project settings, such as the repo's ADR prefix, are configuration.
 
-## Children
+## Docs in this folder
 
 > **Built.**
 

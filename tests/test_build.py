@@ -1148,7 +1148,7 @@ def test_build_contents_list_and_cache_follows_threshold(repo: HistoryRepo, tmp_
 
 def test_build_children_panel_only_on_code_pages(repo: HistoryRepo, tmp_path: Path) -> None:
     root, _ = repo
-    write_doc(root, "meta/index.md", "Meta.\n\n## Children\n\n- [a](a.md)\n", title="Meta")
+    write_doc(root, "meta/index.md", "Meta.\n\n## Docs in this folder\n\n- [a](a.md)\n", title="Meta")
     make_commit(root, "spec: index with children", "2026-11-07T12:00:00+00:00")
     site_dir = tmp_path / "site"
     run_build(root, "main", site_dir, renderer=SiteRendererName.INTERNAL)
@@ -1268,7 +1268,11 @@ def test_build_docs_only(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteR
         code=["sample.mod"],
         components=["core"],
     )
-    write_doc(root, "reference/index.md", "# Reference\n\n## Children\n\n- [code/index.md](code/index.md) — Code.\n")
+    write_doc(
+        root,
+        "reference/index.md",
+        "# Reference\n\n## Docs in this folder\n\n- [code/index.md](code/index.md) — Code.\n",
+    )
     write_doc(
         root,
         "reference/code/index.md",

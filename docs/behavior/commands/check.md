@@ -42,7 +42,7 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
 
   - front-matter schema;
   - `layer` matches directory;
-  - every directory has an `index.md` that lists each direct child doc and child directory with a description in its `## Children` section ([meta/structure.md](../../meta/structure.md#every-directory-has-an-indexmd)), where a symlink is neither a directory that needs an `index.md` nor a child that an index lists ([DSR-39](../doc-symlinks.md#requirements));
+  - every directory has an `index.md` that lists each direct child doc and child directory with a description in its `## Docs in this folder` section ([meta/structure.md](../../meta/structure.md#every-directory-has-an-indexmd)), where a symlink is neither a directory that needs an `index.md` nor a child that an index lists ([DSR-39](../doc-symlinks.md#requirements));
   - all links (body, `related`, `redirect_to`, `code:`, `web-api:`) resolve, where a `code:` link resolves by the lookup rules of [DSR-34](../code-reference.md#requirements), which count the inherited members that the `inherited-members` setting lists ([configuration.md](../configuration.md#code-reference)), where a body link to a directory is a link to its `index.md`, and an anchor in it names a heading there ([check](#what-the-check-reports));
   - components are in the project's component list or the shared ones ([meta/vocabulary.md](../../meta/vocabulary.md));
   - no `#`, `%` or `?` in file or directory names under `docs/` ([meta/structure.md](../../meta/structure.md#naming)) and no file name under `docs/` that is not valid UTF-8 ([Input that cannot be used](index.md#input-that-cannot-be-used));

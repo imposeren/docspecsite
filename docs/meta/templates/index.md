@@ -14,7 +14,7 @@ related:
 Copy a template to its target path, then replace every `<placeholder>`.
 Template files are excluded from indexes and checks for placeholder values (their `status` is `implemented` because the *template* is in use, not because its content is true).
 
-## Children
+## Docs in this folder
 
 - [index-doc.md](index-doc.md) — An `index.md` overview of any directory.
 - [behavior-doc.md](behavior-doc.md) — A behavior-layer doc.

@@ -649,7 +649,7 @@ class Checker:
     """The docs checks of a repository's working tree, with its settings, docs, vocabulary and code loaded once."""
 
     # Checked content
-    CHILDREN_HEADING = "Children"
+    CHILDREN_HEADING = "Docs in this folder"
     """Heading of the section of an index that lists its directory's children."""
 
     FORBIDDEN_NAME_CHARACTERS = ("#", "%", "?")
@@ -1001,11 +1001,12 @@ class Checker:
     def check_indexes(self) -> list[Problem]:
         """Check that every directory under ``docs/`` has an ``index.md`` listing its children; return the problems.
 
-        Each child must be listed with a description under the ``## Children`` heading; redirect docs need no entry.
+        Each child must be listed with a description under the ``## Docs in this folder`` heading.
+        Redirect docs need no entry.
         A symlink is neither a directory that needs an index nor a child. A directory whose index cannot be read is
         not checked, and neither is a directory below ``meta/templates/``, which holds templates and no docs, nor a
         directory or child whose name is not valid UTF-8, which no link can name.
-        The directories and child files come from :attr:`docs_tree`, the ``## Children`` lists from the docs.
+        The directories and child files come from :attr:`docs_tree`, the ``## Docs in this folder`` lists from the docs.
         """
         problems: list[Problem] = []
         for directory in self.docs_tree:
@@ -1038,7 +1039,7 @@ class Checker:
         return problems
 
     def _read_listed_children(self, directory_path: str, index_doc: Doc) -> dict[str, int | None]:
-        """Return the children an index lists under its ``## Children`` heading, by path relative to ``docs/``.
+        """Return the children an index lists under ``## Docs in this folder``, by path relative to ``docs/``.
 
         Args:
             directory_path: Path of the index's directory relative to ``docs/``, which its links are relative to.

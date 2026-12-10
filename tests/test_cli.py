@@ -91,7 +91,9 @@ def test_a_warning_alone_does_not_fail_the_check(docs_tree: Path, capsys: pytest
 
 def _write_meta_doc(root: Path, body: str, **front_matter: object) -> None:
     write_doc(
-        root, "meta/index.md", "# Meta\n\n## Children\n\n- [vocabulary.md](vocabulary.md) — V.\n- [a.md](a.md) — A.\n"
+        root,
+        "meta/index.md",
+        "# Meta\n\n## Docs in this folder\n\n- [vocabulary.md](vocabulary.md) — V.\n- [a.md](a.md) — A.\n",
     )
     write_doc(root, "meta/a.md", body, **front_matter)
 

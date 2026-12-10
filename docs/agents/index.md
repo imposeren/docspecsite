@@ -33,7 +33,7 @@ Agents should read this page fully, then only the deeper docs their task needs.
 7. **Commit only when asked.**
    Every commit becomes a permanent doc version; commit subjects for docs describe the spec change.
 
-## Children
+## Docs in this folder
 
 - [reading-strategy.md](reading-strategy.md) — How to find and read only the docs you need.
 - [working-from-specs.md](working-from-specs.md) — Preparing task briefs and turning `specified` docs into code; writing new specs and ADRs.

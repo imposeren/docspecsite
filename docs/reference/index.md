@@ -16,7 +16,7 @@ Precise lookup information.
 docspecsite has one part here, **generated** during the docs build and never edited by hand.
 It has no web API and depends on no external platform's API, so the template's `web-api/` and `external/` parts are left out.
 
-## Children
+## Docs in this folder
 
 - [code/](code/index.md) — generated from docstrings and signatures; for developers and agents working inside the code.
 

@@ -17,7 +17,7 @@ docspecsite checks a repo's docs against the docs-driven method and renders ever
 These docs are the **finished specification** of the system — they describe what the system is and does, not a history of changes.
 Where docs and code disagree, the docs say what the code should become (see [lifecycle](meta/lifecycle.md)).
 
-## Children
+## Docs in this folder
 
 Documentation is organized in parallel **layers**.
 Each one describes the same system from a different angle, and each has its own overview (`index.md`) with deeper docs below it.

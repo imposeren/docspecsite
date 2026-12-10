@@ -87,7 +87,7 @@ The known cases:
 
 When the program that reads the output of `list` or `backlinks` stops reading early, as in `docspecsite list | head -1`, the command stops writing, prints no error trace, and exits with the exit code it would have had anyway.
 
-## Children
+## Docs in this folder
 
 - [check.md](check.md) — The `check` command: what it validates, its problems, hints and warnings, its optional checks and exit codes (DSR-20, DSR-51, DSR-36).
 - [list.md](list.md) — The `list` command: its filters, text and JSON output and exit codes (DSR-17).
