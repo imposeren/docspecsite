@@ -24,7 +24,7 @@ related:
 # Commands
 
 docspecsite is used through one command line with four commands: `check` validates the docs, `list` and `backlinks` answer queries about them, and `build` renders the site.
-This doc gives what the commands share: how they are run, the table of commands, input that cannot be used and output into a pipe that closes early.
+This doc gives what the commands share: how they are run, the list of commands, input that cannot be used and output into a pipe that closes early.
 Each command's options, output and exit codes are in a doc of its own.
 
 ## Running a command
@@ -42,12 +42,11 @@ These stop every command with an error and exit code 1: a backend chosen by name
 `docspecsite --version` prints the installed version.
 A command-line error (an unknown option, or an option value that is not valid, such as an unknown name in `--parts` or `--optional-checks`) stops the command before it starts, with a usage message on stderr (the command's error output) and exit code 2.
 
-| Command | Does |
-| -- | -- |
-| `check [--optional-checks C,…] [--no-hints] [--fail-on N \| --strict]` | Runs every check ([DSR-20](check.md#requirements), [DSR-33](../docs-format.md#requirements)) on the working tree (the files as they are now on disk); its options are listed below the table. |
-| `list [--layer L] [--status S] [--component C] [--tag T] [--milestone M] [--priority P] [--format text\|json]` | Prints the docs whose front matter matches every given filter, from the working tree ([DSR-17](list.md#requirements)). |
-| `backlinks <path> [--format text\|json]` | Prints the docs that link to `<path>` through body links, `related`, `redirect_to` or `superseded_by`, from the working tree ([DSR-28](backlinks.md#requirements)). |
-| `build [--ref REF] [--out site] [--parts P,…] [--renderer R] [--include-worktree] [--strict]` | Renders the static site with the chosen [renderer](../site.md#renderers); with version control, from the history of a [ref](../glossary.md), by default the commit that is checked out ([DSR-7](../site.md#rendering) … [DSR-19](../code-reference.md#requirements)). |
+- `check [--optional-checks C,…] [--no-hints] [--fail-on N | --strict]`: Runs every check ([DSR-20](check.md#requirements), [DSR-33](../docs-format.md#requirements)) on the working tree (the files as they are now on disk).
+  Its options are listed below the list.
+- `list [--layer L] [--status S] [--component C] [--tag T] [--milestone M] [--priority P] [--format text|json]`: Prints the docs whose front matter matches every given filter, from the working tree ([DSR-17](list.md#requirements)).
+- `backlinks <path> [--format text|json]`: Prints the docs that link to `<path>` through body links, `related`, `redirect_to` or `superseded_by`, from the working tree ([DSR-28](backlinks.md#requirements)).
+- `build [--ref REF] [--out site] [--parts P,…] [--renderer R] [--include-worktree] [--strict]`: Renders the static site with the chosen [renderer](../site.md#renderers); with version control, from the history of a [ref](../glossary.md), by default the commit that is checked out ([DSR-7](../site.md#rendering) … [DSR-19](../code-reference.md#requirements)).
 
 The options of `check`:
 

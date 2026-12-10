@@ -22,7 +22,9 @@ Everything runs through **docker compose**, defined in `compose.yaml` at the rep
 The services run the `dev` target of the `Dockerfile`: the same Python and locked dependencies as the image other repos build ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)), plus the development group (pytest with pytest-xdist, Ruff, Pyrefly), with docspecsite installed editable from `/repo`, where this checkout is mounted.
 So every command runs the source being worked on.
 
-## Host requirements
+## Context and scope
+
+### Host requirements
 
 | Tool | Required | Why |
 | -- | -- | -- |
@@ -37,29 +39,9 @@ The `uv` row in detail:
 - uv installs the same `.python-version` and `uv.lock` into `.venv/` ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)).
 - Version 0.13.7 or later, the floor that goes with the [dependency cooldown](#dependency-cooldown).
 
-## Dependency cooldown
+## Building blocks
 
-`pyproject.toml` sets two keys under `[tool.uv]` ([DSS-0008](decisions/DSS-0008-dependency-cooldown.md)):
-
-```toml
-[tool.uv]
-required-version = ">=0.13.7"
-exclude-newer = "14 days"
-```
-
-- `exclude-newer = "14 days"`: `uv lock` takes only package versions uploaded to the index at least 14 days before it resolves, for direct and transitive dependencies ([uv docs at tag 0.13.7, "Dependency cooldowns"](https://github.com/astral-sh/uv/blob/0.13.7/docs/concepts/resolution.md#dependency-cooldowns), checked 2026-11-26).
-  `uv.lock` records the span (`exclude-newer-span = "P14D"` under `[options]`), not a date, so `uv lock --check` stays satisfied as time passes; uv resolves again only on `--upgrade`, `--refresh` or a changed requirement.
-  The image and `uv sync` install what the lock holds.
-- `required-version = ">=0.13.7"`: 0.13.7 is the version whose span support was checked.
-  uv 0.9.17 up to 0.13.6 stops with uv's version error instead of locking.
-  uv before 0.9.17 cannot read the span: it only warns that it cannot parse `pyproject.toml`'s settings, ignores the floor with them, and locks without the cooldown.
-  A current uv's `uv lock --check`, which the `uv-lock-check` commit hook runs ([quality-gate.md](quality-gate.md#prek-on-commit)), then reports the lock as out of date (trial locks with uv 0.9.16, 0.9.17, 0.11.0, 0.12.0 and 0.13.7, 2026-11-26).
-
-A release needed sooner (a security fix, or a requirement only a newer version meets) is let through for its package alone with an `exclude-newer-package` entry under `[tool.uv]` that gives a shorter duration, e.g. `exclude-newer-package = { setuptools = "2 days" }`, not `false`, which would lift the cooldown for that package for good.
-The entry is removed in the first `uv lock --upgrade` after that release is older than 14 days.
-Nothing removes it automatically; exemptions are rare enough to track by hand.
-
-## Services
+### Services
 
 | Service | Profile | Runs |
 | -- | -- | -- |
@@ -95,10 +77,37 @@ Conventions:
 - After a change to `pyproject.toml` or `uv.lock`, rebuild the dev image: `docker compose build dev`.
 - Machine-specific changes go in a `compose.override.yaml`, which compose loads automatically and git ignores.
 
-## The runtime image
+### The runtime image
 
 `docker build .` without a target builds the `runtime` target, the last stage of the `Dockerfile`: docspecsite as a regular package, without the development group.
 That is what other repos get from the git URL ([distribution.md](distribution.md#docker-image)); try it on any docs tree with `docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/repo" <image> check`.
+
+### Dependency cooldown
+
+`pyproject.toml` sets two keys under `[tool.uv]` ([DSS-0008](decisions/DSS-0008-dependency-cooldown.md)):
+
+```toml
+[tool.uv]
+required-version = ">=0.13.7"
+exclude-newer = "14 days"
+```
+
+- `exclude-newer = "14 days"`: `uv lock` takes only package versions uploaded to the index at least 14 days before it resolves, for direct and transitive dependencies ([uv docs at tag 0.13.7, "Dependency cooldowns"](https://github.com/astral-sh/uv/blob/0.13.7/docs/concepts/resolution.md#dependency-cooldowns), checked 2026-11-26).
+  `uv.lock` records the span (`exclude-newer-span = "P14D"` under `[options]`), not a date, so `uv lock --check` stays satisfied as time passes; uv resolves again only on `--upgrade`, `--refresh` or a changed requirement.
+  The image and `uv sync` install what the lock holds.
+- `required-version = ">=0.13.7"`: 0.13.7 is the version whose span support was checked.
+  uv 0.9.17 up to 0.13.6 stops with uv's version error instead of locking.
+  uv before 0.9.17 cannot read the span: it only warns that it cannot parse `pyproject.toml`'s settings, ignores the floor with them, and locks without the cooldown.
+  A current uv's `uv lock --check`, which the `uv-lock-check` commit hook runs ([quality-gate.md](quality-gate.md#prek-on-commit)), then reports the lock as out of date (trial locks with uv 0.9.16, 0.9.17, 0.11.0, 0.12.0 and 0.13.7, 2026-11-26).
+
+A release needed sooner (a security fix, or a requirement only a newer version meets) is let through for its package alone with an `exclude-newer-package` entry under `[tool.uv]` that gives a shorter duration, e.g. `exclude-newer-package = { setuptools = "2 days" }`, not `false`, which would lift the cooldown for that package for good.
+The entry is removed in the first `uv lock --upgrade` after that release is older than 14 days.
+Nothing removes it automatically; exemptions are rare enough to track by hand.
+
+## Settings and limits
+
+- **`[tool.uv]` `exclude-newer` and `exclude-newer-package`**: read by `uv lock` ([Dependency cooldown](#dependency-cooldown)).
+- **`[tool.uv]` `required-version`**: checked by uv itself ([Dependency cooldown](#dependency-cooldown)).
 
 ## See also
 

@@ -23,7 +23,15 @@ Other repos use docspecsite in two ways, both taken straight from this repo at a
 A project pins one release tag for both.
 What projects can rely on is in [behavior/distribution.md](../behavior/distribution.md), whose requirements this doc cites as `DSR-N` (docs system requirement); how releases are named is in [versioning.md](versioning.md).
 
-## Docker image
+## Requirements fulfilled
+
+- [Building and serving through a Docker image built from a release tag](../behavior/distribution.md#requirements) (DSR-22): [Docker image](#docker-image).
+- [The check as a prek hook pinned to a release tag](../behavior/distribution.md#requirements) (DSR-21): [prek hook](#prek-hook).
+- [Few packages, each for a stated reason, and a new one a recorded decision](../behavior/distribution.md#requirements) (DSR-23): the reasons are kept in [docs-tooling.md](docs-tooling.md#dependencies).
+
+## Building blocks
+
+### Docker image
 
 The `Dockerfile` at the repo root has two targets.
 The default, `runtime` (the last stage), is the image other repos use for `list`, `build` and any other command ([DSR-22](../behavior/distribution.md#requirements)):
@@ -39,7 +47,7 @@ Only `src/` and the files uv installs from are copied into the image (`.dockerig
 
 The `dev` target shares the base (Python, git, Mermaid) and installs every dependency group, with docspecsite editable from `/repo`; docspecsite's own `compose.yaml` runs its tests, lint, type check and docs from it ([dev-environment.md](dev-environment.md)).
 
-## prek hook
+### prek hook
 
 `.pre-commit-hooks.yaml` defines one hook, `docs-check`: `docspecsite check` with `language: python`, so prek installs docspecsite from this repo at the pinned tag into an environment of its own, with all its dependencies, the Sphinx packages included, though the check never imports them.
 prek installs from `pyproject.toml`, not from `uv.lock`, so the hook holds the same packages as the image but not always the same versions: a package pinned to an exact version in `pyproject.toml` matches, the others may be newer than the image's.
@@ -49,7 +57,9 @@ It runs on every commit (`always_run`, no file names passed) ([DSR-21](../behavi
 A commit that only deletes or renames a doc can break links in the docs that stay ([DSR-6](../behavior/versioning-backends.md#versions-of-a-doc)).
 prek passes no deleted files to a hook, so a `files:` filter would skip exactly that commit.
 
-## How other repos use docspecsite
+## Interfaces
+
+### How other repos use docspecsite
 
 A project pins one docspecsite release tag in two places, kept equal: the `rev` of the hook repo in `.pre-commit-config.yaml`, and the tag in the `docs` service's build context in `compose.yaml`.
 Its settings are in its own `docspecsite.toml`.

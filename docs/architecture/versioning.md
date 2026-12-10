@@ -19,7 +19,18 @@ A **release** is a git tag `vMAJOR.MINOR.PATCH` on `main` ([SemVer](https://semv
 The first release is `v0.1.0` ([roadmap.md](../roadmap.md)).
 Nothing is published to a package index or a container registry: projects take docspecsite straight from this repo at a tag.
 
-## Public interface
+## Building blocks
+
+### Where the version lives
+
+- The **git tag** names the release; projects pin it in `.pre-commit-config.yaml` (`rev`) and `compose.yaml` (the build context's `#vX.Y.Z`), the same in both.
+- `version` in `pyproject.toml` is what `docspecsite --version` prints; the release commit sets it to the tag's version.
+  Every cache of the build is also keyed by the build fingerprint ([site/index.md](site/index.md#incremental-builds)), so a change between releases never reuses stale pages.
+  The image is built from a git context without `.git`, so docspecsite cannot read its version from git at run time.
+
+## Interfaces
+
+### Public interface
 
 What other repos depend on, and so what a MAJOR bump is about:
 
@@ -28,23 +39,18 @@ What other repos depend on, and so what a MAJOR bump is about:
 - the rules `check` enforces, i.e. which docs pass ([behavior/commands/check.md](../behavior/commands/check.md#requirements));
 - the hook id `docs-check` and the image's contract: entrypoint `docspecsite`, the repo mounted at `/repo`, Mermaid bundled.
 
-| Bump | When |
-| -- | -- |
-| **MAJOR** | Something in the public interface changes incompatibly: a command, option or setting is removed or renamed, or a docs tree that passed `check` fails it (a stricter rule). |
-| **MINOR** | New features, including new commands, options, settings and pages, and newly accepted docs. |
-| **PATCH** | Fixes and internal changes with no new features. |
+A release bumps the version as follows:
+
+- **MAJOR**: something in the public interface changes incompatibly: a command, option or setting is removed or renamed, or a docs tree that passed `check` fails it (a stricter rule).
+- **MINOR**: new features, including new commands, options, settings and pages, and newly accepted docs.
+- **PATCH**: fixes and internal changes with no new features.
 
 Before `v1.0.0`, incompatible changes bump MINOR.
 A method change in the template that docspecsite enforces usually means a stricter rule, so its release is at least a MINOR bump before `v1.0.0`.
 
-## Where the version lives
+## Operational notes
 
-- The **git tag** names the release; projects pin it in `.pre-commit-config.yaml` (`rev`) and `compose.yaml` (the build context's `#vX.Y.Z`), the same in both.
-- `version` in `pyproject.toml` is what `docspecsite --version` prints; the release commit sets it to the tag's version.
-  Every cache of the build is also keyed by the build fingerprint ([site/index.md](site/index.md#incremental-builds)), so a change between releases never reuses stale pages.
-  The image is built from a git context without `.git`, so docspecsite cannot read its version from git at run time.
-
-## Releasing
+### Releasing
 
 1. On `main`, `docker compose run --rm` with `test`, `lint`, `typecheck` and `docs-check` passes, `docker compose run --rm dev ruff format --check` finds nothing to change, and the runtime image builds and checks a docs tree ([dev-environment.md](dev-environment.md#services)).
 2. Set `version` in `pyproject.toml` to the new version, run `uv lock`, and commit.

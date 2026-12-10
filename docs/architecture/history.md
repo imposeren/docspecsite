@@ -29,47 +29,62 @@ It also holds the two rules every part asks: what a doc is, and what a symlink u
 The rules of the method it implements are in [meta/versioning.md](../meta/versioning.md); how a backend is chosen and what the git and `none` backends do is in [versioning-backends.md](versioning-backends.md).
 Requirements are cited as `DSR-N` (docs system requirement), each linked to where it is defined.
 
-## Versions of a doc
+## Context and scope
+
+The rules on symlinks, found targets and the default revision are stated here, and the rule on changed code files in [code-reference.md](code-reference.md#code-at-the-built-revision).
+The backend contract keeps the same rules in its **capabilities**, **history**, **files** and **repo file paths** parts, which the git code of `History` and `Git` implements as the git backend ([versioning-backends.md](versioning-backends.md#contract)).
+
+## Requirements fulfilled
+
+- [Versions per doc from the main line of history](../behavior/versioning-backends.md#versions-of-a-doc) (DSR-4, DSR-5, DSR-6): [Versions of a doc](#versions-of-a-doc).
+- [Names that are not valid UTF-8](../behavior/commands/index.md#input-that-cannot-be-used): [Versions of a doc](#versions-of-a-doc), paths kept as bytes.
+- [Links in old versions](../behavior/site.md#rendering) (DSR-11): [Version-aware links](#version-aware-links).
+- [Links whose target is not found, and their marker](../behavior/commands/build.md#what-the-build-does): [Version-aware links](#version-aware-links).
+- [The working copy and the default revision](../behavior/commands/build.md#what-the-build-does): [Working copy](#working-copy).
+- [A symlink is never a doc](../behavior/doc-symlinks.md#on-the-site) (DSR-39): [Symlinks in the history](#symlinks-in-the-history) and [What a doc is](#what-a-doc-is).
+- [How a symlink is followed](../behavior/doc-symlinks.md#how-a-symlink-is-followed), and [symlink loops](../behavior/doc-symlinks.md#symlink-loops): [Following a symlink](#following-a-symlink).
+- [What the check reports for a symlink](../behavior/doc-symlinks.md#what-the-check-reports): [Following a symlink](#following-a-symlink).
+
+## Building blocks
+
+### Versions of a doc
 
 With the `none` backend each doc has one version from disk and no `/v/` pages.
 The git backend, with `versions = "commits"` (the default), builds it as follows; `versions = "tags"` selects from the same lists ([versioning-backends.md](versioning-backends.md#git-backend)).
 
 - Ordered version list: `git rev-list --first-parent <ref>` (linear, newest first).
-- Change list of a path: the commits from that list that add, change or delete the path, from the whole history of the path (`git log --first-parent --format=%H%x00%cI%x00%s <ref> -- <path>`).
+- Change list of a path: the commits from that list that add, change or delete the path, from the whole history of the path (`git log --first-parent <ref> -- <path>`).
 - Versions of a doc: the commits of its path's change list that add or change the path ([DSR-4](../behavior/versioning-backends.md#versions-of-a-doc), [DSR-5](../behavior/versioning-backends.md#versions-of-a-doc)).
   A commit that deletes the path is no version, so a path used again after a delete keeps its versions from before the delete ([DSR-6](../behavior/versioning-backends.md#versions-of-a-doc)).
 - Content of a version: `git show <commit>:<path>`, decoded as UTF-8 with a leading byte order mark dropped, as `check` reads the working tree.
 - Paths in git's output are kept as their bytes, so a name that is not valid UTF-8 still maps back to its file ([behavior/commands/](../behavior/commands/index.md#input-that-cannot-be-used)).
 - git runs at the top level of the checked repo, and its `log` output is read with `--no-show-signature`, so a user's `log.showSignature` cannot put gpg output into it.
 
-## Version-aware links
+### Version-aware links
 
 Version-aware link resolution ([DSR-11](../behavior/site.md#rendering)), in core and for every backend: in doc A's version X, a link to B resolves to B's newest version whose position in the backend's linear order is at or after X's position (i.e. not newer than X).
 With git commits mode the position is the commit's place in the first-parent list.
 
-- If B has none, link to B's latest and add a "newer doc" marker.
+- When B has no such version, the link leads to B's latest with the "newer doc" marker ([DSR-11](../behavior/site.md#rendering)).
 - A link written while B's path was deleted leads to B's version from before the delete, since the deleting commit is no version of B.
-- A body link to a target that is not found is text with the "not found" marker, whatever kind of file it names (one marker, since the build cannot tell a deleted doc from a typo or a missing image); `related` and `redirect_to` entries and `Docs:` lines in code do not use this marker.
-  [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does) defines which targets are found.
+- A body link whose target is not found gets the "not found" marker, by the rules and the found targets of [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does); the build cannot tell a deleted doc from a typo or a missing image, so there is one marker.
 - `SiteBuilder` puts the found repo file paths together and gives them to the `Resolver` (`docspecsite.urls`): the files of the built revision's tree and, with `--include-worktree`, the non-Markdown files under `docs/` that git sees in the working tree, both read by `Git`.
   The paths of the symlinks that lead to a doc, and of the symlinks and other files left out of the site are not among them; the files that a followed symlinked directory gives are, at their paths below the symlink ([site/index.md](site/index.md#output-layout)).
-- The marker is shown in every version; the warning is given only for the latest version of the linking doc.
+- The `Resolver` gives the marker in every version, and the warning only for the latest version of the linking doc.
 
-## Working copy
+### Working copy
 
-Uncommitted working-tree changes are rendered as an extra "working copy (uncommitted)" version only when `--include-worktree` is given (useful while writing; never in CI).
+With `--include-worktree`, uncommitted working-tree changes are an extra "working copy (uncommitted)" version ([behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does)).
 A working-tree file counts as changed when git hashes it, with its line-ending conversion and clean filters applied, to a blob other than the one in the ref's tree.
 The `build` command in `docspecsite.cli` decides which revision is built when `--ref` is not given: `HEAD`, the checked-out commit, with or without `--include-worktree` ([behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does)); `History` and `SiteBuilder` always get a ref.
 
-## Symlinks in the history
+### Symlinks in the history
 
 A symlink is never a doc, whatever it leads to ([DSR-39](../behavior/doc-symlinks.md#on-the-site)), and `History` never returns one.
 `Git` says of each path whether it is a symlink where it is read: in the built revision's tree (by the tree entry's mode, `120000`), in each change of the history and in the working tree.
-From that, `History` leaves out a version in which the path is a symlink; a path that is a symlink at the built revision is no doc of the site, with no pages in any version; a path that is a regular file at the built revision keeps the versions in which it was one.
-With `--include-worktree`, a path that is a symlink at the built revision but a regular doc in the working tree is a new uncommitted doc: it gets a working-copy version, its only version.
-A path that is a regular doc at the built revision but a symlink in the working tree has no working-copy version, and its committed versions keep their pages.
+From that, `History` gives each path the versions of [a path that is a symlink in some revisions](../behavior/doc-symlinks.md#on-the-site), the working-copy cases of `--include-worktree` included.
 
-## What a doc is
+### What a doc is
 
 One "is a doc" rule in `docspecsite.docs` says what a doc is: a `.md` path under `docs/`, outside the doc templates, that is a regular file with no symlinked directory between it and `docs/`.
 Every part that decides whether a path is a doc asks that one rule, and gives it what it knows about the path (the file on disk, or an entry of a tree):
@@ -84,7 +99,7 @@ That lookup takes the path as written, relative to `docs/`, and follows no link 
 An absolute path may reach the root itself through symlinks (a shell's working directory below a symlinked parent directory): its shortest ancestor that is the root stands for it.
 A `docs/` directory that is itself a symlink is outside this design.
 
-## Following a symlink
+### Following a symlink
 
 One rule says what a symlink under `docs/` leads to, for `check` (whether the symlink is a problem, and its hint) and for the docs files `SiteBuilder` copies; [behavior/doc-symlinks.md](../behavior/doc-symlinks.md#how-a-symlink-is-followed) defines it and shows it as a diagram.
 The rule gives one of five kinds (out of the repo, nothing, a doc, a directory, another file) from the end of the symlink's chain alone, never from the symlink's own name.
@@ -92,15 +107,8 @@ A chain of symlinks is followed while every step stays inside the repo: a target
 The symlinks inside a directory that a symlink leads to are followed by the same rule, with the paths already passed carried along; from them and the `.md` files there, the rule also says whether the directory has a doc inside.
 The target is looked up where the part reads its other files: on disk for `check`, and for `SiteBuilder` where it copies the docs files from ([site/index.md](site/index.md#output-layout)).
 
-`check` reports each symlink that leads out of the repo, to nothing, to a doc or to a directory with a doc inside once, with its target read from the link, and skips the symlinks inside `docs/meta/templates/`, as it skips templates in every check.
-It never reads outside the repo, and takes its kinds and the hint from the rule for following a symlink.
-A reported directory is one problem; inside a directory that is not reported, a symlink that leads out of the repo or to nothing is reported at its path below the directory's symlink.
-The index check takes no symlink as a directory that needs an `index.md` or as a child to list, and the link check gives a link to a symlink that leads to a doc, to a reported directory or to a `.md` file inside a symlinked directory its own message ([behavior/commands/check.md](../behavior/commands/check.md#what-the-check-reports)).
-
-## Where these rules live
-
-The rules on symlinks, found targets and the default revision are stated here, and the rule on changed code files in [code-reference.md](code-reference.md#code-at-the-built-revision), for the parts that hold them today.
-The backend contract keeps the same rules in its rows, for the git parts of `History` and `Git` as the git backend ([versioning-backends.md](versioning-backends.md#contract)).
+`check` reports symlinks as [What the check reports](../behavior/doc-symlinks.md#what-the-check-reports) says, with the kinds and the hint from the rule for following a symlink and the target as the link stores it; it never reads outside the repo, and skips the symlinks inside `docs/meta/templates/`, as it skips templates in every check.
+The index check and the link check apply the symlink rules of [behavior/commands/check.md](../behavior/commands/check.md#what-the-check-reports) with the same rule.
 
 ## See also
 

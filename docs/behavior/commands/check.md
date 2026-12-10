@@ -129,11 +129,9 @@ A symlink is never a directory that needs an `index.md`, and never a child that 
 
 A link to a symlink, from a doc's text or from its front matter, is a broken link in these three cases, each with its own message:
 
-| The link's target | Problem |
-| -- | -- |
-| a symlink that leads to a doc | `broken link: <target> is a symlink, not a doc` |
-| a symlink that leads to a directory with a doc inside | `broken link: <target> is a symlinked directory of docs` |
-| a `.md` file inside a symlinked directory | `broken link: <target> is inside a symlinked directory, not a doc` |
+- **a symlink that leads to a doc**: `broken link: <target> is a symlink, not a doc`
+- **a symlink that leads to a directory with a doc inside**: `broken link: <target> is a symlinked directory of docs`
+- **a `.md` file inside a symlinked directory**: `broken link: <target> is inside a symlinked directory, not a doc`
 
 `<target>` is the target's path from the repo root, such as `docs/guides/alias.md`.
 Any other link to a symlink, or to a file reached through one, is checked like every other link, and resolves when what it leads to is there: a link to a symlink that leads to another file or to a directory with no doc inside, or to a file that is not a doc inside a symlinked directory, which the site copies even when the check reports the directory ([build](build.md#what-the-build-does)).
@@ -145,6 +143,8 @@ An anchor in it, such as `guides/#setup`, must be a heading of that `index.md`, 
 ```
 docs/import.md:7: no heading "#setup" in docs/guides/index.md
 ```
+
+A heading made only of punctuation has no anchor, so a link meant for it is reported as a link to a heading that does not exist.
 
 A doc's title, its first level-1 heading (`# Import`, or `Import` underlined with `===`), must come right after the front matter, and a doc has no other level-1 heading ([DSR-52](../docs-format.md#requirements)).
 These rules give two problems; they are not checked in a doc whose front matter is missing or does not load.

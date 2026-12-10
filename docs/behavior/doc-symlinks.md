@@ -104,12 +104,10 @@ The sections below hold what is particular to one command: the check's hints and
 
 The check reports a symlink of the first four [kinds](#the-kinds-of-symlink), and its hint depends on where the symlink leads:
 
-| The symlink leads | Hint |
-| -- | -- |
-| out of the repo | none |
-| to nothing | remove the symlink; its target does not exist |
-| to a doc inside `docs/`, or to a directory inside `docs/` with a doc inside | link to that doc or directory in the text instead, and remove the symlink |
-| to a doc outside `docs/`, or to a directory outside `docs/` with a doc inside | move that doc or directory to the symlink's place, and put the symlink at its old place instead |
+- **out of the repo**: none
+- **to nothing**: remove the symlink; its target does not exist
+- **to a doc inside `docs/`, or to a directory inside `docs/` with a doc inside**: link to that doc or directory in the text instead, and remove the symlink
+- **to a doc outside `docs/`, or to a directory outside `docs/` with a doc inside**: move that doc or directory to the symlink's place, and put the symlink at its old place instead
 
 A symlink that leads out of the repo is a problem whatever it points to: the check does not look outside the repo, and what lies there is not part of the repo's history.
 The problem is reported on the symlink itself, and names the target in the form the symlink stores it (such as `../../vendor/shared.md`).

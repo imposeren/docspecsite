@@ -46,7 +46,15 @@ Not here:
 - The warnings of `build`, which are Python warnings with their own `--strict`: [docs-tooling.md](docs-tooling.md#errors-and-warnings).
 - How the [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) warning is detected: [statuses.md](statuses.md#statuses-and-status-notes).
 
-## Design
+## Requirements fulfilled
+
+- [Every warning has a kind and the kind's level, and level 0 turns a kind off](../behavior/check-warnings.md#requirements) (DSR-54): [The registry of warning kinds](#the-registry-of-warning-kinds), [Problems and warnings](#problems-and-warnings) and [The level step](#the-level-step-and-the-pass-or-fail-decision).
+- [A warning at or above fail-on fails, a problem always fails](../behavior/check-warnings.md#levels-and-fail-on): [The level step and the pass-or-fail decision](#the-level-step-and-the-pass-or-fail-decision).
+- [Where a run's fail-on comes from](../behavior/check-warnings.md#levels-and-fail-on): [The check command](#the-check-command).
+- [The `[check]` settings and their problems](../behavior/configuration.md#check): [Settings](#settings).
+- [The five text kinds and what they read](../behavior/check-warnings.md#the-warning-kinds) (DSR-55): [The text checks](#the-text-checks).
+
+## Solution strategy
 
 ```mermaid
 flowchart TD
@@ -63,6 +71,8 @@ flowchart TD
   Cli["check command:<br/>one fail-on from --fail-on, --strict or [check]"] --> Decision
   Decision --> Exit["Printed result and exit code"]
 ```
+
+## Building blocks
 
 ### The registry of warning kinds
 
@@ -89,16 +99,11 @@ A problem has no level: no setting can turn a broken rule into a pass.
 
 ### Settings
 
-`ProjectConfig.check_settings` holds the `[check]` table as a `CheckSettings`, parsed by `ProjectConfigParser`:
-
-- `fail_on`, when the file sets it;
-- `settings_by_kind`: for each kind of the registry, a `KindSettings` with its effective `level` and its `extra_values`;
-- `limits_by_kind`: the effective limit of each kind that has one.
-
+`ProjectConfig` holds the `[check]` table as parsed by `ProjectConfigParser`: the fail-on when the file sets it, and each kind's effective level, limit and extra settings.
 The effective values are the registry's defaults with the file's values in their place.
-The parser joins the table path below `check.warnings` with `.` into a kind's name, so `[check.warnings.text.line-length]` holds the settings of `text.line-length`.
-A key that holds a `.` can only come from quotes, such as `"text.line-length"`: it is one key that names no kind.
-A key under `check.warnings` whose path without its last part is not a kind's name, and a key that the kind does not have, is an unknown setting named by its dotted path, such as `check.warnings.text.line-lenght`.
+The parser joins the table path below `check.warnings` with `.` into a kind's name, as [behavior/configuration.md](../behavior/configuration.md#check) shows.
+A key that holds a `.` can only come from quotes, and is one key that names no kind.
+A key under `check.warnings` whose path without its last part is not a kind's name, and a key that the kind does not have, is an unknown setting named by its dotted path.
 A table that holds only kinds' tables, such as `check.warnings.text`, is not itself checked.
 A `sentence-end` setting that is not a valid regular expression is an invalid value.
 Only `check` reads `[check]`; `list`, `build` and `backlinks` skip the whole table and report nothing about it ([behavior/configuration.md](../behavior/configuration.md#check)).
@@ -109,16 +114,14 @@ When `docspecsite.toml` cannot be read, the check uses the registry's defaults a
 
 After all checks of a run, `docspecsite.check` gives each warning its kind's effective level and drops the warnings at level 0, before they are sorted, printed or counted.
 This step is the only reader of a level.
-The pass-or-fail decision lives next to it in the same module: a problem always fails, and a warning whose level is at or above the run's fail-on fails.
-A fail-on of 0 fails on no warning.
+The pass-or-fail decision of [Levels and fail-on](../behavior/check-warnings.md#levels-and-fail-on) lives next to it in the same module.
 
 ### The check command
 
 `docspecsite.cli` turns `--fail-on`, `--strict` and `[check]` `fail-on` into one value, in the order [behavior/check-warnings.md](../behavior/check-warnings.md#levels-and-fail-on) gives.
 The order stays in the command because two of its three sources are options that only the command line holds, and the check module then gets one value without knowing where it came from.
-The command line checks `--fail-on` as a whole number of 0 or more, otherwise a command-line error with exit code 2, and the check module receives the one fail-on as a non-negative integer.
-Giving both `--strict` and `--fail-on` is a command-line error, reported before the check runs ([behavior/commands/index.md](../behavior/commands/index.md)).
-`--strict` is a command-line shorthand for `--fail-on 1`, with no settings key of its own.
+The argument parser rejects a `--fail-on` that is not a whole number of 0 or more, and `--strict` given together with `--fail-on`, as command-line errors before the check runs ([behavior/commands/index.md](../behavior/commands/index.md)), so the check module receives the one fail-on as a non-negative integer.
+`--strict` has no settings key of its own.
 The command passes the one fail-on to the check module, prints the result and maps it to the exit code; it reads no level.
 
 ### The text checks
@@ -148,18 +151,14 @@ A change of token shapes in a later markdown-it-py then touches `MarkdownText` o
 Sentence detection is one step with a line in and match positions out: it builds the line's matching text from its segments, then looks for the ends.
 Its default expression, the built-in abbreviations and the two settings that change them are in [behavior/check-warnings.md](../behavior/check-warnings.md#where-a-sentence-ends).
 
-## Interfaces
+## Settings and limits
 
-- **Settings:** the `[check]` table of `docspecsite.toml` ([behavior/configuration.md](../behavior/configuration.md#check)).
-- **Command line:** `docspecsite check --fail-on <n>` and `--strict` ([behavior/commands/check.md](../behavior/commands/check.md#warnings)).
-- **Output:** each warning line names its level and kind; the count line on stderr counts the printed warnings.
+- **`[check]` `fail-on`**: read by `ProjectConfigParser` ([Settings](#settings)) and joined with the command line in [The check command](#the-check-command).
+- **Each kind's `level`**: default from [the registry](#the-registry-of-warning-kinds), read by [the level step](#the-level-step-and-the-pass-or-fail-decision).
+- **Each kind's `limit` and extra settings**: defaults and checks from [the registry](#the-registry-of-warning-kinds), read when [the text checks](#the-text-checks) are built.
+- **`--fail-on` and `--strict`**: read in [The check command](#the-check-command).
 
-## Operational notes
-
-The registry's defaults make every kind work without settings, and `fail-on` defaults to 0, so a project that sets nothing sees warnings and never fails on them.
-`--fail-on 0` on the command line lets one run pass with warnings even when the settings set a threshold.
-
-## Seams
+## Fixed in place and seams
 
 - **A new kind** is one registry entry and one check, its extra settings' checks included; a kind that reads text blocks is one more part of the text-block check instead.
 - **Every level and limit, and fail-on,** is a setting.
@@ -169,6 +168,16 @@ The registry's defaults make every kind work without settings, and `fail-on` def
 - **The settings are plain nested tables,** so a declared settings model can read them later without renaming a key.
 - **Sentence detection** is a step with a line in and positions out (`SentenceEnds`), so a sentence-splitting library can replace it without touching the checks.
 - **`[check]` names its command,** so levels for `build` could follow the same shape in a `[build]` table; none is built.
+
+## Interfaces
+
+- **Settings:** the `[check]` table of `docspecsite.toml` ([behavior/configuration.md](../behavior/configuration.md#check)).
+- **Command line:** `docspecsite check --fail-on <n>` and `--strict` ([behavior/commands/check.md](../behavior/commands/check.md#warnings)).
+- **Output:** each warning line names its level and kind; the count line on stderr counts the printed warnings.
+
+## Operational notes
+
+The registry's defaults make every kind work without settings, and fail-on defaults to 0, so a project that sets nothing sees warnings and never fails on them, and `--fail-on 0` lets one run pass with warnings even when the settings set a threshold ([Levels and fail-on](../behavior/check-warnings.md#levels-and-fail-on)).
 
 ## Decisions
 

@@ -29,13 +29,12 @@ With git, a project can also choose to keep only the versions that were current 
 
 The `backend` setting in the `[versioning]` section of `docspecsite.toml` says where versions come from ([configuration.md](configuration.md#versioning)):
 
-| `backend` | What the project gets |
-| -- | -- |
-| `auto` (the default) | docspecsite asks each backend it knows whether it recognizes the project's folder, and uses the one that does. |
-| `git` | Versions from git, as described in [Versions of a doc](#versions-of-a-doc). |
-| `none` | No version control: each doc has only its current version, even when the folder is a git repository. |
-| a backend's own name, such as `hg` | A backend from a separately installed package, under the name that package gives it. |
-| an import path, such as `example_vcs.backend:Backend` | A backend from an installed package that does not give it a name. The import path says where the backend is inside that package, written as `<module>:<name>`; the package's own documentation gives it. |
+- `auto` (the default): docspecsite asks each backend it knows whether it recognizes the project's folder, and uses the one that does.
+- `git`: Versions from git, as described in [Versions of a doc](#versions-of-a-doc).
+- `none`: No version control: each doc has only its current version, even when the folder is a git repository.
+- **a backend's own name, such as `hg`**: A backend from a separately installed package, under the name that package gives it.
+- **an import path, such as `example_vcs.backend:Backend`**: A backend from an installed package that does not give it a name.
+  The import path says where the backend is inside that package, written as `<module>:<name>`; the package's own documentation gives it.
 
 With `auto`, when no backend or more than one recognizes the folder:
 

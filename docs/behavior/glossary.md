@@ -14,28 +14,31 @@ related:
 
 Documentation terms (layer, status, redirect doc, version of a doc…) are in [meta/glossary.md](../meta/glossary.md); technical terms and tools in [architecture/glossary.md](../architecture/glossary.md).
 
-| Term | Meaning |
-| -- | -- |
-| **ADR prefix** | The letters before the number in an ADR ID, such as `BASE` in `BASE-0002`. |
-| **archive page** | With the `sphinx` [site renderer](site.md#renderers), the plainer page a version of a doc has at its own address (every older version, and the latest version's lasting page) or the page of a diff. |
-| **checked repo** | The folder whose `docs/` docspecsite works on: the current directory, or the one given with `--repo`. It is the top level of the project's repo, never a subdirectory of a git repository ([commands/](commands/index.md#running-a-command)). |
-| **code reference** | Pages generated from a project's Python code and its docstrings, one per module, for the latest code only. |
-| **fail-on** | The threshold of one run of `docspecsite check`: a warning whose level is at or above it fails the check ([check-warnings.md](check-warnings.md#levels-and-fail-on)). |
-| **link pattern** | The address of a file or folder on the repo's web host, with placeholders such as `{path}` that docspecsite fills in for each link; set per backend ([configuration.md](configuration.md#versioning)). |
-| **main line of history** | The history that gives the versions, with git: the commits of the built ref's own branch, where a merged branch counts as its one merge commit. |
-| **problem** | One thing `docspecsite check` found wrong, printed as `path:line: message`. |
-| **ref** | The name of a revision: with git, a branch, tag or commit. `docspecsite build` renders the history of one ref; without version control there is none. |
-| **revision** | One saved state of the project in its version control: a commit, with git. |
-| **site** | The static HTML files `docspecsite build` writes: one page per doc version, diffs, index pages and a machine listing. |
-| **site renderer** | The part of docspecsite that draws the site's pages, called "renderer" for short: `sphinx`, the standard one, or `internal`, docspecsite's older one, kept only while projects move to the standard one. |
-| **symlink** | A file that only points to another file or directory. Under `docs/`, a symlink is judged by what it leads to: no doc is reached through one, while other files, such as images, may be ([doc-symlinks.md](doc-symlinks.md)). |
-| **text block** | One paragraph, heading or table cell of a doc, with its lines taken together; each paragraph of a list item or of a block quote is a text block of its own. |
-| **version control** | The system that records a project's history, such as git or Mercurial. Without one, docspecsite builds a versionless site. |
-| **versioning backend** | The part of docspecsite that reads the history of one kind of version control (`git`), or that works without one (`none`); chosen with the `backend` setting ([versioning-backends.md](versioning-backends.md)). |
-| **versionless site** | A site built without version control: each doc has only its current version, with no older versions, version picker or diffs. |
-| **warning kind** | One named sort of warning of `docspecsite check`, such as `text.line-length`. Its name is an area and a name within it, joined by `.` ([check-warnings.md](check-warnings.md#the-warning-kinds)). |
-| **warning level** | The whole number a warning kind carries, which says how serious its warnings are: 0 turns the kind off, and a higher number is more serious ([check-warnings.md](check-warnings.md#levels-and-fail-on)). |
-| **working copy version** | Changes to a doc not yet saved as a revision (uncommitted, with git), shown as an extra newest version when the site is built with `--include-worktree`. |
+- **ADR prefix**: The letters before the number in an ADR ID, such as `BASE` in `BASE-0002`.
+- **archive page**: With the `sphinx` [site renderer](site.md#renderers), the plainer page a version of a doc has at its own address (every older version, and the latest version's lasting page) or the page of a diff.
+- **checked repo**: The folder whose `docs/` docspecsite works on: the current directory, or the one given with `--repo`.
+  It is the top level of the project's repo, never a subdirectory of a git repository ([commands/](commands/index.md#running-a-command)).
+- **code reference**: Pages generated from a project's Python code and its docstrings, one per module, for the latest code only.
+- **fail-on**: The threshold of one run of `docspecsite check`: a warning whose level is at or above it fails the check ([check-warnings.md](check-warnings.md#levels-and-fail-on)).
+- **link pattern**: The address of a file or folder on the repo's web host, with placeholders such as `{path}` that docspecsite fills in for each link; set per backend ([configuration.md](configuration.md#versioning)).
+- **main line of history**: The history that gives the versions, with git: the commits of the built ref's own branch, where a merged branch counts as its one merge commit.
+- **problem**: One thing `docspecsite check` found wrong, printed as `path:line: message`.
+- **ref**: The name of a revision: with git, a branch, tag or commit.
+  `docspecsite build` renders the history of one ref; without version control there is none.
+- **revision**: One saved state of the project in its version control: a commit, with git.
+- **site**: The static HTML files `docspecsite build` writes: one page per doc version, diffs, index pages and a machine listing.
+- **site renderer**: The part of docspecsite that draws the site's pages, called "renderer" for short: `sphinx`, the standard one, or `internal`, docspecsite's older one, kept only while projects move to the standard one.
+- **symlink**: A file that only points to another file or directory.
+  Under `docs/`, a symlink is judged by what it leads to: no doc is reached through one, while other files, such as images, may be ([doc-symlinks.md](doc-symlinks.md)).
+- **text block**: One paragraph, heading or table cell of a doc, with its lines taken together; each paragraph of a list item or of a block quote is a text block of its own.
+- **version control**: The system that records a project's history, such as git or Mercurial.
+  Without one, docspecsite builds a versionless site.
+- **versioning backend**: The part of docspecsite that reads the history of one kind of version control (`git`), or that works without one (`none`); chosen with the `backend` setting ([versioning-backends.md](versioning-backends.md)).
+- **versionless site**: A site built without version control: each doc has only its current version, with no older versions, version picker or diffs.
+- **warning kind**: One named sort of warning of `docspecsite check`, such as `text.line-length`.
+  Its name is an area and a name within it, joined by `.` ([check-warnings.md](check-warnings.md#the-warning-kinds)).
+- **warning level**: The whole number a warning kind carries, which says how serious its warnings are: 0 turns the kind off, and a higher number is more serious ([check-warnings.md](check-warnings.md#levels-and-fail-on)).
+- **working copy version**: Changes to a doc not yet saved as a revision (uncommitted, with git), shown as an extra newest version when the site is built with `--include-worktree`.
 
 More on the terms above:
 

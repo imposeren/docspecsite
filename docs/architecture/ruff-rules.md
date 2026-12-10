@@ -17,7 +17,9 @@ related:
 [Ruff](https://docs.astral.sh/ruff/) is the Python linter and formatter that the commit hooks run ([quality-gate.md](quality-gate.md)).
 Its rules come from a base the template owns, which the project's own settings extend ([PYCHK-0001](decisions/PYCHK-0001-prebuilt-python-checks.md)).
 
-## Where the rules live
+## Building blocks
+
+### Where the rules live
 
 | File | Owner | Holds |
 | -- | -- | -- |
@@ -31,7 +33,7 @@ Its rules come from a base the template owns, which the project's own settings e
   After an update raises it, Ruff stops until the project raises its two Ruff pins: the dev dependency in `pyproject.toml` and the hook's `rev` in `.pre-commit-config.yaml`.
   The floor has no upper bound, so a project may move to a newer Ruff before the template does; it then sees Ruff's own messages for rules that were renamed or removed.
 
-## Ruff rule sets
+### Ruff rule sets
 
 The base extends Ruff's default rule set with the rule sets below (`extend-select`, never `select`, which would replace the defaults).
 The default set is the one the pinned Ruff version enables when no rules are selected: rules that catch likely bugs and outdated or needlessly complex code (from Pyflakes, flake8-bugbear, Pylint's error checks, pyupgrade, refurb, flake8-simplify, Ruff's own `RUF` rules and others), listed on [Ruff's default rules page](https://docs.astral.sh/ruff/default-rules/).
@@ -66,7 +68,9 @@ Imports come in four blank-line-separated sections: standard library, third-part
 
 Files under any `tests` directory (`**/tests/**`) are exempt from `S101` and `D1`: tests use `assert`, and test functions need no docstring.
 
-## A project's own settings
+## Fixed in place and seams
+
+### A project's own settings
 
 A project changes the rules in `[tool.ruff]` of its `pyproject.toml`, below the `extend` line, and never in the base.
 Each Ruff setting there combines with the base as follows:

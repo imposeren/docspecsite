@@ -107,6 +107,8 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   Older code is read with the version control or an IDE.
   How a docstring is written, and how its text is shown, is in [Docstrings](#docstrings).
   When the code directories hold no package that can be read, the code reference has no code pages, and that is not an error.
+  With the `sphinx` renderer, a code file that cannot be read as Python gets no page, and the build warns about it, naming the file.
+  That warning is the build's own, not one of the cases of [Input that cannot be used](commands/index.md#input-that-cannot-be-used).
   With the `sphinx` renderer, code pages without the hand-written entry page are not in the side bar's list of all docs; they are still reached through links, without a warning.
   A class's entry lists the members the class inherits from base classes (the classes it derives from) in the project's own code, the packages in the `code-dirs` setting, like the class's own members: each is an entry of the inheriting class with the note "Inherited from" and the full dotted path of the member where it is defined, such as `Inherited from example.build.SiteBuilder.attempt`.
   That path is a link to the member's entry there when the code reference shows it, and plain text otherwise, as for a member defined in a private class.
@@ -127,6 +129,8 @@ These rules are for whoever writes docstrings; they hold with either [site rende
 
 - **Markdown.** A docstring is written in Markdown, the same as the docs (CommonMark, [docs-format.md](docs-format.md)).
   Paragraphs, lists, `code` between single backticks, fenced code blocks, emphasis and links to web addresses are shown as on a doc page, and a list needs no empty line before it.
+  With the `sphinx` renderer, the summary tables of a code page show each docstring's first line, without its `Docs:` lines, as Markdown too.
+  The build warns about a problem in that line once, at the element's own docstring.
 
 - **Sections.** A docstring may end with sections in the Google docstring style: a line with the section's name and a colon, then the section's lines, indented.
   The supported sections describe the element's parts, and each is shown as a list under the element's signature, without its line as written:

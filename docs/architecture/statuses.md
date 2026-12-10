@@ -26,7 +26,18 @@ Its section notes are read from the Markdown parser's block structure, and the c
 ADR (architecture decision record) file names are checked against the repo's own prefix and the external ones.
 Requirements are cited as `DSR-N` (docs system requirement), defined in [behavior/status-notes.md](../behavior/status-notes.md) and [behavior/docs-format.md](../behavior/docs-format.md).
 
-## Statuses and status notes
+## Requirements fulfilled
+
+- [A `status` of one value or a list, and its status notes](../behavior/status-notes.md#requirements) (DSR-44 to DSR-46): the parsed status, the front-matter check and the status note check, in [Statuses and status notes](#statuses-and-status-notes).
+- [`list --status`, the listing's status column and `llms.txt`](../behavior/status-notes.md#requirements) (DSR-47): the parsed status, in [Statuses and status notes](#statuses-and-status-notes).
+- [The status board, index entries and page badges](../behavior/status-notes.md#requirements) (DSR-48, DSR-49): the parsed status and rendering, in [Statuses and status notes](#statuses-and-status-notes).
+- [The title in its place](../behavior/docs-format.md#requirements) (DSR-52): the title check, in [Statuses and status notes](#statuses-and-status-notes).
+- [Docs without a build status](../behavior/docs-format.md#docs-without-a-build-status) (DSR-53): the parsed status, the front-matter check and the related check, in [Statuses and status notes](#statuses-and-status-notes).
+- [ADR file names](../behavior/docs-format.md#requirements) (DSR-33): [ADR IDs](#adr-ids).
+
+## Building blocks
+
+### Statuses and status notes
 
 A doc's `status` is one value or, for a partly built doc, a list ([behavior/status-notes.md](../behavior/status-notes.md), DSR-44 to DSR-49).
 In a [doc without a build status](../meta/lifecycle.md#docs-without-a-build-status), docspecsite ignores the build statuses, the `milestone` and `priority` fields and status notes ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)).
@@ -62,7 +73,7 @@ flowchart TD
 - **Vocabulary.** `docspecsite.docs` holds the closed vocabularies as enums: the statuses (`Status`, in the status board's order, with the build statuses as a named subset), the layers (`Layer`), the priorities (`Priority`, also the status board's order) and the roadmap fields (`RoadmapField`).
   `docspecsite.schema` builds on it and holds the default status note texts by status and the one rule for a valid `status` front-matter field.
   The project's `status-notes` setting, held by `ProjectConfig`, replaces default texts.
-- **Docs without a build status.** Two method rules say which docs these are, both in `docspecsite.docs`, and neither is a setting in `docspecsite.toml` ([guiding principles](index.md#solution-strategy)).
+- **Docs without a build status.** Two method rules say which docs these are, both in `docspecsite.docs`, and neither is a setting in `docspecsite.toml` ([solution strategy](index.md#solution-strategy)).
   The table of layers without a build status is keyed by `Layer` and sits next to the values a status list may hold, since `DocStatus` needs both and `docspecsite.schema` already builds on `docspecsite.docs`.
   It maps each such layer to the layers whose docs its docs must name in `related` (today `scenarios` → `behavior`, `ui`).
   `DocStatus` and the related check read the table, never a layer name, so another such layer is one more entry, added once the method's `docs/meta/` names it.
@@ -76,7 +87,7 @@ flowchart TD
   It keeps the build statuses it left out apart from its values, for the warning only.
   A single value and a one-value list give the same `DocStatus`; its values stay in the doc's order with duplicates kept, so the check can report them.
   It formats itself for listings, for JSON and for hints.
-  A `status` of the wrong shape gives no values, so the doc is left off the status board like one with an unknown status; a doc with no values matches no `list --status`, has an empty text column and `null` in JSON, no `status:` part in `llms.txt` and no badge.
+  A `status` of the wrong shape gives no values, so the doc is left off the status board like one with an unknown status, and every reader shows it as a doc without a `status` ([DSR-47](../behavior/status-notes.md#requirements), [DSR-49](../behavior/status-notes.md#requirements)).
 - **Front-matter check.** `FrontMatterCheck` reports an invalid `status` (DSR-44), and a single-only value in a list and a value listed twice, with hints (DSR-46), and checks the milestone and the priority, all from the doc's `DocStatus`.
   For a doc without a build status, `status` is not a required field, and a `status` whose values were all left out counts as not written.
   Any other `status` is checked by the same rules as in every doc.
@@ -86,7 +97,7 @@ flowchart TD
 - **Title and sections.** `docspecsite.markdown.MarkdownText` is the one place that decides which heading is the doc's title: the first level-1 heading at the top level, in either style.
   The title check and the section notes both take the title from it, so they never disagree.
   Every other top-level heading opens a section, and sections form no tree: a section's status is its own status note's, else the first value, and nothing is compared between a heading and the headings above or below it.
-- **Section notes.** `MarkdownText` reads each note line with a bold label from the block quotes right after a heading and gives it as a `SectionNote`: its label, its heading as written in the file (`#` marks included, so problems quote it as it is), whether that heading is the title, and its line.
+- **Section notes.** `MarkdownText` reads each note line with a bold label from the block quotes right after a heading and gives it as a `SectionNote`, with its heading as written in the file (`#` marks included, so problems quote it as it is).
   It reads the tokens of markdown-it, which docspecsite already uses for links and headings, so code blocks and notes after other content are left out without rules of their own (DSR-45).
   It does not filter labels.
 - **Note kinds.** `docspecsite.check` keeps a registry of note kinds in `StatusNoteCheck`, from label to kind; `StatusNote` (a label and its status) is the only kind, and a later kind (such as a warning) is a new entry.
@@ -111,12 +122,12 @@ flowchart TD
   It compares lines, not blocks, since markdown-it leaves link reference definitions out of its blocks: any line that is not blank before the title's line is text before the title.
   Its hints quote the heading as written and, for a doc without a title, offer the front matter's `title`.
 - **Rendering** does not touch status notes: they are ordinary block quotes in the body.
-  A page shows one status badge per value, index entries one per value, and the status board places an entry under each of its values (DSR-48, DSR-49).
+  The badges, index entries and status board entries of [DSR-48](../behavior/status-notes.md#requirements) and [DSR-49](../behavior/status-notes.md#requirements) are drawn from the values of `DocStatus`.
 
-## ADR IDs
+### ADR IDs
 
 An ADR's file name carries its ID: `architecture/decisions/<PREFIX>-NNNN-<slug>.md` ([meta/structure.md](../meta/structure.md#adr-ids)).
-`check` accepts the repo's own `adr-prefix` and the prefixes in `external-adr-prefixes`, and reports any other name under `architecture/decisions/` ([DSR-33](../behavior/docs-format.md#requirements)).
+`check` enforces [DSR-33](../behavior/docs-format.md#requirements) on the names under `architecture/decisions/`, with the repo's own `adr-prefix` and the prefixes in `external-adr-prefixes` from `ProjectConfig`.
 Each prefix's numbers are zero-padded, so sorting by path orders each prefix's ADRs by number; generated listings additionally put external ADRs first, in the order of `external-adr-prefixes`.
 The hand-written `architecture/decisions/index.md` lists ADRs grouped by prefix, external prefixes first.
 

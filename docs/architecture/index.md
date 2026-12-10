@@ -1,6 +1,6 @@
 ---
 title: Architecture
-summary: Technical overview of docspecsite — guiding principles, how the tool is built and shipped, its development environment, quality gate and releases, and the recorded decisions.
+summary: Technical overview of docspecsite — its solution strategy, how the tool is built and shipped, its development environment, quality gate and releases, and the recorded decisions.
 layer: architecture
 status: [changed, implemented]
 components: []

@@ -36,11 +36,9 @@ For status, every other heading starts a section of its own, whatever the headin
 A section is the heading and its text up to the next heading of any level, so a `##` section does not include the `###` sections below it.
 In a partly built doc's list, the first value is the status of every section without a status note, and each further value is the status of the sections whose status note gives it.
 
-| Status note (default text) | The section is |
-| -- | -- |
-| `> **Not built yet.**` | `specified` |
-| `> **Changed, not built yet.**` | `changed` |
-| `> **Built.**` | `implemented` |
+- `> **Not built yet.**`: `specified`
+- `> **Changed, not built yet.**`: `changed`
+- `> **Built.**`: `implemented`
 
 These are the texts docspecsite ships; a project can set its own in its settings file, `docspecsite.toml`, for example to write its docs in another language ([configuration.md](configuration.md)).
 

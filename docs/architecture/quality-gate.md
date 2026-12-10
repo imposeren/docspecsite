@@ -21,7 +21,9 @@ related:
 docspecsite follows the template's quality gate: **review** before a change is committed, **prek** hooks when committing ([BASE-0002](decisions/BASE-0002-quality-gate-no-mistakes-and-prek.md), an [architecture decision record](../meta/glossary.md#adr)).
 CI is not set up for docspecsite yet; until it is, the full checks below run before every release ([versioning.md](versioning.md#releasing)).
 
-## prek (on commit)
+## Building blocks
+
+### prek (on commit)
 
 [prek](https://github.com/j178/prek) reads the standard `.pre-commit-config.yaml`. Hooks:
 
@@ -51,12 +53,12 @@ The tests are not a hook: `docker compose run --rm test` takes a while, so it ru
 Hooks run on what a commit stages.
 `git rebase -i` (squash, fixup) does not run them; after a rebase, `prek run --from-ref <base> --to-ref HEAD` checks every file the branch changed.
 
-### Ruff rule sets
+#### Ruff rule sets
 
 The Ruff rules come from the template's Ruff base, which `pyproject.toml` extends with nothing of its own: [ruff-rules.md](ruff-rules.md) lists them and says what a project may change.
 In import sorting, `docspecsite` is first-party, as the tests import it.
 
-## Review (before commit)
+### Review (before commit)
 
 Every change is reviewed against the docs it implements before it is committed: does the code do what its `specified` docs say, are statuses honest (`specified` → `implemented`), and does nothing contradict an `implemented` doc ([agents/working-from-specs.md](../agents/working-from-specs.md)).
 Agent work gets two reviews, each in a fresh context: a spec review against the docs it implements, and a code review of the code itself ([step 6 of implementing a doc](../agents/working-from-specs.md#implementing-a-specified-doc)).

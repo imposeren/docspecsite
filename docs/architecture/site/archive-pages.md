@@ -23,33 +23,35 @@ An archive page has a reduced layout from docspecsite's own Jinja template, the 
 Sphinx renders a version's body and Contents as it renders a latest page, and the `sphinx` renderer, in its module `docspecsite.sphinx.archive`, fills the archive template around them and writes the file itself, not through Sphinx's page writer.
 The latest doc pages, the index pages, the status board and the code pages keep furo's full layout.
 The `internal` renderer has no part in archive pages.
-The reason is the cache: a full page needs what Sphinx collects from a parsed document, which a build cannot safely take from an earlier one, while an archive page needs only a body and a Contents list, which are text ([Cache of the `sphinx` renderer](#cache-of-the-sphinx-renderer)).
-What a reader sees on an archive page, in plain words, is in [behavior/site.md](../../behavior/site.md#archive-pages).
 
-## Archive pages
+## Requirements fulfilled
 
-**Anatomy.** From top to bottom:
+- [What an archive page shows and leaves out, and how it looks](../../behavior/site.md#archive-pages): [Archive pages](#archive-pages).
+- [The old-version warning and the `[OLD]` marker (DSR-9)](../../behavior/site.md#rendering): [Archive pages](#archive-pages), from the page parts of [index.md](index.md#page-anatomy).
+- [A page with a part from the cache is the same page as one drawn without it, and the "from cache" count](../../behavior/commands/build.md#what-the-build-does): [Cache of the `sphinx` renderer](#cache-of-the-sphinx-renderer).
 
-- a top bar: the site name (the Sphinx project name) as a link to the docs' home page, the root `index.html`, or as plain text when the site has no root page, and the link "Latest version of this doc" to the doc's latest page;
-- on a version that is not the latest, the old-version banner with the version's date and short id and a link to the latest version ([index.md](index.md#page-anatomy));
-- the breadcrumb;
-- the title, and the status badges, components and tags: the title is the body's first heading, lifted out of the body with its ids and ¶ link; a version without one gets its front-matter `title` (else its path) as a plain heading;
-- the redirect notice, on a version that is a redirect doc;
-- the version picker, the same collapsible list as on a full page, with the "diff vs previous" link next to it when the version has a diff page;
-- the Contents, a plain list of the version's headings below its title, taken from the table of contents that Sphinx makes for the page: the headings nested under the title, then any other top-level heading, since the first heading is the title; a version without such a heading has none;
-- the body;
-- the Related and Linked-from panels.
+## Solution strategy
 
-A diff page has the chrome of the version it is for, the newer of its two, under the title `Diff: <title>`, the old-version banner included when that version is not the latest; its body is a line that names and links the two versions, then the diff, and it has no Contents.
+The reason for archive pages is the cache: a full page needs what Sphinx collects from a parsed document, which a build cannot safely take from an earlier one, while an archive page needs only a body and a Contents list, which are text ([Cache of the `sphinx` renderer](#cache-of-the-sphinx-renderer)).
 
-The page's `<title>` is `[OLD] <title> — <site>` on a version that is not the latest, `Diff: <title> — <site>` on a diff page, `[OLD] Diff: <title> — <site>` on the diff page of such a version, and no `[OLD]` on the latest version's `/v/` page.
+## Building blocks
 
-**Left out.** furo's sidebar with the doc tree and the page's Contents, the search box, the theme toggle, the mobile menu and the previous and next links.
+### Archive pages
+
+**Anatomy.** The archive template places the parts of an archive page in the order [behavior/site.md](../../behavior/site.md#archive-pages) gives, the redirect notice of a redirect doc's version included, from what docspecsite gives it:
+
+- the site name in the top bar is the Sphinx project name, and leads to the root `index.html`;
+- the old-version banner and the `[OLD]` title are those of every page ([index.md](index.md#page-anatomy));
+- the title is the body's first heading, lifted out of the body with its ids and ¶ link, and a version without one gets its front-matter `title` (else its path) as a plain heading;
+- the version picker is the same collapsible list as on a full page;
+- the Contents is a plain list taken from the table of contents that Sphinx makes for the page: the headings nested under the title, then any other top-level heading, since the first heading is the title.
+
+A diff page has the chrome of the version it is for, the newer of its two.
 The Contents of an archive page lists the version's headings whatever their number: the `sphinx` renderer does not read the `toc-min-headings` setting.
 
-**Look.** The archive template loads the stylesheets a full page loads from `_static/` (furo's, Sphinx's highlighting styles and docspecsite's own), in the same order and form as a full page, as links relative to the archive page, so fonts, colours and code highlighting match the full pages.
-It loads none of furo's scripts: the template has none of the elements those scripts work on, and reading the theme that a reader chose on a full page, which furo's script keeps in the browser, would be one more reliance on private upstream code.
-Without the script of the theme toggle, furo's stylesheet follows the system's light or dark setting ([furo's theme styles at 2025.12.19](https://github.com/pradyunsg/furo/blob/2025.12.19/src/furo/assets/styles/base/_theme.sass), checked 2026-12-01), so a theme that a reader chose on a full page does not carry over.
+**Look.** The archive template loads the stylesheets a full page loads from `_static/` (furo's, Sphinx's highlighting styles and docspecsite's own), in the same order and form as a full page, so fonts, colours and code highlighting match the full pages.
+It loads none of furo's scripts: the template has none of the elements those scripts work on ([Ways not taken](#ways-not-taken)).
+Without the script of the theme toggle, furo's stylesheet follows the system's light or dark setting ([furo's theme styles at 2025.12.19](https://github.com/pradyunsg/furo/blob/2025.12.19/src/furo/assets/styles/base/_theme.sass), checked 2026-12-01).
 
 **Version pages.** The `sphinx` renderer writes every version's page from the archive template; only where the body and the Contents come from depends on the cache:
 
@@ -65,7 +67,7 @@ The `sphinx` renderer's `docspecsite.sphinx.archive` takes the diff text from th
 `docspecsite.sphinx.archive` fills it with Jinja for every archive page, a version on a hit and on a miss and a diff alike, so nothing of Sphinx's templates or page context reaches an archive page except the body and the Contents that Sphinx rendered.
 It makes each of these pages through the front's page guard and lists them in the `RenderedSite` like every page.
 
-## Cache of the `sphinx` renderer
+### Cache of the `sphinx` renderer
 
 A `sphinx` build takes work of earlier builds from two caches: the build front's front matter cache, which serves either renderer ([index.md](index.md#incremental-builds)), and the `sphinx` renderer's own cache, which this section describes.
 The `sphinx` renderer's cache keeps the middle of each [archive page](#archive-pages) between builds: for a version page, the body that Sphinx wrote for the version and its Contents; for a diff page, the diff of the page's two versions as the highlighted block the page shows.
@@ -79,9 +81,7 @@ An archive page with its body from the cache is the same file as the one a build
 **Entries.** An entry is HTML, stored as plain text and read back as text: the body, and for a version also its Contents and whether its body has a Mermaid diagram, so a page from the cache loads the diagram script exactly when the page Sphinx made does.
 So it is text, never code: a build runs nothing it reads from the cache, and an entry can put on a page only HTML, as a doc's own text can.
 Between builds the `sphinx` renderer keeps nothing in a format whose loading can run code, such as Python's `pickle`.
-That rule decides what the cache can hold: Sphinx can keep a parsed document between builds only as a pickled doctree ([Sphinx's build environment at v9.2.0](https://github.com/sphinx-doc/sphinx/blob/v9.2.0/sphinx/environment/__init__.py), checked 2026-12-01), and a page in furo's full layout needs that document, for the sidebar's Contents and the doc tree around it.
-So the cache holds the finished HTML of the pages that need no more than that, the archive pages, and the full pages are parsed in every build.
-If a later Sphinx keeps parsed documents in a format that holds data only, the full pages could come from a cache too; that would be a decision of its own.
+That rule decides what the cache can hold: the finished HTML of the archive pages, while the full pages are parsed in every build ([Ways not taken](#ways-not-taken)).
 
 **Key and place.** The build fingerprint an entry is valid for and the rules of the cache roots are in [index.md](index.md#incremental-builds).
 The `sphinx` renderer's cache keys the body and Contents of a version by what every renderer's cache keys a version's body by ([index.md](index.md#incremental-builds)): the version's content key, a hash of how each of its links is drawn, and the build fingerprint; and also by the doc's path, and, for a version with a link to a code element, by a fingerprint of the code files the build reads and of the `inherited-members` setting.
@@ -96,7 +96,12 @@ A key covers everything that decides its entry:
   Any change to the code then parses those versions again; versions without a link to a code element are not affected.
 
 When another input comes to change a body or a Contents, it must be added to the key.
-Builds share the cache, also two builds that run at the same time, while each build's Sphinx build directory is its own temporary directory outside `.docspecsite-cache/` ([sphinx.md](sphinx.md#design)); how the shared cache roots stay safe is in [index.md](index.md#incremental-builds).
+Builds share the cache, also two builds that run at the same time, while each build's Sphinx build directory is its own temporary directory outside `.docspecsite-cache/` ([sphinx.md](sphinx.md#sphinx-build-directory)); how the shared cache roots stay safe is in [index.md](index.md#incremental-builds).
+
+## Ways not taken
+
+- **Loading furo's scripts on archive pages**: reading the theme that a reader chose on a full page, which furo's script keeps in the browser, would be one more reliance on private upstream code ([sphinx.md](sphinx.md#reliance-on-upstream-code)).
+- **Caching full pages**: Sphinx can keep a parsed document between builds only as a pickled doctree ([Sphinx's build environment at v9.2.0](https://github.com/sphinx-doc/sphinx/blob/v9.2.0/sphinx/environment/__init__.py), checked 2026-12-01), and a page in furo's full layout needs that document, for the sidebar's Contents and the doc tree around it.
 
 ## Operational notes
 
