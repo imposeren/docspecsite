@@ -53,6 +53,12 @@ The front matter and the title are required, and `docspecsite check` enforces th
   Content with two columns is a list, `- **Item**: text`.
   A table that tooling reads stays a table, such as the component list in `architecture/components.md`, the vocabularies in [vocabulary.md](vocabulary.md) and the milestones in `roadmap.md`.
   A glossary with a heading per term keeps its headings, because other docs link their anchors.
+- **Cases, not wording.**
+  A doc says when a message appears, what it means for the person, and what they can do next.
+  The exact wording of messages, labels and dialogs belongs to the code.
+  Exact text stays in a doc in two cases:
+  - a code name that tools rely on, such as a warning kind, an exit code or a field name, and text that a parser recognizes, which a doc names as a setting with its default when it is configurable;
+  - words a person must accept, type or rely on legally, such as consent text or a phrase typed to confirm a deletion.
 - **Say what is *not* covered** and where it lives, when a reader is likely to look here for it.
 - **Be concrete.**
   Exact names, values, limits and examples beat adjectives.
@@ -97,9 +103,12 @@ Formatters must preserve line breaks as written.
 The forms below apply only to a sentence over 120 characters of visible text.
 A sentence at or under that limit stays as it is, such as one that lists five or six short items.
 
-- **A list inside a sentence.**
-  Trigger: four or more items, of which two or more carry their own detail.
+- **A list inside a sentence or a paragraph.**
+  Trigger in a sentence: four or more items, of which two or more carry their own detail.
+  Trigger in a paragraph: three or more sentences that each state a separate case, such as a variant, a condition or one more place where the rule holds, so that their order could change without changing the meaning.
+  Not a trigger: a chain of reasoning in which each sentence builds on the one before, steps in order (a numbered list), or two cases.
   Fix: a lead sentence that ends with a colon, then a list, or a pointer to the place that already lists the items.
+  A sentence that holds for every case stays below the list.
 - **Facts joined by `;`.**
   Trigger: clauses joined by `;` that have different subjects, or a sentence that announces a count of three or more.
   Fix: the clauses become sentences, and a counted sentence becomes a list.
@@ -152,6 +161,7 @@ The check reports a nested parenthesis as the `text.nested-parentheses` warning 
   Each `Feature`'s intro, the text before its block, links the section of the behavior or ui doc whose rule it gives cases for ([lifecycle.md](lifecycle.md#scenario-docs)).
   Use `Background` for shared setup and `Scenario Outline` + `Examples` for variations.
   Steps describe *what*, not *how* ("When I place the order", not "When I click the blue button").
+  A step checks what a message tells, not its words ("Then I am told that the order costs more than is left"), apart from the exact text that "Cases, not wording" keeps.
 - **architecture** — technical, with reasoning.
   It names the parts that carry a design decision and leaves a full catalogue of classes or modules to the code reference.
   It holds what stays true across a rewrite of the code: which part owns what, what is written in one database transaction, the lock and its order, what a failure leaves and who repairs it, where a setting is read.

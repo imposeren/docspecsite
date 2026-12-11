@@ -44,8 +44,7 @@ Changes here change how every other doc is written, so they should be rare and d
 
 Plain-language requirements: concepts, capabilities, rules and constraints the way a non-developer would explain them.
 Behavior owns the rules of the product: what a person or an operator can do, see and rely on, and why.
-It leaves exact cases to scenarios, the look and wording of screens to ui, and how a rule is kept to architecture.
-Until the ui doc of a screen exists, a behavior doc may keep the words that the screen shows.
+It leaves exact cases to scenarios, the look of screens to ui, how a rule is kept to architecture, and the wording of messages to the code ([authoring.md](authoring.md#writing-for-agents-as-well-as-humans), "Cases, not wording").
 **Not here:** class names, endpoints, database tables, library names.
 If a sentence would only make sense to a developer, it belongs in architecture.
 
@@ -79,7 +78,8 @@ What is built with the choice is architecture's.
 
 The user interface: screens, user flows between them, layout and wireframes, and design-system rules (components, colors, typography).
 Describes what users *see*; the behavior layer says what the system *does*, scenarios say exactly what happens.
-Ui owns what is on a screen and how a person moves: screens, controls, their states, the exact words shown.
+Ui owns what is on a screen and how a person moves: screens, controls and their states.
+The words a ui doc shows on a screen are placeholders that make the screen readable, and the build may word them differently.
 It leaves whether something is allowed, and when, to behavior.
 **Not here:** frontend implementation (that is architecture).
 Wireframes and flows are kept as text-based diagrams (Mermaid) or images committed next to the doc.
