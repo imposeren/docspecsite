@@ -62,13 +62,13 @@ Each of its links is resolved by `PageLinks` before Sphinx runs, so no resolver 
 | Where the link is | Its target | What is placed | Warning |
 | -- | -- | -- | -- |
 | a latest doc | a doc | a relative link to the target's `.md` source in the tree, with its anchor, so MyST checks the link and the anchor against the target's own headings | MyST's, for an anchor the target does not have ([Errors and warnings](#errors-and-warnings)) |
-| a version source | a doc | a plain reference to the URL of the target's page, with the slug as its anchor: the contemporary version, or the latest version with "newer doc" | none |
-| a latest doc or a version source | a redirect doc | as for a doc there, with "→ moved" | as for a doc there |
-| a latest doc or a version source | a code element | a cross-reference that Sphinx's Python domain resolves against autoapi's objects, with "current code" in a version source; text with "no longer exists" when autoapi's objects do not hold it | for "no longer exists", in a latest doc |
-| a latest doc or a version source, with code that cannot be loaded | a code element | text with "no longer exists" | as [docs-tooling.md](../docs-tooling.md#errors-and-warnings) says |
+| a version source | a doc | a plain reference to the URL of the target's page, with the slug as its anchor: the contemporary version, or the latest version with the marker of a newer doc | none |
+| a latest doc or a version source | a redirect doc | as for a doc there, with the marker that the doc has moved | as for a doc there |
+| a latest doc or a version source | a code element | a cross-reference that Sphinx's Python domain resolves against autoapi's objects, marked in a version source as current code; text marked as no longer existing when autoapi's objects do not hold it | for a missing element, in a latest doc |
+| a latest doc or a version source, with code that cannot be loaded | a code element | text with the marker that the element no longer exists | as [docs-tooling.md](../docs-tooling.md#errors-and-warnings) says |
 | a latest doc or a version source, with `--parts docs` | a code element | its text in code style, without a marker, as [behavior/commands/build.md](../../behavior/commands/build.md#what-the-build-does) gives it for a docs-only build | none |
 | a latest doc or a version source | a file that is not a doc, or a URL | a plain reference, so MyST makes no download copy of the file | none |
-| a latest doc or a version source | not found | text with "not found" | the resolver's, in a latest doc ([history.md](../history.md#version-aware-links)) |
+| a latest doc or a version source | not found | text with the marker that the target is not found | the resolver's, in a latest doc ([history.md](../history.md#version-aware-links)) |
 | a docstring | a `code:` link | its source text; nothing is resolved ([DSR-34](../../behavior/code-reference.md#requirements)) | none |
 
 A version source uses the URL of the target's page and the slug, which `check` validates and which every heading carries next to docutils' id ([Page layout](#page-layout)), for two reasons: the target version may come from the cache and then has no source in the tree, and a version's body must not depend on which other versions Sphinx parses in the same build.
@@ -90,7 +90,7 @@ A `MystParser` subclass makes a fence such as ```` ```{x} ```` a code block like
 The extension, `docspecsite.sphinx`, is a package split by concern:
 
 - front matter: each page's front matter comes from the prepared input, never from the generated files, which carry only the two fields that Sphinx reads ([Source tree](#source-tree));
-- page chrome: status badges, components, tags, breadcrumb, redirect notice, the version picker as a collapsible list with the "diff vs previous" link next to it, and the Related and Linked-from panels, made once from the prepared input and placed on furo's template blocks for a full page, in the order [behavior/site.md](../../behavior/site.md#archive-pages) gives, and in the archive template, with the old-version banner and the `[OLD]` title, for an [archive page](archive-pages.md);
+- page chrome: status badges, components, tags, breadcrumb, redirect notice, the version picker as a collapsible list with the link to the diff against the previous version next to it, and the Related and Linked-from panels, made once from the prepared input and placed on furo's template blocks for a full page, in the order [behavior/site.md](../../behavior/site.md#archive-pages) gives, and in the archive template, with the old-version banner and the old-version marker in the title, for an [archive page](archive-pages.md);
 - navigation: for each directory's `index.md`, the extension inserts hidden toctree nodes for its children itself, not as a directive fence, so every fence in a doc stays code;
 - generated pages: tag and component index pages and the status board, from the shared index entries;
 - archive pages, `docspecsite.sphinx.archive`: it takes the body and the Contents that Sphinx renders for each version it parses and stores them in the cache, fills the archive template around a version's body and Contents, from Sphinx or from the cache, or around a diff it highlights with Pygments, and writes each archive page's file itself, not through Sphinx's page writer ([Archive pages](archive-pages.md#archive-pages));
@@ -101,7 +101,7 @@ The extension, `docspecsite.sphinx`, is a package split by concern:
 
 ### Theme
 
-furo, with Sphinx's "Powered by", `_sources/` and the copy-source link switched off.
+furo, with Sphinx's footer line that names the tools, `_sources/` and the copy-source link switched off.
 The chrome of the full pages is built on furo's template blocks, and archive pages are styled by furo's stylesheet, so the theme is fixed.
 
 ### Code reference

@@ -112,16 +112,14 @@ More on the keys above:
 - `status-notes`: A status left out keeps its default text ([status-notes.md](status-notes.md)).
   `check` reports an unknown status, an empty text or one with spaces at its start or end (it could never match a bold label), and two statuses with the same text, and the setting then keeps its defaults; `list` and `build` stop on them.
 
-The problems `check` reports for `status-notes`:
+The problems `check` reports for `status-notes` each name the setting and say what is wrong with it:
 
-- `"status-notes" must be a table of status note texts by status`
-- `"status-notes" has an unknown status: "done"`
-- `"status-notes" text of "specified" must be non-empty text without leading or trailing spaces`, for an empty text, one with spaces at its start or end, and a value that is not text
-- `"status-notes" gives "implemented" and "specified" the same text: "Built."`
+- a value that is not a table: the setting must be a table of status note texts by status;
+- an unknown status, such as `done`: the problem names it;
+- an empty text, one with spaces at its start or end, or a value that is not text: the problem names the status and says that its text must be non-empty, without spaces at its start or end;
+- two statuses with the same text: the problem names both statuses and the text.
 
-The problem `check` reports for an unknown component in `code-components`, here `backned` under the key `example.api`:
-
-- `"code-components" of "example.api" has an unknown component: "backned" (add it to architecture/components.md)`, in the same form as for an unknown component in a doc's `components`
+The problem `check` reports for an unknown component in `code-components` names the key, such as `example.api`, and the unknown component, and says to add the component to `architecture/components.md`, in the same form as for an unknown component in a doc's `components`.
 
 ## Check
 
@@ -162,7 +160,7 @@ The defaults are in [The warning kinds](check-warnings.md#the-warning-kinds).
 | `sentence-end` | the default expression | Only for `text.sentences-per-line`: a regular expression that replaces the default one for where a sentence ends. |
 
 `check` reports a wrong key or value in `[check]` or in a kind's table as a problem on `docspecsite.toml`, as at the start of [Settings](#settings): an unknown key is ignored, and a setting with a wrong value takes its default.
-A problem about a key inside these tables names the key by its dotted path, such as `unknown setting "check.warnings.text.line-lenght"`.
+A problem about a key inside these tables names the key by its dotted path, such as `check.warnings.text.line-lenght` for an unknown setting.
 When `docspecsite.toml` cannot be read, such as a file that is not valid TOML, every kind takes its default level and limit, and the file gives no fail-on, so it comes from the command line or is 0.
 
 ## Site
@@ -181,11 +179,12 @@ More on the keys above:
 - `renderer`: `build --renderer` overrides it for one build ([build.md](commands/build.md#what-the-build-does)).
   Any other value is a wrong value: `check` reports it and takes `"sphinx"`; `list` and `build` stop on it, as on any wrong value.
 
-The messages for the `[site]` section, as `check` reports them and as `list` and `build` print them:
+The problems for the `[site]` section, as `check` reports them and as `list` and `build` print them:
 
-- `"site.renderer" must be "sphinx" or "internal"`, for any other value of the `renderer` key
-- `unknown setting "site.theme"`, for a key the section does not have, here `theme`, in the same form as for an unknown key at the top level
-- `"site" must be a table`, when the `site` key is given a value that is not a table; for `check` the section's settings then take their defaults, and `list` and `build` stop, as on any wrong value
+- any other value of the `renderer` key: the problem names `site.renderer` and its two allowed values;
+- a key the section does not have, such as `theme`: an unknown setting, named by its dotted path `site.theme`, in the same form as for an unknown key at the top level;
+- a `site` key with a value that is not a table: the problem says that `site` must be a table.
+  For `check` the section's settings then take their defaults, and `list` and `build` stop, as on any wrong value.
 
 ## Code reference
 
@@ -209,11 +208,12 @@ A listed inherited member is an element of the inheriting class that a `code:` l
 The setting is used by `build` and `check` ([check.md](commands/check.md#what-the-check-reports)), so they agree.
 Any other value is a wrong value: `check` reports it and takes `"project"`; `list` and `build` stop on it, as on any wrong value.
 
-The messages for the `[code-reference]` section, as `check` reports them and as `list` and `build` print them:
+The problems for the `[code-reference]` section, as `check` reports them and as `list` and `build` print them:
 
-- `"code-reference.inherited-members" must be "none" or "project"`, for any other value of the `inherited-members` key
-- `unknown setting "code-reference.private-members"`, for a key the section does not have, here `private-members`, in the same form as for an unknown key at the top level
-- `"code-reference" must be a table`, when the `code-reference` key is given a value that is not a table; for `check` the section's settings then take their defaults, and `list` and `build` stop, as on any wrong value
+- any other value of the `inherited-members` key: the problem names `code-reference.inherited-members` and its two allowed values;
+- a key the section does not have, such as `private-members`: an unknown setting, named by its dotted path `code-reference.private-members`, in the same form as for an unknown key at the top level;
+- a `code-reference` key with a value that is not a table: the problem says that `code-reference` must be a table.
+  For `check` the section's settings then take their defaults, and `list` and `build` stop, as on any wrong value.
 
 ## Versioning
 

@@ -34,9 +34,11 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
 Text output has one line per doc: path, status, title and summary, separated by tabs; a list of statuses is shown comma-separated without spaces, in the doc's order (`implemented,specified`).
 `--format json` prints a JSON list with the path and the fields `title`, `summary`, `layer`, `status`, `components`, `tags`, `milestone` and `priority`; `status` is a string for a single status and a list of strings for a list.
 Docs are sorted as listings that include ADRs are ([site.md](../site.md#navigation-and-indexes)).
-Docs whose front matter does not load are left out.
-A `docspecsite.toml` that is not valid TOML or has an invalid value stops `list` with an error and exit code 1; an unknown setting is a warning.
-A doc that cannot be read, or that is not valid UTF-8, stops `list` with an error naming the doc and exit code 1.
+Input that `list` cannot use is handled as follows:
+
+- Docs whose front matter does not load are left out.
+- A `docspecsite.toml` that is not valid TOML or has an invalid value stops `list` with an error and exit code 1; an unknown setting is a warning.
+- A doc that cannot be read, or that is not valid UTF-8, stops `list` with an error naming the doc and exit code 1.
 
 For a doc whose name is not valid UTF-8, see [Input that cannot be used](index.md#input-that-cannot-be-used).
 

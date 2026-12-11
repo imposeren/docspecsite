@@ -27,8 +27,8 @@ The `internal` renderer has no part in archive pages.
 ## Requirements fulfilled
 
 - [What an archive page shows and leaves out, and how it looks](../../behavior/site.md#archive-pages): [Archive pages](#archive-pages).
-- [The old-version warning and the `[OLD]` marker (DSR-9)](../../behavior/site.md#rendering): [Archive pages](#archive-pages), from the page parts of [index.md](index.md#page-anatomy).
-- [A page with a part from the cache is the same page as one drawn without it, and the "from cache" count](../../behavior/commands/build.md#what-the-build-does): [Cache of the `sphinx` renderer](#cache-of-the-sphinx-renderer).
+- [The old-version warning and the old-version marker in the title (DSR-9)](../../behavior/site.md#rendering): [Archive pages](#archive-pages), from the page parts of [index.md](index.md#page-anatomy).
+- [A page with a part from the cache is the same page as one drawn without it, and the count of pages taken from the cache](../../behavior/commands/build.md#what-the-build-does): [Cache of the `sphinx` renderer](#cache-of-the-sphinx-renderer).
 
 ## Solution strategy
 
@@ -41,7 +41,7 @@ The reason for archive pages is the cache: a full page needs what Sphinx collect
 **Anatomy.** The archive template places the parts of an archive page in the order [behavior/site.md](../../behavior/site.md#archive-pages) gives, the redirect notice of a redirect doc's version included, from what docspecsite gives it:
 
 - the site name in the top bar is the Sphinx project name, and leads to the root `index.html`;
-- the old-version banner and the `[OLD]` title are those of every page ([index.md](index.md#page-anatomy));
+- the old-version banner and the old-version marker in the title are those of every page ([index.md](index.md#page-anatomy));
 - the title is the body's first heading, lifted out of the body with its ids and ¶ link, and a version without one gets its front-matter `title` (else its path) as a plain heading;
 - the version picker is the same collapsible list as on a full page;
 - the Contents is a plain list taken from the table of contents that Sphinx makes for the page: the headings nested under the title, then any other top-level heading, since the first heading is the title.
@@ -91,7 +91,7 @@ A key covers everything that decides its entry:
 - a diff body comes from the texts of the two versions alone, its markup from docspecsite and the installed libraries, and no setting reaches either;
 - a version's body and Contents come from the version's text, from how each of its links is drawn, which `PageLinks` decides before Sphinx runs, and from docspecsite and the installed libraries;
 - they also come from the version's place in the site: Sphinx resolves paths in the body (an image, an included file, a download) and draws a code link relative to the page, so the key holds the doc's path, and one text at two folder depths (a doc moved to another folder) gets two entries;
-- a link to a code element is the exception: Sphinx's Python domain decides where it leads, and whether it gets the "no longer exists" marker, only once Sphinx has read the code, after the lookup in the cache.
+- a link to a code element is the exception: Sphinx's Python domain decides where it leads, and whether it gets the marker that the element no longer exists, only once Sphinx has read the code, after the lookup in the cache.
   So the key of a version with such a link also holds a fingerprint of the code reference: the code files that the build reads and the `inherited-members` setting.
   Any change to the code then parses those versions again; versions without a link to a code element are not affected.
 

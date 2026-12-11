@@ -16,7 +16,7 @@ These scenarios pin down [Symlinked docs](../behavior/doc-symlinks.md) ([DSR-39]
 A symlink (a file that only points to another file or directory) under `docs/` is judged by what it leads to, never by its own name.
 [The kinds of symlink](#the-kinds-of-symlink) says once, for each kind, what the check, the listings (`list` and `backlinks`) and the site do with it.
 The sections after it hold only what is particular to one command: the check's hints and its other rules, the site's versions and previews, and loops of symlinks.
-The exact problem lines and hints are in [check.md](../behavior/commands/check.md#what-the-check-reports).
+The problems and hints the check gives are in [check.md](../behavior/commands/check.md#what-the-check-reports).
 
 ## The kinds of symlink
 
@@ -31,19 +31,13 @@ Feature: The kinds of symlink
   Scenario Outline: A symlink that leads out of the repo or to nothing is a check problem, and the site leaves it out
     Given "docs/<symlink>" is committed as a symlink to "<target>", which is <what the target is>
     When I run the check
-    Then the output includes the line:
-      """
-      docs/<symlink>: symlink to "<target>" leads <where>
-      """
+    Then the check reports a problem on "docs/<symlink>" that names "<target>" and says that it leads <where>
     When I list the docs
     Then no path at or below "<symlink>" is listed
     And asking for the backlinks of "docs/<symlink>" says it is not a doc
     When I build the site
     Then the site has nothing at or below "<symlink>"
-    And the build gives the warning:
-      """
-      warning: docs/<symlink>: symlink to an absolute path, outside the repo or to a missing file; left out
-      """
+    And the build gives a warning that names "docs/<symlink>", and says that it is left out because it leads <where>
 
     Examples:
       | symlink         | target              | what the target is                            | where           |
@@ -61,10 +55,7 @@ Feature: The kinds of symlink
   Scenario Outline: A symlink that leads to a doc or to a directory with docs is a check problem, and has no pages
     Given "docs/<symlink>" is committed as a symlink to "<target>", which is <what the target is>
     When I run the check
-    Then the output includes the line:
-      """
-      docs/<symlink>: symlink to "<target>" leads <where>
-      """
+    Then the check reports a problem on "docs/<symlink>" that names "<target>" and says that it leads <where>
     When I list the docs
     Then no path at or below "<symlink>" is listed
     And asking for the backlinks of "docs/<symlink>" says it is not a doc
@@ -116,10 +107,7 @@ Feature: Inside a symlinked directory
     Given a committed directory "vendor/shared" outside docs/ that holds "index.md", "notes.md" and "diagram.png"
     And "docs/shared" is committed as a symlink to "../vendor/shared"
     When I run the check
-    Then the output includes the line:
-      """
-      docs/shared: symlink to "../vendor/shared" leads to a directory with docs
-      """
+    Then the check reports a problem on "docs/shared" that names "../vendor/shared" and says that it leads to a directory with docs
     And the check reports no problem for a path inside "docs/shared"
     When I list the docs
     Then no path under "shared/" is listed
@@ -134,10 +122,7 @@ Feature: Inside a symlinked directory
     And a committed directory "static/img" outside docs/ that holds only the image "flow.png" and a symlink "notes" to "../../vendor/notes.md"
     And "docs/img" is committed as a symlink to "../static/img"
     When I run the check
-    Then the output includes the line:
-      """
-      docs/img: symlink to "../static/img" leads to a directory with docs
-      """
+    Then the check reports a problem on "docs/img" that names "../static/img" and says that it leads to a directory with docs
     And the check reports no problem for a path inside "docs/img"
     When I build the site
     Then the site's "img/flow.png" is the image "static/img/flow.png"
@@ -161,10 +146,7 @@ Feature: Inside a symlinked directory
     And "docs/img" is committed as a symlink to "../static/img"
     When I run the check
     Then the check reports no problem for "docs/img"
-    And the output includes the line:
-      """
-      docs/img/logo.png: symlink to "<target>" leads <where>
-      """
+    And the check reports a problem on "docs/img/logo.png" that names "<target>" and says that it leads <where>
     When I build the site
     Then the site's "img/flow.png" is the image "static/img/flow.png"
     And the site has no "img/logo.png"
@@ -189,11 +171,8 @@ Feature: Symlinks in the check
   Scenario Outline: A symlink that leads to docs inside docs/ gets the hint to link to them instead
     Given "docs/<symlink>" is a symlink to "<target>", which is <what the target is>
     When I run the check
-    Then the output includes:
-      """
-      docs/<symlink>: symlink to "<target>" leads <where>
-        hint: link to "<linked>" in the text instead, and remove the symlink
-      """
+    Then the check reports a problem on "docs/<symlink>" that names "<target>" and says that it leads <where>
+    And its hint offers to link to "<linked>" in the text instead, and to remove the symlink
 
     Examples:
       | symlink          | target         | what the target is                            | where                    | linked               |
@@ -205,11 +184,8 @@ Feature: Symlinks in the check
   Scenario Outline: A symlink that leads to docs outside docs/ gets the hint to move them to its place
     Given "docs/<symlink>" is a symlink to "<target>", which is <what the target is>
     When I run the check
-    Then the output includes:
-      """
-      docs/<symlink>: symlink to "<target>" leads <where>
-        hint: move "<old place>" to "docs/<symlink>", and put the symlink at "<old place>" instead
-      """
+    Then the check reports a problem on "docs/<symlink>" that names "<target>" and says that it leads <where>
+    And its hint offers to move "<old place>" to "docs/<symlink>", and to put the symlink at "<old place>" instead
 
     Examples:
       | symlink             | target                 | what the target is                                             | where                    | old place        |
@@ -220,30 +196,21 @@ Feature: Symlinks in the check
     Given a file "vendor/shared.md" outside docs/
     And "docs/guides/setup-copy" is a symlink to "../../vendor/shared.md"
     When I run the check
-    Then the output includes:
-      """
-      docs/guides/setup-copy: symlink to "../../vendor/shared.md" leads to a doc
-        hint: move "vendor/shared.md" to "docs/guides/setup-copy.md", and put the symlink at "vendor/shared.md" instead
-      """
+    Then the check reports a problem on "docs/guides/setup-copy" that names "../../vendor/shared.md" and says that it leads to a doc
+    And its hint offers to move "vendor/shared.md" to "docs/guides/setup-copy.md", and to put the symlink at "vendor/shared.md" instead
 
   Scenario: A symlink that leads to nothing gets the hint to remove it
     Given "docs/guides/old.md" is a symlink to "gone.md"
     And there is no "docs/guides/gone.md"
     When I run the check
-    Then the output includes:
-      """
-      docs/guides/old.md: symlink to "gone.md" leads to nothing
-        hint: remove the symlink; its target does not exist
-      """
+    Then the check reports a problem on "docs/guides/old.md" that names "gone.md" and says that it leads to nothing
+    And its hint offers to remove the symlink, since its target does not exist
 
   Scenario: A symlink that leads out of the repo gets no hint
     Given "docs/guides/notes.md" is a symlink to "/srv/notes/setup.md", an absolute path
     When I run the check
-    Then the output includes the line:
-      """
-      docs/guides/notes.md: symlink to "/srv/notes/setup.md" leads out of the repo
-      """
-    And no hint follows that line
+    Then the check reports a problem on "docs/guides/notes.md" that names "/srv/notes/setup.md" and says that it leads out of the repo
+    And the problem has no hint
 
   Scenario: A symlink needs no entry in an index
     Given "docs/guides/alias.md" is a symlink to "setup.md"
@@ -282,16 +249,14 @@ Feature: Symlinks in the check
     And "docs/shared" is a symlink to "../vendor/shared"
     And line 12 of the doc "docs/index.md" links to "<link>"
     When I run the check
-    Then the output includes:
-      """
-      docs/index.md:12: broken link: <message>
-      """
+    Then the check reports a broken link on line 12 of "docs/index.md"
+    And the problem names "<path>" and says that it is <what it is>
 
     Examples:
-      | link            | message                                                         |
-      | guides/alias.md | docs/guides/alias.md is a symlink, not a doc                    |
-      | shared/         | docs/shared is a symlinked directory of docs                    |
-      | shared/notes.md | docs/shared/notes.md is inside a symlinked directory, not a doc |
+      | link            | path                 | what it is                              |
+      | guides/alias.md | docs/guides/alias.md | a symlink, not a doc                    |
+      | shared/         | docs/shared          | a symlinked directory of docs           |
+      | shared/notes.md | docs/shared/notes.md | inside a symlinked directory, not a doc |
 
   Scenario: A link to another file inside a symlinked directory with docs resolves
     Given a directory "vendor/shared" outside docs/ that holds "notes.md" and "diagram.png"
@@ -385,7 +350,7 @@ Feature: Symlinks on the site
     Given "docs/guides/flow.png" is committed as a symlink to "/srv/img/flow.png", an absolute path
     And the latest version of the doc "docs/guides/setup.md" links to "flow.png"
     When I build the site
-    Then the page of "guides/setup.md" shows that link's text with the marker "not found" and no link
+    Then the page of "guides/setup.md" shows that link's text with a marker that its target is not found, and no link
 ```
 
 ### A symlinked image in a preview
@@ -420,33 +385,27 @@ Feature: Symlink loops
     And "vendor/shared" holds "logo.png" and a symlink "back" to "../../docs"
     When I run check
     Then check finishes and reports no problem for "docs/shared"
-    And the output includes:
-      """
-      docs/shared/back: symlink to "../../docs" leads to nothing
-        hint: remove the symlink; its target does not exist
-      """
+    And the check reports a problem on "docs/shared/back" that names "../../docs" and says that it leads to nothing
+    And its hint offers to remove the symlink, since its target does not exist
     When I build the site
     Then the build finishes
     And the site has "shared/logo.png"
     And the site has nothing at or below "shared/back"
-    And the build warns "docs/shared/back: symlink to an absolute path, outside the repo or to a missing file; left out"
+    And the build gives a warning that names "docs/shared/back", and says that it is left out because it leads to nothing
 
   Scenario: A symlink to a directory it lies in
     Given "docs/guides/up" is a symlink to ".."
     When I run check
     Then check finishes
-    And the output includes:
-      """
-      docs/guides/up: symlink to ".." leads to nothing
-        hint: remove the symlink; its target does not exist
-      """
+    And the check reports a problem on "docs/guides/up" that names ".." and says that it leads to nothing
+    And its hint offers to remove the symlink, since its target does not exist
 
   Scenario: Symlinks that point to each other
     Given "docs/a.md" is a symlink to "b.md"
     And "docs/b.md" is a symlink to "a.md"
     When I run check
     Then check finishes
-    And it reports each of them once, with the hint "remove the symlink; its target does not exist"
+    And it reports each of them once, with a hint to remove the symlink, since its target does not exist
 ```
 
 ## See also

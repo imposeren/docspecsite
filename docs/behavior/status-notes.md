@@ -51,11 +51,8 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 - **DSR-44** `status` is a single value, or a list of distinct values from `implemented`, `specified` and `changed`.
   A list with one value, such as `status: [specified]`, means the same as that single value and is not a problem.
   `draft`, `deprecated` and `redirect` are never combined with other statuses: each may be written as a single value or as a one-value list (`status: [draft]`).
-  Any other `status`, such as one with an unknown value (`[implemented, done]`), a number (`5`) or an empty list (`[]`), is a problem on the doc's first line, without a hint, and the doc's status notes are then not checked:
-
-  ```
-  "status" must be one of: draft, specified, changed, implemented, deprecated, redirect, or a list of distinct values from: implemented, specified, changed
-  ```
+  Any other `status`, such as one with an unknown value (`[implemented, done]`), a number (`5`) or an empty list (`[]`), is a problem on the doc's first line.
+  The problem lists the allowed single values and the values a list may hold, it has no hint, and the doc's status notes are then not checked.
 
   In a doc without a build status, this rule applies to what is left of the `status` field once [DSR-53](docs-format.md#docs-without-a-build-status) has ignored the build statuses.
 
@@ -77,70 +74,22 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   Problems and hints name a section by its heading quoted with its `#` marks, exactly as written in the file (`"## Import"`), so a heading with the same words at another level is not mistaken for it, and the quoted text can be searched for in the file.
   A heading written without `#` marks, underlined with `===` or `---` on the next line, is quoted by its first line as written.
   A hint that changes `status` names the change and the whole field as it then reads: a list, or the single value when one is left (`"status: implemented"`).
-  The examples show the message after `docs/<path>:<line>: ` and the hint line under it:
+  Each case below says what the problem names and what its hint offers:
 
-  - `draft`, `deprecated` or `redirect` combined with other statuses:
-
-    ```
-    "draft" is combined with other statuses in "status"
-      hint: write "status: draft", or remove "draft" from "status" so it reads "status: specified"
-    ```
-
-  - a value that appears twice in the `status` list:
-
-    ```
-    "specified" is listed twice in "status"
-      hint: remove the duplicate "specified" from "status" so it reads "status: [implemented, specified]"
-    ```
-
-  - each value after the first that no section's status note gives:
-
-    ```
-    "changed" is in "status", but no section has a "Changed, not built yet." status note
-      hint: add a "> **Changed, not built yet.**" status note to a section, or remove "changed" from "status" so it reads "status: [implemented, specified]"
-    ```
-
-  - each status note after the first in one section, which may have at most one; this is the only problem reported for that status note, and its status still counts as given by a status note, so the problem above is not reported for it:
-
-    ```
-    status note "Changed, not built yet." ("changed") in the section "## Import", which already has the status note "Not built yet." ("specified")
-      hint: keep one status note in the section "## Import"
-    ```
-
-  - a status note whose status is not in the doc's `status`:
-
-    ```
-    status note "Changed, not built yet." ("changed") in a doc whose "status" is "[implemented, specified]"
-      hint: add "changed" to "status" so it reads "status: [implemented, specified, changed]", or remove the status note from the section "## Export"
-    ```
-
-  - a status note that gives the doc's first status, which its section already has without it:
-
-    ```
-    status note "Not built yet." ("specified") gives the status the section "### Backend checks" already has from "status: [specified, implemented]"
-      hint: remove the "Not built yet." status note from the section "### Backend checks"
-    ```
-
-  - any status note in a doc with a single status:
-
-    ```
-    status note "Not built yet." ("specified") in a doc with the single status "implemented"
-      hint: add "specified" to "status" so it reads "status: [implemented, specified]", or remove the status note from the section "## Import"
-    ```
-
-    When adding the status note's status would not give a valid `status`, because the doc's single status is that same status or is `draft`, `deprecated` or `redirect`, the hint only offers removing the status note:
-
-    ```
-    status note "Not built yet." ("specified") in a doc with the single status "specified"
-      hint: remove the status note from the section "## Import"
-    ```
-
-  - a status note right under the doc's title, which is not a section; this is the only problem reported for that status note:
-
-    ```
-    status note "Not built yet." ("specified") right under the doc's title "# Import"
-      hint: set the doc's "status" instead
-    ```
+  - `draft`, `deprecated` or `redirect` combined with other statuses: the problem names that value, and the hint offers to keep it as the only status, or to remove it from `status`.
+  - A value that appears twice in the `status` list: the problem names the value, and the hint offers to remove the duplicate.
+  - Each value after the first that no section's status note gives: the problem names the value and the status note that would give it.
+    The hint offers to add that status note to a section, or to remove the value from `status`.
+  - Each status note after the first in one section, which may have at most one: the problem names the section and both status notes with their statuses, and the hint offers to keep one status note in the section.
+    This is the only problem reported for that status note, and its status still counts as given by a status note, so the problem above is not reported for it.
+  - A status note whose status is not in the doc's `status`: the problem names the status note, its status and the doc's `status`.
+    The hint offers to add the status to `status`, or to remove the status note from its section.
+  - A status note that gives the doc's first status, which its section already has without it: the problem names the section and the `status` it takes that status from, and the hint offers to remove the status note.
+  - Any status note in a doc with a single status: the problem names the status note, its status and the doc's single status.
+    The hint offers to add the status note's status to `status`, or to remove the status note from its section.
+    When adding the status note's status would not give a valid `status`, because the doc's single status is that same status or is `draft`, `deprecated` or `redirect`, the hint only offers removing the status note.
+  - A status note right under the doc's title, which is not a section: the problem says so, and the hint offers to set the doc's `status` instead.
+    This is the only problem reported for that status note.
 
 - **DSR-47** `list --status S` lists a doc whose `status` has `S` anywhere in it.
   A doc without a `status`, also one whose `status` [DSR-53](docs-format.md#docs-without-a-build-status) ignores as a whole, matches no `--status`.

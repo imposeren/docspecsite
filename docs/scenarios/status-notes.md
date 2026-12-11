@@ -55,11 +55,8 @@ Feature: Checking partly built docs
     And one of its sections starts with "> **Not built yet.**"
     And none of its sections starts with "> **Changed, not built yet.**"
     When I run the check
-    Then the output for the doc is:
-      """
-      docs/import.md:1: "changed" is in "status", but no section has a "Changed, not built yet." status note
-        hint: add a "> **Changed, not built yet.**" status note to a section, or remove "changed" from "status" so it reads "status: [implemented, specified]"
-      """
+    Then the check reports a problem on "docs/import.md:1" saying that no section has a "Changed, not built yet." status note for "changed"
+    And its hint is to add a "> **Changed, not built yet.**" status note to a section, or to remove "changed" from "status" so it reads "status: [implemented, specified]"
 
   Scenario: A status note whose status is not listed
     Given a doc with status [implemented, specified]
@@ -82,11 +79,8 @@ Feature: Checking partly built docs
     Given a doc "docs/import.md" with status implemented
     And its section "## Import" starts, on line 12, with "> **Not built yet.**"
     When I run the check
-    Then the output for the doc is:
-      """
-      docs/import.md:12: status note "Not built yet." ("specified") in a doc with the single status "implemented"
-        hint: add "specified" to "status" so it reads "status: [implemented, specified]", or remove the status note from the section "## Import"
-      """
+    Then the check reports a problem on "docs/import.md:12" saying that the "Not built yet." status note is in a doc with the single status "implemented"
+    And its hint is to add "specified" to "status" so it reads "status: [implemented, specified]", or to remove the status note from the section "## Import"
 
   Scenario: A subsection has its own status
     Given a doc with status [implemented, specified]
@@ -106,10 +100,9 @@ Feature: Checking partly built docs
     Given a doc "docs/import.md" with status implemented
     And its section "## Import" starts, on line 12, with "> **Not built yet.**"
     When I run the check without hints
-    Then the output for the doc is:
-      """
-      docs/import.md:12: status note "Not built yet." ("specified") in a doc with the single status "implemented"
-      """
+    Then the output for the doc is one problem line for "docs/import.md:12"
+    And that problem says that the doc has the single status "implemented"
+    And no hint line follows it
 
   Scenario: A status note right under the title
     Given a doc with status implemented
@@ -130,11 +123,8 @@ Feature: Checking partly built docs
     And its section "## Import" starts with "> **Built.**"
     And the subsection "### Backend checks" of "## Import" starts, on line 14, with "> **Not built yet.**"
     When I run the check
-    Then the output for the doc is:
-      """
-      docs/import.md:14: status note "Not built yet." ("specified") gives the status the section "### Backend checks" already has from "status: [specified, implemented]"
-        hint: remove the "Not built yet." status note from the section "### Backend checks"
-      """
+    Then the check reports a problem on "docs/import.md:14" saying that the section "### Backend checks" already has the status "specified" from "status: [specified, implemented]"
+    And its hint is to remove the "Not built yet." status note from the section "### Backend checks"
 
   Scenario: A later # heading is a section
     Given a doc with status [implemented, specified] and the title "# Import"

@@ -41,7 +41,7 @@ With `auto`, when no backend or more than one recognizes the folder:
 - If none does, the site is built without versions, as with `none`.
 - If more than one does, every command stops and asks the project to set `backend`.
 
-`build` says at its start which backend it uses, and whether it was picked by `auto`, for example `versioning: git (auto)`, so a site without versions is never a surprise.
+`build` says at its start which backend it uses, and whether `auto` picked it, so a site without versions is never a surprise.
 
 A project that needs its history, such as one whose site is built automatically on a server, sets `backend` itself.
 Then a copy of the project without its history (for example a download without the `.git` folder) stops the build with an error instead of quietly producing a site without versions.

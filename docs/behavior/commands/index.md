@@ -58,25 +58,21 @@ The options of `check`:
 
 Input that docspecsite cannot use never ends a command with an error trace.
 The cases below are the ones docspecsite handles; for text that is not UTF-8, anything else is outside what it supports ([limits.md](../limits.md#text-that-is-not-utf-8)).
-`check` gives one problem and `build` one warning, each naming the file (with the line, when there is one) and the reason; that thing is left out, and the rest goes on:
+`check` gives one problem and `build` one warning, each naming the file (with the line, when there is one) and the reason; that thing is left out, and the rest goes on.
+The build's warning also says that the thing is left out.
 
-```
-<path>: <reason>
-warning: <path>: <reason>; left out
-```
+The known cases, each with what its reason says:
 
-The known cases:
-
-- A package directory directly inside a code directory whose name Python cannot import (letters, digits and underscores, not starting with a digit, not a reserved word such as `class`), such as `src/a.b`: `directory name "a.b" is not a valid Python package name`.
+- A package directory directly inside a code directory whose name Python cannot import (letters, digits and underscores, not starting with a digit, not a reserved word such as `class`), such as `src/a.b`: the directory's name is not a valid Python package name.
   Only these top-level names are checked; subpackages are loaded as the code reference's reader handles them.
   With no valid package left, the code reference has no modules.
-- A path in `code-dirs` that is a symlink pointing to a file instead of a directory: `symlink to a file, not a directory`.
+- A path in `code-dirs` that is a symlink pointing to a file instead of a directory: the symlink leads to a file, not a directory.
   That path is left out.
-- A link with nothing after `code:`, such as `[see](code:)`, in a doc's text: `empty code: target`.
+- A link with nothing after `code:`, such as `[see](code:)`, in a doc's text: the `code:` link has no target.
   It is shown as its text, with no link and no marker.
   `build` warns about it only for the doc's latest version, as for an unresolvable link.
   In a docstring, every `code:` link is a problem of the code check, whatever comes after `code:` ([check.md](check.md#what-the-check-reports)).
-- A file under `docs/`, a doc or any other file, whose name is not valid UTF-8: `name is not valid UTF-8, which breaks links to the rendered page`.
+- A file under `docs/`, a doc or any other file, whose name is not valid UTF-8: the name is not valid UTF-8, which breaks links to the rendered page.
   The build gives it no page and does not copy it; `list` still lists such a doc, and `backlinks` finds no links to it, since a link is text and cannot name it.
   Wherever such a name is printed, each byte that is not UTF-8 shows as `\x` and two hex digits, such as `docs/guides/caf\xe9.md`.
   Outside `docs/`, such as in the code, a file is read under its name as it is.

@@ -33,10 +33,7 @@ Feature: Checking file and directory names
   Scenario Outline: A name with a character that breaks links
     Given a doc "docs/guides/<name>" listed in "docs/guides/index.md"
     When I run the check
-    Then the output includes:
-      """
-      docs/guides/<name>: name contains "#", "%" or "?", which break links to the rendered page
-      """
+    Then the check reports a problem on "docs/guides/<name>" saying that its name holds a character that breaks links to the rendered page
 
     Examples:
       | name     |
@@ -76,10 +73,7 @@ Feature: Checking links to a directory
   Scenario Outline: A link to a heading the directory's index does not have
     Given the doc "docs/import.md" links to "<link>" on line 7
     When I run the check
-    Then the output includes:
-      """
-      docs/import.md:7: no heading "#install" in docs/guides/index.md
-      """
+    Then the check reports a problem on "docs/import.md:7" saying that "docs/guides/index.md" has no heading "#install"
 
     Examples:
       | link             |
@@ -158,10 +152,8 @@ Feature: Unknown components in code-components
 
   Scenario: The check reports the unknown component
     When I run the check
-    Then the output includes:
-      """
-      docspecsite.toml: "code-components" of "example.api" has an unknown component: "backned" (add it to architecture/components.md)
-      """
+    Then the check reports a problem on "docspecsite.toml" saying that "backned", a component of "example.api" in "code-components", is unknown
+    And the problem says to add it to "architecture/components.md"
 ```
 
 ## Docs at the address of a generated page

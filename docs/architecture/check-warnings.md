@@ -101,11 +101,13 @@ A problem has no level: no setting can turn a broken rule into a pass.
 
 `ProjectConfig` holds the `[check]` table as parsed by `ProjectConfigParser`: the fail-on when the file sets it, and each kind's effective level, limit and extra settings.
 The effective values are the registry's defaults with the file's values in their place.
-The parser joins the table path below `check.warnings` with `.` into a kind's name, as [behavior/configuration.md](../behavior/configuration.md#check) shows.
-A key that holds a `.` can only come from quotes, and is one key that names no kind.
-A key under `check.warnings` whose path without its last part is not a kind's name, and a key that the kind does not have, is an unknown setting named by its dotted path.
-A table that holds only kinds' tables, such as `check.warnings.text`, is not itself checked.
-A `sentence-end` setting that is not a valid regular expression is an invalid value.
+The parser joins the table path below `check.warnings` with `.` into a kind's name, as [behavior/configuration.md](../behavior/configuration.md#check) shows, and reads the keys around it as follows:
+
+- A key that holds a `.` can only come from quotes, and is one key that names no kind.
+- A key under `check.warnings` whose path without its last part is not a kind's name, and a key that the kind does not have, is an unknown setting named by its dotted path.
+- A table that holds only kinds' tables, such as `check.warnings.text`, is not itself checked.
+- A `sentence-end` setting that is not a valid regular expression is an invalid value.
+
 Only `check` reads `[check]`; `list`, `build` and `backlinks` skip the whole table and report nothing about it ([behavior/configuration.md](../behavior/configuration.md#check)).
 
 When `docspecsite.toml` cannot be read, the check uses the registry's defaults and treats `fail-on` as not set, next to the problem it already reports for the file.

@@ -39,7 +39,7 @@ This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering lis
   A symlink is never a doc, and nothing reached through one is: `list` and `backlinks` leave them out, the site has no pages for them, and a link to one is a broken link ([Listings and links](#listings-and-links), [On the site](#on-the-site)).
   Doc templates are not docs, and no check looks at them, so a symlink inside `docs/meta/templates/` is not reported.
   A symlink needs no `index.md` and no entry in one ([DSR-20](commands/check.md#requirements)).
-  The exact problem lines and hints are in [check.md](commands/check.md#what-the-check-reports).
+  The problems and hints the check gives are in [check.md](commands/check.md#what-the-check-reports).
 
 ## How a symlink is followed
 
@@ -102,28 +102,31 @@ The sections below hold what is particular to one command: the check's hints and
 
 ## What the check reports
 
-The check reports a symlink of the first four [kinds](#the-kinds-of-symlink), and its hint depends on where the symlink leads:
+The check reports a symlink of the first four [kinds](#the-kinds-of-symlink), and what its hint offers depends on where the symlink leads:
 
-- **out of the repo**: none
-- **to nothing**: remove the symlink; its target does not exist
-- **to a doc inside `docs/`, or to a directory inside `docs/` with a doc inside**: link to that doc or directory in the text instead, and remove the symlink
-- **to a doc outside `docs/`, or to a directory outside `docs/` with a doc inside**: move that doc or directory to the symlink's place, and put the symlink at its old place instead
+- **out of the repo**: no hint
+- **to nothing**: to remove the symlink, since its target does not exist
+- **to a doc inside `docs/`, or to a directory inside `docs/` with a doc inside**: to link to that doc or directory in the text instead, and to remove the symlink
+- **to a doc outside `docs/`, or to a directory outside `docs/` with a doc inside**: to move that doc or directory to the symlink's place, and to put the symlink at its old place instead
 
 A symlink that leads out of the repo is a problem whatever it points to: the check does not look outside the repo, and what lies there is not part of the repo's history.
 The problem is reported on the symlink itself, and names the target in the form the symlink stores it (such as `../../vendor/shared.md`).
 A hint names the doc or directory the symlink leads to.
 In the hint to move a doc, the doc's new place is the symlink's path; when the symlink's own name does not end in `.md`, it is that path with `.md` added (`docs/guides/setup-copy.md` for the symlink `docs/guides/setup-copy`), so that the moved file is a doc.
 
-A symlinked directory with a doc inside is one problem, on the directory's symlink: the check reports nothing for what is inside it.
-Inside a symlinked directory that is allowed, the check reports a symlink that leads out of the repo or to nothing, at its path below the directory's symlink.
+The check treats these symlinks in their own way:
+
+- A symlinked directory with a doc inside is one problem, on the directory's symlink: the check reports nothing for what is inside it.
+- Inside a symlinked directory that is allowed, the check reports a symlink that leads out of the repo or to nothing, at its path below the directory's symlink.
+- A symlink anywhere in `docs/meta/templates/`, `index.md` included, is not reported, whatever it leads to and whatever its name, since doc templates are skipped in every check.
+
 A symlink is not checked any further as a doc: the check looks at what it leads to only to decide the problem and its hint.
-A symlink anywhere in `docs/meta/templates/`, `index.md` included, is not reported, whatever it leads to and whatever its name, since doc templates are skipped in every check.
 No symlink under `docs/` is a directory that needs an `index.md` or a child that an `index.md` lists ([check.md](commands/check.md#what-the-check-reports)).
 
 ## Listings and links
 
 A symlink of any [kind](#the-kinds-of-symlink) is not a doc, and neither is anything reached through one: `list` leaves them out, and `backlinks` says of such a path that it is not a doc ([backlinks.md](commands/backlinks.md#options-and-output)).
-When another doc links to a symlink that leads to a doc or to a directory with a doc inside, or to a `.md` file inside a symlinked directory, the check reports a broken link whose message says why, such as `broken link: docs/guides/alias.md is a symlink, not a doc` ([check.md](commands/check.md#what-the-check-reports)), and the site shows a link whose target is not found ([build.md](commands/build.md#what-the-build-does)).
+When another doc links to a symlink that leads to a doc or to a directory with a doc inside, or to a `.md` file inside a symlinked directory, the check reports a broken link whose problem says why, such as that the target is a symlink and not a doc ([check.md](commands/check.md#what-the-check-reports)), and the site shows a link whose target is not found ([build.md](commands/build.md#what-the-build-does)).
 A link to a file that is not a doc inside a symlinked directory is not broken, also when the check reports the directory: the site copies that file ([Other files under docs/](#other-files-under-docs)).
 
 ## On the site
@@ -151,7 +154,7 @@ A `.md` file inside a symlinked directory is not among them, and neither is a sy
 
 How the build finds what a symlink leads to, and where it looks the target up, is in [How a symlink is followed](#how-a-symlink-is-followed).
 It leaves a symlink out of the site when the symlink leads out of the repo or to nothing.
-`check` reports such a symlink, so a repo that passes the check has none; when the build still meets one, it gives a warning that names the symlink: `docs/<path>: symlink to an absolute path, outside the repo or to a missing file; left out` ([build.md](commands/build.md#what-the-build-does)).
+`check` reports such a symlink, so a repo that passes the check has none; when the build still meets one, it gives a warning that names the symlink and says that it is left out, since it leads to an absolute path, out of the repo or to a missing file ([build.md](commands/build.md#what-the-build-does)).
 A link to it from a doc is then shown as a link whose target is not found ([build.md](commands/build.md#what-the-build-does)).
 
 ## Symlink loops
@@ -165,4 +168,4 @@ And docs are never read through a symlink, so no doc is found twice through a lo
 
 - [scenarios/doc-symlinks.md](../scenarios/doc-symlinks.md) — exact cases for symlinks to docs, directories and images.
 - [check.md](commands/check.md#requirements) — DSR-20, everything the check validates.
-- [check.md](commands/check.md#what-the-check-reports) — the exact problem lines and hints.
+- [check.md](commands/check.md#what-the-check-reports) — the problems and hints of the check.

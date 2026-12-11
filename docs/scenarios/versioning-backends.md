@@ -29,14 +29,14 @@ Feature: Choosing where versions come from
     Given a project at the top of a git repository
     And its docspecsite.toml has no versioning section
     When I build the site
-    Then the build says "versioning: git (auto)"
+    Then the build says it uses the "git" backend, picked by "auto"
     And every commit that touches a doc is a version of it
 
   Scenario: A folder without version control gets a site without versions
     Given a project folder that no installed backend recognizes
     And its docspecsite.toml has no versioning section
     When I build the site
-    Then the build says "versioning: none (auto)"
+    Then the build says it uses the "none" backend, picked by "auto"
     And each doc has one page, with no version picker, no diffs and no old-version warning
 
   Scenario: Two backends recognize the folder
@@ -55,7 +55,7 @@ Feature: Choosing where versions come from
     Given a project at the top of a git repository
     And its docspecsite.toml sets backend to "none"
     When I build the site
-    Then the build says "versioning: none"
+    Then the build says it uses the "none" backend, and does not say that `auto` picked it
     And each doc has one page, built from the file on disk, including uncommitted changes
 
   Scenario: A backend from another package, by its name

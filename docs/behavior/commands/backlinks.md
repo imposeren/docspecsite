@@ -35,7 +35,7 @@ It is read as written, without following symlinks; a path that leaves `docs/` th
 Each linking doc is printed on one line: its path, the kinds of its links (`body`, `related`, `redirect_to`, `superseded_by`) and its title, separated by tabs; `--format json` prints the same as a JSON list.
 A link to a directory counts as a link to its `index.md`.
 A doc that cannot be read, or that is not valid UTF-8, stops `backlinks` with an error naming the doc and exit code 1.
-Otherwise the exit code is 2 when `<path>` is not a doc, with `not a doc: <path>` on stderr, else 0.
+Otherwise the exit code is 2 when `<path>` is not a doc, with a message on stderr that names the path and says it is not a doc, else 0.
 A doc template, a symlink and a path inside a symlinked directory are not docs ([DSR-39](../doc-symlinks.md#requirements)).
 For output into a pipe that closes early, see [Output into a pipe that closes early](index.md#output-into-a-pipe-that-closes-early).
 

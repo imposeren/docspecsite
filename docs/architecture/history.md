@@ -65,16 +65,16 @@ The git backend, with `versions = "commits"` (the default), builds it as follows
 Version-aware link resolution ([DSR-11](../behavior/site.md#rendering)), in core and for every backend: in doc A's version X, a link to B resolves to B's newest version whose position in the backend's linear order is at or after X's position (i.e. not newer than X).
 With git commits mode the position is the commit's place in the first-parent list.
 
-- When B has no such version, the link leads to B's latest with the "newer doc" marker ([DSR-11](../behavior/site.md#rendering)).
+- When B has no such version, the link leads to B's latest with the marker of a newer doc ([DSR-11](../behavior/site.md#rendering)).
 - A link written while B's path was deleted leads to B's version from before the delete, since the deleting commit is no version of B.
-- A body link whose target is not found gets the "not found" marker, by the rules and the found targets of [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does); the build cannot tell a deleted doc from a typo or a missing image, so there is one marker.
+- A body link whose target is not found gets the marker that its target is not found, by the rules and the found targets of [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does); the build cannot tell a deleted doc from a typo or a missing image, so there is one marker.
 - `SiteBuilder` puts the found repo file paths together and gives them to the `Resolver` (`docspecsite.urls`): the files of the built revision's tree and, with `--include-worktree`, the non-Markdown files under `docs/` that git sees in the working tree, both read by `Git`.
   The paths of the symlinks that lead to a doc, and of the symlinks and other files left out of the site are not among them; the files that a followed symlinked directory gives are, at their paths below the symlink ([site/index.md](site/index.md#output-layout)).
 - The `Resolver` gives the marker in every version, and the warning only for the latest version of the linking doc.
 
 ### Working copy
 
-With `--include-worktree`, uncommitted working-tree changes are an extra "working copy (uncommitted)" version ([behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does)).
+With `--include-worktree`, uncommitted working-tree changes are an extra version, marked as the uncommitted working copy ([behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does)).
 A working-tree file counts as changed when git hashes it, with its line-ending conversion and clean filters applied, to a blob other than the one in the ref's tree.
 The `build` command in `docspecsite.cli` decides which revision is built when `--ref` is not given: `HEAD`, the checked-out commit, with or without `--include-worktree` ([behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does)); `History` and `SiteBuilder` always get a ref.
 

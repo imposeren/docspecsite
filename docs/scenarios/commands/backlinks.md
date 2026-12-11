@@ -27,7 +27,7 @@ Feature: Backlinks of a path that is not a doc
   Scenario: A doc template is not a doc
     Given the doc template "docs/meta/templates/behavior-doc.md"
     When I ask for the backlinks of "docs/meta/templates/behavior-doc.md"
-    Then the command says "not a doc: docs/meta/templates/behavior-doc.md"
+    Then the command says that "docs/meta/templates/behavior-doc.md" is not a doc
     And the exit code is 2
 ```
 

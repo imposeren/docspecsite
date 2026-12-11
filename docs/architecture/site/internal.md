@@ -27,7 +27,7 @@ This doc holds what is specific to it; what both renderers share (the build fron
 ## Requirements fulfilled
 
 - [The generated Contents list (`toc-min-headings`)](../../behavior/configuration.md#settings): [Contents](#contents).
-- [What a code page shows, its links and the "Inherited from" note (DSR-18, DSR-34)](../../behavior/code-reference.md#requirements): [Code reference pages](#code-reference-pages).
+- [What a code page shows, its links and the note on an inherited member (DSR-18, DSR-34)](../../behavior/code-reference.md#requirements): [Code reference pages](#code-reference-pages).
 - [A component whose name cannot be a file name, and what a switch of renderers changes](../../behavior/site.md#renderers): [Pages and links](#pages-and-links).
 
 ## Building blocks
@@ -47,7 +47,7 @@ How the code is read and how roles are looked up is in [code-reference.md](../co
 
 - the module docstring, then its classes, functions, constants and type aliases;
 - for each class: base classes (linked), the class docstring, then **members** — methods, properties, attributes and class variables — each with full **signature, type annotations and defaults**, decorators (e.g. `@property`, `@classmethod`), and its docstring;
-- for each class, the members inherited from bases in the project's own code as entries of the class too, each with its "Inherited from" note, as the `inherited-members` setting says ([code-reference.md](../code-reference.md#inherited-members));
+- for each class, the members inherited from bases in the project's own code as entries of the class too, each with its note that the member is inherited, as the `inherited-members` setting says ([code-reference.md](../code-reference.md#inherited-members));
 - docstring text as Markdown, through the same parser as the docs ([behavior/code-reference.md](../../behavior/code-reference.md#docstrings));
 - the docstring sections that list an element's parts (Google style, as griffe reads it), each as a list: the supported sections in the table of [behavior/code-reference.md](../../behavior/code-reference.md#docstrings), plus `Methods:` and `Warnings:`, which griffe reads as lists of functions and of warnings;
 - the parameters and the return value, merged with the annotations;
@@ -56,7 +56,7 @@ How the code is read and how roles are looked up is in [code-reference.md](../co
 - every member with its own anchor and a link to its source at the built revision, except on the pages of a file that is new or changed in the working tree ([code-reference.md](../code-reference.md#code-at-the-built-revision));
 - member sections collapsible and a per-page member index, so large classes stay navigable.
 
-Each inherited member is rendered under its subclass like the class's own members, with its anchor at the subclass's path and the "Inherited from" note of [DSR-18](../../behavior/code-reference.md#requirements): a link when the member has an anchor where it is defined, else plain text.
+Each inherited member is rendered under its subclass like the class's own members, with its anchor at the subclass's path and the note of [DSR-18](../../behavior/code-reference.md#requirements) that the member is inherited: a link when the member has an anchor where it is defined, else plain text.
 A role's link text is set once the target is resolved: the found element's full dotted path, its last part with `~`, or the given text; for a role whose target is not found, it is the text [DSR-34](../../behavior/code-reference.md#requirements) gives.
 
 ### Contents

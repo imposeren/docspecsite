@@ -181,29 +181,25 @@ Feature: Line length
   Scenario: A line over the limit warns with the share over the limit
     Given a doc "docs/behavior/commands/check.md" with a paragraph line of 1674 characters on line 39
     When I run the check
-    Then the output is:
-      """
-      warning(level=2): text.line-length: docs/behavior/commands/check.md:39: line of 1674 characters, 109% over the limit of 800
-      """
+    Then the output is one "text.line-length" warning line for "docs/behavior/commands/check.md:39", at level 2
+    And the warning says that the line has 1674 characters, 109% over the limit of 800
 
   Scenario: The share is rounded down to a whole percent
     Given a doc with a paragraph line of 1599 characters
     When I run the check
-    Then the warning says "99% over the limit of 800"
+    Then the warning says that the line is 99% over the limit of 800
 
   Scenario: A line less than one percent over the limit is just over
     Given a doc "docs/guides/setup.md" with a paragraph line of 805 characters on line 7
     When I run the check
-    Then the output is:
-      """
-      warning(level=2): text.line-length: docs/guides/setup.md:7: line of 805 characters, just over the limit of 800
-      """
+    Then the output is one "text.line-length" warning line for "docs/guides/setup.md:7", at level 2
+    And the warning says that the line has 805 characters, just over the limit of 800
 
   Scenario: A setting changes the limit
     Given "docspecsite.toml" sets "limit" to 100 for the kind "text.line-length"
     And a doc with a paragraph line of 101 characters
     When I run the check
-    Then the warning says "line of 101 characters, 1% over the limit of 100"
+    Then the warning says that the line has 101 characters, 1% over the limit of 100
 
   Scenario Outline: A heading, a list item and a block quote text are lines too
     Given a doc with <block> of 900 characters
@@ -276,15 +272,13 @@ Feature: Table cell length
   Scenario: A cell over the limit warns on the line of its row
     Given a doc "docs/architecture/statuses.md" with a table row on line 41 whose third cell has 203 characters
     When I run the check
-    Then the output is:
-      """
-      warning(level=1): text.table-cell-length: docs/architecture/statuses.md:41: table cell 3 of 203 characters, 1% over the limit of 200
-      """
+    Then the output is one "text.table-cell-length" warning line for "docs/architecture/statuses.md:41", at level 1
+    And the warning says that table cell 3 has 203 characters, 1% over the limit of 200
 
   Scenario: A cell less than one percent over the limit is just over
     Given a doc with a table row on line 9 whose first cell has 201 characters
     When I run the check
-    Then the warning says "table cell 1 of 201 characters, just over the limit of 200"
+    Then the warning says that table cell 1 has 201 characters, just over the limit of 200
 
   Scenario: Spaces around a cell's text do not count
     Given a doc with a table row whose cell has 200 characters of text and 10 spaces around it
@@ -295,7 +289,7 @@ Feature: Table cell length
     Given a doc with a table whose second header cell has 250 characters
     When I run the check
     Then the output is one warning line, starting with "warning(level=1): text.table-cell-length: "
-    And the warning says "table cell 2"
+    And the warning names table cell 2
 
   Scenario: A link target in a cell does not count toward its length
     Given a doc with a table cell that shows 100 characters of text and a link whose target is 300 characters long
@@ -330,18 +324,14 @@ Feature: Doc size
   Scenario: A doc over the limit warns without a line number
     Given a doc "docs/architecture/docs-tooling.md" of 56012 characters
     When I run the check
-    Then the output is:
-      """
-      warning(level=2): doc.size: docs/architecture/docs-tooling.md: doc of 56012 characters, 86% over the limit of 30000
-      """
+    Then the output is one "doc.size" warning line, without a line number, for "docs/architecture/docs-tooling.md", at level 2
+    And the warning says that the doc has 56012 characters, 86% over the limit of 30000
 
   Scenario: A doc less than one percent over the limit is just over
     Given a doc "docs/guides/big.md" of 30100 characters
     When I run the check
-    Then the output is:
-      """
-      warning(level=2): doc.size: docs/guides/big.md: doc of 30100 characters, just over the limit of 30000
-      """
+    Then the output is one "doc.size" warning line for "docs/guides/big.md", at level 2
+    And the warning says that the doc has 30100 characters, just over the limit of 30000
 
   Scenario: The front matter and the code blocks count toward the size
     Given a doc of 20000 characters of text, 5000 characters of front matter and 6000 characters of code blocks
@@ -389,10 +379,8 @@ Feature: Sentences on a line
   Scenario: A long line with three sentences warns
     Given a doc "docs/behavior/site.md" with a line on line 55 of 412 characters that holds three sentences
     When I run the check
-    Then the output is:
-      """
-      warning(level=2): text.sentences-per-line: docs/behavior/site.md:55: 3 sentences on one line of 412 characters; a line over 120 characters holds one sentence
-      """
+    Then the output is one "text.sentences-per-line" warning line for "docs/behavior/site.md:55", at level 2
+    And the warning says that the line of 412 characters holds 3 sentences, while a line over 120 characters holds one
 
   Scenario Outline: The end of a sentence is found with any end mark
     Given a doc with a line of 150 characters that holds one sentence end "<end>" followed by a space and the next sentence
@@ -559,19 +547,15 @@ Feature: Parentheses inside parentheses
       holds a (second one) before it closes) ends here
       """
     When I run the check
-    Then the output is:
-      """
-      warning(level=3): text.nested-parentheses: docs/x.md:21: a parenthesis inside another: the outer one opens on line 20 and closes on line 21
-      """
+    Then the output is one "text.nested-parentheses" warning line for "docs/x.md:21", at level 3
+    And the warning says that a parenthesis is inside another, which opens on line 20 and closes on line 21
 
   Scenario: An outer parenthesis that is never closed runs to the end of its text block
     Given a doc "docs/x.md" with a paragraph on lines 9 to 14, holding an opening bracket on line 9 that is never closed
     And a pair of brackets on line 12
     When I run the check
-    Then the output is:
-      """
-      warning(level=3): text.nested-parentheses: docs/x.md:12: a parenthesis inside another: the outer one opens on line 9 and is not closed before its text block ends on line 14
-      """
+    Then the output is one "text.nested-parentheses" warning line for "docs/x.md:12", at level 3
+    And the warning says that a parenthesis is inside another, which opens on line 9 and is not closed before its text block ends on line 14
 
   Scenario: Each paragraph of a list item is a text block of its own
     Given a doc "docs/x.md" with a list item of two paragraphs

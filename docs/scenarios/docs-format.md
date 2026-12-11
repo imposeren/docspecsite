@@ -15,7 +15,7 @@ related:
 # Docs format — scenarios
 
 These scenarios pin down two rules of [Docs format](../behavior/docs-format.md): where a doc's title is, and what sets scenario docs and glossaries apart, since they have no [build status](../meta/glossary.md#build-status).
-The exact problem lines and hints are in [check.md](../behavior/commands/check.md#what-the-check-reports).
+The problems and hints the check gives are in [check.md](../behavior/commands/check.md#what-the-check-reports).
 The other rules of the docs format are pinned down by [commands/check.md](../behavior/commands/check.md) and the tests.
 
 ## A doc's title
@@ -48,11 +48,8 @@ Feature: Checking a doc's title
     Given a doc "docs/import.md" whose line 9, right after the front matter, is "Some text"
     And its line 11 is the heading "# Import"
     When I run the check
-    Then the output for the doc is:
-      """
-      docs/import.md:9: the doc does not start with its title heading
-        hint: move this text below "# Import", or remove it
-      """
+    Then the check reports a problem on "docs/import.md:9" saying that the doc does not start with its title heading
+    And its hint is to move this text below "# Import", or to remove it
 
   Scenario: An HTML comment before the title is text
     Given a doc whose line 9, right after the front matter, is "<!-- generated -->"
@@ -65,18 +62,15 @@ Feature: Checking a doc's title
     And its text after the front matter starts on line 9 with "## Details"
     And the doc has no level-1 heading
     When I run the check
-    Then the output for the doc is:
-      """
-      docs/import.md:9: the doc does not start with its title heading
-        hint: add the title "# Import" right after the front matter
-      """
+    Then the check reports a problem on "docs/import.md:9" saying that the doc does not start with its title heading
+    And its hint is to add the title "# Import" right after the front matter
 
   Scenario: A doc without a title or a front matter title
     Given a doc whose front matter has no title
     And the doc has no level-1 heading
     When I run the check
     Then the check reports that the doc does not start with its title heading
-    And its hint is to add a "#" title heading right after the front matter
+    And its hint is to add a level-1 title heading right after the front matter
 
   Scenario: An empty doc has no title
     Given a doc "docs/import.md" with the front matter title "Import" and no text after its front matter
@@ -88,21 +82,15 @@ Feature: Checking a doc's title
     Given a doc "docs/import.md" with the title "# Import"
     And its line 20 is the heading "# Export"
     When I run the check
-    Then the output for the doc is:
-      """
-      docs/import.md:20: "# Export" is a second level-1 heading; a doc has one, its title
-        hint: write it as "## Export"
-      """
+    Then the check reports a problem on "docs/import.md:20" saying that "# Export" is a second level-1 heading, while a doc has only one, its title
+    And its hint is to write it as "## Export"
 
   Scenario: A second level-1 heading underlined with "==="
     Given a doc "docs/import.md" with the title "# Import"
     And its line 20 is "Export", underlined with "===" on line 21
     When I run the check
-    Then the output for the doc is:
-      """
-      docs/import.md:20: "Export" is a second level-1 heading; a doc has one, its title
-        hint: write it as "## Export"
-      """
+    Then the check reports a problem on "docs/import.md:20" saying that "Export" is a second level-1 heading, while a doc has only one, its title
+    And its hint is to write it as "## Export"
 
   Scenario: A "#" heading inside a block quote is not a second one
     Given a doc with the title "# Import"
@@ -165,10 +153,8 @@ Feature: Ignoring the build status of a scenario doc
   Scenario: An implemented status gives one warning
     Given a scenario doc "docs/scenarios/import.md" with status implemented
     When I run the check
-    Then the output for the doc is:
-      """
-      warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: "implemented" in "status" is ignored: this doc has no build status, so nobody keeps the value true and it can mislead a reader
-      """
+    Then the output for the doc is one "front-matter.ignored-build-status" warning line for "docs/scenarios/import.md:1", at level 2
+    And the warning says that "implemented" in "status" is ignored, since the doc has no build status
 
   Scenario Outline: An implemented status in a list gives one warning
     Given a scenario doc with status <status>
@@ -243,10 +229,8 @@ Feature: Ignoring the build status of a glossary
   Scenario: An implemented status in a glossary gives one warning
     Given a doc "docs/behavior/glossary.md" with status implemented
     When I run the check
-    Then the output for the doc is:
-      """
-      warning(level=2): front-matter.ignored-build-status: docs/behavior/glossary.md:1: "implemented" in "status" is ignored: this doc has no build status, so nobody keeps the value true and it can mislead a reader
-      """
+    Then the output for the doc is one "front-matter.ignored-build-status" warning line for "docs/behavior/glossary.md:1", at level 2
+    And the warning says that "implemented" in "status" is ignored, since the doc has no build status
 
   Scenario: Other values in a glossary are ignored without a warning
     Given a doc "docs/behavior/glossary.md" with status specified, milestone "someday", which the roadmap does not list, and priority "high"
@@ -279,10 +263,8 @@ Feature: Ignoring the build status of a glossary
   Scenario: A glossary in the scenarios directory is read as a glossary
     Given a doc "docs/scenarios/glossary.md" with status implemented and the related list []
     When I run the check
-    Then the output for the doc is:
-      """
-      warning(level=2): front-matter.ignored-build-status: docs/scenarios/glossary.md:1: "implemented" in "status" is ignored: this doc has no build status, so nobody keeps the value true and it can mislead a reader
-      """
+    Then the output for the doc is one "front-matter.ignored-build-status" warning line for "docs/scenarios/glossary.md:1", at level 2
+    And the warning says that "implemented" in "status" is ignored, since the doc has no build status
 
   Scenario: A glossary need not name the docs it gives cases for
     Given a doc "docs/behavior/glossary.md" without "status", whose "layer" field says behavior and whose related list is []
@@ -347,11 +329,8 @@ Feature: Checking the docs a scenario doc gives cases for
   Scenario: An empty related list
     Given a scenario doc "docs/scenarios/import.md" with status draft and the related list []
     When I run the check
-    Then the output for the doc is:
-      """
-      docs/scenarios/import.md:1: "related" names no behavior or ui doc with a build status that is neither deprecated nor redirect
-        hint: add to "related" the behavior or ui docs whose rules this doc gives cases for
-      """
+    Then the check reports a problem on "docs/scenarios/import.md:1" saying that "related" names no behavior or ui doc with a build status that is neither deprecated nor redirect
+    And its hint is to add to "related" the behavior or ui docs whose rules this doc gives cases for
 
   Scenario: A related list with docs of other layers only
     Given a scenario doc without "status" whose related list is [architecture/import.md, scenarios/export.md]

@@ -56,7 +56,7 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 
 ## Generated reference layer
 
-- **DSR-18**, **DSR-19** The code reference, for the latest code only, with "described in" backlinks: [code-reference.md](code-reference.md#requirements).
+- **DSR-18**, **DSR-19** The code reference, for the latest code only, with backlinks to the docs that describe the code: [code-reference.md](code-reference.md#requirements).
 - **DSR-26**, **DSR-27** The HTTP API reference and the check that its schema is up to date: [web-api-reference.md](web-api-reference.md#requirements).
 
 ## Checks

@@ -80,7 +80,7 @@ flowchart LR
 ```
 
 The front is `SiteBuilder` in `docspecsite.build`.
-It reads the settings, picks the versioning backend, resolves the ref, loads the docs, the history, the code at the ref (with the symlink rules and the "cannot load code" and package-name warnings of docspecsite's code layer) and the parts, follows the symlinks under `docs/` and in the code directories, leaves out doc versions that are not valid UTF-8, gathers the non-Markdown files under `docs/` to copy, and passes all of it to the renderer as one prepared input.
+It reads the settings, picks the versioning backend, resolves the ref, loads the docs, the history, the code at the ref (with the symlink rules and the warnings of docspecsite's code layer for code that cannot be loaded and for package names) and the parts, follows the symlinks under `docs/` and in the code directories, leaves out doc versions that are not valid UTF-8, gathers the non-Markdown files under `docs/` to copy, and passes all of it to the renderer as one prepared input.
 It keeps an error local to its page, and with `--strict` turns every build warning into an error, for both renderers: the front hands the renderer its page guard in the prepared input, which also tells whether the build is strict, and a renderer makes each page it writes itself through it, so the guard records the per-page errors and the failed pages.
 A failure inside Sphinx fails the whole build ([Errors and warnings](sphinx.md#errors-and-warnings)).
 The renderer returns a `RenderedSite`: the site's files, each an output path with the file that holds it (one staged for this build, or a working-tree file under `docs/` that is copied as it is), which of them are pages, and the counts.
@@ -100,7 +100,7 @@ The renderer name type is defined with the settings that read it, in `docspecsit
 - the two implementations, picked by name from a fixed list in the seam, with no entry points.
 
 The interface carries nothing only one renderer uses: each renderer's cache stays inside it, and a `RenderedSite` gives its page counts as labelled counts that the front prints as they come; the failed pages are those the front's page guard recorded.
-Each renderer gives the counts labelled `rendered` and `from cache`, each for its own cache: the `internal` renderer counts as `from cache` the pages whose body its body cache held, the `sphinx` renderer the [archive pages](archive-pages.md) whose body [its cache](archive-pages.md#cache-of-the-sphinx-renderer) held ([behavior/commands/build.md](../../behavior/commands/build.md#what-the-build-does)).
+Each renderer gives two labelled counts, of the pages it drew and of those it took from its own cache: the `internal` renderer counts as taken from its cache the pages whose body its body cache held, the `sphinx` renderer the [archive pages](archive-pages.md) whose body [its cache](archive-pages.md#cache-of-the-sphinx-renderer) held ([behavior/commands/build.md](../../behavior/commands/build.md#what-the-build-does)).
 Which pages the `sphinx` renderer counts and which it counts as failed is in [Errors and warnings](sphinx.md#errors-and-warnings).
 
 **What the renderers share.** A renderer may import the seam, the doc model, the modules `check` also uses (among them `docspecsite.roles`, `docspecsite.coderef` and `docspecsite.config`), the shared modules below and the cache roots (`docspecsite.diskcache`); never `docspecsite.build`, the other renderer, or a module only the other renderer uses.
@@ -151,10 +151,10 @@ With the `sphinx` renderer, a copied file whose path a generated file takes is l
 > **Changed, not built yet.** There are no link patterns yet: a link to a doc's Markdown file is always `<source-url>/blob/<commit>/docs/…`.
 
 The site is built in parts ([DSR-35](../../behavior/site.md#rendering)): `docs` is everything in the output layout except `reference/code/`, and `code` is `reference/code/` (module pages and the entry page `reference/code/index.html`).
-The build carries the set of parts it builds, and every link that crosses parts asks whether its target's part is in that set: the docs' resolver for `code:` links and the index entries of code modules, the code pages for `Docs:` lines, "described in" lists, links to docs and the page chrome (breadcrumb, components, status badge).
+The build carries the set of parts it builds, and every link that crosses parts asks whether its target's part is in that set: the docs' resolver for `code:` links and the index entries of code modules, the code pages for `Docs:` lines, the lists of docs that describe a module, links to docs and the page chrome (breadcrumb, components, status badge).
 A link into a part that is not built is drawn as [behavior/commands/build.md](../../behavior/commands/build.md#what-the-build-does) says: from the code reference to a doc, through the backend's `file-link` pattern; to another file of that part, as a link to a repo file outside `docs/`, with no warning of its own.
 A code-only build also writes the entry page as `index.html`, with its links relative to the root.
-Since the entry page has no old versions, a link to it from an old version of a doc leads to its latest page with the "current code" marker, like an old version's `code:` link.
+Since the entry page has no old versions, a link to it from an old version of a doc leads to its latest page with the marker that it shows the current code, like an old version's `code:` link.
 A build never reuses pages of an earlier build with other parts: a page's links depend on the parts, and the manifest leaves `--out` holding only what this build wrote.
 
 ### Page anatomy

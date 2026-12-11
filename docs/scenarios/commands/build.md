@@ -46,12 +46,12 @@ Feature: Building what is checked out
     Given no uncommitted changes
     When I build the site with --include-worktree and no --ref
     Then the versions of "guides/setup.md" include both commits of "feat/x"
-    And no doc has a "working copy (uncommitted)" version
+    And no doc has a version marked as the uncommitted working copy
 
   Scenario: A preview shows only uncommitted changes as the working copy
     Given an uncommitted change to the doc "docs/guides/setup.md"
     When I build the site with --include-worktree and no --ref
-    Then "guides/setup.md" has a "working copy (uncommitted)" version with that change
+    Then "guides/setup.md" has a version marked as the uncommitted working copy with that change
     And no other doc has one
 ```
 
@@ -71,8 +71,8 @@ Feature: A preview measured against a named ref
     And an uncommitted change to the doc "docs/guides/usage.md"
     When I build the site with --ref main and --include-worktree
     Then the committed versions of "guides/setup.md" do not include the commit of "feat/x"
-    And "guides/setup.md" has a "working copy (uncommitted)" version with the change of that commit
-    And "guides/usage.md" has a "working copy (uncommitted)" version with the uncommitted change
+    And "guides/setup.md" has a version marked as the uncommitted working copy with the change of that commit
+    And "guides/usage.md" has a version marked as the uncommitted working copy with the uncommitted change
     And no other doc has one
 ```
 
@@ -112,7 +112,7 @@ Feature: Links whose target is not found
     Given the text of the latest version of a doc links to "<target>"
     And "<target>" does not exist in the built revision
     When I build the site
-    Then the doc's page shows the link's text with the marker "not found" and no link
+    Then the doc's page shows the link's text with a marker that its target is not found, and no link
     And the build warns about an unresolvable link
 
     Examples:
@@ -125,28 +125,28 @@ Feature: Links whose target is not found
     Given the text of an old version of a doc links to "../src/pkg/old.py"
     And "src/pkg/old.py" was renamed after that version
     When I build the site
-    Then that version's page shows the link's text with the marker "not found" and no link
+    Then that version's page shows the link's text with a marker that its target is not found, and no link
 
   Scenario: An old version's link to a deleted doc
     Given the text of an old version of doc X links to doc Y
     And the text of the latest version of doc X does not link to doc Y
     And doc Y was deleted after that version and is not in the built revision
     When I build the site
-    Then that version's page shows the link's text with the marker "not found" and no link
+    Then that version's page shows the link's text with a marker that its target is not found, and no link
     And the build gives no warning about that link
 
   Scenario: A link to a symlinked doc is not found
     Given "docs/guides/alias.md" is committed as a symlink to "setup.md"
     And the text of the latest version of another doc links to "alias.md"
     When I build the site
-    Then that doc's page shows the link's text with the marker "not found" and no link
+    Then that doc's page shows the link's text with a marker that its target is not found, and no link
     And the build warns about an unresolvable link
 
   Scenario: An uncommitted doc template is not found in a preview
     Given an uncommitted new doc template "docs/meta/templates/note.md"
     And an uncommitted change that makes the text of the doc "docs/meta/index.md" link to "templates/note.md"
     When I build the site with --include-worktree
-    Then the working copy version of "meta/index.md" shows that link's text with the marker "not found" and no link
+    Then the working copy version of "meta/index.md" shows that link's text with a marker that its target is not found, and no link
 ```
 
 ### A link to a doc deleted and added again
@@ -183,7 +183,7 @@ Feature: Uncommitted files in a preview
     And an uncommitted change that makes the doc "docs/guides/setup.md" link to "flow.png"
     When I build the site with --include-worktree
     Then the working copy version of "guides/setup.md" links to the image
-    And it shows no "not found" marker
+    And it shows no marker that a target is not found
 ```
 
 ### Warnings for the latest version only
@@ -239,10 +239,7 @@ Feature: Unknown components in code-components
 
   Scenario: The build warns and leaves the unknown component out
     When I build the site
-    Then the build warns:
-      """
-      warning: docspecsite.toml: "code-components" of "example.api" has an unknown component: "backned"; ignored
-      """
+    Then the build warns on "docspecsite.toml" that "backned", a component of "example.api" in "code-components", is unknown and left out
     And the code pages of "example.api" show the component "backend" only
 
   Scenario: A docs-only build says nothing about it
@@ -289,34 +286,34 @@ Feature: Choosing the renderer
   Scenario: An unknown renderer in the setting stops the build
     Given a project whose "[site]" section sets "renderer" to "mkdocs"
     When I build the site
-    Then the build stops with the error '"site.renderer" must be "sphinx" or "internal"'
+    Then the build stops with an error that names "site.renderer" and its allowed values "sphinx" and "internal"
     And the exit code is 1
 
   Scenario: The check reports an unknown renderer in the setting
     Given a project whose "[site]" section sets "renderer" to "mkdocs"
     When I run the check
-    Then it reports the problem '"site.renderer" must be "sphinx" or "internal"' on "docspecsite.toml"
+    Then it reports a problem on "docspecsite.toml" that names "site.renderer" and its allowed values "sphinx" and "internal"
 
   Scenario: An unknown key in the site section
     Given a project whose "[site]" section has the key "theme"
     When I run the check
-    Then it reports the problem 'unknown setting "site.theme"' on "docspecsite.toml"
+    Then it reports on "docspecsite.toml" that the setting "site.theme" is unknown
 
   Scenario: The build warns about an unknown key in the site section and goes on
     Given a project whose "[site]" section has the key "theme"
     When I build the site
-    Then the build warns 'unknown setting "site.theme"'
+    Then the build warns that the setting "site.theme" is unknown
     And the site is built
 
   Scenario: A site setting that is not a section
     Given a project whose "docspecsite.toml" sets "site" to "sphinx"
     When I run the check
-    Then it reports the problem '"site" must be a table' on "docspecsite.toml"
+    Then it reports on "docspecsite.toml" that "site" must be a table
 
   Scenario: The build stops on a site setting that is not a section
     Given a project whose "docspecsite.toml" sets "site" to "sphinx"
     When I build the site
-    Then the build stops with the error '"site" must be a table'
+    Then the build stops with an error that says "site" must be a table
     And the exit code is 1
 ```
 
@@ -371,7 +368,7 @@ Feature: Rebuilding with the standard renderer
     And the site was built with the "sphinx" renderer
     When I commit the code without the class "example.build.SiteBuilder"
     And I build the site again
-    Then in that older version the link shows "the builder" with the "no longer exists" marker
+    Then in that older version the link shows "the builder" with the marker that the element no longer exists
 
   Scenario: Two builds of the same repo into two output directories at the same time
     When I build the site with the "sphinx" renderer into "site-a"
@@ -402,14 +399,14 @@ Feature: Archive pages of the standard renderer
   Scenario: An older version is shown on an archive page
     Given the older version of "docs/guides/usage.md" names "guides/setup.md" in "related"
     When I open the page of the older version of "docs/guides/usage.md"
-    Then the page shows a top bar with the site's name and the link "Latest version of this doc"
+    Then the page shows a top bar with the site's name and a link to the latest version of the doc
     And the page shows the old-version warning with the version's date and short revision id
     And the page shows the breadcrumb, the status, the components, the tags and the version picker
     And the page shows the Related panel
 
   Scenario: The top bar leads to the latest version
     Given I have opened the page of the older version of "docs/guides/usage.md"
-    When I follow "Latest version of this doc"
+    When I follow the link to the latest version of the doc
     Then I am on the page of the latest version of "docs/guides/usage.md"
 
   Scenario: The site's name leads to the home page
@@ -435,7 +432,7 @@ Feature: Archive pages of the standard renderer
 
   Scenario: A diff is shown on an archive page
     When I open the diff of the latest version of "docs/guides/usage.md"
-    Then the page shows a top bar with the site's name and the link "Latest version of this doc"
+    Then the page shows a top bar with the site's name and a link to the latest version of the doc
     And the page shows the diff between the two versions
     And the page shows no old-version warning
     And the page has no side bar and no search box
@@ -447,7 +444,7 @@ Feature: Archive pages of the standard renderer
 
   Scenario: The latest version's page at its own address is an archive page without the warning
     When I open the page that the latest version of "docs/guides/usage.md" has at its own address
-    Then the page shows a top bar with the site's name and the link "Latest version of this doc"
+    Then the page shows a top bar with the site's name and a link to the latest version of the doc
     And the page shows no old-version warning
 ```
 

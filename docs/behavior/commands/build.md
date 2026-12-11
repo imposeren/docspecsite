@@ -40,7 +40,7 @@ The cache only saves time: a page with a part from the cache is the same page as
 `.docspecsite-cache/` can be deleted whenever no build is running; the next build then draws everything again.
 Two builds of the same repo can run at the same time when each writes to an output directory of its own; two builds into the same output directory at the same time are not supported.
 
-The first line on stderr names the backend in use, and `(auto)` when `auto` picked it: `versioning: git (auto)`, `versioning: none (auto)`, `versioning: git`.
+The first line on stderr names the backend in use, and says so when `auto` picked it.
 
 - `--ref` names the [revision](../glossary.md) whose history gives the versions; its code gives the code reference.
   With git it is a branch, tag or commit, and the history is its [main line of history](../glossary.md).
@@ -48,7 +48,7 @@ The first line on stderr names the backend in use, and `(auto)` when `auto` pick
   With both `--include-worktree` and a `--ref`, the working copy is everything in which the working tree differs from that ref.
   With `none`, giving `--ref` is a command-line error.
   The settings always come from the working tree's `docspecsite.toml` ([configuration.md](../configuration.md)).
-- `--include-worktree` adds uncommitted doc changes on top of the built revision as a "working copy (uncommitted)" version, and reads the code and the files under `docs/` from the working tree.
+- `--include-worktree` adds uncommitted doc changes on top of the built revision as a version marked as the uncommitted working copy, and reads the code and the files under `docs/` from the working tree.
   A code page whose file is new or changed in the working tree has no source links (the links from each code element to its source file on the repo's web host), since the built revision does not hold the code it shows; the pages of unchanged files keep theirs.
   It is meant for previews while writing, never for CI (continuous integration, the automatic checks and builds on a server).
   With `none` it is accepted and changes nothing: the docs, the code and the files under `docs/` are always read from disk.
@@ -74,7 +74,7 @@ A code-only build (`--parts code`):
 
 - writes the code reference and its entry page, which is also the site's root page;
 - has no index pages and no `llms.txt`; the breadcrumb above the code reference, component labels and status badges are text;
-- links `Docs:` lines, "described in" lists and the entry page's backlinks to the doc's Markdown file on the repo host at the built revision, through the backend's [link pattern](../glossary.md) ([DSR-42](../versioning-backends.md#requirements)), or shows the doc's path as text when there is no link pattern to use (without `source-url`, or with `none` and no pattern set) or for a doc not in the built revision (with `--include-worktree`);
+- links `Docs:` lines, the lists of docs that describe a module and the entry page's backlinks to the doc's Markdown file on the repo host at the built revision, through the backend's [link pattern](../glossary.md) ([DSR-42](../versioning-backends.md#requirements)), or shows the doc's path as text when there is no link pattern to use (without `source-url`, or with `none` and no pattern set) or for a doc not in the built revision (with `--include-worktree`);
 - links a file of the docs part (such as an image a doc uses) on the repository host, as a repo file outside `docs/` is linked.
 
 Code reference pages link each element to its source file at the built revision (with git, the built commit), through the `source-url` setting ([configuration.md](../configuration.md#settings)); for pages built with `--include-worktree`, see that option above.
@@ -118,13 +118,9 @@ A `.md` file inside it is not a doc and gets no page, and the build says nothing
 
 How the build follows a symlink, and where it looks the target up, is in [doc-symlinks.md](../doc-symlinks.md#how-a-symlink-is-followed).
 The build leaves out a symlink that leads out of the repo or to nothing (a target that does not exist where the build looks it up, or a loop of symlinks).
-`check` reports each such symlink; when the build still meets one, it gives a warning that names it:
+`check` reports each such symlink; when the build still meets one, it gives a warning that names it and says that it is left out, since it leads to an absolute path, out of the repo or to a missing file.
 
-```
-warning: docs/guides/flow.png: symlink to an absolute path, outside the repo or to a missing file; left out
-```
-
-A body link (a link in a doc's text) whose target is not found is shown as its text with the marker "not found".
+A body link (a link in a doc's text) whose target is not found is shown as its text with a marker that its target is not found.
 The marker is for body links only: a `code:` link has markers of its own, and the marker is not used for the `related` and `redirect_to` entries of the front matter or for `Docs:` lines in code.
 The marker is shown in every version; the warning (an unresolvable link) is given only for the latest version of the linking doc.
 A target is **found** when it is a doc of the site, or a file that the [versioning backend](../glossary.md) provides for the build.
@@ -136,23 +132,21 @@ Such a file is:
 
 A symlink that leads to a doc is not found, and neither is a symlink or other file that the build leaves out, so a link to one of them shows the marker.
 
-Code that cannot be loaded (a package that is not valid Python or UTF-8, a package name found in more than one code directory) is a warning, `cannot load code: <message>`, and the code reference is then built without modules.
+Code that cannot be loaded (a package that is not valid Python or UTF-8, a package name found in more than one code directory) is a warning that says the code cannot be loaded and why, and the code reference is then built without modules.
 Other input the build cannot use, such as a package directory whose name Python cannot import, is one warning each, and the build leaves it out ([Input that cannot be used](index.md#input-that-cannot-be-used)).
 
 The code read from a ref is the files exactly as they are committed: git's export settings for archives (`export-ignore`, `export-subst` in `.gitattributes`) change nothing in it.
-When the `code` part is built, an unknown component in `[code-components]` is a warning, and the code pages leave that component out:
+When the `code` part is built, an unknown component in `[code-components]` is a warning on `docspecsite.toml`, which names the key and the unknown component and says that it is ignored, and the code pages leave that component out.
 
-```
-warning: docspecsite.toml: "code-components" of "example.api" has an unknown component: "backned"; ignored
-```
+Symlinks in the code are read as follows:
 
-A symlink in a code directory that points to an absolute path or out of the code directories is left out of the code read from the ref, with a warning naming it.
-A path in `code-dirs` that is a symlink is followed within the built revision: the files of the directory it leads to are read as that code directory.
-A path in `code-dirs` that leads to an absolute path, out of the repo or to nothing is left out with a warning naming it, as a symlinked image under `docs/` is, and one that leads to a file is left out with a warning too ([Input that cannot be used](index.md#input-that-cannot-be-used)).
+- A symlink in a code directory that points to an absolute path or out of the code directories is left out of the code read from the ref, with a warning naming it.
+- A path in `code-dirs` that is a symlink is followed within the built revision: the files of the directory it leads to are read as that code directory.
+- A path in `code-dirs` that leads to an absolute path, out of the repo or to nothing is left out with a warning naming it, as a symlinked image under `docs/` is, and one that leads to a file is left out with a warning too ([Input that cannot be used](index.md#input-that-cannot-be-used)).
 
 The last line counts the pages built, of them those the renderer drew in this build and those it took from its cache, and, apart from them, the pages that failed (left out of the site).
 With the `sphinx` renderer, the pages counted are the doc, version, diff, index and code pages, not the search page or the other pages and files the documentation tool adds on its own.
-Those counted as "from cache" are the [archive pages](../site.md#archive-pages) it took from its cache.
+Those counted as taken from its cache are the [archive pages](../site.md#archive-pages) it took from its cache.
 The failed pages are those left out by an error that concerns one page.
 
 The exit code is 0 when every page was built, 1 when a page failed or the build could not start (for example a `docspecsite.toml` that is not valid TOML or has an invalid value), and 2 for an unknown ref and the other command-line errors.

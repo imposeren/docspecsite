@@ -91,11 +91,11 @@ The area only groups the names: no setting or behavior belongs to an area.
 `doc.size` is at level 2 for the same reason: a big doc never fails there, and whether to split it stays advice.
 
 How a warning is printed, with its level and kind, is in [check.md](commands/check.md#warnings).
-Each section below gives its kind's message.
+Each section below says what its kind's message tells.
 A message of a kind that measures a length gives the measure, the limit and how far over the limit the measure is, as a share of the limit:
 
-- The share is a whole percent, rounded down, as in `109% over the limit of 800`.
-- Under 1%, the message says `just over the limit of <limit>` instead.
+- The share is a whole percent, rounded down, such as 109% for a line of 1674 characters over a limit of 800.
+- Under 1%, the message says that the measure is just over the limit instead.
 
 ## What the text warnings read
 
@@ -130,9 +130,12 @@ Not part of the visible text:
 - the targets of links and images, and their titles;
 - Markdown marks: emphasis marks, the backticks of a code span, list marks, quote marks, heading marks and indentation.
 
-HTML inside a line counts as written.
-A link written as a bare address in angle brackets shows its address, so the address counts.
-A code span or an image's alternative text that runs over a line break counts toward the line it starts on, and the text after it toward the line it ends on.
+Some forms count in a way of their own:
+
+- HTML inside a line counts as written.
+- A link written as a bare address in angle brackets shows its address, so the address counts.
+- A code span or an image's alternative text that runs over a line break counts toward the line it starts on, and the text after it toward the line it ends on.
+
 A length is the number of characters of the visible text.
 The visible text follows the rules above, not a browser's rendering, so a count can differ from what a browser shows.
 
@@ -140,19 +143,11 @@ The visible text follows the rules above, not a browser's rendering, so a count 
 
 A line whose visible text is longer than the limit gets one warning on that line.
 
-```
-warning(level=2): text.line-length: docs/behavior/commands/check.md:39: line of 1674 characters, 109% over the limit of 800
-```
-
 ## `text.table-cell-length`
 
 A table cell whose visible text is longer than the limit gets one warning on the line of its row.
 The message names the cell by its column number, counted from 1.
 Spaces around a cell's text do not count.
-
-```
-warning(level=1): text.table-cell-length: docs/architecture/statuses.md:41: table cell 3 of 203 characters, 1% over the limit of 200
-```
 
 ## `text.sentences-per-line`
 
@@ -162,11 +157,7 @@ A line gets one warning when both of these hold:
 - it holds two or more sentences, that is, at least one sentence end with another sentence after it on the same line.
 
 The end of a line's last sentence is never counted, so a line with one sentence never gets this warning, however long it is.
-The message gives the number of sentences, which is the counted sentence ends plus one, and the line's length, without a percent.
-
-```
-warning(level=2): text.sentences-per-line: docs/behavior/site.md:55: 3 sentences on one line of 412 characters; a line over 120 characters holds one sentence
-```
+The message gives the number of sentences, which is the counted sentence ends plus one, and the line's length, without a percent, and says that a line over the limit holds one sentence.
 
 ### Where a sentence ends
 
@@ -247,37 +238,20 @@ Its message names the lines of the outermost parenthesis around that pair:
 
 So a stray `(` that is never closed, and so holds the text after it, shows up as the cause.
 
-```
-warning(level=3): text.nested-parentheses: docs/x.md:20: a parenthesis inside another: the outer one opens on line 20 and closes on line 21
-warning(level=3): text.nested-parentheses: docs/x.md:12: a parenthesis inside another: the outer one opens on line 9 and is not closed before its text block ends on line 14
-```
-
 ## `doc.size`
 
 A doc whose file is longer than the limit gets one warning, without a line number, since it is about the whole file.
 The measure is the number of characters of the whole file, front matter and code blocks included.
 
-```
-warning(level=2): doc.size: docs/architecture/docs-tooling.md: doc of 56012 characters, 86% over the limit of 30000
-```
-
 ## `front-matter.ignored-build-status`
 
 A doc without a build status gets this warning when its `status` field holds `implemented`, as [DSR-53](docs-format.md#docs-without-a-build-status) says.
-The warning is on the doc's first line, and its message, the same for every doc without a build status, is in [check.md](commands/check.md#docs-without-a-build-status).
-
-```
-warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: "implemented" in "status" is ignored: …
-```
+The warning is on the doc's first line, and what its message tells, the same for every doc without a build status, is in [check.md](commands/check.md#docs-without-a-build-status).
 
 ## `code.ambiguous-role`
 
 With the code check ([check.md](commands/check.md#what-the-check-reports)), a role in a docstring whose target matches several code elements by the end of their dotted paths gets this warning, on its code file and line.
-Its message is in [check.md](commands/check.md#what-the-check-reports).
-
-```
-warning(level=1): code.ambiguous-role: src/example/ui.py:12: more than one code element for ".SiteBuilder": "example.build.SiteBuilder", "example.widgets.SiteBuilder"
-```
+What its message tells is in [check.md](commands/check.md#what-the-check-reports).
 
 ## What it does not do
 

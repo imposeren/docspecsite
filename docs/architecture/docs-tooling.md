@@ -136,16 +136,19 @@ The generated [code reference](../reference/code/index.md) lists every module an
 
 > **Built.**
 
-The build is split at a renderer seam ([site/index.md](site/index.md#the-renderer-seam)).
-The build front is `SiteBuilder` in `docspecsite.build`, writing through `SiteWriter`; its duties are in [site/index.md](site/index.md#build-front).
-`docspecsite.site_renderers` holds the `SiteRenderer` interface, the prepared input (`PreparedSite`) and `RenderedSite`.
-The build's docs in the prepared input, with the parts built, are `SiteDocs` in `docspecsite.sitedocs`.
-`docspecsite.config` reads the renderer setting.
+The build is split at a renderer seam ([site/index.md](site/index.md#the-renderer-seam)), and its parts live in these modules:
+
+- The build front is `SiteBuilder` in `docspecsite.build`, writing through `SiteWriter`; its duties are in [site/index.md](site/index.md#build-front).
+- `docspecsite.site_renderers` holds the `SiteRenderer` interface, the prepared input (`PreparedSite`) and `RenderedSite`.
+- The build's docs in the prepared input, with the parts built, are `SiteDocs` in `docspecsite.sitedocs`.
+- `docspecsite.config` reads the renderer setting.
+- The index entries, their grouping and the `llms.txt` text are `SiteIndex` in `docspecsite.indexes`.
+- The cache roots and the front's cache of front matter splits are in `docspecsite.diskcache`.
+- The `internal` renderer is `InternalRenderer` in `docspecsite.internal_renderer`, with the modules only it uses (`pages`, `cache`, the index pages' HTML part `index_pages`, the code reference pages `code_pages`, its templates and static files).
+- `docspecsite.coderef` holds only the code model (`Codebase` and its lookup), shared with `check`.
+- The `sphinx` renderer with its Sphinx extension is the `docspecsite.sphinx` package.
+
 What the seam and each renderer may import is in [site/index.md](site/index.md#the-renderer-seam).
-The index entries, their grouping and the `llms.txt` text are `SiteIndex` in `docspecsite.indexes`; the cache roots and the front's cache of front matter splits are in `docspecsite.diskcache`.
-The `internal` renderer is `InternalRenderer` in `docspecsite.internal_renderer`, with the modules only it uses (`pages`, `cache`, the index pages' HTML part `index_pages`, the code reference pages `code_pages`, its templates and static files).
-`docspecsite.coderef` holds only the code model (`Codebase` and its lookup), shared with `check`.
-The `sphinx` renderer with its Sphinx extension is the `docspecsite.sphinx` package.
 
 ### Configuration
 
@@ -182,7 +185,7 @@ The message keeps one form per kind of problem, and how to fix the case goes int
 
 Errors in `docspecsite build` stay local to the page they occur in ([behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does)).
 An expected failure (a doc version that is not valid UTF-8, a doc at a reserved path) is an error line for that page.
-Code that cannot be loaded is a warning instead, since it affects no single page: the code reference is built without modules, and `code:` links get the "no longer exists" marker.
+Code that cannot be loaded is a warning instead, since it affects no single page: the code reference is built without modules, and `code:` links get the marker that the element no longer exists.
 Any other exception is a bug in docspecsite: it is reported as a Python warning of category `docspecsite.InternalErrorWarning`, raised while the exception is being handled, so the warning carries the original traceback.
 The build's own warnings (such as unresolvable links) are Python warnings of category `docspecsite.DocspecsiteWarning`; the check's warnings are not: each is a `Problem` that names its warning kind and gets the kind's level in the check, as [check-warnings.md](check-warnings.md) describes.
 Both build warning categories go through Python's warning filters, so `PYTHONWARNINGS` can turn them into errors.

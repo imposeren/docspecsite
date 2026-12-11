@@ -71,78 +71,50 @@ The line number, with its colon, is left out only when the problem concerns the 
 A problem may carry a hint, which says how to fix this particular problem: it is printed on its own line right under the problem, indented by two spaces and starting with `hint: `.
 The problem line always has the same form, so a script can match it, while the wording of the hint changes from case to case; `--no-hints` leaves the hint lines out, for scripts that read the output ([DSR-51](#requirements)).
 In problems and hints, every piece of exact text is in double quotes: a value, a field name, a status note text, a heading (as written in the file: with its `#` marks, or, for a heading underlined with `===` or `---`, its first line), text to write, a path to create.
-The path at the start of the line, which only says where the problem is, stays unquoted:
-
-```
-docs/import.md:12: status note "Not built yet." ("specified") in a doc with the single status "implemented"
-  hint: add "specified" to "status" so it reads "status: [implemented, specified]", or remove the status note from the section "## Import"
-```
+The path at the start of the line, which only says where the problem is, stays unquoted.
 
 A doc that cannot be read, or that is not valid UTF-8, is a problem on that doc, and the other docs are still checked.
 Other input the check cannot use, such as a file name that is not valid UTF-8, is one problem each ([Input that cannot be used](index.md#input-that-cannot-be-used)).
 A doc whose page would take the URL of a generated page is a problem too: an index page, the status board, a page of the code reference or of an old version, the search page, the general index, or a file the site needs to look and work right (the full list of such doc paths: [architecture/site/index.md](../../architecture/site/index.md#output-layout)).
 The check looks at the generated pages of both [site renderers](../site.md#renderers), whatever the `renderer` setting, so a change of renderer never makes a doc's page clash with a generated one.
-The problem names the generated pages the doc's page would clash with: the tag pages, the component pages, the status board, the code reference pages, the version pages of another doc (`the version pages of docs/<path>.md`), the search page, the general index or the site's static files:
+The problem names the generated pages the doc's page would clash with: the tag pages, the component pages, the status board, the code reference pages, the version pages of another doc (named by that doc's path), the search page, the general index or the site's static files.
 
-```
-docs/status.md: reserved path: the doc's page would take the URL of the status board
-```
-
-A file or directory under `docs/` whose name contains `#`, `%` or `?` is a problem on that path ([meta/structure.md](../../meta/structure.md#naming)):
-
-```
-docs/guides/faq?.md: name contains "#", "%" or "?", which break links to the rendered page
-```
+A file or directory under `docs/` whose name contains `#`, `%` or `?` is a problem on that path, which says that these characters break links to the rendered page ([meta/structure.md](../../meta/structure.md#naming)).
 
 A [symlink](../glossary.md) (a file that only points to another file or directory) under `docs/` is judged by what it leads to in the end, never by its own name ([DSR-39](../doc-symlinks.md#requirements), [doc-symlinks.md](../doc-symlinks.md#how-a-symlink-is-followed)).
 It is a problem when it leads out of the repo, to nothing, to a doc (a `.md` file) or to a directory with a doc inside.
 The problem is reported on the symlink, names the target in the form the symlink stores it, and says where the symlink leads.
-The hint depends on where that is ([doc-symlinks.md](../doc-symlinks.md#what-the-check-reports)), and a hint names its paths from the repo root.
-The example below shows five cases, in this order:
+The hint depends on where that is ([doc-symlinks.md](../doc-symlinks.md#what-the-check-reports)), and a hint names its paths from the repo root:
 
-1. a symlink that leads to a doc inside `docs/`;
-2. one that leads to a doc outside `docs/`;
-3. one that leads to nothing (a target that does not exist, or a loop of symlinks);
-4. one that leads out of the repo (here through an absolute path, one that starts at the root of the file system), which gets no hint;
-5. one that leads to a directory outside `docs/` with a doc inside.
+- a symlink that leads to a doc inside `docs/`: the hint offers to link to that doc in the text instead, and to remove the symlink;
+- one that leads to a doc outside `docs/`: the hint offers to move the doc to the symlink's place, and to put the symlink at the doc's old place instead;
+- one that leads to nothing (a target that does not exist, or a loop of symlinks): the hint offers to remove the symlink, since its target does not exist;
+- one that leads out of the repo, such as through an absolute path (one that starts at the root of the file system): no hint;
+- one that leads to a directory outside `docs/` with a doc inside: the hint offers to move the directory, as for a doc outside `docs/`.
 
-```
-docs/guides/alias.md: symlink to "setup.md" leads to a doc
-  hint: link to "docs/guides/setup.md" in the text instead, and remove the symlink
-docs/reference/shared.md: symlink to "../../vendor/shared.md" leads to a doc
-  hint: move "vendor/shared.md" to "docs/reference/shared.md", and put the symlink at "vendor/shared.md" instead
-docs/guides/old.md: symlink to "gone.md" leads to nothing
-  hint: remove the symlink; its target does not exist
-docs/guides/notes.md: symlink to "/srv/notes/setup.md" leads out of the repo
-docs/shared: symlink to "../vendor/shared" leads to a directory with docs
-  hint: move "vendor/shared" to "docs/shared", and put the symlink at "vendor/shared" instead
-```
-
-A symlink that leads to a directory inside `docs/` with a doc inside gets the first hint, with that directory's path.
+A symlink that leads to a directory inside `docs/` with a doc inside gets the hint for a doc inside `docs/`, with that directory's path.
 A symlink is not a doc, and nothing reached through one is.
 Neither is checked any further as a doc (the check looks at what a symlink leads to only to decide the problem and its hint).
-A symlinked directory with a doc inside is one problem: nothing inside it is reported.
-A symlink that leads to another file, such as an image, or to a directory with no doc inside is not a problem; a symlink inside such a directory is reported at its path below it when it leads out of the repo or to nothing.
-A symlink inside `docs/meta/templates/` is not reported, since doc templates are not checked.
+The check treats these symlinks in their own way:
+
+- A symlinked directory with a doc inside is one problem: nothing inside it is reported.
+- A symlink that leads to another file, such as an image, or to a directory with no doc inside is not a problem; a symlink inside such a directory is reported at its path below it when it leads out of the repo or to nothing.
+- A symlink inside `docs/meta/templates/` is not reported, since doc templates are not checked.
 
 A symlink is never a directory that needs an `index.md`, and never a child that an `index.md` lists, whatever it leads to.
 
-A link to a symlink, from a doc's text or from its front matter, is a broken link in these three cases, each with its own message:
+A link to a symlink, from a doc's text or from its front matter, is a broken link in the cases below.
+The problem names the target by its path from the repo root, such as `docs/guides/alias.md`, and says which case it is:
 
-- **a symlink that leads to a doc**: `broken link: <target> is a symlink, not a doc`
-- **a symlink that leads to a directory with a doc inside**: `broken link: <target> is a symlinked directory of docs`
-- **a `.md` file inside a symlinked directory**: `broken link: <target> is inside a symlinked directory, not a doc`
+- a symlink that leads to a doc;
+- a symlink that leads to a directory with a doc inside;
+- a `.md` file inside a symlinked directory, which is not a doc.
 
-`<target>` is the target's path from the repo root, such as `docs/guides/alias.md`.
 Any other link to a symlink, or to a file reached through one, is checked like every other link, and resolves when what it leads to is there: a link to a symlink that leads to another file or to a directory with no doc inside, or to a file that is not a doc inside a symlinked directory, which the site copies even when the check reports the directory ([build](build.md#what-the-build-does)).
 A link to a symlink that leads out of the repo or to nothing is broken like a link to a file that does not exist.
 
 A body link to a directory, written with or without a trailing `/` (`guides/` or `guides`), is a link to that directory's `index.md`, as on the site and in [backlinks](backlinks.md).
-An anchor in it, such as `guides/#setup`, must be a heading of that `index.md`, and the problem when it is not names the `index.md`:
-
-```
-docs/import.md:7: no heading "#setup" in docs/guides/index.md
-```
+An anchor in it, such as `guides/#setup`, must be a heading of that `index.md`, and the problem when it is not names the anchor and the `index.md`.
 
 A heading made only of punctuation has no anchor, so a link meant for it is reported as a link to a heading that does not exist.
 
@@ -150,20 +122,11 @@ A doc's title, its first level-1 heading (`# Import`, or `Import` underlined wit
 These rules give two problems; they are not checked in a doc whose front matter is missing or does not load.
 Text between the front matter and the title, an HTML comment included, is a problem on the line where that text starts.
 A doc without a title is a problem on the line where the text after the front matter starts, or on the doc's first line when there is no such text.
-Both give the same problem; with text before the title it reads:
-
-```
-the doc does not start with its title heading
-  hint: move this text below "# Import", or remove it
-```
-
-When the doc has no title, the hint offers the front matter's `title` as the heading: `hint: add the title "# Import" right after the front matter`, or `hint: add a "#" title heading right after the front matter` when the front matter has no `title`.
-Each level-1 heading after the title, in either style, is a problem on its line:
-
-```
-"# Export" is a second level-1 heading; a doc has one, its title
-  hint: write it as "## Export"
-```
+Both give the same problem, which says that the doc does not start with its title heading.
+With text before the title, the hint offers to move that text below the title, or to remove it.
+When the doc has no title, the hint offers to add one right after the front matter: the front matter's `title` as a level-1 heading, such as `# Import`, or a level-1 heading without a given text when the front matter has no `title`.
+Each level-1 heading after the title, in either style, is a problem on its line, which names the heading and says that a doc has only one level-1 heading, its title.
+The hint offers to write it one level lower, such as `## Export` for `# Export`.
 
 In a [partly built doc](../status-notes.md), whose `status` is a list of statuses, the check reports each case listed in [DSR-46](../status-notes.md#requirements):
 
@@ -179,32 +142,25 @@ In a [partly built doc](../status-notes.md), whose `status` is a list of statuse
   - any in a doc with a single status.
 
 Each of these problems names the statuses involved and carries a hint ([DSR-46](../status-notes.md#requirements)).
-Then stderr gets a count of the problems, `<n> problem(s)`, when there are problems, and a count of the warnings, `<n> warning(s)`, when there are warnings; with warnings only, just the warning count is printed.
+Then stderr gets the number of problems, when there are problems, and the number of warnings, when there are warnings.
+With warnings only, just the number of warnings is printed.
 
 `--optional-checks` names the optional checks to run, separated by commas without spaces.
 The optional checks are docspecsite's own: `code`.
 Any other name, or an empty list, is a command-line error whose message lists the available checks.
 The `code` check (`--optional-checks code`) checks the code in the settings' `code-dirs`, from the working tree: each `Docs:` line and Sphinx role in a docstring is a problem on its code file and line when its target is not found.
 A role whose target is another package's name, such as `pathlib.Path` or a name built into Python such as `ValueError`, is passed over ([DSR-34](../code-reference.md#requirements)).
-The problems, in this order, for a role whose target is not found, for a `Docs:` line that names a doc that does not exist, and for one that names a heading its doc does not have:
+The code check gives a problem in these cases:
 
-```
-src/example/ui.py:12: unknown code element: ":class:`SiteBuilder`"
-src/example/build.py:7: Docs: line points to a missing doc: architecture/gone.md
-src/example/build.py:7: no heading "#stages" in docs/architecture/build.md
-```
+- a role whose target is not found: the problem names the role as written;
+- a `Docs:` line that names a doc that does not exist: the problem names the missing doc;
+- a `Docs:` line that names a heading its doc does not have: the problem names the anchor and the doc.
 
 It finds the target of a role by the rules of [DSR-34](../code-reference.md#requirements), as the site does.
-A role whose target matches several elements by the end of their dotted paths is a warning of the kind `code.ambiguous-role` on its code file, such as `warning(level=1): code.ambiguous-role: src/example/ui.py:12: more than one code element for ".SiteBuilder": "example.build.SiteBuilder", "example.widgets.SiteBuilder"`.
-A `code:` link in a docstring is a problem on its code file and line, whatever its target, which is not looked up: docstrings refer to code with roles only ([DSR-34](../code-reference.md#requirements)).
-The hint gives the link's target in the `:obj:` role, which finds an element of any kind:
-
-```
-src/example/ui.py:12: code: link in a docstring; docstrings refer to code with roles
-  hint: write it as a role, such as ":obj:`example.build.SiteBuilder`"
-```
-
-For a link with nothing after `code:`, such as `[see](code:)`, the hint is `hint: write a role that names the code element, or remove the link`.
+A role whose target matches several elements by the end of their dotted paths is a warning of the kind `code.ambiguous-role` on its code file and line, which names the role's target and lists the elements it matches.
+A `code:` link in a docstring is a problem on its code file and line, whatever its target, which is not looked up: docstrings refer to code with roles only ([DSR-34](../code-reference.md#requirements)), and the problem says so.
+The hint offers the link's target written in the `:obj:` role, which finds an element of any kind, such as `` :obj:`example.build.SiteBuilder`  ``.
+For a link with nothing after `code:`, such as `[see](code:)`, the hint offers to write a role that names the code element, or to remove the link.
 A package name found in more than one code directory is a problem naming the package and its directories, and the code is then not checked.
 Without `code-dirs` the code check adds nothing.
 
@@ -216,11 +172,7 @@ A warning is something the check found that does not break a rule but deserves a
 Every warning belongs to a warning kind and carries that kind's level ([DSR-54](../check-warnings.md#requirements)).
 The kinds, their levels and limits, and what each one reports are in [check-warnings.md](../check-warnings.md#the-warning-kinds).
 
-Each warning is printed on its own line, without a hint, as a problem line with `warning(level=<n>): <kind>: ` before it:
-
-```
-warning(level=2): text.line-length: docs/behavior/commands/check.md:39: line of 1674 characters, 109% over the limit of 800
-```
+Each warning is printed on its own line, without a hint, as a problem line with `warning(level=<n>): <kind>: ` before it, such as `warning(level=2): text.line-length: docs/behavior/commands/check.md:39: <message>`.
 
 A warning about a whole file, such as an oversized doc, has no line number.
 The warnings come after all the problems, sorted by path, then line, then message.
@@ -240,20 +192,11 @@ The exit code is 0 when there is no problem and no warning at or above the run's
 In a [doc without a build status](../../meta/lifecycle.md#docs-without-a-build-status), the check ignores what [DSR-53](../docs-format.md#docs-without-a-build-status) says it ignores.
 It can report the warning below, and in a scenario doc also the problem below, both on the doc's first line.
 A `status` field that holds `implemented`, as a single value or in a list, gets a warning of the kind `front-matter.ignored-build-status`, at the level that [check-warnings.md](../check-warnings.md#front-matterignored-build-status) gives.
-It reads, in a scenario doc and in a glossary alike:
+In a scenario doc and in a glossary alike, the warning says that the value is ignored, since the doc has no build status: nobody keeps the value true, and it can mislead a reader.
 
-```
-warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: "implemented" in "status" is ignored: this doc has no build status, so nobody keeps the value true and it can mislead a reader
-```
-
-The problem is for scenario docs only: a `related` front-matter field that names no behavior or ui doc with a build status that is neither `deprecated` nor `redirect`:
-
-```
-docs/scenarios/import.md:1: "related" names no behavior or ui doc with a build status that is neither deprecated nor redirect
-  hint: add to "related" the behavior or ui docs whose rules this doc gives cases for
-```
-
-When the `related` field names a behavior or ui doc that is `deprecated`, the hint also offers deprecating the scenario doc: `hint: add to "related" the behavior or ui docs whose rules this doc gives cases for, or write "status: deprecated" if they are all deprecated`.
+The problem is for scenario docs only: a `related` front-matter field that names no behavior or ui doc with a build status that is neither `deprecated` nor `redirect`.
+The problem says so, and its hint offers to add to `related` the behavior or ui docs whose rules the doc gives cases for.
+When the `related` field names a behavior or ui doc that is `deprecated`, the hint also offers to write `status: deprecated` if they are all deprecated.
 
 ## See also
 

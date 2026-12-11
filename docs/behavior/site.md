@@ -42,16 +42,17 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 - **DSR-8** Each page shows a **version picker** listing all versions (date, short revision id, message: with git, the commit subject).
   A leading `spec:` or `docs:` prefix is removed from the message, since it carries no information there.
 - **DSR-9** Each non-latest version shows a **loud, persistent old-version warning** with a link to the latest version, and a marker in the page title.
-  The warning is a red bar across the full width of the page that stays in view while the page scrolls: "⚠ OLD VERSION — <date>, <short-id> — this is NOT the current spec. → Latest version".
-  The marker is `[OLD]` before the page's title in the browser's tab, and the page's background is tinted.
+  The warning is a red bar across the full width of the page that stays in view while the page scrolls.
+  It tells the reader that the page is an old version, with its date and short revision id, that it is not the current spec, and it links to the latest version.
+  The marker comes before the page's title in the browser's tab and marks the page as old, and the page's background is tinted.
 - **DSR-10** Each version can show a **diff** against its previous version.
-- **DSR-11** Links inside an old version resolve to the version of the target current at that revision; if the target's path had been deleted then and was added again later, to the target's version from before the delete; if the target did not exist yet, to its latest version, marked as newer; if the target is not in the latest docs, the link shows "not found" ([meta/versioning.md](../meta/versioning.md#links-in-old-versions)).
+- **DSR-11** Links inside an old version resolve to the version of the target current at that revision; if the target's path had been deleted then and was added again later, to the target's version from before the delete; if the target did not exist yet, to its latest version, marked as newer; if the target is not in the latest docs, the link shows a marker that its target is not found ([meta/versioning.md](../meta/versioning.md#links-in-old-versions)).
 - **DSR-12** Redirect docs **never redirect automatically**.
   They render as normal pages with a prominent notice: what happened (`redirect_kind`), a link to the replacement doc(s) (`redirect_to`, when there is one), and the `reason`.
   Their version history stays available like any other doc's.
-  The notice names what happened: Renamed, Moved, Merged, Split, Became a directory, Replaced by …, or Removed.
+  The notice says what happened: the doc was renamed, moved, merged into another, split, became a directory, was replaced by another doc, or was removed.
   Below it come the doc's own text and its version picker.
-  A link from another doc to a redirect doc carries a small "→ moved" marker.
+  A link from another doc to a redirect doc carries a small marker that the doc has moved.
 - **DSR-35** The site is built in **parts**, and a build renders the parts it is asked for: `docs` (the hand-written docs, their versions and diffs, the index pages and `llms.txt`) and `code` (the code reference with its entry page); by default every part the repo has ([build.md](commands/build.md#what-the-build-does)).
   Links into a part that is not built never dangle: a `code:` link in a docs-only site is its text in code style, and a link from the code reference to a doc in a code-only site leads to the doc's Markdown file on the repo host (plain text without `source-url`), and a link to another file of the part not built, such as an image, leads to that file on the repo host the same way.
   When the parts are built together, they link to each other as one site.
@@ -80,7 +81,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 Listings that include ADRs (the index pages and the machine listing here, and `list`, [list.md](commands/list.md#options-and-output)) sort docs by path, except that external ADRs come before the repo's own, by prefix in the order `external-adr-prefixes` lists them.
 
-The site's name is the title of `docs/index.md`, or `Docs` when that doc is absent or has no title.
+The site's name is the title of `docs/index.md`, or a fixed generic name when that doc is absent or has no title.
 The words docspecsite adds to the pages around the docs' text are in English only.
 
 A heading made only of punctuation has no anchor that a link can name, whichever renderer draws the site, so [`check`](commands/check.md#what-the-check-reports) reports a link meant for it.
@@ -114,8 +115,8 @@ The `sphinx` renderer also differs in these ways:
 - The site has a search page, which finds the latest version of each doc and the code reference pages, never a page of a version at its own address (the latest version's lasting page included) or a diff.
 - The site has a general index, the index of the code elements across the whole code reference, since a code page has no index of its own members.
   There is no separate index of modules.
-- The pages carry no "Powered by" line and no link to a page's source text.
-- A link to a doc whose latest page [failed](commands/build.md#what-the-build-does) gets the documentation tool's "cross-reference target not found" warning, so `--strict` stops on it too.
+- The pages carry no line that names the tool that made them, and no link to a page's source text.
+- A link to a doc whose latest page [failed](commands/build.md#what-the-build-does) gets the documentation tool's warning that the link's target is not found, so `--strict` stops on it too.
 - A file under `docs/` that is not a doc and whose path a file the renderer generates takes, such as `docs/searchindex.js` or a file under `docs/_static/`, is left out with a warning naming it, and the generated file is kept.
 - A component whose name cannot be a file name gets no component page and no warning, and `check` reports a component that is not in the component list.
   The `internal` renderer gives it no component page either, with a warning.
@@ -127,7 +128,7 @@ A project that switches between the two renderers changes the addresses of its c
 With the `sphinx` renderer, an **archive page** is the page a version of a doc has at its own address (every older version, and the latest version's lasting page, below) or the page of a diff: a plainer page than the one a doc's latest version has, made for reading one old text and finding the way back to the current one.
 From top to bottom, an archive page shows:
 
-- a top bar with the site's name, which leads to the docs' home page (plain text when the docs have no home page), and the link "Latest version of this doc";
+- a top bar with the site's name, which leads to the docs' home page (plain text when the docs have no home page), and a link to the latest version of the doc;
 - on an older version, the old-version warning ([DSR-9](#rendering)) with the version's date and short revision id and a link to the latest version;
 - the breadcrumb;
 - the title, with the status, the components and the tags: the title is the version's first heading, or, when the version has none, the doc's title (else its path);
@@ -137,10 +138,10 @@ From top to bottom, an archive page shows:
 - the text of the version, which looks as it does on the page of a latest version: the same headings, highlighted code, diagrams and link markers;
 - the Related and Linked-from panels.
 
-A diff page has the top of the page of the newer of its two versions, under the title "Diff: <title>".
+A diff page has the top of the page of the newer of its two versions, under a title that says it is the diff of that doc.
 Where a version's page has its Contents list and its text, a diff page has a line that names and links the two versions, then the diff.
-In the browser's tab, a diff page has "Diff:" before its title, and the diff page of an older version also has the `[OLD]` marker ([DSR-9](#rendering)) and the old-version warning.
-The site's name follows the title in the tab: `[OLD] Diff: <title> — <site>`.
+In the browser's tab, a diff page's title also says that it is a diff, and the diff page of an older version also has the old-version marker ([DSR-9](#rendering)) and the old-version warning.
+The site's name follows the title in the tab.
 
 An archive page leaves out what the page of a latest version has around its text for moving through the whole site: the side bar with the list of all docs and the page's own contents, the search box, the switch between the light and the dark look, the menu that a small screen gets in place of the side bar, and the links to the previous and the next doc.
 It looks as the full pages do, with the same fonts, colours and code highlighting, and it is light or dark as the reader's device is set, even when the reader chose the other look on a full page.

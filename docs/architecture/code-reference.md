@@ -30,7 +30,7 @@ What the code reference shows and the rules of its links are in [behavior/code-r
 ## Requirements fulfilled
 
 - [Code pages without a package, without the entry page, and code files that cannot be read](../behavior/code-reference.md#requirements) (DSR-18): [Code reference of the `sphinx` renderer](#code-reference-of-the-sphinx-renderer).
-- [Links between docs and code, and "described in" lists](../behavior/code-reference.md#requirements) (DSR-13, DSR-19): [Links between docs and code](#links-between-docs-and-code).
+- [Links between docs and code, and the lists of docs that describe the code](../behavior/code-reference.md#requirements) (DSR-13, DSR-19): [Links between docs and code](#links-between-docs-and-code).
 - [Roles in docstrings and where they lead](../behavior/code-reference.md#requirements) (DSR-34): [Roles in docstrings](#roles-in-docstrings), and for the `sphinx` renderer [Code reference of the `sphinx` renderer](#code-reference-of-the-sphinx-renderer).
 - [Inherited members](../behavior/code-reference.md#requirements) (DSR-18): [Inherited members](#inherited-members).
 - [How a docstring is written and shown](../behavior/code-reference.md#docstrings): [Code reference of the `sphinx` renderer](#code-reference-of-the-sphinx-renderer), and for the `internal` renderer [site/internal.md](site/internal.md#code-reference-pages).
@@ -65,7 +65,7 @@ Each code page gets synthesized front matter (`layer: reference`, `components` f
 
 `code:<dotted.path>` links resolve to the module page plus an anchor.
 `code:` links get the markers of [DSR-13](../behavior/code-reference.md#requirements); in an old version of a hand-written doc they lead to the latest code reference.
-`Docs:` docstring lines become links, and "described in" lists come from `code:` fields ([DSR-13](../behavior/code-reference.md#requirements), [DSR-19](../behavior/code-reference.md#requirements)).
+`Docs:` docstring lines become links, and the lists of docs that describe a module come from `code:` fields ([DSR-13](../behavior/code-reference.md#requirements), [DSR-19](../behavior/code-reference.md#requirements)).
 Both renderers read docstrings as Markdown, so a `code:` link in a docstring is shown as its source text, not as a link, and nothing is resolved for it ([DSR-34](../behavior/code-reference.md#requirements)).
 The HTTP API reference is not built yet ([behavior/web-api-reference.md](../behavior/web-api-reference.md)).
 
@@ -105,7 +105,7 @@ Which of a module's names its page shows is the renderer's decision; the `sphinx
 A code page has autoapi's default layout, without collapsible member sections or a member index of its own; the site's general index, `genindex.html`, lists the code elements of all pages ([site/sphinx.md](site/sphinx.md#output-layout-of-the-sphinx-renderer)).
 A code file that astroid cannot parse gets no page and a warning, and code directories with no valid package give no code pages ([DSR-18](../behavior/code-reference.md#requirements)).
 Without the entry page `docs/reference/code/index.md`, no toctree lists the code pages, so they are orphans in Sphinx's navigation, reached only through links, without a warning ([DSR-18](../behavior/code-reference.md#requirements)).
-Each inherited member, and `__init__` as a member of its own, is rendered by a class template of docspecsite's own, with its "Inherited from" note ([DSR-18](../behavior/code-reference.md#requirements)).
+Each inherited member, and `__init__` as a member of its own, is rendered by a class template of docspecsite's own, with its note that the member is inherited ([DSR-18](../behavior/code-reference.md#requirements)).
 The inherited members follow the `inherited-members` setting through autoapi's documented option and event, with the members of other packages' bases left out ([Inherited members](#inherited-members)).
 
 A docstring is Markdown ([behavior/code-reference.md](../behavior/code-reference.md#docstrings)), while autoapi writes its pages, and the docstrings in them, as reStructuredText; so a docstring is read in two steps.
@@ -116,11 +116,11 @@ A section that is not supported becomes the definition-list item of [behavior/co
 The summary tables of a code page read each docstring's first line the same way, as [behavior/code-reference.md](../behavior/code-reference.md#docstrings) says.
 
 Roles in docstrings are resolved by Sphinx's Python domain against autoapi's objects.
-A role target that is not found is plain text or gets the "no longer exists" marker and a warning, as [DSR-34](../behavior/code-reference.md#requirements) says.
+A role target that is not found is plain text or gets the marker that the element no longer exists and a warning, as [DSR-34](../behavior/code-reference.md#requirements) says.
 Whether a role target that is not found is another package's name is decided in one place of the extension, so a later source of outside targets has one place to join.
 Names in signatures and annotations follow [DSR-34](../behavior/code-reference.md#requirements); the code check does not look at signatures ([DSR-36](../behavior/commands/check.md#requirements)), so `build --strict` and the code check agree.
 
-Source links take the file and lines from autoapi's own parse, so there is no third read of the code; `Docs:` lines and the "described in" lists come from docspecsite's model.
+Source links take the file and lines from autoapi's own parse, so there is no third read of the code; `Docs:` lines and the lists of docs that describe a module come from docspecsite's model.
 
 ## Operational notes
 

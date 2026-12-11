@@ -1,6 +1,6 @@
 ---
 title: Code reference
-summary: The code reference generated from a project's Python code and docstrings for its latest version only — `code:` links and `Docs:` lines between docs and code, docstrings written in Markdown with Google-style sections, Sphinx roles in docstrings, "described in" backlinks, and the code lookup command agents use instead.
+summary: The code reference generated from a project's Python code and docstrings for its latest version only — `code:` links and `Docs:` lines between docs and code, docstrings written in Markdown with Google-style sections, Sphinx roles in docstrings, backlinks to the docs that describe the code, and the code lookup command agents use instead.
 layer: behavior
 status: implemented
 milestone: first-release
@@ -31,8 +31,8 @@ It is one part of the [site](site.md); the code check that validates its referen
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
 - **DSR-13** `code:` links and `Docs:` docstring lines resolve as described in [meta/linking.md](../meta/linking.md#code-links).
-  On the site, a `code:` link in a doc leads to its element on the code reference; in an old version of a doc, it leads to the latest code reference with the marker "current code — may differ from this version".
-  A `code:` link to an element the code reference does not show, another package's name such as `code:pathlib.Path` included, is shown as its text with the "no longer exists" marker, and the build warns about it for the latest version of the doc, as for other links.
+  On the site, a `code:` link in a doc leads to its element on the code reference; in an old version of a doc, it leads to the latest code reference with a marker that says it shows the current code, which may differ from that version.
+  A `code:` link to an element the code reference does not show, another package's name such as `code:pathlib.Path` included, is shown as its text with the marker that the element no longer exists, and the build warns about it for the latest version of the doc, as for other links.
   A `Docs:` line on a code page links to the doc it names, at its heading when it has an anchor.
   A `Docs:` line that names a doc or a heading that does not exist is shown as the doc's path in plain text, without a link or a marker, and the build gives no warning about it: the code check reports it ([DSR-36](commands/check.md#requirements)).
   `web-api:` links are part of the HTTP API reference ([web-api-reference.md](web-api-reference.md)).
@@ -69,7 +69,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
     steps --> again["Nothing found: all four steps again<br/>for each kind after 'or else', in turn"]
     plain --> found{"How many elements match?"}
     again --> found
-    found -- none --> none["Without a dot, another package's name<br/>or a name built into Python: plain text.<br/>Any other target: the 'no longer exists' marker<br/>and a warning"]
+    found -- none --> none["Without a dot, another package's name<br/>or a name built into Python: plain text.<br/>Any other target: the marker that<br/>the element no longer exists, and a warning"]
     found -- one --> one["The role leads to that element"]
     found -- several --> several["The role leads to one of them,<br/>and a warning lists them all"]
   ```
@@ -88,7 +88,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   Each role renders as a link to the element on the code reference.
   A role whose target is not found reads as Sphinx shows a role it cannot resolve: the given text when there is one, else the last part of the target when `~` comes before it, else the target as written.
   With the `sphinx` renderer, unless the text is given, a leading `.` is dropped and a `:func:` or `:meth:` role gets `()`, as for a role that is found: `` :meth:`.gone` `` reads `gone()` there, and `.gone` with the `internal` renderer.
-  This holds for both kinds of target that are not found (below): another package's name, kept as plain text, and a target shown with the "no longer exists" marker.
+  This holds for both kinds of target that are not found (below): another package's name, kept as plain text, and a target shown with the marker that the element no longer exists.
   Other roles are shown as written.
   Docstrings refer to code with these roles only: a `code:` link is for docs.
   In a docstring, a `code:` link is shown as written, such as `[the builder](code:example.build.SiteBuilder)`, with no link and no marker, whatever its target; the build gives no warning about it, and the code check reports it ([DSR-36](commands/check.md#requirements)).
@@ -98,7 +98,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   - it is a single name built into Python, such as `ValueError`, `str` or `None`.
 
   Another package's name stays plain text, without a marker or a warning, and the code check passes over it.
-  Every other target that is not found, such as a bare name that is not built into Python (`SiteBuilder`) or a private member of the project's own code, is shown with the "no longer exists" marker and is a build warning.
+  Every other target that is not found, such as a bare name that is not built into Python (`SiteBuilder`) or a private member of the project's own code, is shown with the marker that the element no longer exists and is a build warning.
   Plain `check` does not look at it; the code check reports it ([DSR-36](commands/check.md#requirements)).
   A name in a signature or a type annotation is not a role: it links to its element when the code reference shows it, and is plain text otherwise, without a marker or a warning, such as a private class of the project's own code or another package's name.
   The site, with either [site renderer](site.md#renderers), and the code check find targets by these rules, so they agree on every role, except which of several matching elements a role leads to.
@@ -110,14 +110,14 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   With the `sphinx` renderer, a code file that cannot be read as Python gets no page, and the build warns about it, naming the file.
   That warning is the build's own, not one of the cases of [Input that cannot be used](commands/index.md#input-that-cannot-be-used).
   With the `sphinx` renderer, code pages without the hand-written entry page are not in the side bar's list of all docs; they are still reached through links, without a warning.
-  A class's entry lists the members the class inherits from base classes (the classes it derives from) in the project's own code, the packages in the `code-dirs` setting, like the class's own members: each is an entry of the inheriting class with the note "Inherited from" and the full dotted path of the member where it is defined, such as `Inherited from example.build.SiteBuilder.attempt`.
+  A class's entry lists the members the class inherits from base classes (the classes it derives from) in the project's own code, the packages in the `code-dirs` setting, like the class's own members: each is an entry of the inheriting class with a note that says the member is inherited and gives the full dotted path of the member where it is defined, such as `example.build.SiteBuilder.attempt`.
   That path is a link to the member's entry there when the code reference shows it, and plain text otherwise, as for a member defined in a private class.
   A member inherited over several levels of the project's own classes is listed too, and its note names the class that defines it.
   Members inherited from another package's base class, Python's own classes included, are not listed, so the code reference is the same wherever it is built, whether or not those packages are installed there, and the site and the code check agree.
   For the same reason, a member of a project class is listed only when every class between that class and the inheriting class is in the project's own code too: one that reaches the class through another package's class is not listed.
   With the `inherited-members` setting set to `"none"`, no inherited member is listed ([configuration.md](configuration.md#code-reference)).
 
-- **DSR-19** Code reference pages show "described in" backlinks from docs' `code:` fields: a module's page lists each doc whose `code:` field names the module or one of its elements.
+- **DSR-19** Code reference pages show backlinks to the docs that describe their code, from docs' `code:` fields: a module's page lists each doc whose `code:` field names the module or one of its elements.
 
 - **DSR-31** A query command for agents: print the API of a code module or class (signatures with types, docstrings, base classes, inherited members) as Markdown, from the code, without rendering.
   It is not a docspecsite command: a project provides it with its own lookup tools, chosen for its languages.

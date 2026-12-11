@@ -92,7 +92,7 @@ flowchart TD
   For a doc without a build status, `status` is not a required field, and a `status` whose values were all left out counts as not written.
   Any other `status` is checked by the same rules as in every doc.
   It gives the [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) warning when the left-out values hold `implemented`, as a `Problem` with the warning kind `front-matter.ignored-build-status`.
-  The message is the same for every doc without a build status: the reasons why the value can mislead are in [DSR-53](../behavior/docs-format.md#docs-without-a-build-status), and the message text in [behavior/commands/check.md](../behavior/commands/check.md#docs-without-a-build-status).
+  The message is the same for every doc without a build status: the reasons why the value can mislead are in [DSR-53](../behavior/docs-format.md#docs-without-a-build-status), and what the message tells in [behavior/commands/check.md](../behavior/commands/check.md#docs-without-a-build-status).
   `check` prints the warnings after the problems and exits with 1 when the kind's level is at or above the run's fail-on, with the counts unchanged ([check-warnings.md](check-warnings.md), [behavior/commands/check.md](../behavior/commands/check.md#what-the-check-reports)).
 - **Title and sections.** `docspecsite.markdown.MarkdownText` is the one place that decides which heading is the doc's title: the first level-1 heading at the top level, in either style.
   The title check and the section notes both take the title from it, so they never disagree.
@@ -117,7 +117,7 @@ flowchart TD
   - a `deprecated` or `redirect` doc;
   - a doc whose `status` the front-matter check rejects;
   - a missing `related`, which is already the missing-field problem;
-  - a `related` that is not a list of strings, which is already the front-matter check's `"related" must be a list of strings` problem.
+  - a `related` that is not a list of strings, which the front-matter check already reports as a problem.
 - **Title check.** `TitleCheck`, a `DocCheck` in `docspecsite.check`, reports a doc whose text does not start with its title and each level-1 heading after the title (DSR-52); it skips a doc whose front matter is missing or does not load.
   It compares lines, not blocks, since markdown-it leaves link reference definitions out of its blocks: any line that is not blank before the title's line is text before the title.
   Its hints quote the heading as written and, for a doc without a title, offer the front matter's `title`.
