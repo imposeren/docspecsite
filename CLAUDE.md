@@ -14,7 +14,8 @@ docspecsite checks a repo's docs against the docs-driven method and renders ever
   Link to them with `code:<dotted.path>`.
 - Glossaries: `docs/meta/glossary.md` (doc terms), `docs/behavior/glossary.md` (docspecsite terms), `docs/architecture/glossary.md` (technical).
   Spell out or link terms on first use.
-- Step-by-step procedures: `docs/guides/`. Milestones: `docs/roadmap.md` (docs carry `milestone` + `priority`, except scenario docs).
+- Step-by-step procedures: `docs/guides/`. Milestones: `docs/roadmap.md` (docs carry `milestone` + `priority`, except scenario docs and glossaries). Its last row, `later`, holds what is not prioritized.
+  Nothing is built from a `draft` doc (`docs/meta/lifecycle.md#drafts`).
 - How docs are written: `docs/meta/index.md`. Templates: `docs/meta/templates/`.
   `docs/meta/` and `docs/agents/` are a copy of the template's; change them in the template first, then sync them here.
 - ADRs are numbered `<PREFIX>-NNNN`; this repo's prefix is `DSS` (`adr-prefix` in `docspecsite.toml`), and `BASE-*` ADRs come from the template (`external-adr-prefixes = ["BASE"]`) (`docs/meta/structure.md#adr-ids`).
@@ -26,7 +27,7 @@ docspecsite checks a repo's docs against the docs-driven method and renders ever
 2. **Delete or rename a doc only when the task says so.**
    When the task does not say whether a redirect doc stays in the doc's place, ask.
    The commit message and the links to the doc follow `docs/meta/versioning.md#deleting-and-renaming`.
-3. Write docs as the target state in present tense.
+3. Write docs as the target state in present tense, except in a `draft` doc (`docs/meta/lifecycle.md#drafts`).
    No TODOs, change requests or bug reports in docs.
 4. Keep `status` honest: `specified` = to do, `changed` = to do over an older form, `implemented` = true in the code; a partly built doc lists several and gives the sections that differ status notes (`docs/meta/lifecycle.md#partly-built-docs`).
 5. A technical choice not covered by an ADR (architecture decision record, in `docs/architecture/decisions/`) → write a `decision: proposed` ADR and ask.
@@ -41,6 +42,7 @@ docspecsite checks a repo's docs against the docs-driven method and renders ever
 ## Design and planning (superpowers skills)
 
 Design → specs → plan, as in `docs/agents/working-from-specs.md#designing-before-specifying`; it overrides the skills' defaults.
+An idea goes to a draft doc only when the user asks, and an agent may propose it (`docs/agents/working-from-specs.md#sharing-a-draft-or-an-idea`); design notes and plans stay in `notes/<topic>/`.
 A plan for work that touches two or more docs in one layer, or sections of a partly built doc starts with a task brief from the `task-collector` agent (`docs/agents/working-from-specs.md#preparing-a-task-brief`).
 Design notes and plans go to `notes/<topic>/design.md` and `plan.md` on the work branch (`docs/meta/structure.md#outside-docs`), never `docs/superpowers/`.
 

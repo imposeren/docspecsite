@@ -157,7 +157,7 @@ flowchart TD
 **A rule that has no behavior home.**
 A rule that a person or an operator can observe gets its behavior home before the architecture that enforces it is written.
 When the area has no behavior doc, the writer adds the section or the doc first.
-A behavior doc is named after what the person knows, so its path may differ from the path of the architecture part that enforces its rules, and `related:` links the two both ways.
+A behavior doc is named after what the person knows, so its path may differ from the path of the architecture part that enforces its rules, and `related:` links the two both ways, except to a draft ([lifecycle.md](lifecycle.md#links-to-a-draft)).
 A rule that only the system has needs no behavior home.
 
 A layer that names a fact another layer owns links it ([linking.md](linking.md)).

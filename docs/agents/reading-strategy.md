@@ -54,4 +54,5 @@ The rendered HTML site is for humans ([docspecsite](https://github.com/imposeren
 
 - Don't load whole layers "for context".
 - Don't treat an **old version** page or a `draft`/`deprecated`/`redirect` doc as current spec.
+  A draft shows what is being considered, not what to build ([meta/lifecycle.md](../meta/lifecycle.md#drafts)).
 - Don't infer requirements from code alone; code may lag behind a `specified` or `changed` doc or section.

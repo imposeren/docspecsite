@@ -22,7 +22,7 @@ Milestone ids (the values used in the `milestone` field) never change once used.
 | `first-release` | **Reached with v0.1.0.** docspecsite checks, lists and renders a project's docs, and other repos use it, as the list below the table says. |
 | `hardening` | The check and the build handle the edge cases found by the deep review of November 2026, and dependency locks take only releases at least 14 days old, as the list below the table says. |
 | `web-api-reference` | The HTTP API reference: a project's committed web API schema rendered with per-version pages, and `web-api:` links resolved ([behavior/web-api-reference.md](behavior/web-api-reference.md)). |
-| `later` | Features planned for after the HTTP API reference, in no set order, as the list below the table says. |
+| `later` | Wanted or maybe wanted, for after the HTTP API reference and not prioritized yet, as the list below the table says. |
 
 The `first-release` row in detail:
 
@@ -42,3 +42,5 @@ Dependency locks take only releases at least 14 days old ([DSS-0008](architectur
 The `later` row in detail:
 
 - where versions come from, including versions from tags only ([behavior/versioning-backends.md](behavior/versioning-backends.md)).
+
+What `later` means, and when an item leaves it, is in [meta/lifecycle.md](meta/lifecycle.md#the-later-milestone).

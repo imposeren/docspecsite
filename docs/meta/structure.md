@@ -45,8 +45,9 @@ What each depth should contain:
 - **depth 2+** — specifics: rules, edge cases, exact formats, detailed flows.
 
 A reader should get a correct (if coarse) picture from any depth without reading deeper.
-Deeper docs refine; they never contradict their parent.
+Deeper agreed docs refine their parent and never contradict it.
 If they would, fix the parent.
+A [draft](lifecycle.md#drafts) may propose a change to its parent.
 
 ## Every directory has an `index.md`
 
@@ -56,7 +57,7 @@ An `index.md` must:
 2. list every direct child doc and child directory in a `## Docs in this folder` section, one list item each with a one-line description: `- [name.md](name.md) — …`, or `- [name/](name/index.md) — …` for a directory ([link text](linking.md#syntax-rules); redirect docs may be left out).
    The index may have other sections before or after it; links to children elsewhere do not count as listing them.
 
-An entry states the child's role or main purpose.
+An entry states the child's role or main purpose, as its general idea, like the child's [summary](front-matter.md#fields).
 It does not describe how the child's subject works: its rules, cases, steps, conditions or values.
 Naming a few of the child's topics is fine.
 The entry does not copy a long `summary` front-matter field either.
@@ -77,7 +78,7 @@ architecture/orders/checkout.md   how it is implemented
 This lets humans and agents guess where the counterpart lives, and lets tooling flag missing counterparts.
 Not every part needs a doc in every layer — e.g. most infrastructure topics exist only in architecture.
 An architecture doc takes the mirrored path when its part implements that one capability.
-A part that serves several capabilities, or none directly, such as a job queue, is named after the part, and `related:` links it with the behavior docs whose rules it enforces, both ways.
+A part that serves several capabilities, or none directly, such as a job queue, is named after the part, and `related:` links it with the behavior docs whose rules it enforces, both ways, except to a draft ([lifecycle.md](lifecycle.md#links-to-a-draft)).
 A doc mirrors the path, never the headings: an architecture doc's sections come from [architecture-docs.md](architecture-docs.md), not from the behavior doc's outline.
 A part's path segments should come from the project's components (see [vocabulary.md](vocabulary.md)) where possible.
 
@@ -118,6 +119,10 @@ Every ADR has an ID `<PREFIX>-NNNN`, e.g. `BASE-0002`, used in its file name (`a
 `README.md` (humans) and `CLAUDE.md` (Claude Code) at the repo root are short entry points that link into `docs/`.
 Working notes of a branch (its design note, its plan) live in `notes/<topic>/`, where `<topic>` is the branch's name with every `/` replaced by `--` (`spec/login` → `spec--login`).
 They are committed on that branch only and never reach the default branch; they are not part of the spec and do not follow these rules.
+Outside the docs written from an approved design ([Designing before specifying](../agents/working-from-specs.md#designing-before-specifying)), what a note describes becomes a [draft doc](lifecycle.md#drafts) only when the user asks for it.
+An agent may propose it once, when the conversation suggests that the user wants co-authors to see something, and never writes a draft doc on its own.
+The note file is not moved, and nothing under `docs/` links to it.
+Design notes, implementation plans and review output stay notes.
 
 Doc templates live inside `docs/`, in `meta/templates/`, but they are not docs either: their placeholders are not valid front matter or links, so checks, listings and backlinks skip them.
 Only `meta/templates/index.md` is a doc, and it lists every template.

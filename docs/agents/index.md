@@ -24,6 +24,7 @@ Agents should read this page fully, then only the deeper docs their task needs.
    The commit message and the links to the doc follow [meta/versioning.md](../meta/versioning.md#deleting-and-renaming).
 3. **Specs, not tickets.**
    Write docs as the target state, in present tense; no "TODO", "fix", "will add" ([meta/lifecycle.md](../meta/lifecycle.md)).
+   A `draft` doc may also hold what [meta/lifecycle.md](../meta/lifecycle.md#drafts) lists, such as open questions.
 4. **Keep `status` honest.**
    Code that makes a doc true → `implemented`; a doc edited to describe new behavior → `changed`, or, when only some sections change, those sections given status notes ([meta/lifecycle.md](../meta/lifecycle.md#partly-built-docs)).
    Scenario docs and glossaries have no build status ([meta/lifecycle.md](../meta/lifecycle.md#docs-without-a-build-status)).

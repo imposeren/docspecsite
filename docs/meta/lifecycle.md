@@ -1,6 +1,6 @@
 ---
 title: Doc lifecycle and docs as a task list
-summary: The status values a doc moves through, what each means, how a partly built doc lists several statuses and marks its sections, which docs have no build status, how ADR decisions fit in, and how statuses turn the docs into the project's task list.
+summary: What each status of a doc means, how a doc moves between the statuses, and how the statuses turn the docs into the project's task list.
 layer: meta
 status: implemented
 components: [docs-system]
@@ -25,20 +25,111 @@ A bug is code that contradicts an `implemented` doc; for a scenario doc, a case 
 
 | `status` | Meaning | Is it work? |
 | -- | -- | -- |
-| `draft` | Being written; not agreed. Do not build from it. | Spec work |
+| `draft` | Being written, explorative, partial or an idea, and not agreed. Do not build from it ([Drafts](#drafts)). | Spec work |
 | `specified` | Agreed target state; not built yet. | **Yes — to do** |
 | `changed` | Agreed target state that differs from what is built; the code still does an older form of it. | **Yes — to do** |
 | `implemented` | The code (or practice) matches the doc. | No |
 | `deprecated` | Still true, but scheduled to go away; says what replaces it. | Removal work |
 | `redirect` | Renamed, moved, merged, split, replaced or removed; see `redirect_kind`, `redirect_to`, `reason`. | No |
 
-Transitions: `draft → specified → implemented`; `implemented → changed → implemented`; any → `deprecated` → `redirect`.
+Transitions: `draft → specified → implemented`; `implemented → changed → implemented`; any → `deprecated` → `redirect`; `draft` → `redirect` (a draft that is dropped or merged).
 A doc's life ends as a `redirect`, or with the doc's deletion ([versioning.md](versioning.md#deleting-and-renaming)).
 When an `implemented` doc is edited to describe new behavior, it becomes `changed` until the code catches up.
 When only some of its sections change, or a doc is built in parts, it lists several statuses and marks its sections ([below](#partly-built-docs)).
 For docs that describe practices rather than code (meta, agents), `implemented` means "in effect".
 
 A parent doc's status summarizes its children: if any child is `specified` or `changed`, the parent should not claim `implemented` for that part.
+
+## Drafts
+
+A draft is a doc with `status: draft`.
+It is the place for an explorative or partial description of a part of the system, and for an idea: a feature or a change of direction that may be kept or dropped.
+A draft of a part lives at the path that its part has or will have, and an idea draft sits where [Idea drafts](#idea-drafts) says.
+A draft may stay on the default branch with no time limit: it stays until it is taken up or dropped.
+An **agreed doc** is one that is not a draft: a `specified`, `changed` or `implemented` doc, or a scenario doc or glossary without `status`.
+
+Nothing is built from a draft, and its open questions are not spec gaps for an implementer to fix.
+
+### What a draft may hold
+
+A draft may describe only some aspects of its part.
+An example is one requirement of a sign-in that is otherwise not designed: "the web API's sign-in also serves clients that are not browsers".
+
+A draft may also hold what an agreed doc may not:
+
+- open questions;
+- options being weighed;
+- the reasoning for a requirement, and what it costs to miss it;
+- text that does not yet follow the [layer rules](layers.md) or the [writing rules](authoring.md) for agreed text.
+
+What a draft does state as the target is still written in present tense.
+Its draft-only content sits in sections of its own where it can, such as "Open questions" or "Options".
+
+All draft-only content is gone before the doc is agreed: before it becomes `specified`, or, in a scenario doc or glossary, before its `status` is removed.
+While any remains, the doc stays `draft`.
+Where each kind goes:
+
+- an open question is answered and becomes a rule, and one that the writer cannot answer goes to the user;
+- a weighed option goes to an ADR or to "Ways not taken" ([architecture-docs.md](architecture-docs.md#ways-not-taken));
+- the reasoning stays only as far as the doc's layer owns the why ([layers.md](layers.md)).
+
+A draft scenario doc still names an agreed behavior or ui doc in its `related` front-matter field ([below](#scenario-docs)).
+So an idea for a part without an agreed behavior or ui doc starts as a behavior or ui draft.
+
+### Idea drafts
+
+An idea that changes agreed docs is one idea draft, in one place even when it touches several layers.
+It sits beside the behavior doc it changes, or in the architecture layer when it has no behavior part.
+An idea that changes two or more behavior docs sits beside the one it changes most and is named after it, and its `related` field names the others.
+Until it is merged, it may hold the architecture constraints that go with it.
+
+An idea draft is named `<doc>-idea-<name>.md` and sits beside `<doc>.md`.
+An idea draft for an `index.md` is named `idea-<name>.md` and sits inside that folder.
+Its `related` front-matter field names every agreed doc it would change.
+One agreed doc may have several idea drafts, and each is merged on its own.
+The agreed doc does not wait for them: it changes as usual, and an idea draft is brought up to date when it is merged.
+
+An idea that is a technical choice is an ADR with `decision: proposed` ([below](#adrs)), not an idea draft.
+
+### Links to a draft
+
+The links go one way: an agreed doc never links to a draft, in its text or in its `related` field, and a draft may link to any doc.
+The rule covers drafts that propose content: explorative or partial drafts and idea drafts.
+A placeholder that waits for the project's scope, such as a starter layer `index.md` or glossary shipped as a draft, may be linked like any doc.
+
+Two places list a draft as navigation and not as a spec link:
+
+- the parent `index.md`, under "Docs in this folder" like any child, with the entry marked as a draft: `- [name.md](name.md) — draft: …`;
+- the roadmap's [`later` list](#the-later-milestone).
+
+A reader finds the drafts that would change a doc with the [`backlinks` command](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/commands/backlinks.md) of docspecsite, on the status board, or in the roadmap's [`later` list](#the-later-milestone).
+
+### A draft's moves
+
+- A one-line item of the roadmap's `later` list becomes a draft doc, and its list line becomes a link to the doc.
+- A one-line item that gets another milestone is first written as a doc with that milestone.
+- A dropped one-line item loses its line in the list.
+- A draft at its own part's path is rewritten in place into the agreed doc.
+  Its index entry loses the `draft:` mark, and its counterparts add their `related` links to it.
+- An idea draft is merged into the agreed docs it names, each part into the doc of its own layer.
+  An `implemented` agreed doc then becomes `changed` or gets [status notes](#status-notes), and a `specified` one stays `specified`.
+  The idea draft is deleted or becomes a redirect with `redirect_kind: merged`.
+  The agreed docs it was merged into, and their counterparts, add the `related` links that the merged content needs.
+- A dropped draft is deleted or becomes a redirect, as any doc ([versioning.md](versioning.md#deleting-and-renaming)).
+- A draft's line in the `later` list is also removed when the draft is merged or dropped ([The `later` milestone](#the-later-milestone)).
+
+```mermaid
+stateDiagram-v2
+  state "later item" as item
+  state "agreed doc" as agreed
+  [*] --> item
+  [*] --> draft
+  item --> draft: written as a doc, or given a milestone
+  item --> [*]: dropped
+  draft --> agreed: rewritten in place, or an idea draft merged
+  draft --> redirect: merged or dropped
+  draft --> [*]: merged or dropped, and deleted
+```
 
 ## Docs without a build status
 
@@ -177,3 +268,12 @@ All other docs only ever describe the current target.
 - Tooling provides a status board and filtered listings ([docspecsite](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/index.md)).
 - `milestone` says *when* a target state is due, `priority` how important it is within that milestone ([front-matter.md](front-matter.md)); a milestone is reached when all its `must` docs have `status: implemented` alone, not as part of a list.
 - Granularity comes for free from depth: a depth-1 doc is an epic, its depth-2 children are stories.
+
+### The `later` milestone
+
+`later` is the last milestone of the roadmap by convention: what the project wants or maybe wants and has not prioritized.
+It is an ordinary milestone, and no label marks it.
+Its id is fixed because the agents, the `new-doc` skill and the update note find the milestone by this name, and renaming it means editing each of them.
+The list below the roadmap table names its items: for each, a link to its doc, or one line for an item without a doc.
+A draft scenario doc or glossary is not on the list: it has no milestone, and a reader finds it from its `related` docs.
+An item leaves `later` when the user gives it another milestone, and its list line is then removed.

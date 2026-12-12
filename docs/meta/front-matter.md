@@ -37,13 +37,13 @@ code: [my_project.orders.checkout]
 | Field | Required | Meaning |
 | -- | -- | -- |
 | `title` | yes | Human title. Usually also the text of the doc's title ([authoring.md](authoring.md#page-shape)). |
-| `summary` | yes | **One sentence** on what the doc is for and which topics it covers, not how its subject works. Shown in indexes and listings; agents use it to decide whether to open the doc. |
+| `summary` | yes | **One sentence** with the doc's general idea, for indexes and listings; agents use it to decide whether to open the doc. See the field details below the table. |
 | `layer` | yes | `root`, `meta`, `behavior`, `scenarios`, `architecture`, `ui`, `guides`, `agents`, `reference`. Must match the directory. |
 | `status` | yes, except in a [doc without a build status](lifecycle.md#docs-without-a-build-status) | Lifecycle state, see [lifecycle.md](lifecycle.md): one value, or a list for a partly built doc (see below the table). |
 | `components` | yes (may be `[]`) | Parts of the system this doc is about. Values from the project's component list (see [vocabulary.md](vocabulary.md)). |
 | `tags` | yes (may be `[]`) | Free keywords for search and tag indexes. Lowercase, `-`-separated. |
 | `related` | yes (may be `[]`, except in a current or `draft` scenario doc: [lifecycle.md](lifecycle.md#scenario-docs)) | Sideways / cross-layer links: paths **relative to `docs/`**. Parent and children are implied by directories and are not listed. See [linking.md](linking.md). For a scenario doc, see below the table. |
-| `milestone` | no | The roadmap milestone this doc's target state belongs to (*when*); one of the milestones listed in the project's `roadmap.md`. Mostly set on `specified` docs. Not used in a [doc without a build status](lifecycle.md#docs-without-a-build-status). |
+| `milestone` | no | The roadmap milestone of this doc's target state (*when*), from the project's roadmap. See the field details below the table. Not used in a [doc without a build status](lifecycle.md#docs-without-a-build-status). |
 | `priority` | no | How important the doc's target state is **within its milestone**: `must`, `should` or `could` (see below the table). Not used in a [doc without a build status](lifecycle.md#docs-without-a-build-status). |
 | `code` | no | Dotted code paths (modules, classes, functions) this doc describes. Creates links to code reference pages and "described in" backlinks on them. |
 | `redirect_kind` | when `status: redirect` | What happened: one of the values listed below the table. |
@@ -55,11 +55,18 @@ code: [my_project.orders.checkout]
 
 Field details:
 
+- `summary`: what the doc is for, as its general idea, at a level general enough that a later addition inside the doc's scope fits without an edit.
+  - It may name a few topics when the general idea alone does not tell the doc apart from its neighbours, after the general idea and never as a list of the doc's sections.
+  - It does not say how the doc's subject works: no rules, cases, steps, conditions or values.
+  - When an edit adds content that the summary no longer covers, the summary is rewritten one level more general, so that it covers the old content and the new, and does not gain a clause for the new topic.
+  - It stays short, about 200 characters at most.
 - `status` of a partly built doc: a list of distinct values from `implemented`, `specified` and `changed` (`[implemented, specified]`) whose first value covers the sections without a [status note](lifecycle.md#status-notes).
 - `related` of a scenario doc: the behavior or ui docs it gives cases for ([lifecycle.md](lifecycle.md#scenario-docs)).
+- `milestone`: set when a doc is drafted or specified, and kept once it is `changed` or `implemented`.
+  The [`later`](lifecycle.md#the-later-milestone) milestone holds what is not prioritized.
 - `priority` values:
   - `must`: the milestone isn't reached without it;
-  - `should`: expected, can slip to a later milestone;
+  - `should`: expected, can slip to a following milestone;
   - `could`: nice to have.
 - `redirect_kind` values:
   - `renamed`;

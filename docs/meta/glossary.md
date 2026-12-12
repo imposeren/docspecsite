@@ -84,6 +84,7 @@ Precise lookup information: code reference and HTTP API reference (both generate
 
 A named step of the project's roadmap (listed in `roadmap.md` at the docs root).
 Docs' `milestone` field says which step their target state belongs to.
+The last step, `later`, holds what is not prioritized ([lifecycle.md](lifecycle.md#the-later-milestone)).
 
 ### Mirrored path
 

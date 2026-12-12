@@ -59,7 +59,8 @@ The front matter and the title are required, and `docspecsite check` enforces th
   Exact text stays in a doc in two cases:
   - a code name that tools rely on, such as a warning kind, an exit code or a field name, and text that a parser recognizes, which a doc names as a setting with its default when it is configurable;
   - words a person must accept, type or rely on legally, such as consent text or a phrase typed to confirm a deletion.
-- **Say what is *not* covered** and where it lives, when a reader is likely to look here for it.
+- **Say what is *not* covered** and where it lives, when a reader is likely to look here for it: a parent or sibling doc, another part or layer, or a design not written yet.
+  An `index.md` does not list its own child docs there: its folder covers them, and "Docs in this folder" maps them.
 - **Be concrete.**
   Exact names, values, limits and examples beat adjectives.
 - **Keep it small.**
@@ -71,6 +72,7 @@ The front matter and the title are required, and `docspecsite check` enforces th
   A spec says what the system does.
   Why another way was not taken goes to the ADR of the decision, or briefly to an architecture doc's "Ways not taken" ([architecture-docs.md](architecture-docs.md#ways-not-taken)), and the spec links the ADR.
   A statement of what is not covered, with where it lives, stays allowed.
+  A draft may also hold what [lifecycle.md](lifecycle.md#drafts) lists, such as open questions.
 
 ## Terms and abbreviations
 

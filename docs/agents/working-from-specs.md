@@ -24,6 +24,8 @@ Work that touches two or more docs of one layer still gets a task brief, also wh
 2. The brief points to the docs instead of retelling them, and adds no requirement of its own.
    It has six parts:
    - **Scope:** each doc and section to build, with its status (`specified`, `changed`, or the status notes of a partly built doc) and, for `changed` docs, the commit that changed them.
+     A `draft` doc is never in the scope.
+     A draft whose `related` front-matter field names a doc in the scope goes on the reading list as context, and its open questions are not the brief's open questions.
      Work the user has already described as a task (a list of code-only fixes whose spec is right, say) goes below that as one line, a link to the list or its items word for word when it is only in the request, not mapped doc by doc or turned into questions.
    - **Acceptance criteria:** links to the scenario sections that decide whether the work is done: those whose `Feature` intros link the sections being built ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)).
      A rule is quoted word for word only where one exact value or message decides the outcome.
@@ -82,6 +84,26 @@ Commit them together with a subject like `spec: <what changed>`.
 That commit is the change request; implementing it follows the steps above.
 Write and edit the doc text as [Writing and editing doc text](#writing-and-editing-doc-text) says.
 
+## Sharing a draft or an idea
+
+Outside the docs written from an approved design ([Designing before specifying](#designing-before-specifying)), write a draft or an idea into `docs/` only when the user asks for it ([meta/structure.md](../meta/structure.md#outside-docs)).
+
+1. Write it from its template at the path of its part ([Writing a new doc](#writing-a-new-doc)), or as an idea draft named and placed as [meta/lifecycle.md](../meta/lifecycle.md#idea-drafts) says, with `status: draft`.
+   Its `related:` links go one way, from the draft ([meta/lifecycle.md](../meta/lifecycle.md#links-to-a-draft)).
+2. Set its `milestone` to the one the user names, else `later`.
+   A scenario doc or glossary gets none.
+3. List it in the parent `index.md` with its entry marked as a draft ([meta/lifecycle.md](../meta/lifecycle.md#links-to-a-draft)).
+4. Give a draft with `milestone: later` a line in the `later` list of `docs/roadmap.md`.
+   An item not worth a doc yet is only that line.
+
+What a draft may hold, its moves, and where an idea for a scenario doc starts are in [meta/lifecycle.md](../meta/lifecycle.md#drafts).
+
+A draft gets the docs check (hard rule 6 in [index.md](index.md#hard-rules)).
+The plain-language review and the builder check of [Designing before specifying](#designing-before-specifying) run on its move to `specified`, not on each edit.
+
+When the user takes a draft up, the work goes through [Designing before specifying](#designing-before-specifying) with the draft as input.
+The draft then makes the move that [meta/lifecycle.md](../meta/lifecycle.md#drafts) gives for its kind.
+
 ## Designing before specifying
 
 New design work (a feature, a component, a cross-cutting change) is first worked out with the user in a **design note**, and only then written down as specs.
@@ -92,6 +114,7 @@ In Claude Code this is the superpowers `brainstorming` skill, then `writing-plan
    One design may cover several specs; it ends with the list of docs to create or change (path and layer; the `spec-writer` agent writes them).
    It is a working note of the branch: nothing under `docs/` links to it.
 2. **Specs:** once the user approves the design, the listed docs are written as usual (the [meta rules](../meta/index.md), the agents' own rules), with the note as input, not as the spec.
+   They may replace a draft, which then makes its move ([meta/lifecycle.md](../meta/lifecycle.md#drafts)).
    They stand on their own and don't copy the note's structure; technical choices become `proposed` ADRs ([below](#decision-records-adrs)).
    The note's open points and likely changes stay in the note, and its weighed approaches go to an architecture doc's "Ways not taken" only as far as [meta/architecture-docs.md](../meta/architecture-docs.md#ways-not-taken) allows.
    Where the note conflicts with existing docs or ADRs, the conflict goes to the user instead of the note winning.
@@ -109,7 +132,7 @@ Every design, in a design note or written straight into specs, questions each as
 
 - **Future readiness.** Where the design depends on one tool, provider, format or service (a version control system, a database, a host, a file format), ask whether a second one is plausible.
   If it is, design the seam: a small interface the rest talks to, with today's choice as one implementation, and the way another one is added (built in, or registered by a separate package).
-  If the seam is not worth building yet, the design must not block it, and a later-milestone doc proposes it.
+  If the seam is not worth building yet, the design must not block it, and a doc of a following milestone (or of `later`) proposes it.
 - **Personal preference.** A value that another reasonable project could choose differently (a directory name, a file name, a naming pattern, a limit, a default behavior) is a setting with a sensible default, not a constant.
   Leave a value fixed only when changing it would break the method or other projects; the doc says why.
 - **Names that leave room.** A generic word (backend, plugin, provider, handler, source) gets the domain it belongs to, in terms, headings, and settings or code names outside a namespace, whenever another thing of its kind is plausible.
@@ -117,7 +140,7 @@ Every design, in a design note or written straight into specs, questions each as
 
 ## Writing a new doc
 
-Use the `/new-doc` skill (Claude Code) or copy a [template](../meta/templates/index.md); place it at the mirrored path, or for an architecture doc as [meta/structure.md](../meta/structure.md#mirrored-paths) says; list it in the parent `index.md` with a one-line description; add `related:` links both ways.
+Use the `/new-doc` skill (Claude Code) or copy a [template](../meta/templates/index.md); place it at the mirrored path, or for an architecture doc as [meta/structure.md](../meta/structure.md#mirrored-paths) says; list it in the parent `index.md` with a one-line description; add `related:` links both ways, except to a draft ([meta/lifecycle.md](../meta/lifecycle.md#links-to-a-draft)).
 Write its text as [Writing and editing doc text](#writing-and-editing-doc-text) says.
 
 ## Writing and editing doc text
