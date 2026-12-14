@@ -66,6 +66,8 @@ How projects run the check before each commit and in CI is in [distribution.md](
 
 ## What the check reports
 
+> **Changed, not built yet.** The check does not know the `parked-draft` status yet, so it reports it as an unknown value.
+
 Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/` (such as a `Docs:` line in code found by the `code` check).
 The line number, with its colon, is left out only when the problem concerns the whole file, such as an invalid `docspecsite.toml` (`docspecsite.toml: <message>`).
 A problem may carry a hint, which says how to fix this particular problem: it is printed on its own line right under the problem, indented by two spaces and starting with `hint: `.
@@ -132,7 +134,7 @@ In a [partly built doc](../status-notes.md), whose `status` is a list of statuse
 
 - on the doc's first line, a problem with the `status` field:
   - a status listed twice;
-  - `draft`, `deprecated` or `redirect` combined with other statuses;
+  - `draft`, `parked-draft`, `deprecated` or `redirect` combined with other statuses;
   - a listed status that no status note gives;
 - on the status note's line, a problem with a status note:
   - one whose status is not in `status`;

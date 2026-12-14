@@ -144,11 +144,13 @@ Feature: Ignoring the build status of a scenario doc
     Then the check reports no problem about the doc's status
 
     Examples:
-      | status       |
-      | draft        |
-      | [draft]      |
-      | deprecated   |
-      | redirect     |
+      | status         |
+      | draft          |
+      | [draft]        |
+      | parked-draft   |
+      | [parked-draft] |
+      | deprecated     |
+      | redirect       |
 
   Scenario: An implemented status gives one warning
     Given a scenario doc "docs/scenarios/import.md" with status implemented
@@ -305,7 +307,7 @@ Feature: Ignored values in listings and on the site
 
 ## The docs a scenario doc gives cases for
 
-These cases pin down the second part of [DSR-53](../behavior/docs-format.md#docs-without-a-build-status): a scenario doc without `status` (an agreed one) or with `status: draft` names in its `related` front-matter field at least one behavior or ui doc that is neither `deprecated` nor `redirect`.
+These cases pin down the second part of [DSR-53](../behavior/docs-format.md#docs-without-a-build-status): a scenario doc without `status` (an agreed one) or with `status: draft` or `status: parked-draft` names in its `related` front-matter field at least one behavior or ui doc that is neither `deprecated` nor `redirect`.
 
 ```gherkin
 Feature: Checking the docs a scenario doc gives cases for
@@ -326,11 +328,16 @@ Feature: Checking the docs a scenario doc gives cases for
       | [architecture/import.md, behavior/import.md]    |
       | [behavior/import.md#import]                     |
 
-  Scenario: An empty related list
-    Given a scenario doc "docs/scenarios/import.md" with status draft and the related list []
+  Scenario Outline: An empty related list
+    Given a scenario doc "docs/scenarios/import.md" with status <status> and the related list []
     When I run the check
     Then the check reports a problem on "docs/scenarios/import.md:1" saying that "related" names no behavior or ui doc with a build status that is neither deprecated nor redirect
     And its hint is to add to "related" the behavior or ui docs whose rules this doc gives cases for
+
+    Examples:
+      | status       |
+      | draft        |
+      | parked-draft |
 
   Scenario: A related list with docs of other layers only
     Given a scenario doc without "status" whose related list is [architecture/import.md, scenarios/export.md]

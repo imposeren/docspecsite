@@ -132,11 +132,16 @@ Feature: Checking partly built docs
     When I run the check
     Then the check reports no problem about the doc's statuses or status notes
 
-  Scenario: A status that cannot be part of a list
-    Given a doc with status [draft, specified]
+  Scenario Outline: A status that cannot be part of a list
+    Given a doc with status [<status>, specified]
     When I run the check
-    Then the check reports a problem on the doc's first line saying that "draft" is combined with other statuses in "status"
-    And its hint is to write "status: draft", or remove "draft" from "status" so it reads "status: specified"
+    Then the check reports a problem on the doc's first line saying that "<status>" is combined with other statuses in "status"
+    And its hint is to write "status: <status>", or remove "<status>" from "status" so it reads "status: specified"
+
+    Examples:
+      | status       |
+      | draft        |
+      | parked-draft |
 
   Scenario: A status of the wrong shape
     Given a doc whose status is 5, [] or [implemented, done]
@@ -232,7 +237,7 @@ Feature: Listing partly built docs
 
   Scenario: A doc without a status matches no status
     Given a scenario doc without "status"
-    When I list the docs with status specified, changed, implemented, draft, deprecated or redirect
+    When I list the docs with status specified, changed, implemented, draft, parked-draft, deprecated or redirect
     Then the doc is not listed
     When I list the docs in the scenarios layer
     Then the doc is listed
@@ -247,10 +252,15 @@ Feature: Listing partly built docs
     When I list the docs in the scenarios layer as JSON
     Then the doc's "status" is null
 
-  Scenario: A draft scenario doc is listed as a draft
-    Given a scenario doc with status draft
-    When I list the docs with status draft
+  Scenario Outline: A draft scenario doc is listed under its status
+    Given a scenario doc with status <status>
+    When I list the docs with status <status>
     Then the doc is listed
+
+    Examples:
+      | status       |
+      | draft        |
+      | parked-draft |
 
   Scenario: The machine listing leaves out the status of a doc without one
     Given a scenario doc "docs/scenarios/import.md" titled "Import — scenarios", without "status" and with the components [checks]
@@ -286,10 +296,20 @@ Feature: Partly built docs on the site
     Then the status board does not list the doc
     And its entry on its component's page shows no status
 
-  Scenario: A draft scenario doc is on the status board
-    Given a scenario doc with status draft
+  Scenario Outline: A draft scenario doc is on the status board
+    Given a scenario doc with status <status>
     When the site is built
-    Then the status board lists the doc under draft
+    Then the status board lists the doc under <status>
+
+    Examples:
+      | status       |
+      | draft        |
+      | parked-draft |
+
+  Scenario: Parked drafts come right after drafts on the status board
+    Given a doc with status draft, a doc with status parked-draft and a doc with status specified
+    When the site is built
+    Then the status board shows the groups draft, parked-draft and specified, in that order
 
   Scenario: A doc without a status has no badge
     Given a scenario doc without "status"

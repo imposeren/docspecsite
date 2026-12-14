@@ -2,7 +2,7 @@
 title: Statuses, status notes and ADR IDs
 summary: How docspecsite parses a doc's status once into one type every reader uses, reads section notes from the Markdown parser's blocks, checks status notes, titles and a scenario doc's related list against the rules, and accepts ADR file names by their prefixes.
 layer: architecture
-status: implemented
+status: changed
 code: [docspecsite.docs, docspecsite.schema, docspecsite.check, docspecsite.markdown]
 milestone: first-release
 priority: must
@@ -70,7 +70,7 @@ flowchart TD
   L -- no --> B["build status as in every doc"]
 ```
 
-- **Vocabulary.** `docspecsite.docs` holds the closed vocabularies as enums: the statuses (`Status`, in the status board's order, with the build statuses as a named subset), the layers (`Layer`), the priorities (`Priority`, also the status board's order) and the roadmap fields (`RoadmapField`).
+- **Vocabulary.** `docspecsite.docs` holds the closed vocabularies as enums: the statuses (`Status`, in the status board's order, with the build statuses and the draft statuses, `draft` and `parked-draft`, as named subsets), the layers (`Layer`), the priorities (`Priority`, also the status board's order) and the roadmap fields (`RoadmapField`).
   `docspecsite.schema` builds on it and holds the default status note texts by status and the one rule for a valid `status` front-matter field.
   The project's `status-notes` setting, held by `ProjectConfig`, replaces default texts.
 - **Docs without a build status.** Two method rules say which docs these are, both in `docspecsite.docs`, and neither is a setting in `docspecsite.toml` ([solution strategy](index.md#solution-strategy)).
@@ -106,7 +106,7 @@ flowchart TD
   One mistake gives one problem: it skips a doc whose `status` the front-matter check rejects, a status note under the title gives only the title problem, and a second status note in a section gives only its own problem while its status still counts as given.
   Its hints are built from the `DocStatus` with a value added or removed, and offer adding a value only when the result is a valid `status`.
   It skips a doc without a build status, so its status notes stay ordinary text (DSR-53).
-- **Related check.** `RelatedOwnersCheck`, a `DocCheck` in `docspecsite.check` built by `Checker` with the loaded `DocSet`, reports a doc in a layer of that table whose `DocStatus` has no values or is `draft`, and whose `related` front-matter field names no doc of the mapped layers whose `DocStatus` has a build status and is neither `deprecated` nor `redirect` (DSR-53).
+- **Related check.** `RelatedOwnersCheck`, a `DocCheck` in `docspecsite.check` built by `Checker` with the loaded `DocSet`, reports a doc in a layer of that table whose `DocStatus` has no values or is one of the draft statuses, and whose `related` front-matter field names no doc of the mapped layers whose `DocStatus` has a build status and is neither `deprecated` nor `redirect` (DSR-53).
   It reads `is_build_tracked` from the `DocStatus` of each named doc, so a named glossary does not count.
   It reads the other docs' statuses from the `DocSet`, so it needs no second read of any file; an entry that is not a doc of the `DocSet` does not count, and the link check reports it.
   It reads the entries as `DocLinks` reads every front-matter link (anchor removed, path normalized), so an entry names the same doc for it as for the link check.

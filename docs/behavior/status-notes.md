@@ -2,7 +2,7 @@
 title: Partly built docs
 summary: A doc that is only partly built lists several statuses and gives the sections that differ a status note; docspecsite checks that the list and the status notes agree, finds such a doc under each of its statuses, and shows all of them on the site.
 layer: behavior
-status: implemented
+status: changed
 code: [docspecsite.docs.DocStatus, docspecsite.check.StatusNoteCheck, docspecsite.markdown.MarkdownText.get_section_notes, docspecsite.problems.Problem]
 milestone: later
 priority: should
@@ -29,7 +29,10 @@ On the site, as on GitHub and in an editor, a status note reads like any other n
 
 ## Statuses
 
-A doc's `status` is one of `draft`, `specified`, `changed`, `implemented`, `deprecated` and `redirect`; `changed` means the doc now describes a new form of something and the code still does an older form of it.
+A doc's `status` is one of `draft`, `parked-draft`, `specified`, `changed`, `implemented`, `deprecated` and `redirect`.
+`changed` means the doc now describes a new form of something and the code still does an older form of it.
+`draft` and `parked-draft` both mark a draft, an active one and a set-aside one ([meta/lifecycle.md](../meta/lifecycle.md#drafts)).
+docspecsite checks and lists a `parked-draft` doc as it does a `draft` one, and gives its status badge a colour of its own.
 A doc's title is its first level-1 heading, written `# Import` or underlined with `===`, and it comes right after the front matter ([DSR-52](docs-format.md#requirements)).
 The title and its text up to the next heading, the doc's [document brief](../meta/glossary.md#document-brief), belong to no section and carry no status note: the doc's whole `status` describes them, so the brief may mention built and unbuilt parts alike.
 For status, every other heading starts a section of its own, whatever the heading's level.
@@ -50,7 +53,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 - **DSR-44** `status` is a single value, or a list of distinct values from `implemented`, `specified` and `changed`.
   A list with one value, such as `status: [specified]`, means the same as that single value and is not a problem.
-  `draft`, `deprecated` and `redirect` are never combined with other statuses: each may be written as a single value or as a one-value list (`status: [draft]`).
+  `draft`, `parked-draft`, `deprecated` and `redirect` are never combined with other statuses: each may be written as a single value or as a one-value list (`status: [draft]`, `status: [parked-draft]`).
   Any other `status`, such as one with an unknown value (`[implemented, done]`), a number (`5`) or an empty list (`[]`), is a problem on the doc's first line.
   The problem lists the allowed single values and the values a list may hold, it has no hint, and the doc's status notes are then not checked.
 
@@ -76,7 +79,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   A hint that changes `status` names the change and the whole field as it then reads: a list, or the single value when one is left (`"status: implemented"`).
   Each case below says what the problem names and what its hint offers:
 
-  - `draft`, `deprecated` or `redirect` combined with other statuses: the problem names that value, and the hint offers to keep it as the only status, or to remove it from `status`.
+  - `draft`, `parked-draft`, `deprecated` or `redirect` combined with other statuses: the problem names that value, and the hint offers to keep it as the only status, or to remove it from `status`.
   - A value that appears twice in the `status` list: the problem names the value, and the hint offers to remove the duplicate.
   - Each value after the first that no section's status note gives: the problem names the value and the status note that would give it.
     The hint offers to add that status note to a section, or to remove the value from `status`.
@@ -87,7 +90,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   - A status note that gives the doc's first status, which its section already has without it: the problem names the section and the `status` it takes that status from, and the hint offers to remove the status note.
   - Any status note in a doc with a single status: the problem names the status note, its status and the doc's single status.
     The hint offers to add the status note's status to `status`, or to remove the status note from its section.
-    When adding the status note's status would not give a valid `status`, because the doc's single status is that same status or is `draft`, `deprecated` or `redirect`, the hint only offers removing the status note.
+    When adding the status note's status would not give a valid `status`, because the doc's single status is that same status or is `draft`, `parked-draft`, `deprecated` or `redirect`, the hint only offers removing the status note.
   - A status note right under the doc's title, which is not a section: the problem says so, and the hint offers to set the doc's `status` instead.
     This is the only problem reported for that status note.
 
@@ -98,6 +101,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   For a doc without a `status`, the text output leaves the status column empty (two tabs follow its path), `--format json` gives `"status": null` (`null` is JSON's word for no value), and `llms.txt` leaves out the doc's `status:` part ([DSR-16](site.md#navigation-and-indexes)).
 
 - **DSR-48** The status board ([DSR-15](site.md#navigation-and-indexes)) lists a doc under each status it has, in that status's [milestone](../meta/glossary.md#milestone) and [priority](../meta/glossary.md#priority) groups.
+  Its status groups come in the order of the list in [Statuses](#statuses), so `parked-draft` comes right after `draft`.
   Entries on the index pages (the status board, tag and component pages) show all of a doc's statuses.
   A doc without a `status` is not on the status board, and its entries on the tag and component pages show no status.
 

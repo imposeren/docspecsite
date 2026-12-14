@@ -2,7 +2,7 @@
 title: Docs format
 summary: What docspecsite takes as a doc — the files and their front matter, where a doc's title is, how ADR files are named, and which docs have no build status.
 layer: behavior
-status: implemented
+status: changed
 milestone: first-release
 priority: must
 components: [checks, site]
@@ -59,7 +59,8 @@ Which docs these are is the method's rule, not a project setting.
   A doc is a scenario doc when it is below `docs/scenarios/`, at any depth, and is not a glossary, whatever its `layer` field says.
   A doc is a glossary when it is named `glossary.md` or is below a directory named `glossary/`, at any depth inside `docs/`, whatever its `layer` field or its tags say ([meta/structure.md](../meta/structure.md#naming)).
   A doc such as `glossary-old.md` is not a glossary.
-  A doc without a `status` field is a current, agreed doc, and so is one whose `status` field holds only build statuses; `draft`, `deprecated` and `redirect` work as in any other doc.
+  A doc without a `status` field is a current, agreed doc, and so is one whose `status` field holds only build statuses.
+  `draft`, `parked-draft`, `deprecated` and `redirect` work as in any other doc.
   What is left of the `status` field once the build statuses are ignored is checked as every doc's `status` is ([DSR-44](status-notes.md#requirements), [DSR-46](status-notes.md#requirements)): `status: [draft, specified]` reads as `draft`, while a `status` written with no value, such as `status: []`, gets the same problem as in any other doc.
   Status notes read as ordinary notes.
   The check gives one warning for a `status` that holds `implemented`.
@@ -67,7 +68,7 @@ Which docs these are is the method's rule, not a project setting.
   `specified` and `changed` are ignored without a warning.
   The warning's kind is `front-matter.ignored-build-status`, and its level is in [check-warnings.md](check-warnings.md#front-matterignored-build-status).
 
-  A current or `draft` scenario doc names in its `related` front-matter field at least one behavior or ui doc that has a build status and is neither `deprecated` nor `redirect`: the docs whose rules it gives cases for ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)).
+  A current, `draft` or `parked-draft` scenario doc names in its `related` front-matter field at least one behavior or ui doc that has a build status and is neither `deprecated` nor `redirect`: the docs whose rules it gives cases for ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)).
   The check reports a list that names no such doc; a missing or malformed `related` gets only its own front-matter problem, and the rule skips an `index.md`, whose children carry the links, and a doc whose `status` the check reports.
   Which section each `Feature` links to is for the author to decide, and is not checked.
   A glossary named there does not count, also one in the behavior or ui directory: the cases follow the status of the doc they belong to, and a glossary has none.
