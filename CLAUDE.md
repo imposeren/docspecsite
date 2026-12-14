@@ -15,7 +15,7 @@ docspecsite checks a repo's docs against the docs-driven method and renders ever
 - Glossaries: `docs/meta/glossary.md` (doc terms), `docs/behavior/glossary.md` (docspecsite terms), `docs/architecture/glossary.md` (technical).
   Spell out or link terms on first use.
 - Step-by-step procedures: `docs/guides/`. Milestones: `docs/roadmap.md` (docs carry `milestone` + `priority`, except scenario docs and glossaries). Its last row, `later`, holds what is not prioritized.
-  Nothing is built from a `draft` doc (`docs/meta/lifecycle.md#drafts`).
+  Nothing is built from a `draft` or `parked-draft` doc (`docs/meta/lifecycle.md#drafts`).
 - How docs are written: `docs/meta/index.md`. Templates: `docs/meta/templates/`.
   `docs/meta/` and `docs/agents/` are a copy of the template's; change them in the template first, then sync them here.
 - ADRs are numbered `<PREFIX>-NNNN`; this repo's prefix is `DSS` (`adr-prefix` in `docspecsite.toml`), and `BASE-*` ADRs come from the template (`external-adr-prefixes = ["BASE"]`) (`docs/meta/structure.md#adr-ids`).
@@ -23,21 +23,23 @@ docspecsite checks a repo's docs against the docs-driven method and renders ever
 
 ## Hard rules
 
-1. Docs before (or with) code; code must not contradict an `implemented` doc.
-2. **Delete or rename a doc only when the task says so.**
-   When the task does not say whether a redirect doc stays in the doc's place, ask.
-   The commit message and the links to the doc follow `docs/meta/versioning.md#deleting-and-renaming`.
-3. Write docs as the target state in present tense, except in a `draft` doc (`docs/meta/lifecycle.md#drafts`).
-   No TODOs, change requests or bug reports in docs.
-4. Keep `status` honest: `specified` = to do, `changed` = to do over an older form, `implemented` = true in the code; a partly built doc lists several and gives the sections that differ status notes (`docs/meta/lifecycle.md#partly-built-docs`).
-5. A technical choice not covered by an ADR (architecture decision record, in `docs/architecture/decisions/`) → write a `decision: proposed` ADR and ask.
-6. Every doc has front matter (`title, summary, layer, status, components, tags, related`; scenario docs and glossaries have no build status: `docs/meta/lifecycle.md#docs-without-a-build-status`); components come from `docs/architecture/components.md`.
-7. Body links are relative to the file; front-matter paths are relative to `docs/`.
-   All links must resolve.
-8. Don't commit unless asked.
-   Each commit becomes a permanent doc version, so subjects for doc changes describe the spec change (`spec: …`).
-9. Before handing code over for review or proposing a commit, run the commit hooks (`prek run` on the staged change) and the tests, get it reviewed in a fresh context against the docs it implements and its code reviewed separately, and check behavior changes live (`docs/agents/working-from-specs.md#implementing-a-specified-doc`, step 6).
-   Say if the review was skipped, and why.
+01. Docs before (or with) code; code must not contradict an `implemented` doc.
+02. **Delete or rename a doc only when the task says so.**
+    When the task does not say whether a redirect doc stays in the doc's place, ask.
+    The commit message and the links to the doc follow `docs/meta/versioning.md#deleting-and-renaming`.
+03. Write docs as the target state in present tense, except in a `draft` or `parked-draft` doc (`docs/meta/lifecycle.md#drafts`).
+    No TODOs, change requests or bug reports in docs.
+04. Keep `status` honest: `specified` = to do, `changed` = to do over an older form, `implemented` = true in the code; a partly built doc lists several and gives the sections that differ status notes (`docs/meta/lifecycle.md#partly-built-docs`).
+05. A technical choice not covered by an ADR (architecture decision record, in `docs/architecture/decisions/`) → write a `decision: proposed` ADR and ask.
+06. Every doc has front matter (`title, summary, layer, status, components, tags, related`; scenario docs and glossaries have no build status: `docs/meta/lifecycle.md#docs-without-a-build-status`); components come from `docs/architecture/components.md`.
+07. Body links are relative to the file; front-matter paths are relative to `docs/`.
+    All links must resolve.
+08. Don't commit unless asked.
+    Each commit becomes a permanent doc version, so subjects for doc changes describe the spec change (`spec: …`).
+09. Before handing code over for review or proposing a commit, run the commit hooks (`prek run` on the staged change) and the tests, get it reviewed in a fresh context against the docs it implements and its code reviewed separately, and check behavior changes live (`docs/agents/working-from-specs.md#implementing-a-specified-doc`, step 6).
+    Say if the review was skipped, and why.
+10. Before removing, reverting or rewriting something done for the work under way (in this session or in this branch's earlier commits) because a rule or an instruction seems to call for it, stop and ask.
+    An undo the user asks for covers what was done only for the reason they name; a fix that is right on its own stays.
 
 ## Design and planning (superpowers skills)
 

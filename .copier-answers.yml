@@ -2,7 +2,7 @@
 _commit: v0.13.0
 _src_path: https://github.com/imposeren/docs-driven-template.git
 adr_prefix: DSS
-docspecsite_version: v0.7.0
+docspecsite_version: v0.8.0
 languages:
 - python
 other_languages: ''
