@@ -29,6 +29,7 @@ nav.site { font-size: 0.85rem; text-align: right; }
   background: #6e7781;
 }
 .status-draft { background: #6e7781; }
+.status-parked-draft { background: #424a53; }
 .status-specified { background: #bf6a02; }
 .status-changed { background: #cf222e; }
 .status-implemented { background: #1a7f37; }

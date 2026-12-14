@@ -1,6 +1,8 @@
 import re
 from dataclasses import replace
 
+import pytest
+
 from docspecsite.config import ProjectConfig
 from docspecsite.index_pages import IndexRenderer
 from docspecsite.indexes import IndexEntry, IndexGroup, SiteIndex
@@ -53,12 +55,14 @@ def test_index_pages_decoded_file_names_and_link_home() -> None:
     assert 'href="../../a.html"' in pages["components/p q/r.html"].body_html
 
 
-def test_status_board_order() -> None:
+def test_status_board_order():
     entries = [
         _make_entry("a.md", status="implemented", milestone="foundation", priority="must"),
         _make_entry("b.md", milestone="first-release", priority="should"),
         _make_entry("c.md", milestone="foundation", priority="could"),
         _make_entry("d.md"),
+        _make_entry("e.md", status="parked-draft"),
+        _make_entry("f.md", status="draft"),
     ]
     code = [replace(_make_entry("core", components=["core"]), is_code_module=True)]
     page = next(
@@ -68,6 +72,8 @@ def test_status_board_order() -> None:
     )
     headings = re.findall(r"<h[234]>(.*?)</h[234]>", page.body_html)
     assert headings == [
+        "draft", "no milestone", "none",
+        "parked-draft", "no milestone", "none",
         "specified", "foundation", "could", "first-release", "should", "no milestone", "none",
         "implemented", "foundation", "must",
     ]  # fmt: skip
@@ -199,10 +205,11 @@ def test_a_doc_without_a_status_is_not_on_the_status_board() -> None:
     assert 'class="status' not in component_html
 
 
-def test_a_draft_scenario_doc_is_on_the_status_board() -> None:
-    entries = [_make_scenario_entry(status=["draft", "implemented"])]
+@pytest.mark.parametrize("status", ["draft", "parked-draft"])
+def test_a_draft_scenario_doc_is_on_the_status_board(status: str):
+    entries = [_make_scenario_entry(status=[status, "implemented"])]
     page = next(p for p in _build_index_pages(entries, [], ("later",), site_title="Docs") if p.url == "status.html")
-    assert re.findall(r"<h[234]>(.*?)</h[234]>", page.body_html) == ["draft", "no milestone", "none"]
+    assert re.findall(r"<h[234]>(.*?)</h[234]>", page.body_html) == [status, "no milestone", "none"]
     assert 'href="scenarios/import.html"' in page.body_html
 
 

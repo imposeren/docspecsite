@@ -26,7 +26,6 @@ from .docs import (
     LAYERS_WITHOUT_BUILD_STATUS,
     Doc,
     Layer,
-    Status,
     derive_dir_layer,
     derive_doc_path,
     is_dir_index,
@@ -595,7 +594,7 @@ class RelatedOwnersCheck(DocCheck):
             doc: Parsed doc whose ``related`` list is checked.
         """
         owner_layers = LAYERS_WITHOUT_BUILD_STATUS.get(derive_dir_layer(doc.path))
-        if owner_layers is None or is_glossary(doc.path) or is_dir_index(doc.path) or not self.is_checked(doc):
+        if owner_layers is None or is_glossary(doc.path) or is_dir_index(doc.path) or not self._is_checked(doc):
             return []
         owners = self.find_named_owners(doc, owner_layers)
         if any(not owner.status.is_retired for owner in owners):
@@ -607,7 +606,7 @@ class RelatedOwnersCheck(DocCheck):
         return [Problem(doc.path, 1, self.NO_CURRENT_OWNER_MESSAGE.format(layers=layers), hint=hint)]
 
     @staticmethod
-    def is_checked(doc: Doc) -> bool:
+    def _is_checked(doc: Doc) -> bool:
         """Return whether the rule applies to a doc: it has a ``related`` list of strings and is current or a draft.
 
         Args:
@@ -615,7 +614,7 @@ class RelatedOwnersCheck(DocCheck):
         """
         if doc.front_matter is None or not is_str_list(doc.front_matter.get("related")):
             return False
-        return not doc.status.is_written or doc.status.values == (Status.DRAFT,)
+        return not doc.status.is_written or doc.status.is_draft
 
     def find_named_owners(self, doc: Doc, owner_layers: tuple[Layer, ...]) -> list[Doc]:
         """Return the docs with a build status of the given layers that a doc's ``related`` list names, in list order.

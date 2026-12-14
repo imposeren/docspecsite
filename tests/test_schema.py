@@ -250,20 +250,23 @@ def test_adr_name_rule_skipped_without_prefixes() -> None:
     [
         (("changed",), True),
         (("draft",), True),
+        (("parked-draft",), True),
         (("implemented", "specified", "changed"), True),
         (("draft", "specified"), False),
+        (("parked-draft", "implemented"), False),
         (("specified", "specified"), False),
         (("done",), False),
         ((), False),
     ],
 )
-def test_is_valid_status(values: tuple[str, ...], expected: bool) -> None:
+def test_is_valid_status(values: tuple[str, ...], expected: bool):
     assert is_valid_status(DocStatus(values)) is expected
 
 
-def test_one_value_list_is_valid() -> None:
+def test_one_value_list_is_valid():
     assert collect_messages(make_doc(status=["specified"])) == []
     assert collect_messages(make_doc(status=["draft"])) == []
+    assert collect_messages(make_doc(status=["parked-draft"])) == []
 
 
 def test_status_values_are_valid() -> None:
@@ -271,11 +274,12 @@ def test_status_values_are_valid() -> None:
         assert collect_messages(make_doc(status=status)) == []
 
 
-def test_single_only_status_in_a_list() -> None:
-    checked = make_doc(status=["draft", "specified"])
-    assert collect_messages(checked) == ['"draft" is combined with other statuses in "status"']
+@pytest.mark.parametrize("status", ["draft", "parked-draft"])
+def test_single_only_status_in_a_list(status: str):
+    checked = make_doc(status=[status, "specified"])
+    assert collect_messages(checked) == [f'"{status}" is combined with other statuses in "status"']
     assert collect_hints(checked) == [
-        'write "status: draft", or remove "draft" from "status" so it reads "status: specified"'
+        f'write "status: {status}", or remove "{status}" from "status" so it reads "status: specified"'
     ]
 
 
@@ -315,11 +319,12 @@ def test_one_value_redirect_list_passes() -> None:
 
 
 @pytest.mark.parametrize("status", [5, [], ["implemented", "done"], {"a": 1}])
-def test_status_of_wrong_shape(status: object) -> None:
+def test_status_of_wrong_shape(status: object):
     checked = make_doc(status=status)
     assert_one(
         checked,
-        '"status" must be one of: draft, specified, changed, implemented, deprecated, redirect, or a list',
+        '"status" must be one of: draft, parked-draft, specified, changed, implemented, deprecated, redirect, '
+        "or a list",
     )
     assert collect_hints(checked) == [None]
 
@@ -333,8 +338,8 @@ def test_an_agreed_scenario_doc_without_a_status_passes() -> None:
     assert collect_problems(make_scenario_doc()) == []
 
 
-@pytest.mark.parametrize("status", ["draft", ["draft"], "deprecated"])
-def test_a_scenario_doc_may_be_a_draft_deprecated_or_a_redirect(status: object) -> None:
+@pytest.mark.parametrize("status", ["draft", ["draft"], "parked-draft", ["parked-draft"], "deprecated"])
+def test_a_scenario_doc_may_be_a_draft_deprecated_or_a_redirect(status: object):
     assert collect_problems(make_scenario_doc(status=status)) == []
 
 

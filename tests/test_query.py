@@ -127,12 +127,13 @@ def test_list_reads_the_doc_as_one_without_a_milestone_or_a_priority() -> None:
     assert (item["milestone"], item["priority"]) == (None, None)
 
 
+@pytest.mark.parametrize("status", ["draft", "parked-draft"])
 @pytest.mark.parametrize("path", ["scenarios/import.md", "glossary.md"])
-def test_a_draft_doc_without_a_build_status_is_listed_as_a_draft(path: str):
-    docs = DocSet([make_doc(path, status=["draft", "specified"])])
-    selected = docs.select(Filters(status="draft"), _NO_CONFIG)
+def test_a_draft_doc_without_a_build_status_is_listed_under_its_status(path: str, status: str):
+    docs = DocSet([make_doc(path, status=[status, "specified"])])
+    selected = docs.select(Filters(status=status), _NO_CONFIG)
     assert [d.path for d in selected] == [path]
-    assert format_list(selected, "text").split("\t")[1] == "draft"
+    assert format_list(selected, "text").split("\t")[1] == status
 
 
 def test_list_reads_a_glossary_as_one_without_a_status():

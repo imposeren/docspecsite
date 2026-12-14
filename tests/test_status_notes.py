@@ -115,9 +115,10 @@ def test_heading_before_title_is_a_section() -> None:
         ),
         ("specified", 'remove the status note from the section "## Import"'),
         ("draft", 'remove the status note from the section "## Import"'),
+        ("parked-draft", 'remove the status note from the section "## Import"'),
     ],
 )
-def test_status_note_in_single_status_doc(status: str, hint: str) -> None:
+def test_status_note_in_single_status_doc(status: str, hint: str):
     [(line, message, found_hint)] = check_doc("# I\n\n## Import\n\n> **Not built yet.**\n", status)
     assert (line, message, found_hint) == (
         14,

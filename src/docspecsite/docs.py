@@ -44,6 +44,7 @@ class Status(StrEnum):
     """
 
     DRAFT = "draft"
+    PARKED_DRAFT = "parked-draft"
     SPECIFIED = "specified"
     CHANGED = "changed"
     IMPLEMENTED = "implemented"
@@ -55,6 +56,15 @@ BUILD_STATUSES = (Status.IMPLEMENTED, Status.SPECIFIED, Status.CHANGED)
 """The build statuses, which say how far the code has caught up with a doc; also the values a status list may hold.
 
 Docs: behavior/status-notes.md#requirements
+"""
+
+DRAFT_STATUSES = (Status.DRAFT, Status.PARKED_DRAFT)
+"""The draft statuses: ``draft`` for a draft under work and ``parked-draft`` for one set aside.
+
+Both are checked and listed alike.
+
+Docs: meta/lifecycle.md#drafts
+Docs: architecture/statuses.md
 """
 
 
@@ -225,6 +235,11 @@ class DocStatus:
     def is_deprecated(self) -> bool:
         """Whether the doc is deprecated: its status is ``deprecated`` alone."""
         return self.values == (Status.DEPRECATED,)
+
+    @property
+    def is_draft(self) -> bool:
+        """Whether the doc is a draft: its status is ``draft`` or ``parked-draft`` alone."""
+        return self.is_single and self.values[0] in DRAFT_STATUSES
 
     @property
     def is_retired(self) -> bool:

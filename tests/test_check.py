@@ -911,8 +911,9 @@ def test_a_current_behavior_or_ui_doc_in_related_passes(docs_tree: Path, related
     assert find_scenario_problems(docs_tree) == []
 
 
-def test_an_empty_related_list(docs_tree: Path) -> None:
-    write_scenario_docs(docs_tree, status="draft", related=[])
+@pytest.mark.parametrize("status", ["draft", "parked-draft"])
+def test_an_empty_related_list(docs_tree: Path, status: str):
+    write_scenario_docs(docs_tree, status=status, related=[])
     assert find_scenario_problems(docs_tree) == [f"{RELATED_PROBLEM}\n{RELATED_HINT}"]
 
 
