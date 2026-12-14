@@ -25,7 +25,7 @@ The [architecture-doc template](templates/architecture-doc.md) has them all.
 | Heading | The question it answers | Comes from |
 | -- | -- | -- |
 | Context and scope | What does this part own? What does it rely on and offer? What does it leave to whom? | this method; arc42's context and scope; the non-goals of Google's design docs |
-| Requirements fulfilled | Which behavior rules does this doc enforce, and in which section? | arc42's field of a building block; the correspondences of ISO/IEC/IEEE 42010 |
+| Requirements fulfilled | Which behavior and ui sections does this doc enforce, and where? | arc42's field of a building block; the correspondences of ISO/IEC/IEEE 42010 |
 | Solution strategy | How does it work, in a few lines, and why this way? | arc42, section 4 |
 | Terms | Which words does this part use in a meaning of its own? | this method |
 | Building blocks | Which things does it consist of, and what does each own, read, write and guarantee? | arc42, section 5 |
@@ -73,24 +73,29 @@ In the layer's `index.md`, "Solution strategy" holds the approaches that everyth
 
 ## Requirements fulfilled
 
-- A list, one entry per behavior rule that the doc enforces: `- [The rule](link to the behavior section): [the section here](#anchor)`, with a clause when the place needs one.
-- An entry always names a place. A behavior link without a place of enforcement is not written.
-- An entry links the behavior section that holds the rule, and names the rule in its link text.
-  Several entries may share one target.
-  A behavior doc gives each rule of a section a heading of its own when two or more architecture docs enforce rules of that section.
+- A list, one entry per behavior or ui section whose rules the doc enforces: `- [The section's heading](link to the section): [the section here](#anchor)`.
+  The entries follow the order of the behavior and ui docs.
+- The link text is the heading of the behavior or ui section, word for word.
+  The entry does not restate the rule, nor say how it is enforced: the linked section here says that.
+- An entry names every place in this doc that enforces rules of that section, in one entry, and always names at least one.
+  A place is a section here.
+  In a long section, the place may add a step or a case after the link, such as "step 2".
+  A link to a rule without a place of enforcement is not written.
 - The writer fills the list before writing the rest of the doc.
 - The section that enforces a rule may link the rule again where it says so.
 - A doc that enforces no product rule has no such heading.
-- A folder's `index.md` carries a list for the whole folder only where the rules of one behavior doc are enforced across several docs of the folder.
-  Its entries name the doc that enforces each rule, and that doc's own list names the section.
+- A folder's `index.md` carries a list for the whole folder only for behavior and ui sections whose rules several docs of the folder enforce.
+  Its entries name the places that enforce the section: the docs of the folder, and the index's own sections.
+  Each of those docs' own lists names its sections.
+  A section enforced by one doc of the folder appears only in that doc's list.
 
 Example, in `architecture/orders/checkout.md`:
 
 ```markdown
 ## Requirements fulfilled
 
-- [An order is paid once](../../behavior/orders/checkout.md#rules-and-limits): [The payment attempt](#the-payment-attempt).
-- [The cart limit](../../behavior/orders/checkout.md#rules-and-limits): checked in [Placing an order](#placing-an-order), step 2.
+- [Paying for an order](../../behavior/orders/checkout.md#paying-for-an-order): [The payment attempt](#the-payment-attempt).
+- [Rules and limits](../../behavior/orders/checkout.md#rules-and-limits): [The payment attempt](#the-payment-attempt), and [Placing an order](#placing-an-order), step 2.
 ```
 
 ## Forms of a section

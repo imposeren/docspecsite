@@ -57,6 +57,13 @@ The paragraph right after a doc's title, its level-1 heading: the whole doc in 2
 Not the front-matter `summary`, which is one sentence for listings.
 See [authoring.md](authoring.md#page-shape).
 
+### Draft
+
+A doc that is not agreed: its `status` is `draft` or `parked-draft`.
+An **active draft** has `status: draft`: work on it is under way.
+A **parked draft** has `status: parked-draft`: it is set aside, and no work on it is under way.
+See [lifecycle.md](lifecycle.md#drafts).
+
 ### Front matter
 
 The YAML block at the top of each doc holding its metadata. See [front-matter.md](front-matter.md).
@@ -118,7 +125,7 @@ Here: any doc in `docs/` — a description of the system's target state.
 
 ### Status
 
-Where a doc is in its lifecycle: `draft`, `specified` (agreed, not built — i.e. work to do), `changed` (agreed, built in an older form — also work to do), `implemented`, `deprecated`, `redirect`.
+Where a doc is in its lifecycle: `draft` (being worked on), `parked-draft` (set aside), `specified` (agreed, not built — i.e. work to do), `changed` (agreed, built in an older form — also work to do), `implemented`, `deprecated`, `redirect`.
 A partly built doc lists several of `implemented`, `specified` and `changed`, and marks its sections with [status notes](#status-note).
 Scenario docs and glossaries have no [build status](#build-status).
 See [lifecycle.md](lifecycle.md).

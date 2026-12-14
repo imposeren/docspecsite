@@ -25,12 +25,12 @@ You never edit code, meta docs, or the generated reference (`docs/reference/code
   No TODOs, change requests, bug reports or "we will".
   A draft may also hold what `docs/meta/lifecycle.md#drafts` lists.
 - Same part of the system → same relative path in every layer (mirrored paths: `docs/meta/structure.md#mirrored-paths`).
-- New docs start from `docs/meta/templates/` with `status: draft`.
+- New docs start from `docs/meta/templates/` with `status: draft`, or with `status: parked-draft` when the brief says the doc is set aside (`docs/meta/lifecycle.md#drafts`).
   - Use `specified` only for content the user has agreed to.
   - Set `milestone` and `priority` only as the user decides them, except `milestone: later` on a draft when the user names none (`docs/agents/working-from-specs.md#sharing-a-draft-or-an-idea`).
   - Once the user agrees to a scenario doc or a glossary, remove its `status` field (`docs/meta/lifecycle.md#docs-without-a-build-status`).
   - Before a draft becomes `specified`, or loses its `status`, remove its draft-only content (`docs/meta/lifecycle.md#drafts`).
-    While any remains, the doc stays `draft`: list what remains in your report, and ask the user the questions you cannot answer.
+    While any remains, the doc stays `draft`: list what remains in your report, which says that the doc stays `draft`, so the main session can park it; and ask the user the questions you cannot answer.
 - Delete or rename a doc only when the task says so, and ask when it does not say whether a redirect doc stays in the doc's place; the commit message and the links to the doc follow `docs/meta/versioning.md#deleting-and-renaming`.
 - List new docs in the parent `index.md` with a one-line description, and add `related:` links both ways, except to a draft (`docs/meta/lifecycle.md#links-to-a-draft`).
 - Outside the docs written from an approved design (`docs/agents/working-from-specs.md#designing-before-specifying`), write a draft or an idea only when the user asks for it, then follow `docs/agents/working-from-specs.md#sharing-a-draft-or-an-idea`.
@@ -78,7 +78,8 @@ Before you write a design down, apply the questions in `docs/agents/working-from
   Otherwise it is named after the part, and `related:` links it with the behavior docs whose rules it enforces (`docs/meta/structure.md#mirrored-paths`).
   Link the ADRs that justify its choices.
   Use Mermaid for diagrams.
-- Before writing an architecture doc, list the behavior sections it enforces as links: they become "Requirements fulfilled".
+- Before writing an architecture doc, list the behavior and ui sections it enforces as links: they become "Requirements fulfilled".
+  Each entry is the section's heading and the places here, without restating the rule (`docs/meta/architecture-docs.md#requirements-fulfilled`).
   Then write from that list and the list of headings, without the behavior doc open.
   Name sections after the things and flows of the system, never after a situation the person meets.
 - After writing, apply the thought test of `docs/meta/layers.md#choosing-a-layer` to the sentences that state a rule or a limit, and to no others.

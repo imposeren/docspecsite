@@ -15,7 +15,7 @@ Create a doc that follows `docs/meta/` rules on the first try.
    Path segments come from components in `docs/architecture/components.md`; if a new component is needed, add it there in the same change.
    ADRs: `docs/architecture/decisions/<PREFIX>-NNNN-<slug>.md`, where `<PREFIX>` is `adr-prefix` from `docspecsite.toml` and `NNNN` the next free number of that prefix (`docs/meta/structure.md#adr-ids`).
 3. **Copy the template** from `docs/meta/templates/` (`behavior-doc.md`, `scenarios-doc.md`, `architecture-doc.md`, `guide-doc.md`, `adr.md`, `index-doc.md`, `redirect-doc.md`) and replace every `<placeholder>`.
-   New docs start as `status: draft` unless the user has agreed to the content (`specified`).
+   New docs start as `status: draft`, unless the user has agreed to the content (`specified`) or the doc is set aside (`parked-draft`).
    A draft may hold what `docs/meta/lifecycle.md#drafts` lists.
    Once the user agrees to a scenario doc or a glossary (`glossary.md` or a doc in `glossary/`), its `status` field is removed (`docs/meta/lifecycle.md#docs-without-a-build-status`).
    A scenario doc's `related` front-matter field names the behavior or ui docs it gives cases for, and each `Feature`'s intro links the section that owns its rule (`docs/meta/lifecycle.md#scenario-docs`).

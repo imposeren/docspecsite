@@ -2,7 +2,7 @@
 title: <Area name>
 summary: <One sentence: what this area covers.>
 layer: <layer>
-status: <draft|specified|implemented>
+status: <draft|parked-draft|specified|implemented>
 components: [<component>]
 tags: []
 related:
