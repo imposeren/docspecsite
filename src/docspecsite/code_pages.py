@@ -23,10 +23,10 @@ from .coderef import (
     get_definition,
 )
 from .config import ProjectConfig
-from .docs import Status
 from .errors import DocspecsiteWarning
 from .markdown import HtmlRenderer, RenderedLink
 from .pages import Page, PageLink, create_environment
+from .statuses import Status
 from .urls import INDEX_TITLES, MARKERS, encode_href_path, make_code_url, make_doc_url, make_relative_url
 
 type Pieces = tuple[Piece, ...]

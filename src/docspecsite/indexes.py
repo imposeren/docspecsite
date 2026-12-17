@@ -11,8 +11,9 @@ from dataclasses import dataclass
 from typing import Self
 
 from .config import ProjectConfig
-from .docs import DocStatus, Layer, Priority, Status, make_string_tuple
+from .docs import DocStatus, Layer, Priority, make_string_tuple
 from .query import format_text_field
+from .statuses import Status
 from .text import collapse_to_one_line
 from .urls import encode_href_path, is_usable_tag, make_component_url, make_doc_url, make_tag_url
 from .vocabulary import Vocabulary
@@ -33,7 +34,7 @@ class IndexEntry:
 
     status: DocStatus
     """Status of the doc, with the milestone and the priority that group it on the status board; the board lists the
-    entry under each of its values from :class:`~docspecsite.docs.Status` and leaves out other values."""
+    entry under each of its values from :class:`~docspecsite.statuses.Status` and leaves out other values."""
 
     layer: str
     """Layer from :class:`~docspecsite.docs.Layer`, or another value ``llms.txt`` leaves out; empty when the doc has
@@ -245,7 +246,7 @@ class SiteIndex:
     def group_status_board(self) -> list[IndexGroup]:
         """Return the status board's groups: docs by status, then milestone (roadmap order), then priority.
 
-        A doc is listed under each of its status values; values outside :class:`~docspecsite.docs.Status` are left
+        A doc is listed under each of its status values; values outside :class:`~docspecsite.statuses.Status` are left
         out. Milestones used by docs but not in the roadmap follow the roadmap's by code point, then docs without one.
         Priorities come as :class:`~docspecsite.docs.Priority`, then other values by code point, then docs without
         one. Groups without entries are left out.

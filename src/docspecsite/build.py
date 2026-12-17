@@ -21,7 +21,7 @@ import griffe
 from .coderef import Codebase, CodeError
 from .config import ConfigError, ProjectConfig, SiteRendererName
 from .diskcache import CacheRoot
-from .docs import DOCS_DIR, DocStatus, Layer, Status, derive_doc_path, is_doc, is_template
+from .docs import DOCS_DIR, DocStatus, Layer, derive_doc_path, is_doc, is_template
 from .errors import DOCSPECSITE_WARNINGS, DocspecsiteError, DocspecsiteWarning, InternalErrorWarning
 from .git import Git, TreeEntry, WorktreeFile
 from .history import History
@@ -29,6 +29,7 @@ from .indexes import IndexEntry, SiteIndex
 from .parts import Part
 from .site_renderers import VENDOR_ENV, PageCount, PreparedSite, SiteRenderer, stage_file
 from .sitedocs import SiteDocs
+from .statuses import Status
 from .symlinks import (
     LEFT_OUT_SYMLINK_REASON,
     GitSeenFiles,

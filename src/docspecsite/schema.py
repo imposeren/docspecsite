@@ -11,17 +11,16 @@ from collections.abc import Collection, Mapping
 from types import MappingProxyType
 
 from .docs import (
-    BUILD_STATUSES,
     Doc,
     DocStatus,
     Layer,
     Priority,
-    Status,
     derive_dir_layer,
     is_dir_index,
     is_str_list,
 )
 from .problems import DocCheck, Problem
+from .statuses import BUILD_STATUSES, Status
 from .vocabulary import Vocabulary
 from .warning_kinds import WarningKindName
 
@@ -40,8 +39,8 @@ Docs: behavior/status-notes.md#requirements
 def is_valid_status(status: DocStatus) -> bool:
     """Return whether a status is one known value, or a list of two or more distinct values that may be combined.
 
-    The known values are :class:`~docspecsite.docs.Status`, those that may be combined
-    :data:`~docspecsite.docs.BUILD_STATUSES`.
+    The known values are :class:`~docspecsite.statuses.Status`, those that may be combined
+    :data:`~docspecsite.statuses.BUILD_STATUSES`.
 
     Docs: behavior/status-notes.md#requirements
 
@@ -316,7 +315,7 @@ class FrontMatterCheck:
 
         A missing ``status`` is left to the required-field rule, and one whose values were all left out, in a layer
         without a build status, counts as not written. A status with no values or a value outside
-        :class:`~docspecsite.docs.Status` is one violation without a hint. Otherwise each single-only value combined
+        :class:`~docspecsite.statuses.Status` is one violation without a hint. Otherwise each single-only value combined
         with other values
         is one violation, then each value listed more than once, in doc order.
         """

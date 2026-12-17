@@ -42,11 +42,12 @@ from docspecsite.coderef import (
     split_docs_lines,
 )
 from docspecsite.config import InheritedMembers
-from docspecsite.docs import DOC_SUFFIX, DOCS_DIR, Status
+from docspecsite.docs import DOC_SUFFIX, DOCS_DIR
 from docspecsite.errors import DocspecsiteWarning
 from docspecsite.links import UNKNOWN_CODE_LINK_WARNING
 from docspecsite.markdown import HtmlRenderer
 from docspecsite.roles import RoleName, RoleRef
+from docspecsite.statuses import Status
 from docspecsite.urls import (
     CODE_INDEX_DOC,
     CODE_PAGES_DIR,

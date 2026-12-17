@@ -5,7 +5,7 @@ import pytest
 from conftest import make_doc
 
 from docspecsite.config import ProjectConfig
-from docspecsite.docs import Doc, DocStatus, Status
+from docspecsite.docs import Doc, DocStatus
 from docspecsite.docset import DocSet
 from docspecsite.query import (
     Backlink,
@@ -15,6 +15,7 @@ from docspecsite.query import (
     format_text_field,
     resolve_doc_path,
 )
+from docspecsite.statuses import Status
 
 _NO_CONFIG = ProjectConfig((), "", {})
 
