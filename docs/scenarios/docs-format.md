@@ -155,7 +155,7 @@ Feature: Ignoring the build status of a scenario doc
   Scenario: An implemented status gives one warning
     Given a scenario doc "docs/scenarios/import.md" with status implemented
     When I run the check
-    Then the output for the doc is one "front-matter.ignored-build-status" warning line for "docs/scenarios/import.md:1", at level 2
+    Then the output for the doc is one "front_matter.ignored_build_status" warning line for "docs/scenarios/import.md:1", at level 2
     And the warning says that "implemented" in "status" is ignored, since the doc has no build status
 
   Scenario Outline: An implemented status in a list gives one warning
@@ -231,7 +231,7 @@ Feature: Ignoring the build status of a glossary
   Scenario: An implemented status in a glossary gives one warning
     Given a doc "docs/behavior/glossary.md" with status implemented
     When I run the check
-    Then the output for the doc is one "front-matter.ignored-build-status" warning line for "docs/behavior/glossary.md:1", at level 2
+    Then the output for the doc is one "front_matter.ignored_build_status" warning line for "docs/behavior/glossary.md:1", at level 2
     And the warning says that "implemented" in "status" is ignored, since the doc has no build status
 
   Scenario: Other values in a glossary are ignored without a warning
@@ -265,7 +265,7 @@ Feature: Ignoring the build status of a glossary
   Scenario: A glossary in the scenarios directory is read as a glossary
     Given a doc "docs/scenarios/glossary.md" with status implemented and the related list []
     When I run the check
-    Then the output for the doc is one "front-matter.ignored-build-status" warning line for "docs/scenarios/glossary.md:1", at level 2
+    Then the output for the doc is one "front_matter.ignored_build_status" warning line for "docs/scenarios/glossary.md:1", at level 2
     And the warning says that "implemented" in "status" is ignored, since the doc has no build status
 
   Scenario: A glossary need not name the docs it gives cases for

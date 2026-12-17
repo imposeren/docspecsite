@@ -20,6 +20,6 @@ Template files are excluded from indexes and checks for placeholder values (thei
 - [behavior-doc.md](behavior-doc.md) — A behavior-layer doc.
 - [scenarios-doc.md](scenarios-doc.md) — A scenarios-layer doc with Gherkin.
 - [architecture-doc.md](architecture-doc.md) — An architecture design doc.
-- [adr.md](adr.md) — An architecture decision record; `<PREFIX>` is the repo's `adr-prefix`, `NNNN` the next number of that prefix ([ADR IDs](../structure.md#adr-ids)).
+- [adr.md](adr.md) — An architecture decision record; `<PREFIX>` is the repo's `adr_prefix`, `NNNN` the next number of that prefix ([ADR IDs](../structure.md#adr-ids)).
 - [guide-doc.md](guide-doc.md) — A step-by-step guide.
 - [redirect-doc.md](redirect-doc.md) — Replacing a moved or removed doc.

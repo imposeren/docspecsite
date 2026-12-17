@@ -33,7 +33,7 @@ Core owns:
 - version-aware link resolution ([DSR-11](../behavior/site.md#rendering)), from each version's position;
 - the cache, pages, picker, diffs, indexes, `llms.txt` and the code reference;
 - the `check` rules and `--optional-checks` parsing;
-- filling link patterns with `{source-url}` and `{path}`.
+- filling link patterns with `{source_url}` and `{path}`.
 
 Each backend owns:
 
@@ -94,7 +94,7 @@ Whether it is a protocol or an abstract base class is the builder's call too.
 - **history**: for the built revision (and, when asked, the working tree): each doc's versions, newest first; the doc texts; the set of doc paths at the built revision.
 - **files**: the code directories and the non-Markdown files under `docs/` (assets), as the text below says.
 - **repo file paths**: the paths of the repo files a link can lead to, which core's link resolution takes as found ([build.md](../behavior/commands/build.md#what-the-build-does)), as the text below says.
-- **link patterns**: default `file-link` and `dir-link` patterns and the `{revision}` value of the built revision.
+- **link patterns**: default `file_link` and `dir_link` patterns and the `{revision}` value of the built revision.
 
 The contract's **capabilities** part in detail: whether the backend
 
@@ -158,7 +158,7 @@ Both classes are public API: their method signatures follow the release rules ([
 
 **`versions = "tags"`** ([DSR-38](../behavior/versioning-backends.md#versions-from-tags-only)):
 
-1. List the tags matching `tag-pattern` (`fnmatch` on the tag name, as `git tag --list` matches) whose peeled commit is on the built revision's first-parent list; order them by that position.
+1. List the tags matching `tag_pattern` (`fnmatch` on the tag name, as `git tag --list` matches) whose peeled commit is on the built revision's first-parent list; order them by that position.
 2. For each doc and each tag, its version is the doc's newest commit at or before the tag's position, taken from the path's change list ([history.md](history.md#versions-of-a-doc)).
    That list keeps the commits that delete the path, which commits mode leaves out when it picks versions.
    Tags mode uses them to see that a doc was deleted at a tag.
@@ -172,7 +172,7 @@ Both classes are public API: their method signatures follow the release rules ([
 **Symlinks:** the git backend tells a symlink by its tree entry's mode in a revision, and by the file itself in the working tree.
 It reads a symlink's target where it reads the other files: in the tree of the built revision, or among the working-tree files git sees (tracked, or untracked and not ignored), which gives the rules of the [contract](#contract)'s **history** and **files** parts.
 
-**Link patterns:** defaults `{source-url}/blob/{revision}/{path}` and `{source-url}/tree/{revision}/{path}`, with `{revision}` the built commit's full SHA.
+**Link patterns:** defaults `{source_url}/blob/{revision}/{path}` and `{source_url}/tree/{revision}/{path}`, with `{revision}` the built commit's full SHA.
 
 ### none backend
 
@@ -181,7 +181,7 @@ It reads a symlink's target where it reads the other files: in the tree of the b
   A symlink under `docs/`, and a `.md` file reached through one, is left out.
   Core renders a versionless doc as it renders the code reference's entry page today: the latest page only, no `/v/` pages, picker, diffs or banner.
 - Content key: a hash of the file's bytes (the hash is the builder's choice), so the cache works as for git.
-- Files: the `code-dirs` directories and the non-Markdown files under `docs/` from disk (as `--include-worktree` reads them today), leaving out names starting with `.`.
+- Files: the `code_dirs` directories and the non-Markdown files under `docs/` from disk (as `--include-worktree` reads them today), leaving out names starting with `.`.
   A symlink there is followed on disk as the [contract](#contract)'s **files** part says.
 - Repo file paths: the files on disk under the checked repo, without the paths the contract excludes: a symlink that leads to a doc, a `.md` file inside a symlinked directory under `docs/`, and a symlink left out of the files.
 - Link patterns: none by default; `[versioning.none]` may set patterns, and one with `{revision}` is a settings problem.
@@ -217,8 +217,8 @@ It reads a symlink's target where it reads the other files: in the tree of the b
 
 - **`[versioning]` `backend`**: read with the top-level keys by `ProjectConfigParser` ([Start of every command](#start-of-every-command)), resolved in [Finding a backend](#finding-a-backend).
 - **`[versioning.<name>]`**: parsed by the selected backend itself ([Contract](#contract)); keys and defaults in [behavior/configuration.md](../behavior/configuration.md#versioning).
-- **`[versioning.git]` `versions` and `tag-pattern`**: read by the git history class ([git backend](#git-backend)).
-- **`file-link` and `dir-link`**: defaults per backend ([git backend](#git-backend), [none backend](#none-backend)), filled in by core.
+- **`[versioning.git]` `versions` and `tag_pattern`**: read by the git history class ([git backend](#git-backend)).
+- **`file_link` and `dir_link`**: defaults per backend ([git backend](#git-backend), [none backend](#none-backend)), filled in by core.
 
 ## Ways not taken
 

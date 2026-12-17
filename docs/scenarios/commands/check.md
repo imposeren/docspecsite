@@ -1,6 +1,6 @@
 ---
 title: The check command — scenarios
-summary: Exact cases for the characters that file and directory names may not contain, the anchors of links to a directory, warnings in the check, `check --strict` and `check --fail-on`, an unknown component in `code-components`, and docs whose page would take the address of a page either renderer generates.
+summary: Exact cases for the characters that file and directory names may not contain, the anchors of links to a directory, warnings in the check, `check --strict` and `check --fail-on`, an unknown component in `code_components`, and docs whose page would take the address of a page either renderer generates.
 layer: scenarios
 components: [checks, code-reference]
 tags: [cli]
@@ -17,7 +17,7 @@ related:
 
 These scenarios pin down parts of `docspecsite check` in [The check command](../../behavior/commands/check.md#what-the-check-reports).
 The first are the check's rules on which characters file and directory names under `docs/` may not contain, and how it takes a link to a directory ([DSR-20](../../behavior/commands/check.md#requirements)).
-Then come the check's warnings and its `--strict` option, an unknown component in the `[code-components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and docs whose page would take the address of a generated page.
+Then come the check's warnings and its `--strict` option, an unknown component in the `[code_components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and docs whose page would take the address of a generated page.
 The check's rules on a doc's title and on symlinks have scenarios of their own ([docs-format.md](../docs-format.md), [doc-symlinks.md](../doc-symlinks.md)).
 
 ## File and directory names
@@ -85,8 +85,8 @@ Feature: Checking links to a directory
 
 The check prints its warnings after the problems, each with its level and kind, and exits with 0 when there is no problem and no warning at or above the run's fail-on.
 `--strict` is the same as `--fail-on 1` ([check](../../behavior/commands/check.md#warnings), [Levels and fail-on](../../behavior/check-warnings.md#levels-and-fail-on)).
-The warning in these cases is the one for `implemented` in a scenario doc's `status`, of the kind `front-matter.ignored-build-status` at level 2 ([DSR-53](../../behavior/docs-format.md#docs-without-a-build-status)).
-The cases for levels, `fail-on` and the other warning kinds are in [check-warnings.md](../check-warnings.md).
+The warning in these cases is the one for `implemented` in a scenario doc's `status`, of the kind `front_matter.ignored_build_status` at level 2 ([DSR-53](../../behavior/docs-format.md#docs-without-a-build-status)).
+The cases for levels, `fail_on` and the other warning kinds are in [check-warnings.md](../check-warnings.md).
 
 ```gherkin
 Feature: Warnings in the check
@@ -98,7 +98,7 @@ Feature: Warnings in the check
     Given a scenario doc "docs/scenarios/import.md" with status implemented
     And no doc has a problem
     When I run the check
-    Then the output is the warning line for "docs/scenarios/import.md", starting with "warning(level=2): front-matter.ignored-build-status: "
+    Then the output is the warning line for "docs/scenarios/import.md", starting with "warning(level=2): front_matter.ignored_build_status: "
     And the exit code is 0
 
   Scenario: Warnings come after the problems
@@ -112,7 +112,7 @@ Feature: Warnings in the check
     Given a scenario doc "docs/scenarios/import.md" with status implemented
     And no doc has a problem
     When I run the check with --strict
-    Then the output is the warning line for "docs/scenarios/import.md", starting with "warning(level=2): front-matter.ignored-build-status: "
+    Then the output is the warning line for "docs/scenarios/import.md", starting with "warning(level=2): front_matter.ignored_build_status: "
     And the exit code is 1
 
   Scenario: --fail-on 3 lets a warning of level 2 pass
@@ -136,23 +136,23 @@ Feature: Warnings in the check
     And the exit code is 0
 ```
 
-## Unknown components in code-components
+## Unknown components in code_components
 
-Every component that the `[code-components]` setting gives must be in the repo's component list: `check` reports an unknown one ([configuration.md](../../behavior/configuration.md#settings)).
+Every component that the `[code_components]` setting gives must be in the repo's component list: `check` reports an unknown one ([configuration.md](../../behavior/configuration.md#settings)).
 
 ```gherkin
-Feature: Unknown components in code-components
+Feature: Unknown components in code_components
   As a docs author
   I want a mistyped component in docspecsite.toml reported
   So that code pages never carry a component that has no page
 
   Background:
-    Given a project whose "[code-components]" gives "example.api" the components "backend" and "backned"
+    Given a project whose "[code_components]" gives "example.api" the components "backend" and "backned"
     And "backend" is in the component list and "backned" is not
 
   Scenario: The check reports the unknown component
     When I run the check
-    Then the check reports a problem on "docspecsite.toml" saying that "backned", a component of "example.api" in "code-components", is unknown
+    Then the check reports a problem on "docspecsite.toml" saying that "backned", a component of "example.api" in "code_components", is unknown
     And the problem says to add it to "architecture/components.md"
 ```
 

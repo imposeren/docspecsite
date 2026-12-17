@@ -101,7 +101,7 @@ class SiteDocs:
         Args:
             history: Doc versions at the build ref, without docs whose names are not valid UTF-8.
             parts: The parts of the site this build produces.
-            config: The project settings; their ``source-url`` gives the links to docs whose pages are not built.
+            config: The project settings; their ``source_url`` gives the links to docs whose pages are not built.
             renderer: The site renderer that draws the site; its generated pages decide which doc paths are reserved.
             cache_dir: Directory holding the cache roots; the front matter splits are kept in a root of their own
                 under it, one per set of built parts.
@@ -405,7 +405,7 @@ class SiteDocs:
         """Return the URL a link to a doc whose pages are not built goes to, or None to show the link as text.
 
         A doc of the docs part is linked from the code reference, so the link goes to the doc's Markdown file at the
-        built commit on the repository host, given by ``source-url``; None when the settings have no ``source-url`` or
+        built commit on the repository host, given by ``source_url``; None when the settings have no ``source_url`` or
         the doc is not in the built commit (a working-tree doc). A doc of the code part is linked from the docs, which
         never link outside the site for it: None. A doc missing from the history has no page anywhere: None.
 

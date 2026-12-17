@@ -14,7 +14,7 @@ related:
 
 An **ADR** ([architecture decision record](../../meta/glossary.md#adr)) records one decision: context, options considered, decision, consequences.
 Each ADR has an ID `<PREFIX>-NNNN` that is never reused ([meta/structure.md](../../meta/structure.md#adr-ids)); a changed decision gets a **new** ADR and the old one becomes `decision: superseded` ([meta/lifecycle.md](../../meta/lifecycle.md#adrs)).
-New ADRs start from [the template](../../meta/templates/adr.md) and use this repo's prefix, `DSS` (`adr-prefix` in `docspecsite.toml`).
+New ADRs start from [the template](../../meta/templates/adr.md) and use this repo's prefix, `DSS` (`adr_prefix` in `docspecsite.toml`).
 
 ## Docs in this folder
 

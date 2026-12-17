@@ -35,7 +35,7 @@ class SiteRendererName(StrEnum):
 
 
 class InheritedMembers(StrEnum):
-    """Which inherited members a class's entry in the code reference lists (the ``inherited-members`` setting).
+    """Which inherited members a class's entry in the code reference lists (the ``inherited_members`` setting).
 
     Docs: behavior/configuration.md#code-reference
     """
@@ -53,7 +53,7 @@ class ConfigError(DocspecsiteError):
 
 @dataclass(frozen=True)
 class CodeComponentsCheck:
-    """The ``[code-components]`` ids split into known and unknown ones.
+    """The ``[code_components]`` ids split into known and unknown ones.
 
     :meth:`ProjectConfig.check_code_components` splits them.
 
@@ -81,32 +81,32 @@ class ProjectConfig:
     """Default of the ``renderer`` setting of the ``[site]`` section, also taken for a wrong value of it."""
 
     DEFAULT_INHERITED_MEMBERS: ClassVar[InheritedMembers] = InheritedMembers.PROJECT
-    """Default of the ``inherited-members`` setting of the ``[code-reference]`` section."""
+    """Default of the ``inherited_members`` setting of the ``[code_reference]`` section."""
 
     DEFAULT_TOC_MIN: ClassVar[int] = 5
-    """Default of ``toc-min-headings``."""
+    """Default of ``toc_min_headings``."""
 
     # Settings
     code_dirs: tuple[str, ...]
-    """Globs of the directories holding the Python packages (``code-dirs``), relative to the repository root."""
+    """Globs of the directories holding the Python packages (``code_dirs``), relative to the repository root."""
 
     source_url: str
-    """Base URL of the repository host (``source-url``), without a trailing ``/``; empty when unset."""
+    """Base URL of the repository host (``source_url``), without a trailing ``/``; empty when unset."""
 
     code_components: Mapping[str, tuple[str, ...]]
-    """Component ids by dotted-name prefix (``[code-components]``)."""
+    """Component ids by dotted-name prefix (``[code_components]``)."""
 
     adr_prefix: str = ""
-    """The repository's own ADR prefix (``adr-prefix``); empty when unset, so only external ADRs are valid."""
+    """The repository's own ADR prefix (``adr_prefix``); empty when unset, so only external ADRs are valid."""
 
     external_adr_prefixes: tuple[str, ...] = ()
-    """Prefixes of ADRs taken from elsewhere (``external-adr-prefixes``), in the order listings show them."""
+    """Prefixes of ADRs taken from elsewhere (``external_adr_prefixes``), in the order listings show them."""
 
     toc_min_headings: int = DEFAULT_TOC_MIN
-    """Number of ``##`` sections from which a doc gets a Contents list; 0 turns it off (``toc-min-headings``)."""
+    """Number of ``##`` sections from which a doc gets a Contents list; 0 turns it off (``toc_min_headings``)."""
 
     status_notes: Mapping[str, str] = STATUS_NOTES
-    """Status note labels, each with the status it announces (``[status-notes]``): the defaults, with the project's
+    """Status note labels, each with the status it announces (``[status_notes]``): the defaults, with the project's
     texts replacing those of the statuses it sets.
 
     Docs: behavior/configuration.md
@@ -119,7 +119,7 @@ class ProjectConfig:
     """
 
     inherited_members: InheritedMembers = DEFAULT_INHERITED_MEMBERS
-    """Which inherited members the code reference lists (``inherited-members`` of the ``[code-reference]`` section).
+    """Which inherited members the code reference lists (``inherited_members`` of the ``[code_reference]`` section).
 
     Docs: behavior/configuration.md#code-reference
     """
@@ -165,8 +165,8 @@ class ProjectConfig:
         """Read the project settings from the content of ``docspecsite.toml``.
 
         A missing setting takes its default. An unknown setting is listed in :attr:`unknown_settings`; a setting with
-        an invalid value is listed in :attr:`invalid_values` and also takes its default (an invalid ``code-dirs`` or
-        ``external-adr-prefixes`` entry is left out). Content that is not valid UTF-8 TOML is described in
+        an invalid value is listed in :attr:`invalid_values` and also takes its default (an invalid ``code_dirs`` or
+        ``external_adr_prefixes`` entry is left out). Content that is not valid UTF-8 TOML is described in
         :attr:`read_error`, and every setting takes its default.
 
         Args:
@@ -227,7 +227,7 @@ class ProjectConfig:
         return any(path.full_match(pattern) for pattern in self.code_dirs)
 
     def check_code_components(self, components: Collection[str]) -> CodeComponentsCheck:
-        """Split the ``code-components`` ids into known and unknown ones; the one owner of whether an id is known.
+        """Split the ``code_components`` ids into known and unknown ones; the one owner of whether an id is known.
 
         Docs: behavior/configuration.md#settings
 
@@ -286,21 +286,21 @@ class ProjectConfigParser:
 
     # Setting names
     KNOWN_SETTING_NAMES: ClassVar[tuple[str, ...]] = (
-        "adr-prefix",
-        "external-adr-prefixes",
-        "source-url",
-        "code-dirs",
-        "code-components",
-        "toc-min-headings",
-        "status-notes",
+        "adr_prefix",
+        "external_adr_prefixes",
+        "source_url",
+        "code_dirs",
+        "code_components",
+        "toc_min_headings",
+        "status_notes",
         "site",
-        "code-reference",
+        "code_reference",
         "check",
     )
     """Names of the settings docspecsite knows; any other key is an unknown setting."""
 
-    CODE_REFERENCE_SETTING_NAMES: ClassVar[tuple[str, ...]] = ("inherited-members",)
-    """Names of the settings of the ``[code-reference]`` section; any other key there is an unknown setting."""
+    CODE_REFERENCE_SETTING_NAMES: ClassVar[tuple[str, ...]] = ("inherited_members",)
+    """Names of the settings of the ``[code_reference]`` section; any other key there is an unknown setting."""
 
     SITE_SETTING_NAMES: ClassVar[tuple[str, ...]] = ("renderer",)
     """Names of the settings of the ``[site]`` section; any other key there is an unknown setting."""
@@ -340,43 +340,43 @@ class ProjectConfigParser:
     def parse(self) -> ProjectConfig:
         """Return the project settings, recording each unknown setting and each invalid value.
 
-        A missing setting takes its default, and so does one with an invalid value (an invalid ``code-dirs`` or
-        ``external-adr-prefixes`` entry is left out). Each parse starts with no recorded messages.
+        A missing setting takes its default, and so does one with an invalid value (an invalid ``code_dirs`` or
+        ``external_adr_prefixes`` entry is left out). Each parse starts with no recorded messages.
         """
         settings = self.settings
         self.unknown_settings = [f'unknown setting "{key}"' for key in settings if key not in self.KNOWN_SETTING_NAMES]
         self.invalid_values = []
         self.check_problems = []
-        source_url = settings.get("source-url", "")
+        source_url = settings.get("source_url", "")
         if not isinstance(source_url, str):
-            self.invalid_values.append('"source-url" must be a string')
+            self.invalid_values.append('"source_url" must be a string')
             source_url = ""
-        adr_prefix = settings.get("adr-prefix", "")
+        adr_prefix = settings.get("adr_prefix", "")
         if (
             not (isinstance(adr_prefix, str) and self.ADR_PREFIX_PATTERN.fullmatch(adr_prefix))
-            and "adr-prefix" in settings
+            and "adr_prefix" in settings
         ):
-            self.invalid_values.append('"adr-prefix" must be capital letters only, e.g. "APP"')
+            self.invalid_values.append('"adr_prefix" must be capital letters only, e.g. "APP"')
             adr_prefix = ""
-        prefix_entries = settings.get("external-adr-prefixes", [])
+        prefix_entries = settings.get("external_adr_prefixes", [])
         if isinstance(prefix_entries, list):
             external_adr_prefixes = self.parse_external_adr_prefixes(prefix_entries, str(adr_prefix))
         else:
-            self.invalid_values.append('"external-adr-prefixes" must be a list of capital-letter prefixes')
+            self.invalid_values.append('"external_adr_prefixes" must be a list of capital-letter prefixes')
             external_adr_prefixes = ()
-        toc_min_headings = settings.get("toc-min-headings", ProjectConfig.DEFAULT_TOC_MIN)
+        toc_min_headings = settings.get("toc_min_headings", ProjectConfig.DEFAULT_TOC_MIN)
         if not (isinstance(toc_min_headings, int) and not isinstance(toc_min_headings, bool) and toc_min_headings >= 0):
-            self.invalid_values.append('"toc-min-headings" must be a whole number of 0 or more')
+            self.invalid_values.append('"toc_min_headings" must be a whole number of 0 or more')
             toc_min_headings = ProjectConfig.DEFAULT_TOC_MIN
-        code_dirs = self.parse_code_dirs(self.parse_string_list("code-dirs"))
+        code_dirs = self.parse_code_dirs(self.parse_string_list("code_dirs"))
         code_components = (
-            self.parse_code_components(settings["code-components"]) if "code-components" in settings else {}
+            self.parse_code_components(settings["code_components"]) if "code_components" in settings else {}
         )
-        status_notes = self.parse_status_notes(settings["status-notes"]) if "status-notes" in settings else STATUS_NOTES
+        status_notes = self.parse_status_notes(settings["status_notes"]) if "status_notes" in settings else STATUS_NOTES
         renderer = self.parse_site(settings["site"]) if "site" in settings else ProjectConfig.DEFAULT_RENDERER
         inherited_members = (
-            self.parse_code_reference(settings["code-reference"])
-            if "code-reference" in settings
+            self.parse_code_reference(settings["code_reference"])
+            if "code_reference" in settings
             else ProjectConfig.DEFAULT_INHERITED_MEMBERS
         )
         check_settings = self._parse_check(settings["check"]) if "check" in settings else CheckSettings.from_registry()
@@ -419,25 +419,25 @@ class ProjectConfigParser:
         return SiteRendererName(renderer)
 
     def parse_code_reference(self, value: object) -> InheritedMembers:
-        """Return the ``[code-reference]`` section's inherited members, recording its unknown keys and invalid values.
+        """Return the ``[code_reference]`` section's inherited members, recording its unknown keys and invalid values.
 
         Docs: behavior/configuration.md#code-reference
 
         Args:
-            value: The ``code-reference`` value from the parsed TOML, of any type; valid when it is a table whose
-                ``inherited-members``, when given, is one of :class:`InheritedMembers`. Otherwise the choice is the
+            value: The ``code_reference`` value from the parsed TOML, of any type; valid when it is a table whose
+                ``inherited_members``, when given, is one of :class:`InheritedMembers`. Otherwise the choice is the
                 default.
         """
         if not isinstance(value, dict):
-            self.invalid_values.append('"code-reference" must be a table')
+            self.invalid_values.append('"code_reference" must be a table')
             return ProjectConfig.DEFAULT_INHERITED_MEMBERS
         self.unknown_settings.extend(
-            f'unknown setting "code-reference.{key}"' for key in value if key not in self.CODE_REFERENCE_SETTING_NAMES
+            f'unknown setting "code_reference.{key}"' for key in value if key not in self.CODE_REFERENCE_SETTING_NAMES
         )
-        inherited_members = value.get("inherited-members", ProjectConfig.DEFAULT_INHERITED_MEMBERS)
+        inherited_members = value.get("inherited_members", ProjectConfig.DEFAULT_INHERITED_MEMBERS)
         if inherited_members not in InheritedMembers:
             names = " or ".join(f'"{name}"' for name in InheritedMembers)
-            self.invalid_values.append(f'"code-reference.inherited-members" must be {names}')
+            self.invalid_values.append(f'"code_reference.inherited_members" must be {names}')
             return ProjectConfig.DEFAULT_INHERITED_MEMBERS
         return InheritedMembers(inherited_members)
 
@@ -458,32 +458,32 @@ class ProjectConfigParser:
         return make_string_tuple(value)
 
     def parse_code_dirs(self, entries: tuple[str, ...]) -> tuple[str, ...]:
-        """Return the valid ``code-dirs`` entries, normalized, and record the invalid ones.
+        """Return the valid ``code_dirs`` entries, normalized, and record the invalid ones.
 
         An entry is normalized as a POSIX path, so ``./src`` becomes ``src`` and ``./`` becomes ``.`` (the repo root).
 
         Args:
-            entries: Strings of the ``code-dirs`` setting; each is normalized or recorded as invalid.
+            entries: Strings of the ``code_dirs`` setting; each is normalized or recorded as invalid.
         """
         valid_dirs: list[str] = []
         for entry in entries:
             path = PurePosixPath(entry)
             if not entry or path.is_absolute() or ".." in path.parts:
                 self.invalid_values.append(
-                    f'"code-dirs" entries must be paths inside the repo, without ".." or a leading "/": "{entry}"'
+                    f'"code_dirs" entries must be paths inside the repo, without ".." or a leading "/": "{entry}"'
                 )
             else:
                 valid_dirs.append(path.as_posix())
         return tuple(valid_dirs)
 
     def parse_external_adr_prefixes(self, entries: list[object], adr_prefix: str) -> tuple[str, ...]:
-        """Return the valid ``external-adr-prefixes`` entries and record the invalid ones.
+        """Return the valid ``external_adr_prefixes`` entries and record the invalid ones.
 
         An entry is invalid when it is not a string of capital letters only, equals the repository's own prefix, or
         repeats an earlier entry.
 
         Args:
-            entries: Entries of the ``external-adr-prefixes`` setting, of any type; each is checked on its own, so a
+            entries: Entries of the ``external_adr_prefixes`` setting, of any type; each is checked on its own, so a
                 string of capital letters is kept and any other entry, a non-string one included, is recorded as
                 invalid.
             adr_prefix: The repository's own valid ADR prefix, which no entry may repeat; empty when unset.
@@ -492,26 +492,26 @@ class ProjectConfigParser:
         for entry in entries:
             if not (isinstance(entry, str) and self.ADR_PREFIX_PATTERN.fullmatch(entry)):
                 self.invalid_values.append(
-                    f'"external-adr-prefixes" entries must be capital letters only, e.g. "BASE": "{entry}"'
+                    f'"external_adr_prefixes" entries must be capital letters only, e.g. "BASE": "{entry}"'
                 )
             elif entry == adr_prefix:
-                self.invalid_values.append(f'"external-adr-prefixes" must not list "adr-prefix": "{entry}"')
+                self.invalid_values.append(f'"external_adr_prefixes" must not list "adr_prefix": "{entry}"')
             elif entry in prefixes:
-                self.invalid_values.append(f'"external-adr-prefixes" lists a prefix twice: "{entry}"')
+                self.invalid_values.append(f'"external_adr_prefixes" lists a prefix twice: "{entry}"')
             else:
                 prefixes.append(entry)
         return tuple(prefixes)
 
     def parse_code_components(self, value: object) -> dict[str, tuple[str, ...]]:
-        """Return the ``code-components`` table; an empty one, recorded as invalid, when it is not one of string lists.
+        """Return the ``code_components`` table; an empty one, recorded as invalid, when it is not one of string lists.
 
         Args:
-            value: The ``code-components`` value from the parsed TOML, of any type; kept when it is a table of string
+            value: The ``code_components`` value from the parsed TOML, of any type; kept when it is a table of string
                 lists by dotted-name prefix, otherwise recorded as invalid and replaced by an empty table.
         """
         if isinstance(value, dict) and all(is_str_list(components) for components in value.values()):
             return {str(prefix): tuple(components) for prefix, components in value.items()}
-        self.invalid_values.append('"code-components" must be a table of lists of strings')
+        self.invalid_values.append('"code_components" must be a table of lists of strings')
         return {}
 
     def parse_status_notes(self, value: object) -> Mapping[str, str]:
@@ -522,20 +522,20 @@ class ProjectConfigParser:
         Docs: behavior/configuration.md
 
         Args:
-            value: The ``status-notes`` value from the parsed TOML, of any type; valid when it is a table of texts by
+            value: The ``status_notes`` value from the parsed TOML, of any type; valid when it is a table of texts by
                 status, each text non-empty without leading or trailing whitespace, and no two statuses share a text.
         """
         if not isinstance(value, dict):
-            self.invalid_values.append('"status-notes" must be a table of status note texts by status')
+            self.invalid_values.append('"status_notes" must be a table of status note texts by status')
             return STATUS_NOTES
         problems_before = len(self.invalid_values)
         texts_by_status = {status: label for label, status in STATUS_NOTES.items()}
         for status, text in value.items():
             if status not in BUILD_STATUSES:
-                self.invalid_values.append(f'"status-notes" has an unknown status: "{status}"')
+                self.invalid_values.append(f'"status_notes" has an unknown status: "{status}"')
             elif not (isinstance(text, str) and text and text == text.strip()):
                 self.invalid_values.append(
-                    f'"status-notes" text of "{status}" must be non-empty text without leading or trailing spaces'
+                    f'"status_notes" text of "{status}" must be non-empty text without leading or trailing spaces'
                 )
             else:
                 texts_by_status[status] = text
@@ -546,7 +546,7 @@ class ProjectConfigParser:
             text = texts_by_status[status]
             if text in statuses_by_text:
                 self.invalid_values.append(
-                    f'"status-notes" gives "{statuses_by_text[text]}" and "{status}" the same text: "{text}"'
+                    f'"status_notes" gives "{statuses_by_text[text]}" and "{status}" the same text: "{text}"'
                 )
             else:
                 statuses_by_text[text] = status
@@ -563,7 +563,7 @@ class ProjectConfigParser:
         Docs: architecture/check-warnings.md#settings
 
         Args:
-            value: The ``check`` value from the parsed TOML, of any type; a table that may hold ``fail-on`` and
+            value: The ``check`` value from the parsed TOML, of any type; a table that may hold ``fail_on`` and
                 ``warnings``.
         """
         if not isinstance(value, dict):
@@ -572,8 +572,8 @@ class ProjectConfigParser:
         fail_on = None
         tables_by_kind: dict[WarningKindName, Mapping[str, object]] = {}
         for key, entry in value.items():
-            if key == "fail-on":
-                fail_on = self._parse_whole_number("check.fail-on", entry, minimum=0, default=None)
+            if key == "fail_on":
+                fail_on = self._parse_whole_number("check.fail_on", entry, minimum=0, default=None)
             elif key != "warnings":
                 self.check_problems.append(f'unknown setting "check.{key}"')
             elif isinstance(entry, dict):

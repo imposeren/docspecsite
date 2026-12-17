@@ -79,8 +79,8 @@ flowchart TD
 One table in the code lists each kind: its name, its default level, its default limit when it has one, and its extra settings.
 Each extra setting comes with the kind of value it takes and its check or normalization, such as:
 
-- `sentence-end`: a regular expression, checked when the settings are read;
-- `extra-abbreviations`: a list of words, each given a final period when it lacks one.
+- `sentence_end`: a regular expression, checked when the settings are read;
+- `extra_abbreviations`: a list of words, each given a final period when it lacks one.
 
 The settings parser and the level step read the kinds from it, so no other place in the code holds a kind's default or the rule for one of its settings.
 The parser applies what the registry gives it and knows no kind's settings itself.
@@ -106,11 +106,11 @@ The parser joins the table path below `check.warnings` with `.` into a kind's na
 - A key that holds a `.` can only come from quotes, and is one key that names no kind.
 - A key under `check.warnings` whose path without its last part is not a kind's name, and a key that the kind does not have, is an unknown setting named by its dotted path.
 - A table that holds only kinds' tables, such as `check.warnings.text`, is not itself checked.
-- A `sentence-end` setting that is not a valid regular expression is an invalid value.
+- A `sentence_end` setting that is not a valid regular expression is an invalid value.
 
 Only `check` reads `[check]`; `list`, `build` and `backlinks` skip the whole table and report nothing about it ([behavior/configuration.md](../behavior/configuration.md#check)).
 
-When `docspecsite.toml` cannot be read, the check uses the registry's defaults and treats `fail-on` as not set, next to the problem it already reports for the file.
+When `docspecsite.toml` cannot be read, the check uses the registry's defaults and treats `fail_on` as not set, next to the problem it already reports for the file.
 
 ### The level step and the pass-or-fail decision
 
@@ -120,7 +120,7 @@ The pass-or-fail decision of [Levels and fail-on](../behavior/check-warnings.md#
 
 ### The check command
 
-`docspecsite.cli` turns `--fail-on`, `--strict` and `[check]` `fail-on` into one value, in the order [behavior/check-warnings.md](../behavior/check-warnings.md#levels-and-fail-on) gives.
+`docspecsite.cli` turns `--fail-on`, `--strict` and `[check]` `fail_on` into one value, in the order [behavior/check-warnings.md](../behavior/check-warnings.md#levels-and-fail-on) gives.
 The order stays in the command because two of its three sources are options that only the command line holds, and the check module then gets one value without knowing where it came from.
 The argument parser rejects a `--fail-on` that is not a whole number of 0 or more, and `--strict` given together with `--fail-on`, as command-line errors before the check runs ([behavior/commands/index.md](../behavior/commands/index.md)), so the check module receives the one fail-on as a non-negative integer.
 `--strict` has no settings key of its own.
@@ -128,14 +128,14 @@ The command passes the one fail-on to the check module, prints the result and ma
 
 ### The text checks
 
-The four checks that read text blocks, `text.line-length`, `text.table-cell-length`, `text.sentences-per-line` and `text.nested-parentheses`, run as one check, `DocumentTextBlockChecks`, in a module of their own, apart from `docspecsite.check`.
+The four checks that read text blocks, `text.line_length`, `text.table_cell_length`, `text.sentences_per_line` and `text.nested_parentheses`, run as one check, `DocumentTextBlockChecks`, in a module of their own, apart from `docspecsite.check`.
 It walks a doc's text blocks once and hands each block to each of its parts, one `TextBlockCheck` for each of the four kinds.
 `docspecsite.check` passes it the effective `CheckSettings` of `ProjectConfig`, and `DocumentTextBlockChecks` builds each part with its kind's effective limit and extra settings, so no part reads settings while it runs.
 A part whose warning kind is at level 0 is not built, so a turned-off kind costs no work; with all four at level 0, the check is not built.
 `doc.size` stays a check of its own and is likewise not built at level 0.
 The text-check module uses only the doc model (`Doc`, `DocCheck`), `MarkdownText`, `Problem` and the registry; `docspecsite.config` does not import it.
-The existing [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) warning keeps its detection in the front-matter check and only names its kind, `front-matter.ignored-build-status`.
-The code check's warning on a role with several matches keeps its detection in the code reference's lookup and names its kind, `code.ambiguous-role`, where the check turns the lookup's findings into problems.
+The existing [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) warning keeps its detection in the front-matter check and only names its kind, `front_matter.ignored_build_status`.
+The code check's warning on a role with several matches keeps its detection in the code reference's lookup and names its kind, `code.ambiguous_role`, where the check turns the lookup's findings into problems.
 
 The `docspecsite.markdown` module, through `MarkdownText.text_blocks`, is the one place that reads markdown-it-py tokens for these checks.
 It hands each line, table cell and text block on as visible text split into segments, each with its source line and one of three marks:
@@ -144,7 +144,7 @@ It hands each line, table cell and text block on as visible text split into segm
 - code span;
 - link text.
 
-A text block is one paragraph, heading or table cell, and each paragraph of a list item or block quote is one of its own ([behavior/check-warnings.md](../behavior/check-warnings.md#textnested-parentheses)).
+A text block is one paragraph, heading or table cell, and each paragraph of a list item or block quote is one of its own ([behavior/check-warnings.md](../behavior/check-warnings.md#textnested_parentheses)).
 The checks build what they search, such as the text that sentence ends are looked for in and the text whose parentheses are matched, from those segments.
 To walk nested tokens, such as list items, block quotes and table cells, `MarkdownText` uses markdown-it-py's `SyntaxTreeNode` instead of a walk of its own.
 A change of token shapes in a later markdown-it-py then touches `MarkdownText` only.
@@ -155,7 +155,7 @@ Its default expression, the built-in abbreviations and the two settings that cha
 
 ## Settings and limits
 
-- **`[check]` `fail-on`**: read by `ProjectConfigParser` ([Settings](#settings)) and joined with the command line in [The check command](#the-check-command).
+- **`[check]` `fail_on`**: read by `ProjectConfigParser` ([Settings](#settings)) and joined with the command line in [The check command](#the-check-command).
 - **Each kind's `level`**: default from [the registry](#the-registry-of-warning-kinds), read by [the level step](#the-level-step-and-the-pass-or-fail-decision).
 - **Each kind's `limit` and extra settings**: defaults and checks from [the registry](#the-registry-of-warning-kinds), read when [the text checks](#the-text-checks) are built.
 - **`--fail-on` and `--strict`**: read in [The check command](#the-check-command).

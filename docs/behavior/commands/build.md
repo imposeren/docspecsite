@@ -53,8 +53,8 @@ The first line on stderr names the backend in use, and says so when `auto` picke
   It is meant for previews while writing, never for CI (continuous integration, the automatic checks and builds on a server).
   With `none` it is accepted and changes nothing: the docs, the code and the files under `docs/` are always read from disk.
 - `--parts` names the parts to build, separated by commas without spaces: `docs`, `code` ([DSR-35](../site.md#rendering)).
-  Without it, every part the repo has is built: `docs`, and `code` when `code-dirs` is set.
-  An unknown part, or an empty list, is a command-line error; `code` without `code-dirs` stops the build before it starts.
+  Without it, every part the repo has is built: `docs`, and `code` when `code_dirs` is set.
+  An unknown part, or an empty list, is a command-line error; `code` without `code_dirs` stops the build before it starts.
 - `--renderer` names the [renderer](../site.md#renderers) that draws the site: `sphinx` or `internal`.
   It wins over the `renderer` setting ([configuration.md](../configuration.md#site)), which applies when the option is not given; without either, the renderer is `sphinx`.
   An unknown name is a command-line error.
@@ -74,14 +74,14 @@ A code-only build (`--parts code`):
 
 - writes the code reference and its entry page, which is also the site's root page;
 - has no index pages and no `llms.txt`; the breadcrumb above the code reference, component labels and status badges are text;
-- links `Docs:` lines, the lists of docs that describe a module and the entry page's backlinks to the doc's Markdown file on the repo host at the built revision, through the backend's [link pattern](../glossary.md) ([DSR-42](../versioning-backends.md#requirements)), or shows the doc's path as text when there is no link pattern to use (without `source-url`, or with `none` and no pattern set) or for a doc not in the built revision (with `--include-worktree`);
+- links `Docs:` lines, the lists of docs that describe a module and the entry page's backlinks to the doc's Markdown file on the repo host at the built revision, through the backend's [link pattern](../glossary.md) ([DSR-42](../versioning-backends.md#requirements)), or shows the doc's path as text when there is no link pattern to use (without `source_url`, or with `none` and no pattern set) or for a doc not in the built revision (with `--include-worktree`);
 - links a file of the docs part (such as an image a doc uses) on the repository host, as a repo file outside `docs/` is linked.
 
-Code reference pages link each element to its source file at the built revision (with git, the built commit), through the `source-url` setting ([configuration.md](../configuration.md#settings)); for pages built with `--include-worktree`, see that option above.
-For a path in `code-dirs` that is a symlink to a directory inside the repo, the links use the path of the directory it leads to, since that is where the file is in the repo.
-Without `source-url`, a link pattern that uses `{source-url}` gives no link: code reference pages have no source links and body links to repo files are plain text, and `build` warns once about the missing setting.
-When `code-dirs` is set, it warns at the start of the build, and only when the `code` part is built.
-When `code-dirs` is not set, it warns at the first repo link it turns into plain text in the latest version of a doc, naming that version and link; links in older versions become plain text without a warning.
+Code reference pages link each element to its source file at the built revision (with git, the built commit), through the `source_url` setting ([configuration.md](../configuration.md#settings)); for pages built with `--include-worktree`, see that option above.
+For a path in `code_dirs` that is a symlink to a directory inside the repo, the links use the path of the directory it leads to, since that is where the file is in the repo.
+Without `source_url`, a link pattern that uses `{source_url}` gives no link: code reference pages have no source links and body links to repo files are plain text, and `build` warns once about the missing setting.
+When `code_dirs` is set, it warns at the start of the build, and only when the `code` part is built.
+When `code_dirs` is not set, it warns at the first repo link it turns into plain text in the latest version of a doc, naming that version and link; links in older versions become plain text without a warning.
 
 Without `--strict`, an error stays local to its page: a doc version, diff, code page or index page that cannot be built is left out, and the rest of the site is still built.
 Each such error is printed on stderr as `error: <page>: <message>`; warnings (such as an unresolvable link) are printed as `warning: <message>`.
@@ -136,13 +136,13 @@ Code that cannot be loaded (a package that is not valid Python or UTF-8, a packa
 Other input the build cannot use, such as a package directory whose name Python cannot import, is one warning each, and the build leaves it out ([Input that cannot be used](index.md#input-that-cannot-be-used)).
 
 The code read from a ref is the files exactly as they are committed: git's export settings for archives (`export-ignore`, `export-subst` in `.gitattributes`) change nothing in it.
-When the `code` part is built, an unknown component in `[code-components]` is a warning on `docspecsite.toml`, which names the key and the unknown component and says that it is ignored, and the code pages leave that component out.
+When the `code` part is built, an unknown component in `[code_components]` is a warning on `docspecsite.toml`, which names the key and the unknown component and says that it is ignored, and the code pages leave that component out.
 
 Symlinks in the code are read as follows:
 
 - A symlink in a code directory that points to an absolute path or out of the code directories is left out of the code read from the ref, with a warning naming it.
-- A path in `code-dirs` that is a symlink is followed within the built revision: the files of the directory it leads to are read as that code directory.
-- A path in `code-dirs` that leads to an absolute path, out of the repo or to nothing is left out with a warning naming it, as a symlinked image under `docs/` is, and one that leads to a file is left out with a warning too ([Input that cannot be used](index.md#input-that-cannot-be-used)).
+- A path in `code_dirs` that is a symlink is followed within the built revision: the files of the directory it leads to are read as that code directory.
+- A path in `code_dirs` that leads to an absolute path, out of the repo or to nothing is left out with a warning naming it, as a symlinked image under `docs/` is, and one that leads to a file is left out with a warning too ([Input that cannot be used](index.md#input-that-cannot-be-used)).
 
 The last line counts the pages built, of them those the renderer drew in this build and those it took from its cache, and, apart from them, the pages that failed (left out of the site).
 With the `sphinx` renderer, the pages counted are the doc, version, diff, index and code pages, not the search page or the other pages and files the documentation tool adds on its own.

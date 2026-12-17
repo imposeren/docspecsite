@@ -72,7 +72,7 @@ flowchart TD
 
 - **Vocabulary.** `docspecsite.docs` holds the closed vocabularies as enums: the statuses (`Status`, in the status board's order, with the build statuses and the draft statuses, `draft` and `parked-draft`, as named subsets), the layers (`Layer`), the priorities (`Priority`, also the status board's order) and the roadmap fields (`RoadmapField`).
   `docspecsite.schema` builds on it and holds the default status note texts by status and the one rule for a valid `status` front-matter field.
-  The project's `status-notes` setting, held by `ProjectConfig`, replaces default texts.
+  The project's `status_notes` setting, held by `ProjectConfig`, replaces default texts.
 - **Docs without a build status.** Two method rules say which docs these are, both in `docspecsite.docs`, and neither is a setting in `docspecsite.toml` ([solution strategy](index.md#solution-strategy)).
   The table of layers without a build status is keyed by `Layer` and sits next to the values a status list may hold, since `DocStatus` needs both and `docspecsite.schema` already builds on `docspecsite.docs`.
   It maps each such layer to the layers whose docs its docs must name in `related` (today `scenarios` → `behavior`, `ui`).
@@ -91,7 +91,7 @@ flowchart TD
 - **Front-matter check.** `FrontMatterCheck` reports an invalid `status` (DSR-44), and a single-only value in a list and a value listed twice, with hints (DSR-46), and checks the milestone and the priority, all from the doc's `DocStatus`.
   For a doc without a build status, `status` is not a required field, and a `status` whose values were all left out counts as not written.
   Any other `status` is checked by the same rules as in every doc.
-  It gives the [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) warning when the left-out values hold `implemented`, as a `Problem` with the warning kind `front-matter.ignored-build-status`.
+  It gives the [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) warning when the left-out values hold `implemented`, as a `Problem` with the warning kind `front_matter.ignored_build_status`.
   The message is the same for every doc without a build status: the reasons why the value can mislead are in [DSR-53](../behavior/docs-format.md#docs-without-a-build-status), and what the message tells in [behavior/commands/check.md](../behavior/commands/check.md#docs-without-a-build-status).
   `check` prints the warnings after the problems and exits with 1 when the kind's level is at or above the run's fail-on, with the counts unchanged ([check-warnings.md](check-warnings.md), [behavior/commands/check.md](../behavior/commands/check.md#what-the-check-reports)).
 - **Title and sections.** `docspecsite.markdown.MarkdownText` is the one place that decides which heading is the doc's title: the first level-1 heading at the top level, in either style.
@@ -127,8 +127,8 @@ flowchart TD
 ### ADR IDs
 
 An ADR's file name carries its ID: `architecture/decisions/<PREFIX>-NNNN-<slug>.md` ([meta/structure.md](../meta/structure.md#adr-ids)).
-`check` enforces [DSR-33](../behavior/docs-format.md#requirements) on the names under `architecture/decisions/`, with the repo's own `adr-prefix` and the prefixes in `external-adr-prefixes` from `ProjectConfig`.
-Each prefix's numbers are zero-padded, so sorting by path orders each prefix's ADRs by number; generated listings additionally put external ADRs first, in the order of `external-adr-prefixes`.
+`check` enforces [DSR-33](../behavior/docs-format.md#requirements) on the names under `architecture/decisions/`, with the repo's own `adr_prefix` and the prefixes in `external_adr_prefixes` from `ProjectConfig`.
+Each prefix's numbers are zero-padded, so sorting by path orders each prefix's ADRs by number; generated listings additionally put external ADRs first, in the order of `external_adr_prefixes`.
 The hand-written `architecture/decisions/index.md` lists ADRs grouped by prefix, external prefixes first.
 
 ## See also

@@ -65,7 +65,7 @@ The parts with a doc of their own:
 ## Requirements fulfilled
 
 - [Settings come only from `docspecsite.toml`](../behavior/configuration.md#requirements) (DSR-32): [Configuration](#configuration).
-- [An unknown component in `code-components`](../behavior/configuration.md#settings): reported and left out in [Configuration](#configuration).
+- [An unknown component in `code_components`](../behavior/configuration.md#settings): reported and left out in [Configuration](#configuration).
 - [Each runtime dependency has a stated reason, and a new one is a recorded decision](../behavior/distribution.md#requirements) (DSR-23): [Dependencies](#dependencies).
 - [Diagrams are drawn by a copy of the diagram library that the site holds](../behavior/site.md#building) (DSR-25): [Dependencies](#dependencies), Mermaid.
 
@@ -153,10 +153,10 @@ What the seam and each renderer may import is in [site/index.md](site/index.md#t
 ### Configuration
 
 Every command reads `docspecsite.toml` at the root of the checked repo ([DSR-32](../behavior/configuration.md#requirements)) from the working tree on disk, never through the version control: reading the settings stays a light step that needs no history, the versioning backend is chosen from it before any history is read ([versioning-backends.md](versioning-backends.md#start-of-every-command)), and an old ref is built with today's settings.
-The settings say where the repo's code is (`code-dirs`), so docspecsite does not depend on how a project lays out or builds its code.
+The settings say where the repo's code is (`code_dirs`), so docspecsite does not depend on how a project lays out or builds its code.
 One matcher in `ProjectConfig` decides which directories are code directories, both for the working tree and for the files of a ref, so `check` and `build` find the same packages; `.` (the repo root) makes `build` extract the whole tree.
 `ProjectConfigParser` reports unknown settings and invalid values, which each command then treats as [behavior/configuration.md](../behavior/configuration.md#settings) says.
-`ProjectConfig` is the one owner of whether an id in the `code-components` setting is known: its check takes the component vocabulary and returns the known components of each key together with the unknown entries.
+`ProjectConfig` is the one owner of whether an id in the `code_components` setting is known: its check takes the component vocabulary and returns the known components of each key together with the unknown entries.
 `check` reports the unknown entries on `docspecsite.toml`, `SiteBuilder` warns about them when it builds the `code` part, and `ProjectConfig`'s lookup of a module's components reads only the checked mapping, so no code page gets an unknown component (the problem: [behavior/configuration.md](../behavior/configuration.md#settings); the warning: [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does)).
 
 ## Settings and limits

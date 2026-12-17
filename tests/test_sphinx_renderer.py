@@ -198,7 +198,7 @@ _ROLE_LINK = re.compile(
 )
 _CODE_GONE_MARKER_HTML = '<span class="marker code-gone">no longer exists</span>'
 _EXAMPLE_BLOB_URL = "https://github.com/o/r/blob"
-"""Where the source links of the example package's pages start: the ``source-url`` of ``example_tree``, ``/blob``."""
+"""Where the source links of the example package's pages start: the ``source_url`` of ``example_tree``, ``/blob``."""
 # A Mermaid code block, as a doc holds it and as a page shows it
 _MERMAID_DIAGRAM_HTML = '<pre class="mermaid">flowchart LR\n  a --&gt; b\n</pre>'
 _MERMAID_FENCE = "```mermaid\nflowchart LR\n  a --> b\n```\n"
@@ -1136,12 +1136,12 @@ def test_a_new_version_of_a_linked_doc_reaches_the_versions_that_link_to_it(git_
 
 def test_a_changed_setting_reaches_the_older_versions(git_repo: Path, site_dir: Path):
     config_path = git_repo / "docspecsite.toml"
-    config_path.write_text('source-url = "https://github.com/o/r"\n', encoding="utf-8")
+    config_path.write_text('source_url = "https://github.com/o/r"\n', encoding="utf-8")
     (git_repo / "compose.yaml").write_text("services: {}\n", encoding="utf-8")
     old_id, _ = _commit_two_usage_versions(git_repo, "# Usage\n\nSee [compose](../../compose.yaml).\n")
     _build(git_repo, site_dir)
     assert 'href="https://github.com/o/r/blob/' in _read_version_page(site_dir, old_id)
-    config_path.write_text('source-url = "https://example.org/o/r"\n', encoding="utf-8")
+    config_path.write_text('source_url = "https://example.org/o/r"\n', encoding="utf-8")
     _build(git_repo, site_dir)
     page = _read_version_page(site_dir, old_id)
     assert re.search(r'href="https://example\.org/o/r/blob/\w+/compose\.yaml"', page)
@@ -2148,7 +2148,7 @@ def test_the_cache_changes_no_page(example_tree: Path, tmp_path: Path):
 
 
 def test_code_pages_show_their_chrome_and_source_links(example_tree: Path, site_dir: Path):
-    edit_text(example_tree / "docspecsite.toml", lambda text: text + '\n[code-components]\nexample = ["core"]\n')
+    edit_text(example_tree / "docspecsite.toml", lambda text: text + '\n[code_components]\nexample = ["core"]\n')
     head_sha = _commit_example(example_tree)
     _build(example_tree, site_dir)
     page = read_site_file(site_dir, _BUILD_PAGE_PATH)

@@ -27,7 +27,7 @@ def test_a_warning_prints_with_its_level_and_kind_without_its_hint() -> None:
     warning = Problem(
         "scenarios/import.md", 1, "ignored", kind_name=WarningKindName.IGNORED_BUILD_STATUS, level=2, hint="h"
     )
-    assert str(warning) == "warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: ignored"
+    assert str(warning) == "warning(level=2): front_matter.ignored_build_status: docs/scenarios/import.md:1: ignored"
 
 
 def test_a_warning_without_a_level_shows_an_unknown_level_but_cannot_be_reported() -> None:

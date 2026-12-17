@@ -130,7 +130,7 @@ class PreparedSite:
     """The docs, their history and the parts built."""
 
     config: ProjectConfig
-    """The project settings, with only the known ``code-components``."""
+    """The project settings, with only the known ``code_components``."""
 
     resolver: Resolver
     """The version-aware target and marker of each link of the docs."""

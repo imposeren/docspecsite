@@ -38,7 +38,7 @@ What the code reference shows and the rules of its links are in [behavior/code-r
 
 ### Code read from a revision
 
-> **Changed, not built yet.** There are no versioning backends yet: the code is read from git directly, and source links come from the `source-url` setting.
+> **Changed, not built yet.** There are no versioning backends yet: the code is read from git directly, and source links come from the `source_url` setting.
 
 - [Code reference pages for the latest code only, and its entry page](../behavior/code-reference.md#requirements) (DSR-18, [DSR-7](../behavior/site.md#rendering)): [Code at the built revision](#code-at-the-built-revision).
 - [Source links, also with `--include-worktree`](../behavior/commands/build.md#what-the-build-does): [Code at the built revision](#code-at-the-built-revision).
@@ -48,18 +48,18 @@ What the code reference shows and the rules of its links are in [behavior/code-r
 
 ### Code at the built revision
 
-> **Changed, not built yet.** There are no versioning backends yet: the code is read from git directly, and source links come from the `source-url` setting.
+> **Changed, not built yet.** There are no versioning backends yet: the code is read from git directly, and source links come from the `source_url` setting.
 
-Python code is loaded once, from the code directories the backend gives for the built revision, with griffe: every package directly inside a `code-dirs` directory.
+Python code is loaded once, from the code directories the backend gives for the built revision, with griffe: every package directly inside a `code_dirs` directory.
 At a ref, the git backend lists the code directories' files with `git ls-tree -r` and reads their blobs with the same `cat-file --batch` reader in `Git` that reads the doc versions.
 Code at a ref is the committed bytes, as for doc versions, with no checkout filters, line-ending conversion or export attributes (`export-ignore`, `export-subst`).
 A code directory that is itself a symlink is resolved within the built revision's tree, and its target directory's files are read as that code directory, for the code-directory matcher in `ProjectConfig` and the search for code directories in `SiteBuilder` too.
 The symlinks that [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does) leaves out, at a code directory and below one, are left out with their warnings when the code directories' files are read.
-Every member gets a link to its source at the built revision, through the backend's `file-link` pattern, with the path that [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does) gives a symlinked code directory.
+Every member gets a link to its source at the built revision, through the backend's `file_link` pattern, with the path that [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does) gives a symlinked code directory.
 With `--include-worktree`, the pages of a file that is new or changed in the working tree have no source links.
 `SiteBuilder` finds those files as `History` finds changed docs (git's hash of the working-tree file against the blob in the built revision's tree) and passes them to the renderer.
 Only the latest code gets pages ([DSR-18](../behavior/code-reference.md#requirements)), so it has no `/v/` pages, and the hand-written entry page `docs/reference/code/index.md` is built from its latest version only, also in a full build ([DSR-7](../behavior/site.md#rendering)).
-Each code page gets synthesized front matter (`layer: reference`, `components` from `code-components`) and goes through the same pipeline as other docs.
+Each code page gets synthesized front matter (`layer: reference`, `components` from `code_components`) and goes through the same pipeline as other docs.
 
 ### Links between docs and code
 
@@ -87,7 +87,7 @@ How the lookup applies each rule is in the docstrings of `docspecsite.coderef`.
 
 ### Inherited members
 
-Inherited members follow the `inherited-members` setting of the `[code-reference]` section, which `ProjectConfig` reads ([behavior/configuration.md](../behavior/configuration.md#code-reference)); the prepared input carries it, and each reader applies it to its own code model.
+Inherited members follow the `inherited_members` setting of the `[code_reference]` section, which `ProjectConfig` reads ([behavior/configuration.md](../behavior/configuration.md#code-reference)); the prepared input carries it, and each reader applies it to its own code model.
 Only members inherited from bases in the project's own packages are elements, for both readers.
 griffe follows a class's bases only among the packages it has loaded, the project's own.
 The `sphinx` renderer finds a base class through astroid, which can read another package's class only where that package is installed (seen while building the code reference, November 2026): the Docker image holds docspecsite's dependencies and not the project's, so the same code would get other members, and other results for the same roles, in the image than on a developer's machine, and the code check could not agree with the site.
@@ -106,7 +106,7 @@ A code page has autoapi's default layout, without collapsible member sections or
 A code file that astroid cannot parse gets no page and a warning, and code directories with no valid package give no code pages ([DSR-18](../behavior/code-reference.md#requirements)).
 Without the entry page `docs/reference/code/index.md`, no toctree lists the code pages, so they are orphans in Sphinx's navigation, reached only through links, without a warning ([DSR-18](../behavior/code-reference.md#requirements)).
 Each inherited member, and `__init__` as a member of its own, is rendered by a class template of docspecsite's own, with its note that the member is inherited ([DSR-18](../behavior/code-reference.md#requirements)).
-The inherited members follow the `inherited-members` setting through autoapi's documented option and event, with the members of other packages' bases left out ([Inherited members](#inherited-members)).
+The inherited members follow the `inherited_members` setting through autoapi's documented option and event, with the members of other packages' bases left out ([Inherited members](#inherited-members)).
 
 A docstring is Markdown ([behavior/code-reference.md](../behavior/code-reference.md#docstrings)), while autoapi writes its pages, and the docstrings in them, as reStructuredText; so a docstring is read in two steps.
 First, Sphinx's napoleon turns the supported Google-style sections into the lists of [behavior/code-reference.md](../behavior/code-reference.md#docstrings): docspecsite calls napoleon's public classes from its own docstring listener, for the Google-style sections that become field lists.
@@ -129,7 +129,7 @@ Source links take the file and lines from autoapi's own parse, so there is no th
   Why the check keeps a lookup of its own is in [DSS-0009](decisions/DSS-0009-sphinx-site-renderer.md#consequences).
   Tests compare the two readers on controlled cases in the example package of the `example_tree` test fixture, each a known edge case built on its own, not on docspecsite's own code, which grows without bound and repeats similar cases.
   Each case builds the example package with the `sphinx` renderer and fails on a role that resolves in one reader but not the other, or to different elements; for a role whose target matches several elements, where the pick may differ, it compares the two sets of matches instead.
-  The cases cover both values of the `inherited-members` setting, and with `"project"` they also compare the inherited members the two readers hold.
+  The cases cover both values of the `inherited_members` setting, and with `"project"` they also compare the inherited members the two readers hold.
   A disagreement found in practice becomes a new case there.
 
 ## Decisions

@@ -47,7 +47,7 @@ The reason for archive pages is the cache: a full page needs what Sphinx collect
 - the Contents is a plain list taken from the table of contents that Sphinx makes for the page: the headings nested under the title, then any other top-level heading, since the first heading is the title.
 
 A diff page has the chrome of the version it is for, the newer of its two.
-The Contents of an archive page lists the version's headings whatever their number: the `sphinx` renderer does not read the `toc-min-headings` setting.
+The Contents of an archive page lists the version's headings whatever their number: the `sphinx` renderer does not read the `toc_min_headings` setting.
 
 **Look.** The archive template loads the stylesheets a full page loads from `_static/` (furo's, Sphinx's highlighting styles and docspecsite's own), in the same order and form as a full page, so fonts, colours and code highlighting match the full pages.
 It loads none of furo's scripts: the template has none of the elements those scripts work on ([Ways not taken](#ways-not-taken)).
@@ -84,7 +84,7 @@ Between builds the `sphinx` renderer keeps nothing in a format whose loading can
 That rule decides what the cache can hold: the finished HTML of the archive pages, while the full pages are parsed in every build ([Ways not taken](#ways-not-taken)).
 
 **Key and place.** The build fingerprint an entry is valid for and the rules of the cache roots are in [index.md](index.md#incremental-builds).
-The `sphinx` renderer's cache keys the body and Contents of a version by what every renderer's cache keys a version's body by ([index.md](index.md#incremental-builds)): the version's content key, a hash of how each of its links is drawn, and the build fingerprint; and also by the doc's path, and, for a version with a link to a code element, by a fingerprint of the code files the build reads and of the `inherited-members` setting.
+The `sphinx` renderer's cache keys the body and Contents of a version by what every renderer's cache keys a version's body by ([index.md](index.md#incremental-builds)): the version's content key, a hash of how each of its links is drawn, and the build fingerprint; and also by the doc's path, and, for a version with a link to a code element, by a fingerprint of the code files the build reads and of the `inherited_members` setting.
 Why is in the list below.
 A key covers everything that decides its entry:
 
@@ -92,7 +92,7 @@ A key covers everything that decides its entry:
 - a version's body and Contents come from the version's text, from how each of its links is drawn, which `PageLinks` decides before Sphinx runs, and from docspecsite and the installed libraries;
 - they also come from the version's place in the site: Sphinx resolves paths in the body (an image, an included file, a download) and draws a code link relative to the page, so the key holds the doc's path, and one text at two folder depths (a doc moved to another folder) gets two entries;
 - a link to a code element is the exception: Sphinx's Python domain decides where it leads, and whether it gets the marker that the element no longer exists, only once Sphinx has read the code, after the lookup in the cache.
-  So the key of a version with such a link also holds a fingerprint of the code reference: the code files that the build reads and the `inherited-members` setting.
+  So the key of a version with such a link also holds a fingerprint of the code reference: the code files that the build reads and the `inherited_members` setting.
   Any change to the code then parses those versions again; versions without a link to a code element are not affected.
 
 When another input comes to change a body or a Contents, it must be added to the key.

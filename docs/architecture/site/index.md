@@ -113,7 +113,7 @@ What both need is decided once, in modules of the front or of the doc model, and
 - the reserved paths of both renderers, in one list in `docspecsite.urls` ([Output layout](#output-layout));
 - which non-Markdown files under `docs/` are copied, and how symlinks there are followed ([Output layout](#output-layout));
 - the parts and which links cross them ([Parts](#parts));
-- which inherited members are elements: the `inherited-members` setting, which the prepared input carries and each renderer applies to its own code reader ([code-reference.md](../code-reference.md#inherited-members));
+- which inherited members are elements: the `inherited_members` setting, which the prepared input carries and each renderer applies to its own code reader ([code-reference.md](../code-reference.md#inherited-members));
 - which code files are new or changed in the working tree with `--include-worktree`: the front finds them ([code-reference.md](../code-reference.md#code-at-the-built-revision)), and each renderer gives their pages no source links;
 - the build result and its counts.
 
@@ -148,11 +148,11 @@ With the `sphinx` renderer, a copied file whose path a generated file takes is l
 
 ### Parts
 
-> **Changed, not built yet.** There are no link patterns yet: a link to a doc's Markdown file is always `<source-url>/blob/<commit>/docs/…`.
+> **Changed, not built yet.** There are no link patterns yet: a link to a doc's Markdown file is always `<source_url>/blob/<commit>/docs/…`.
 
 The site is built in parts ([DSR-35](../../behavior/site.md#rendering)): `docs` is everything in the output layout except `reference/code/`, and `code` is `reference/code/` (module pages and the entry page `reference/code/index.html`).
 The build carries the set of parts it builds, and every link that crosses parts asks whether its target's part is in that set: the docs' resolver for `code:` links and the index entries of code modules, the code pages for `Docs:` lines, the lists of docs that describe a module, links to docs and the page chrome (breadcrumb, components, status badge).
-A link into a part that is not built is drawn as [behavior/commands/build.md](../../behavior/commands/build.md#what-the-build-does) says: from the code reference to a doc, through the backend's `file-link` pattern; to another file of that part, as a link to a repo file outside `docs/`, with no warning of its own.
+A link into a part that is not built is drawn as [behavior/commands/build.md](../../behavior/commands/build.md#what-the-build-does) says: from the code reference to a doc, through the backend's `file_link` pattern; to another file of that part, as a link to a repo file outside `docs/`, with no warning of its own.
 A code-only build also writes the entry page as `index.html`, with its links relative to the root.
 Since the entry page has no old versions, a link to it from an old version of a doc leads to its latest page with the marker that it shows the current code, like an old version's `code:` link.
 A build never reuses pages of an earlier build with other parts: a page's links depend on the parts, and the manifest leaves `--out` holding only what this build wrote.
@@ -168,7 +168,7 @@ With the `sphinx` renderer, these elements sit on furo's layout, and version and
 
 ### Incremental builds
 
-> **Changed, not built yet.** There are no versioning backends or link patterns yet: the cache roots have no backend part, and a link to a repo file comes from `source-url` alone.
+> **Changed, not built yet.** There are no versioning backends or link patterns yet: the cache roots have no backend part, and a link to a repo file comes from `source_url` alone.
 
 Both renderers take work of earlier builds from caches in `.docspecsite-cache/` (gitignored; inside the checked repo, so it persists between container runs), and no page of a build is stale because of them ([DSR-24](../../behavior/site.md#building)).
 `.docspecsite-cache/` holds only these caches: the `sphinx` renderer's build directory is a temporary directory of the system, each build's own ([sphinx.md](sphinx.md#sphinx-build-directory)).
@@ -178,7 +178,7 @@ The **build fingerprint** is a hash, computed once per build, of docspecsite's o
 Every key and every cache root holds it, so an entry made by another version of any of them is never read.
 A renderer's cache keys the body of a version by the version's content key from the backend — git's blob sha —, a hash of how each of the version's links is drawn, and the build fingerprint, plus whatever else decides that renderer's body.
 How a link is drawn is its URL, its markers and, for a link drawn as text, the form of that text.
-The URL of a link to a file or directory of the repo is the one that `source-url` and the backend's link patterns give ([behavior/configuration.md](../../behavior/configuration.md#settings)), so a change to those settings changes the key.
+The URL of a link to a file or directory of the repo is the one that `source_url` and the backend's link patterns give ([behavior/configuration.md](../../behavior/configuration.md#settings)), so a change to those settings changes the key.
 A diff page's body is kept by the content keys of its two versions, in the `internal` renderer's body cache and in the `sphinx` renderer's cache alike, so an unchanged pair is not diffed again.
 The build front, which loads the docs for either renderer, keeps each version's front matter split from its body (the YAML text and the line where the body starts) by its content key in a cache root of its own, so a rebuild in which every page comes from the cache runs no markdown-it on doc text.
 The YAML is still loaded.
@@ -189,14 +189,14 @@ Each cache is best-effort: a failing cache directory (read-only, full) only disa
 ## Settings and limits
 
 - **`[site] renderer` and `build --renderer`**: read by `ProjectConfig` and `docspecsite.cli`, and resolved into the renderer name of the prepared input ([The renderer seam](#the-renderer-seam)).
-- **`[code-reference] inherited-members`** ([behavior/configuration.md](../../behavior/configuration.md#code-reference)): read by `ProjectConfig`, carried in the prepared input, applied by each renderer's code reader ([The renderer seam](#the-renderer-seam)).
-- **`source-url`**: part of how a link is drawn, so part of every cache key ([Incremental builds](#incremental-builds)).
-- **`toc-min-headings`**: read only by the `internal` renderer, for its Contents list and its body cache key ([internal.md](internal.md#contents)), never by the `sphinx` renderer.
+- **`[code_reference] inherited_members`** ([behavior/configuration.md](../../behavior/configuration.md#code-reference)): read by `ProjectConfig`, carried in the prepared input, applied by each renderer's code reader ([The renderer seam](#the-renderer-seam)).
+- **`source_url`**: part of how a link is drawn, so part of every cache key ([Incremental builds](#incremental-builds)).
+- **`toc_min_headings`**: read only by the `internal` renderer, for its Contents list and its body cache key ([internal.md](internal.md#contents)), never by the `sphinx` renderer.
 - **`--parts`, `--strict` and `--include-worktree`**: read by the build front and carried in the prepared input ([Build front](#build-front), [Parts](#parts)).
 
 ### Settings not built yet
 
-> **Changed, not built yet.** There are no versioning backends or link patterns yet: a link to a repo file comes from `source-url` alone.
+> **Changed, not built yet.** There are no versioning backends or link patterns yet: a link to a repo file comes from `source_url` alone.
 
 - **The backend's link patterns**: part of how a link is drawn, so part of every cache key ([Incremental builds](#incremental-builds)).
 

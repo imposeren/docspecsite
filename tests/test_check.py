@@ -164,7 +164,7 @@ def test_run_keeps_the_first_hint_of_a_repeated_problem(docs_tree: Path, hints: 
 
 def test_run_uses_project_status_note_texts(docs_tree: Path) -> None:
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
-        '[status-notes]\nspecified = "Ще не зроблено."\n', encoding="utf-8"
+        '[status_notes]\nspecified = "Ще не зроблено."\n', encoding="utf-8"
     )
     body = "# S\n\n## A\n\n> **Ще не зроблено.**\n\n## B\n\n> **Not built yet.**\n"
     write_doc(docs_tree, "meta/s.md", body, status=["implemented", "specified"])
@@ -190,17 +190,17 @@ def test_run_uses_default_status_note_texts_without_settings(docs_tree: Path) ->
 
 @pytest.mark.parametrize("optional_checks", [frozenset(), frozenset({OptionalCheck.CODE})])
 def test_run_reports_unknown_code_component(docs_tree: Path, optional_checks: frozenset[OptionalCheck]) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('[code-components]\n"example.api" = ["core", "backned"]\n')
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('[code_components]\n"example.api" = ["core", "backned"]\n')
     problems = Checker(docs_tree).run(optional_checks=optional_checks)
     assert (
-        'docspecsite.toml: "code-components" of "example.api" has an unknown component: "backned" '
+        'docspecsite.toml: "code_components" of "example.api" has an unknown component: "backned" '
         "(add it to architecture/components.md)"
     ) in [str(p) for p in problems]
     assert not [p for p in problems if "unknown component" in p.message and '"core"' in p.message]
 
 
 def test_run_reports_invalid_config(docs_tree: Path) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[code-components\n")
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[code_components\n")
     (docs_tree / "docs" / "meta" / "bad.md").write_text("# Bad\n")
     problems = Checker(docs_tree).run()
     bad = [p for p in problems if p.path == ProjectConfig.CONFIG_FILE]
@@ -212,7 +212,7 @@ def test_run_reports_invalid_config(docs_tree: Path) -> None:
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root reads any file")
 def test_run_reports_unreadable_config_naming_it_once(docs_tree: Path) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr-prefix = "DSS"\n')
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr_prefix = "DSS"\n')
     (docs_tree / ProjectConfig.CONFIG_FILE).chmod(0)
     [bad] = [str(p) for p in Checker(docs_tree).run() if p.path == ProjectConfig.CONFIG_FILE]
     assert bad.startswith("docspecsite.toml: cannot be read: ")
@@ -504,7 +504,7 @@ def test_check_names_clean_tree(docs_tree: Path) -> None:
 
 
 def test_run_takes_adr_prefix_from_config(docs_tree: Path) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr-prefix = "DSS"\nexternal-adr-prefixes = ["BASE", "PYRF"]\n')
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr_prefix = "DSS"\nexternal_adr_prefixes = ["BASE", "PYRF"]\n')
     for name in ("BASE-0001-a.md", "DSS-0001-b.md", "APP-0001-c.md", "PYRF-0001-d.md"):
         write_doc(docs_tree, f"architecture/decisions/{name}", decision="accepted", date="2026-11-18")
     found = [p for p in Checker(docs_tree).run() if "ADR file name" in p.message]
@@ -520,10 +520,10 @@ def test_run_takes_adr_prefix_from_config(docs_tree: Path) -> None:
     ("text", "messages"),
     [
         (
-            'adr_prefix = "DSS"\ncode-dirs = ["/abs/src"]\n',
+            'adr-prefix = "DSS"\ncode_dirs = ["/abs/src"]\n',
             [
-                '"code-dirs" entries must be paths inside the repo, without ".." or a leading "/": "/abs/src"',
-                'unknown setting "adr_prefix"',
+                '"code_dirs" entries must be paths inside the repo, without ".." or a leading "/": "/abs/src"',
+                'unknown setting "adr-prefix"',
             ],
         ),
         (
@@ -531,13 +531,13 @@ def test_run_takes_adr_prefix_from_config(docs_tree: Path) -> None:
             ['"site.renderer" must be "sphinx" or "internal"', 'unknown setting "site.theme"'],
         ),
         (
-            '[code-reference]\ninherited-members = "all"\nprivate-members = true\n',
+            '[code_reference]\ninherited_members = "all"\nprivate_members = true\n',
             [
-                '"code-reference.inherited-members" must be "none" or "project"',
-                'unknown setting "code-reference.private-members"',
+                '"code_reference.inherited_members" must be "none" or "project"',
+                'unknown setting "code_reference.private_members"',
             ],
         ),
-        ('code-reference = "project"\n', ['"code-reference" must be a table']),
+        ('code_reference = "project"\n', ['"code_reference" must be a table']),
     ],
     ids=["settings", "site-section", "code-reference-section", "code-reference-not-a-table"],
 )
@@ -548,7 +548,7 @@ def test_run_reports_config_problems(docs_tree: Path, text: str, messages: list[
 
 
 def test_run_skips_adr_names_when_config_is_invalid(docs_tree: Path) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[code-components\n")
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[code_components\n")
     write_doc(docs_tree, "architecture/decisions/DSS-0001-b.md", decision="accepted", date="2026-11-18")
     assert not [p for p in Checker(docs_tree).run() if "ADR file name" in p.message]
 
@@ -992,7 +992,7 @@ def test_a_glossary_in_the_scenarios_directory_is_read_as_a_glossary(docs_tree: 
     write_doc(docs_tree, "scenarios/glossary.md", "# Glossary\n", status="implemented", related=[])
     problems = find_problems_at(docs_tree, "scenarios/glossary.md")
     assert problems == [
-        "warning(level=2): front-matter.ignored-build-status: docs/scenarios/glossary.md:1: "
+        "warning(level=2): front_matter.ignored_build_status: docs/scenarios/glossary.md:1: "
         + IGNORED_IMPLEMENTED_MESSAGE
     ]
 
@@ -1015,5 +1015,5 @@ def test_a_scenario_doc_whose_front_matter_does_not_load_gets_only_its_loading_p
 
 def test_is_failing_result_refuses_a_warning_whose_level_is_not_resolved():
     warning = Problem("meta/x.md", 1, "line too long", kind_name=WarningKindName.LINE_LENGTH)
-    with pytest.raises(ValueError, match="the level of a text.line-length warning is not resolved"):
+    with pytest.raises(ValueError, match="the level of a text.line_length warning is not resolved"):
         Checker.is_failing_result([warning], 2)

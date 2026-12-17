@@ -94,7 +94,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   In a docstring, a `code:` link is shown as written, such as `[the builder](code:example.build.SiteBuilder)`, with no link and no marker, whatever its target; the build gives no warning about it, and the code check reports it ([DSR-36](commands/check.md#requirements)).
   A target that none of these lookups finds and that has no leading `.` is another package's name in two cases:
 
-  - it has two or more dotted parts and its first part is none of the project's own packages (those in the `code-dirs` setting), such as `pathlib.Path`;
+  - it has two or more dotted parts and its first part is none of the project's own packages (those in the `code_dirs` setting), such as `pathlib.Path`;
   - it is a single name built into Python, such as `ValueError`, `str` or `None`.
 
   Another package's name stays plain text, without a marker or a warning, and the code check passes over it.
@@ -110,12 +110,12 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   With the `sphinx` renderer, a code file that cannot be read as Python gets no page, and the build warns about it, naming the file.
   That warning is the build's own, not one of the cases of [Input that cannot be used](commands/index.md#input-that-cannot-be-used).
   With the `sphinx` renderer, code pages without the hand-written entry page are not in the side bar's list of all docs; they are still reached through links, without a warning.
-  A class's entry lists the members the class inherits from base classes (the classes it derives from) in the project's own code, the packages in the `code-dirs` setting, like the class's own members: each is an entry of the inheriting class with a note that says the member is inherited and gives the full dotted path of the member where it is defined, such as `example.build.SiteBuilder.attempt`.
+  A class's entry lists the members the class inherits from base classes (the classes it derives from) in the project's own code, the packages in the `code_dirs` setting, like the class's own members: each is an entry of the inheriting class with a note that says the member is inherited and gives the full dotted path of the member where it is defined, such as `example.build.SiteBuilder.attempt`.
   That path is a link to the member's entry there when the code reference shows it, and plain text otherwise, as for a member defined in a private class.
   A member inherited over several levels of the project's own classes is listed too, and its note names the class that defines it.
   Members inherited from another package's base class, Python's own classes included, are not listed, so the code reference is the same wherever it is built, whether or not those packages are installed there, and the site and the code check agree.
   For the same reason, a member of a project class is listed only when every class between that class and the inheriting class is in the project's own code too: one that reaches the class through another package's class is not listed.
-  With the `inherited-members` setting set to `"none"`, no inherited member is listed ([configuration.md](configuration.md#code-reference)).
+  With the `inherited_members` setting set to `"none"`, no inherited member is listed ([configuration.md](configuration.md#code-reference)).
 
 - **DSR-19** Code reference pages show backlinks to the docs that describe their code, from docs' `code:` fields: a module's page lists each doc whose `code:` field names the module or one of its elements.
 

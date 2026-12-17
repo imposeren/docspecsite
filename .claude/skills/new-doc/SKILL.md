@@ -13,7 +13,7 @@ Create a doc that follows `docs/meta/` rules on the first try.
    Use the mirrored path: if counterparts exist in other layers, use the same relative path.
    An architecture doc whose part serves several capabilities, or none directly, is named after the part, and `related:` links it with the behavior docs whose rules it enforces (`docs/meta/structure.md#mirrored-paths`).
    Path segments come from components in `docs/architecture/components.md`; if a new component is needed, add it there in the same change.
-   ADRs: `docs/architecture/decisions/<PREFIX>-NNNN-<slug>.md`, where `<PREFIX>` is `adr-prefix` from `docspecsite.toml` and `NNNN` the next free number of that prefix (`docs/meta/structure.md#adr-ids`).
+   ADRs: `docs/architecture/decisions/<PREFIX>-NNNN-<slug>.md`, where `<PREFIX>` is `adr_prefix` from `docspecsite.toml` and `NNNN` the next free number of that prefix (`docs/meta/structure.md#adr-ids`).
 3. **Copy the template** from `docs/meta/templates/` (`behavior-doc.md`, `scenarios-doc.md`, `architecture-doc.md`, `guide-doc.md`, `adr.md`, `index-doc.md`, `redirect-doc.md`) and replace every `<placeholder>`.
    New docs start as `status: draft`, unless the user has agreed to the content (`specified`) or the doc is set aside (`parked-draft`).
    A draft may hold what `docs/meta/lifecycle.md#drafts` lists.

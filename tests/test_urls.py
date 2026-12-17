@@ -261,7 +261,7 @@ def test_repo_links_without_source_url_are_plain_text(
     short_id = history.find_latest("meta/a.md").short_id
     assert [str(w.message) for w in recwarn] == [
         (
-            f"docs/meta/a.md@{short_id}: docspecsite.toml has no source-url: "
+            f"docs/meta/a.md@{short_id}: docspecsite.toml has no source_url: "
             "links to repository files, such as ../../compose.yaml, are plain text"
         )
     ]

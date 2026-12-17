@@ -427,7 +427,7 @@ class Codebase:
 
     # Loaded code
     inherited_members: InheritedMembers
-    """Which inherited members are elements of the classes that inherit them (``inherited-members``)."""
+    """Which inherited members are elements of the classes that inherit them (``inherited_members``)."""
 
     index: CodeIndex
     """The ``code:`` link targets: every module and public member, by dotted path, with its kind."""

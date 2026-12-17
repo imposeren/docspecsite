@@ -20,7 +20,7 @@ from docspecsite.text_checks import (
 FIRST_BODY_LINE_NUMBER = 11
 # With only the fields SHORT_FRONT_MATTER leaves, the front matter ends on line 5 and the body starts on line 7.
 SHORT_FIRST_BODY_LINE_NUMBER = 7
-# A line length over the 120-character limit of text.sentences-per-line, and under the other kinds' limits.
+# A line length over the 120-character limit of text.sentences_per_line, and under the other kinds' limits.
 SENTENCE_CHECK_LINE_LENGTH = 150
 SHORT_FRONT_MATTER: dict[str, object] = {"summary": None, "components": None, "tags": None, "related": None}
 
@@ -77,7 +77,7 @@ def test_a_line_over_the_limit_warns_with_the_share_over_the_limit(tmp_path: Pat
     write_doc_at_lines(tmp_path, "behavior/commands/check.md", {39: make_line(1674)})
     assert find_warnings(tmp_path) == [
         (
-            "warning(level=2): text.line-length: docs/behavior/commands/check.md:39: "
+            "warning(level=2): text.line_length: docs/behavior/commands/check.md:39: "
             "line of 1674 characters, 109% over the limit of 800"
         )
     ]
@@ -93,18 +93,18 @@ def test_the_share_is_rounded_down_and_under_one_percent_is_just_over(tmp_path: 
     )
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.line-length: docs/guides/setup.md:{SHORT_FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.line_length: docs/guides/setup.md:{SHORT_FIRST_BODY_LINE_NUMBER}: "
             f"line of {length} characters, {share}"
         )
     ]
 
 
 def test_a_limit_setting_changes_the_limit(tmp_path: Path):
-    write_settings(tmp_path, "[check.warnings.text.line-length]\nlimit = 100\n")
+    write_settings(tmp_path, "[check.warnings.text.line_length]\nlimit = 100\n")
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(101)})
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.line-length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.line_length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             "line of 101 characters, 1% over the limit of 100"
         )
     ]
@@ -118,7 +118,7 @@ def test_a_heading_list_item_and_block_quote_line_are_measured_without_their_mar
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: prefix + make_line(900)})
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.line-length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.line_length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             "line of 900 characters, 12% over the limit of 800"
         )
     ]
@@ -160,7 +160,7 @@ def test_a_code_span_counts(tmp_path: Path):
     )
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.line-length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.line_length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             "line of 900 characters, 12% over the limit of 800"
         )
     ]
@@ -174,7 +174,7 @@ def test_link_text_and_image_alt_text_count(tmp_path: Path):
     # 400 of text, 300 of link text, the space between and 200 of alternative text
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.line-length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.line_length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             "line of 901 characters, 12% over the limit of 800"
         )
     ]
@@ -191,7 +191,7 @@ def test_the_address_of_an_autolink_counts(tmp_path: Path):
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(400 + len(autolink), autolink)})
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.line-length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.line_length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             "line of 900 characters, 12% over the limit of 800"
         )
     ]
@@ -205,7 +205,7 @@ def test_inline_html_counts_as_written_on_each_of_its_lines(tmp_path: Path):
     )
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.line-length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER + 1}: "
+            f"warning(level=2): text.line_length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER + 1}: "
             "line of 900 characters, 12% over the limit of 800"
         )
     ]
@@ -226,11 +226,11 @@ def test_a_code_span_over_a_line_break_counts_on_the_line_it_starts_on_and_the_t
     # line 2: a space and 849 of text
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.line-length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.line_length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             "line of 902 characters, 12% over the limit of 800"
         ),
         (
-            f"warning(level=2): text.line-length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER + 1}: "
+            f"warning(level=2): text.line_length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER + 1}: "
             "line of 850 characters, 6% over the limit of 800"
         ),
     ]
@@ -269,7 +269,7 @@ def test_length_counts_characters_not_bytes(tmp_path: Path):
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: "é" * 801})
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.line-length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.line_length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             "line of 801 characters, just over the limit of 800"
         )
     ]
@@ -285,7 +285,7 @@ def test_a_doc_whose_front_matter_does_not_load_is_measured_on_its_file_lines(
     add_files(tmp_path, {"docs/guides/setup.md": f"{start_text}# Setup\n\n{make_line(900)}\n".encode()})
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.line-length: docs/guides/setup.md:{line_number}: "
+            f"warning(level=2): text.line_length: docs/guides/setup.md:{line_number}: "
             "line of 900 characters, 12% over the limit of 800"
         )
     ]
@@ -312,7 +312,7 @@ def test_a_cell_over_the_limit_warns_on_the_line_of_its_row(tmp_path: Path):
     )
     assert find_warnings(tmp_path) == [
         (
-            "warning(level=1): text.table-cell-length: docs/architecture/statuses.md:41: "
+            "warning(level=1): text.table_cell_length: docs/architecture/statuses.md:41: "
             "table cell 3 of 203 characters, 1% over the limit of 200"
         )
     ]
@@ -331,7 +331,7 @@ def test_a_cell_one_character_over_the_limit_warns_just_over(tmp_path: Path):
     )
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=1): text.table-cell-length: docs/guides/setup.md:{SHORT_FIRST_BODY_LINE_NUMBER + 2}: "
+            f"warning(level=1): text.table_cell_length: docs/guides/setup.md:{SHORT_FIRST_BODY_LINE_NUMBER + 2}: "
             "table cell 1 of 201 characters, just over the limit of 200"
         )
     ]
@@ -346,11 +346,11 @@ def test_a_row_with_two_cells_over_the_limit_gets_a_warning_for_each_on_its_line
     )
     assert find_warnings(tmp_path) == [
         (
-            "warning(level=1): text.table-cell-length: docs/guides/setup.md:9: "
+            "warning(level=1): text.table_cell_length: docs/guides/setup.md:9: "
             "table cell 1 of 201 characters, just over the limit of 200"
         ),
         (
-            "warning(level=1): text.table-cell-length: docs/guides/setup.md:9: "
+            "warning(level=1): text.table_cell_length: docs/guides/setup.md:9: "
             "table cell 3 of 300 characters, 50% over the limit of 200"
         ),
     ]
@@ -381,7 +381,7 @@ def test_a_header_cell_is_measured(tmp_path: Path):
     )
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=1): text.table-cell-length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=1): text.table_cell_length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             "table cell 2 of 250 characters, 25% over the limit of 200"
         )
     ]
@@ -399,7 +399,7 @@ def test_an_empty_cell_keeps_the_column_numbers(tmp_path: Path):
     )
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=1): text.table-cell-length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER + 2}: "
+            f"warning(level=1): text.table_cell_length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER + 2}: "
             "table cell 2 of 250 characters, 25% over the limit of 200"
         )
     ]
@@ -451,7 +451,7 @@ def test_the_size_warning_comes_before_the_line_warnings_of_its_doc(tmp_path: Pa
     write_doc_of_size(tmp_path, "guides/big.md", 31000, "# Big\n\n" + make_line(900) + "\n\n")
     assert find_warnings(tmp_path) == [
         "warning(level=2): doc.size: docs/guides/big.md: doc of 31000 characters, 3% over the limit of 30000",
-        "warning(level=2): text.line-length: docs/guides/big.md:3: line of 900 characters, 12% over the limit of 800",
+        "warning(level=2): text.line_length: docs/guides/big.md:3: line of 900 characters, 12% over the limit of 800",
     ]
 
 
@@ -469,7 +469,7 @@ def test_two_sentences_on_a_line_one_character_over_the_limit_warn(tmp_path: Pat
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(121, " It ends here. Then ")})
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.sentences-per-line: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.sentences_per_line: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             "2 sentences on one line of 121 characters; a line over 120 characters holds one sentence"
         )
     ]
@@ -479,7 +479,7 @@ def test_a_long_line_with_three_sentences_warns(tmp_path: Path):
     write_doc_at_lines(tmp_path, "behavior/site.md", {55: make_line(412, " It ends here. Then it ends again. Then ")})
     assert find_warnings(tmp_path) == [
         (
-            "warning(level=2): text.sentences-per-line: docs/behavior/site.md:55: "
+            "warning(level=2): text.sentences_per_line: docs/behavior/site.md:55: "
             "3 sentences on one line of 412 characters; a line over 120 characters holds one sentence"
         )
     ]
@@ -504,7 +504,7 @@ def test_a_sentence_end_is_found(tmp_path: Path, middle: str, hidden_length: int
     )
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.sentences-per-line: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.sentences_per_line: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             f"2 sentences on one line of {SENTENCE_CHECK_LINE_LENGTH} characters; "
             "a line over 120 characters holds one sentence"
         )
@@ -539,7 +539,7 @@ def test_no_sentence_end_is_counted(tmp_path: Path, middle: str):
 def test_the_end_of_the_last_sentence_is_not_counted(tmp_path: Path, end: str):
     # without the default's spaces after the end mark, the line's final period matches too; no letter, digit or code
     # span follows it
-    write_settings(tmp_path, '[check.warnings.text.sentences-per-line]\nsentence-end = "\\\\S[.?!]"\n')
+    write_settings(tmp_path, '[check.warnings.text.sentences_per_line]\nsentence_end = "\\\\S[.?!]"\n')
     write_doc_at_lines(
         tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(SENTENCE_CHECK_LINE_LENGTH - len(end)) + end}
     )
@@ -554,7 +554,7 @@ def test_the_end_of_the_last_sentence_is_not_counted(tmp_path: Path, end: str):
     [
         pytest.param("", id="default sentence end"),
         pytest.param(
-            '[check.warnings.text.sentences-per-line]\nsentence-end = "\\\\S[.?!]\\\\s+\\\\w"\n',
+            '[check.warnings.text.sentences_per_line]\nsentence_end = "\\\\S[.?!]\\\\s+\\\\w"\n',
             id="sentence end that takes the next letter",
         ),
     ],
@@ -579,7 +579,7 @@ def test_the_sentence_ends_in_a_bold_run_in_the_middle_of_a_line_are_counted(tmp
     )
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.sentences-per-line: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.sentences_per_line: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             f"3 sentences on one line of {SENTENCE_CHECK_LINE_LENGTH} characters; "
             "a line over 120 characters holds one sentence"
         )
@@ -588,7 +588,7 @@ def test_the_sentence_ends_in_a_bold_run_in_the_middle_of_a_line_are_counted(tmp
 
 @pytest.mark.parametrize("entry", ["approx.", "approx"])
 def test_a_project_adds_an_abbreviation(tmp_path: Path, entry: str):
-    write_settings(tmp_path, f'[check.warnings.text.sentences-per-line]\nextra-abbreviations = ["{entry}"]\n')
+    write_settings(tmp_path, f'[check.warnings.text.sentences_per_line]\nextra_abbreviations = ["{entry}"]\n')
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -605,7 +605,7 @@ def test_without_the_setting_the_abbreviation_ends_a_sentence(tmp_path: Path):
     )
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.sentences-per-line: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.sentences_per_line: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             f"2 sentences on one line of {SENTENCE_CHECK_LINE_LENGTH} characters; "
             "a line over 120 characters holds one sentence"
         )
@@ -613,13 +613,13 @@ def test_without_the_setting_the_abbreviation_ends_a_sentence(tmp_path: Path):
 
 
 def test_a_project_replaces_the_sentence_end(tmp_path: Path):
-    write_settings(tmp_path, '[check.warnings.text.sentences-per-line]\nsentence-end = "\\\\S;\\\\s+"\n')
+    write_settings(tmp_path, '[check.warnings.text.sentences_per_line]\nsentence_end = "\\\\S;\\\\s+"\n')
     write_doc_at_lines(
         tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(SENTENCE_CHECK_LINE_LENGTH, " one; two ")}
     )
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.sentences-per-line: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.sentences_per_line: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             f"2 sentences on one line of {SENTENCE_CHECK_LINE_LENGTH} characters; "
             "a line over 120 characters holds one sentence"
         )
@@ -634,7 +634,7 @@ def test_a_project_replaces_the_sentence_end(tmp_path: Path):
     ],
 )
 def test_abbreviations_apply_to_a_replaced_sentence_end(tmp_path: Path, sentence_end: str, middle: str):
-    write_settings(tmp_path, f'[check.warnings.text.sentences-per-line]\nsentence-end = "{sentence_end}"\n')
+    write_settings(tmp_path, f'[check.warnings.text.sentences_per_line]\nsentence_end = "{sentence_end}"\n')
     write_doc_at_lines(
         tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(SENTENCE_CHECK_LINE_LENGTH, middle)}
     )
@@ -642,13 +642,13 @@ def test_abbreviations_apply_to_a_replaced_sentence_end(tmp_path: Path, sentence
 
 
 def test_sentence_ends_that_share_a_letter_of_a_replaced_sentence_end_are_all_counted(tmp_path: Path):
-    write_settings(tmp_path, '[check.warnings.text.sentences-per-line]\nsentence-end = "\\\\w[.?!]\\\\s+\\\\w"\n')
+    write_settings(tmp_path, '[check.warnings.text.sentences_per_line]\nsentence_end = "\\\\w[.?!]\\\\s+\\\\w"\n')
     write_doc_at_lines(
         tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(SENTENCE_CHECK_LINE_LENGTH, " x. y. z ")}
     )
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=2): text.sentences-per-line: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=2): text.sentences_per_line: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER}: "
             f"3 sentences on one line of {SENTENCE_CHECK_LINE_LENGTH} characters; "
             "a line over 120 characters holds one sentence"
         )
@@ -685,7 +685,7 @@ def test_strict_fails_on_a_table_cell_warning_of_level_1(docs_tree: Path, capsys
     assert main(["--repo", str(docs_tree), "check", "--strict"]) == 1
     assert capsys.readouterr() == (
         (
-            f"warning(level=1): text.table-cell-length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER + 4}: "
+            f"warning(level=1): text.table_cell_length: docs/guides/setup.md:{FIRST_BODY_LINE_NUMBER + 4}: "
             "table cell 2 of 250 characters, 25% over the limit of 200\n"
         ),
         "1 warning(s)\n",
@@ -694,7 +694,7 @@ def test_strict_fails_on_a_table_cell_warning_of_level_1(docs_tree: Path, capsys
 
 def test_a_big_doc_does_not_fail_with_fail_on_3(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
     write_guides(docs_tree)
-    write_settings(docs_tree, "[check]\nfail-on = 3\n")
+    write_settings(docs_tree, "[check]\nfail_on = 3\n")
     write_doc_of_size(
         docs_tree, "guides/setup.md", 31000, (docs_tree / "docs/guides/setup.md").read_text(encoding="utf-8") + "\n"
     )
@@ -709,7 +709,7 @@ def test_a_pair_inside_a_pair_warns(tmp_path: Path):
     write_doc_at_lines(tmp_path, "x.md", {20: "A sentence (with an aside (and a second one) in it) ends here"})
     assert find_warnings(tmp_path) == [
         (
-            "warning(level=3): text.nested-parentheses: docs/x.md:20: "
+            "warning(level=3): text.nested_parentheses: docs/x.md:20: "
             "a parenthesis inside another: the outer one opens on line 20 and closes on line 20"
         )
     ]
@@ -742,7 +742,7 @@ def test_a_pair_inside_a_table_cell_warns(tmp_path: Path):
     )
     assert find_warnings(tmp_path) == [
         (
-            "warning(level=3): text.nested-parentheses: docs/x.md:9: "
+            "warning(level=3): text.nested_parentheses: docs/x.md:9: "
             "a parenthesis inside another: the outer one opens on line 9 and closes on line 9"
         )
     ]
@@ -761,7 +761,7 @@ def test_a_table_row_gets_one_warning_however_many_cells_hold_inner_pairs(tmp_pa
     )
     assert find_warnings(tmp_path) == [
         (
-            "warning(level=3): text.nested-parentheses: docs/x.md:9: "
+            "warning(level=3): text.nested_parentheses: docs/x.md:9: "
             "a parenthesis inside another: the outer one opens on line 9 and closes on line 9"
         )
     ]
@@ -771,7 +771,7 @@ def test_a_line_gets_one_warning_however_many_inner_pairs(tmp_path: Path):
     write_doc_at_lines(tmp_path, "x.md", {7: "A (b (c) and (d) and (e)) f"}, **SHORT_FRONT_MATTER)
     assert find_warnings(tmp_path) == [
         (
-            "warning(level=3): text.nested-parentheses: docs/x.md:7: "
+            "warning(level=3): text.nested_parentheses: docs/x.md:7: "
             "a parenthesis inside another: the outer one opens on line 7 and closes on line 7"
         )
     ]
@@ -784,10 +784,10 @@ def test_a_line_gets_one_warning_however_many_inner_pairs(tmp_path: Path):
             make_line(900, " an aside (and (another one)) "),
             [
                 (
-                    "warning(level=3): text.nested-parentheses: docs/x.md:7: "
+                    "warning(level=3): text.nested_parentheses: docs/x.md:7: "
                     "a parenthesis inside another: the outer one opens on line 7 and closes on line 7"
                 ),
-                "warning(level=2): text.line-length: docs/x.md:7: line of 900 characters, 12% over the limit of 800",
+                "warning(level=2): text.line_length: docs/x.md:7: line of 900 characters, 12% over the limit of 800",
             ],
             id="line length",
         ),
@@ -795,11 +795,11 @@ def test_a_line_gets_one_warning_however_many_inner_pairs(tmp_path: Path):
             make_line(150, " an aside (and (another one)). Then "),
             [
                 (
-                    "warning(level=2): text.sentences-per-line: docs/x.md:7: "
+                    "warning(level=2): text.sentences_per_line: docs/x.md:7: "
                     "2 sentences on one line of 150 characters; a line over 120 characters holds one sentence"
                 ),
                 (
-                    "warning(level=3): text.nested-parentheses: docs/x.md:7: "
+                    "warning(level=3): text.nested_parentheses: docs/x.md:7: "
                     "a parenthesis inside another: the outer one opens on line 7 and closes on line 7"
                 ),
             ],
@@ -821,11 +821,11 @@ def test_a_cell_over_the_limit_with_a_nested_pair_gets_both_warnings(tmp_path: P
     )
     assert find_warnings(tmp_path) == [
         (
-            "warning(level=3): text.nested-parentheses: docs/x.md:9: "
+            "warning(level=3): text.nested_parentheses: docs/x.md:9: "
             "a parenthesis inside another: the outer one opens on line 9 and closes on line 9"
         ),
         (
-            "warning(level=1): text.table-cell-length: docs/x.md:9: "
+            "warning(level=1): text.table_cell_length: docs/x.md:9: "
             "table cell 2 of 250 characters, 25% over the limit of 200"
         ),
     ]
@@ -839,7 +839,7 @@ def test_an_outer_pair_closed_on_a_later_line_is_named_by_its_lines(tmp_path: Pa
     )
     assert find_warnings(tmp_path) == [
         (
-            "warning(level=3): text.nested-parentheses: docs/x.md:21: "
+            "warning(level=3): text.nested_parentheses: docs/x.md:21: "
             "a parenthesis inside another: the outer one opens on line 20 and closes on line 21"
         )
     ]
@@ -862,7 +862,7 @@ def test_an_unclosed_outer_parenthesis_runs_to_the_end_of_its_text_block(tmp_pat
     )
     assert find_warnings(tmp_path) == [
         (
-            "warning(level=3): text.nested-parentheses: docs/x.md:12: a parenthesis inside another: "
+            "warning(level=3): text.nested_parentheses: docs/x.md:12: a parenthesis inside another: "
             "the outer one opens on line 9 and is not closed before its text block ends on line 14"
         )
     ]
@@ -903,7 +903,7 @@ def test_three_levels_name_the_outermost_parenthesis(tmp_path: Path):
     )
     assert find_warnings(tmp_path) == [
         (
-            "warning(level=3): text.nested-parentheses: docs/x.md:8: "
+            "warning(level=3): text.nested_parentheses: docs/x.md:8: "
             "a parenthesis inside another: the outer one opens on line 7 and closes on line 9"
         )
     ]
@@ -913,7 +913,7 @@ def test_parentheses_in_link_text_are_looked_at(tmp_path: Path):
     write_doc_at_lines(tmp_path, "x.md", {FIRST_BODY_LINE_NUMBER: "Read [see (a (b))](x.md) now"})
     assert find_warnings(tmp_path) == [
         (
-            f"warning(level=3): text.nested-parentheses: docs/x.md:{FIRST_BODY_LINE_NUMBER}: "
+            f"warning(level=3): text.nested_parentheses: docs/x.md:{FIRST_BODY_LINE_NUMBER}: "
             f"a parenthesis inside another: the outer one opens on line {FIRST_BODY_LINE_NUMBER} "
             f"and closes on line {FIRST_BODY_LINE_NUMBER}"
         )
@@ -922,7 +922,7 @@ def test_parentheses_in_link_text_are_looked_at(tmp_path: Path):
 
 def test_a_nested_parenthesis_fails_with_fail_on_3(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
     write_guides(docs_tree)
-    write_settings(docs_tree, "[check]\nfail-on = 3\n")
+    write_settings(docs_tree, "[check]\nfail_on = 3\n")
     write_doc_at_lines(
         docs_tree,
         "guides/setup.md",
@@ -931,7 +931,7 @@ def test_a_nested_parenthesis_fails_with_fail_on_3(docs_tree: Path, capsys: pyte
     assert main(["--repo", str(docs_tree), "check"]) == 1
     assert capsys.readouterr() == (
         (
-            "warning(level=3): text.nested-parentheses: docs/guides/setup.md:12: "
+            "warning(level=3): text.nested_parentheses: docs/guides/setup.md:12: "
             "a parenthesis inside another: the outer one opens on line 12 and closes on line 12\n"
         ),
         "1 warning(s)\n",
@@ -941,10 +941,10 @@ def test_a_nested_parenthesis_fails_with_fail_on_3(docs_tree: Path, capsys: pyte
 @pytest.mark.parametrize(
     ("kind_name", "part_type"),
     [
-        ("text.line-length", LineLengthCheck),
-        ("text.table-cell-length", TableCellLengthCheck),
-        ("text.sentences-per-line", SentencesPerLineCheck),
-        ("text.nested-parentheses", NestedParenthesesCheck),
+        ("text.line_length", LineLengthCheck),
+        ("text.table_cell_length", TableCellLengthCheck),
+        ("text.sentences_per_line", SentencesPerLineCheck),
+        ("text.nested_parentheses", NestedParenthesesCheck),
     ],
 )
 def test_a_text_kind_at_level_0_has_no_part_in_the_text_block_checks(
@@ -965,10 +965,10 @@ def test_a_text_kind_at_level_0_has_no_part_in_the_text_block_checks(
 def test_with_every_text_kind_and_doc_size_at_level_0_no_text_check_is_made(tmp_path: Path):
     write_settings(
         tmp_path,
-        "[check.warnings.text.line-length]\nlevel = 0\n"
-        "[check.warnings.text.table-cell-length]\nlevel = 0\n"
-        "[check.warnings.text.sentences-per-line]\nlevel = 0\n"
-        "[check.warnings.text.nested-parentheses]\nlevel = 0\n"
+        "[check.warnings.text.line_length]\nlevel = 0\n"
+        "[check.warnings.text.table_cell_length]\nlevel = 0\n"
+        "[check.warnings.text.sentences_per_line]\nlevel = 0\n"
+        "[check.warnings.text.nested_parentheses]\nlevel = 0\n"
         "[check.warnings.doc.size]\nlevel = 0\n",
     )
     assert not any(

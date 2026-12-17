@@ -66,7 +66,7 @@ The known cases, each with what its reason says:
 - A package directory directly inside a code directory whose name Python cannot import (letters, digits and underscores, not starting with a digit, not a reserved word such as `class`), such as `src/a.b`: the directory's name is not a valid Python package name.
   Only these top-level names are checked; subpackages are loaded as the code reference's reader handles them.
   With no valid package left, the code reference has no modules.
-- A path in `code-dirs` that is a symlink pointing to a file instead of a directory: the symlink leads to a file, not a directory.
+- A path in `code_dirs` that is a symlink pointing to a file instead of a directory: the symlink leads to a file, not a directory.
   That path is left out.
 - A link with nothing after `code:`, such as `[see](code:)`, in a doc's text: the `code:` link has no target.
   It is shown as its text, with no link and no marker.

@@ -82,9 +82,9 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 ## Versions from tags only
 
 By default every commit that touches a doc is a version of it, so a doc with a long history has many versions, pages and diffs.
-A project that releases with git tags can set `versions = "tags"` in `[versioning.git]` to keep only the versions that were current at a tag; `tag-pattern`, which it then requires, names the tags that count, such as `v*` for tags like `v1.2.0`.
+A project that releases with git tags can set `versions = "tags"` in `[versioning.git]` to keep only the versions that were current at a tag; `tag_pattern`, which it then requires, names the tags that count, such as `v*` for tags like `v1.2.0`.
 
-- **DSR-38** With `versions = "tags"`, a doc's versions are, for each tag matching `tag-pattern` on the [main line of history](glossary.md) of the built ref, the newest commit at or before the tag that touches the doc.
+- **DSR-38** With `versions = "tags"`, a doc's versions are, for each tag matching `tag_pattern` on the [main line of history](glossary.md) of the built ref, the newest commit at or before the tag that touches the doc.
   A matching tag on a commit off the main line, such as one inside a merged branch, does not count.
   A tag whose commit does not touch the doc keeps the version the doc had then, and tags that keep the same version give it once, under the first of those tags.
   When the newest commit at or before a tag that touches the doc deletes it, that tag gives the doc no version.

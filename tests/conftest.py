@@ -120,7 +120,7 @@ IGNORED_IMPLEMENTED_MESSAGE = (
     "mislead a reader"
 )
 SCENARIO_IMPLEMENTED_WARNING = (
-    "warning(level=2): front-matter.ignored-build-status: docs/scenarios/import.md:1: " + IGNORED_IMPLEMENTED_MESSAGE
+    "warning(level=2): front_matter.ignored_build_status: docs/scenarios/import.md:1: " + IGNORED_IMPLEMENTED_MESSAGE
 )
 
 
@@ -539,7 +539,7 @@ def code_tree(docs_tree: Path) -> Path:
         docs_tree: Tree the project settings and the sample package are written into.
     """
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
-        'source-url = "https://github.com/o/r"\ncode-dirs = ["tools/*/src"]\n\n[code-components]\nsample = ["core"]\n',
+        'source_url = "https://github.com/o/r"\ncode_dirs = ["tools/*/src"]\n\n[code_components]\nsample = ["core"]\n',
         encoding="utf-8",
     )
     pkg = docs_tree / "tools/sample/src/sample"
@@ -557,7 +557,7 @@ def code_tree(docs_tree: Path) -> Path:
 
 @pytest.fixture
 def example_tree(docs_tree: Path) -> Path:
-    """``docs_tree`` plus a ``docspecsite.toml`` with ``code-dirs = ["src"]`` and the package ``src/example``.
+    """``docs_tree`` plus a ``docspecsite.toml`` with ``code_dirs = ["src"]`` and the package ``src/example``.
 
     The package is the one of the code reference's scenarios: ``example.build`` defines ``SiteBuilder`` (with
     ``__init__``, ``attempt``, the property ``size``, the attribute ``theme`` and the private ``_flush``),
@@ -569,7 +569,7 @@ def example_tree(docs_tree: Path) -> Path:
         docs_tree: Tree the settings and the package are written into.
     """
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
-        'source-url = "https://github.com/o/r"\ncode-dirs = ["src"]\n', encoding="utf-8"
+        'source_url = "https://github.com/o/r"\ncode_dirs = ["src"]\n', encoding="utf-8"
     )
     package = docs_tree / "src/example"
     package.mkdir(parents=True)
@@ -665,14 +665,14 @@ def write_run_docstring(root: Path, docstring: str, signature: str = "run(path: 
 
 
 def set_inherited_members(root: Path, value: str) -> None:
-    """Add the ``[code-reference]`` section with an ``inherited-members`` value to a tree's ``docspecsite.toml``.
+    """Add the ``[code_reference]`` section with an ``inherited_members`` value to a tree's ``docspecsite.toml``.
 
     Args:
         root: Tree whose settings file exists.
         value: The setting's value, such as ``none``.
     """
     edit_text(
-        root / ProjectConfig.CONFIG_FILE, lambda text: f'{text}\n[code-reference]\ninherited-members = "{value}"\n'
+        root / ProjectConfig.CONFIG_FILE, lambda text: f'{text}\n[code_reference]\ninherited_members = "{value}"\n'
     )
 
 
@@ -680,9 +680,9 @@ def move_sample_package_to_root(root: Path) -> None:
     """Move ``code_tree``'s sample package to the repo root and name the root as the code directory.
 
     Args:
-        root: Tree made by ``code_tree``; its ``docspecsite.toml`` is rewritten with ``code-dirs = ["."]``.
+        root: Tree made by ``code_tree``; its ``docspecsite.toml`` is rewritten with ``code_dirs = ["."]``.
     """
     (root / "tools/sample/src/sample").rename(root / "sample")
     edit_text(
-        root / ProjectConfig.CONFIG_FILE, lambda text: text.replace('code-dirs = ["tools/*/src"]', 'code-dirs = ["."]')
+        root / ProjectConfig.CONFIG_FILE, lambda text: text.replace('code_dirs = ["tools/*/src"]', 'code_dirs = ["."]')
     )

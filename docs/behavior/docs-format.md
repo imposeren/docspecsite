@@ -41,7 +41,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   These rules are not checked in a doc whose front matter is missing or does not load: that is already a problem of its own.
   The site shows the title as the page's heading; for a doc without a title, it shows the front matter's `title` instead.
 - **DSR-33** Every doc under `docs/architecture/decisions/` other than an `index.md` is an ADR, and its file name is `<PREFIX>-NNNN-<slug>.md` ([meta/structure.md](../meta/structure.md#adr-ids)).
-  `PREFIX` is the repo's own prefix (`adr-prefix`) or the prefix of an external ADR (`external-adr-prefixes`).
+  `PREFIX` is the repo's own prefix (`adr_prefix`) or the prefix of an external ADR (`external_adr_prefixes`).
   An external ADR comes into the repo from somewhere else, such as the template the repo was created from or another project, and keeps the ID it has there.
   `NNNN` is four digits; the slug is lowercase words separated by `-`.
   Any other name is a problem, also when the doc's front matter does not load.
@@ -66,7 +66,7 @@ Which docs these are is the method's rule, not a project setting.
   The check gives one warning for a `status` that holds `implemented`.
   The value is ignored, but nobody keeps it true, so it can mislead a reader: in a scenario doc once the doc that owns its rules changes, and in a glossary once the glossary gains a term for something not built yet ([check.md](commands/check.md#docs-without-a-build-status)).
   `specified` and `changed` are ignored without a warning.
-  The warning's kind is `front-matter.ignored-build-status`, and its level is in [check-warnings.md](check-warnings.md#front-matterignored-build-status).
+  The warning's kind is `front_matter.ignored_build_status`, and its level is in [check-warnings.md](check-warnings.md#front_matterignored_build_status).
 
   A current, `draft` or `parked-draft` scenario doc names in its `related` front-matter field at least one behavior or ui doc that has a build status and is neither `deprecated` nor `redirect`: the docs whose rules it gives cases for ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)).
   The check reports a list that names no such doc; a missing or malformed `related` gets only its own front-matter problem, and the rule skips an `index.md`, whose children carry the links, and a doc whose `status` the check reports.

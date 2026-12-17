@@ -1,6 +1,6 @@
 ---
 title: Check warnings and their levels
-summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail-on` threshold decide whether a warning fails the check.
+summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail_on` threshold decide whether a warning fails the check.
 layer: behavior
 status: implemented
 milestone: hardening
@@ -56,7 +56,7 @@ The fail-on of one run of the check comes from the first of these that is given:
 
 1. The command line: `--fail-on <n>`, or `--strict`, which is the same as `--fail-on 1` ([check.md](commands/check.md#warnings)).
    Giving both is a command-line error.
-2. `fail-on` in the `[check]` table of `docspecsite.toml` ([configuration.md](configuration.md#check)).
+2. `fail_on` in the `[check]` table of `docspecsite.toml` ([configuration.md](configuration.md#check)).
 3. The default, 0.
 
 ```mermaid
@@ -64,7 +64,7 @@ flowchart TD
   A{"--fail-on and --strict both given?"} -- yes --> E["command-line error"]
   A -- no --> B{"--fail-on or --strict given?"}
   B -- yes --> V["that value, --strict as 1"]
-  B -- no --> C{"fail-on set in the [check] table?"}
+  B -- no --> C{"fail_on set in the [check] table?"}
   C -- yes --> S["that value"]
   C -- no --> Z["0"]
 ```
@@ -79,15 +79,15 @@ The area only groups the names: no setting or behavior belongs to an area.
 
 | Kind | Default level | Default limit | Reports |
 | -- | -- | -- | -- |
-| `text.table-cell-length` | 1 | 200 characters | A table cell longer than the limit. |
-| `code.ambiguous-role` | 1 | none | A role in a docstring whose target matches several code elements, with the code check only. |
-| `front-matter.ignored-build-status` | 2 | none | `implemented` in the `status` field of a doc without a build status ([DSR-53](docs-format.md#docs-without-a-build-status)). |
-| `text.line-length` | 2 | 800 characters | A line longer than the limit. |
-| `text.sentences-per-line` | 2 | 120 characters | A line longer than the limit that holds more than one sentence. |
+| `text.table_cell_length` | 1 | 200 characters | A table cell longer than the limit. |
+| `code.ambiguous_role` | 1 | none | A role in a docstring whose target matches several code elements, with the code check only. |
+| `front_matter.ignored_build_status` | 2 | none | `implemented` in the `status` field of a doc without a build status ([DSR-53](docs-format.md#docs-without-a-build-status)). |
+| `text.line_length` | 2 | 800 characters | A line longer than the limit. |
+| `text.sentences_per_line` | 2 | 120 characters | A line longer than the limit that holds more than one sentence. |
 | `doc.size` | 2 | 30,000 characters | A doc file longer than the limit. |
-| `text.nested-parentheses` | 3 | none | A parenthesis inside another. |
+| `text.nested_parentheses` | 3 | none | A parenthesis inside another. |
 
-`text.sentences-per-line` is at level 2 so that a misread sentence end never fails a project whose fail-on is 3.
+`text.sentences_per_line` is at level 2 so that a misread sentence end never fails a project whose fail-on is 3.
 `doc.size` is at level 2 for the same reason: a big doc never fails there, and whether to split it stays advice.
 
 How a warning is printed, with its level and kind, is in [check.md](commands/check.md#warnings).
@@ -102,9 +102,9 @@ A message of a kind that measures a length gives the measure, the limit and how 
 The four `text.*` kinds read only the text a reader of the rendered doc sees, part by part, and `doc.size` reads the file:
 
 - **Lines.** Each line of a paragraph, of a list item's text, of a heading or of a block quote's text.
-  `text.line-length`, `text.sentences-per-line` and `text.nested-parentheses` read them.
+  `text.line_length`, `text.sentences_per_line` and `text.nested_parentheses` read them.
 - **Table cells.** Each cell of a table, header cells included, on its own.
-  `text.table-cell-length` and `text.nested-parentheses` read them.
+  `text.table_cell_length` and `text.nested_parentheses` read them.
 - **The file.** `doc.size` reads the whole file.
 
 The four `text.*` kinds do not read these; `doc.size` is the exception and counts them all:
@@ -139,17 +139,17 @@ Some forms count in a way of their own:
 A length is the number of characters of the visible text.
 The visible text follows the rules above, not a browser's rendering, so a count can differ from what a browser shows.
 
-## `text.line-length`
+## `text.line_length`
 
 A line whose visible text is longer than the limit gets one warning on that line.
 
-## `text.table-cell-length`
+## `text.table_cell_length`
 
 A table cell whose visible text is longer than the limit gets one warning on the line of its row.
 The message names the cell by its column number, counted from 1.
 Spaces around a cell's text do not count.
 
-## `text.sentences-per-line`
+## `text.sentences_per_line`
 
 A line gets one warning when both of these hold:
 
@@ -179,7 +179,7 @@ As a regular expression over the matching text:
 \S[.?!]\s+(?=[^\W\d_]|`|\[)
 ```
 
-A project's own `sentence-end` expression replaces this one; for any expression:
+A project's own `sentence_end` expression replaces this one; for any expression:
 
 - the end mark of a match is its last `.`, `?` or `!`, or its last character that is not a space when it has none of them;
 - matches may overlap, so an expression that also takes the next sentence's first letter still finds every end;
@@ -208,12 +208,12 @@ A wrongly found one gives a warning at the kind's level, 2 by default, which rew
 
 Two settings of this kind change how sentence ends are found ([configuration.md](configuration.md#check)):
 
-- `extra-abbreviations` adds abbreviations to the built-in ones, each written with its final period.
+- `extra_abbreviations` adds abbreviations to the built-in ones, each written with its final period.
   An entry without a final period gets one, so `"approx"` works like `"approx."`.
-- `sentence-end` replaces the default regular expression with the project's own, looked for in the same matching text; an expression that can match an empty string anywhere in a line is a wrong value.
+- `sentence_end` replaces the default regular expression with the project's own, looked for in the same matching text; an expression that can match an empty string anywhere in a line is a wrong value.
   The two cases above, abbreviations and bold labels, apply to its matches too.
 
-## `text.nested-parentheses`
+## `text.nested_parentheses`
 
 Parentheses are looked for in text blocks.
 A text block is one paragraph, heading or table cell, with its lines taken together.
@@ -243,12 +243,12 @@ So a stray `(` that is never closed, and so holds the text after it, shows up as
 A doc whose file is longer than the limit gets one warning, without a line number, since it is about the whole file.
 The measure is the number of characters of the whole file, front matter and code blocks included.
 
-## `front-matter.ignored-build-status`
+## `front_matter.ignored_build_status`
 
 A doc without a build status gets this warning when its `status` field holds `implemented`, as [DSR-53](docs-format.md#docs-without-a-build-status) says.
 The warning is on the doc's first line, and what its message tells, the same for every doc without a build status, is in [check.md](commands/check.md#docs-without-a-build-status).
 
-## `code.ambiguous-role`
+## `code.ambiguous_role`
 
 With the code check ([check.md](commands/check.md#what-the-check-reports)), a role in a docstring whose target matches several code elements by the end of their dotted paths gets this warning, on its code file and line.
 What its message tells is in [check.md](commands/check.md#what-the-check-reports).
@@ -256,18 +256,18 @@ What its message tells is in [check.md](commands/check.md#what-the-check-reports
 ## What it does not do
 
 - It does not exempt one line or one doc from a warning: a line is reworded, or the kind's level or limit is set for the whole project.
-  An exemption is not needed for a misread sentence end: at its default level 2, `text.sentences-per-line` never fails a project whose fail-on is 3, and rewording the line or adding an abbreviation removes the warning.
+  An exemption is not needed for a misread sentence end: at its default level 2, `text.sentences_per_line` never fails a project whose fail-on is 3, and rewording the line or adding an abbreviation removes the warning.
 - It has no limits per layer or per path.
   A kind's settings are a table of their own, so such a limit can be added later without a new layout.
 - It does not count sentences in table cells.
   A table cell cannot hold a line break, so a cell has no way to put each sentence on a line of its own.
 - It knows only the end marks `.`, `?` and `!` and the parentheses `(` and `)`.
-  The `sentence-end` setting covers other end marks.
+  The `sentence_end` setting covers other end marks.
 - `build` has no levels: its warnings and its own `--strict` work as [build.md](commands/build.md) says.
 
 ## See also
 
 - [check.md](commands/check.md#warnings) — how the check prints warnings, `--fail-on` and `--strict`, and the exit code.
-- [configuration.md](configuration.md#check) — the `[check]` settings: fail-on, and each kind's level, limit and sentence-end settings.
+- [configuration.md](configuration.md#check) — the `[check]` settings: fail_on, and each kind's level, limit and sentence_end settings.
 - [meta/authoring.md](../meta/authoring.md#line-breaks) — the writing rules these warnings report on.
 - [architecture/check-warnings.md](../architecture/check-warnings.md) — how the warnings, their levels and the text measures are built.

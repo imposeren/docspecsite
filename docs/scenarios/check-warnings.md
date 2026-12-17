@@ -14,7 +14,7 @@ related:
 
 # Check warnings and their levels — scenarios
 
-These scenarios pin down how a warning's level and the `fail-on` threshold decide the exit code of `docspecsite check`, and what the five text warning kinds measure ([DSR-54, DSR-55](../behavior/check-warnings.md#requirements)).
+These scenarios pin down how a warning's level and the `fail_on` threshold decide the exit code of `docspecsite check`, and what the five text warning kinds measure ([DSR-54, DSR-55](../behavior/check-warnings.md#requirements)).
 They use the default limits and levels unless a case says otherwise.
 Cases for the warning that the check gives for an ignored build status are in [commands/check.md](commands/check.md#warnings-in-the-check).
 Invalid settings and invalid options have no cases here; [The warning settings](#the-warning-settings) only shows that the other commands skip the `[check]` table.
@@ -31,11 +31,11 @@ Feature: Levels and fail-on
 
   Background:
     Given a doc "docs/guides/setup.md" with one line of 900 characters that holds one sentence
-    And the kind "text.line-length" has its default level 2
+    And the kind "text.line_length" has its default level 2
 
   Scenario Outline: A warning fails the check only at or above fail-on
     Given no doc has a problem
-    And "docspecsite.toml" sets "fail-on" to <fail-on> in its "[check]" table
+    And "docspecsite.toml" sets "fail_on" to <fail-on> in its "[check]" table
     When I run the check
     Then the output is one warning line for "docs/guides/setup.md"
     And the exit code is <exit>
@@ -49,14 +49,14 @@ Feature: Levels and fail-on
 
   Scenario: Without a fail-on setting no warning fails the check
     Given no doc has a problem
-    And "docspecsite.toml" has no "fail-on" setting
+    And "docspecsite.toml" has no "fail_on" setting
     When I run the check
     Then the output is one warning line for "docs/guides/setup.md"
     And the exit code is 0
 
   Scenario: A problem fails the check whatever the fail-on
     Given the doc "docs/guides/other.md" has a broken link
-    And "docspecsite.toml" sets "fail-on" to 0 in its "[check]" table
+    And "docspecsite.toml" sets "fail_on" to 0 in its "[check]" table
     When I run the check
     Then the problem line for "docs/guides/other.md" comes first, and the warning line after it
     And the exit code is 1
@@ -64,18 +64,18 @@ Feature: Levels and fail-on
   Scenario: Each warning line names its level and its kind
     Given no doc has a problem
     When I run the check
-    Then the output line starts with "warning(level=2): text.line-length: docs/guides/setup.md:"
+    Then the output line starts with "warning(level=2): text.line_length: docs/guides/setup.md:"
 
   Scenario: The line names the kind that the setting changes the level of
     Given no doc has a problem
-    And "docspecsite.toml" sets "level" to 3 for the kind "text.line-length"
+    And "docspecsite.toml" sets "level" to 3 for the kind "text.line_length"
     When I run the check
-    Then the output line starts with "warning(level=3): text.line-length: "
+    Then the output line starts with "warning(level=3): text.line_length: "
 
   Scenario: A kind at level 0 prints nothing and is not counted
     Given no doc has a problem
-    And "docspecsite.toml" sets "level" to 0 for the kind "text.line-length"
-    And "docspecsite.toml" sets "fail-on" to 1 in its "[check]" table
+    And "docspecsite.toml" sets "level" to 0 for the kind "text.line_length"
+    And "docspecsite.toml" sets "fail_on" to 1 in its "[check]" table
     When I run the check
     Then nothing is reported
     And the exit code is 0
@@ -96,19 +96,19 @@ Feature: Fail-on on the command line
     And no doc has a problem
 
   Scenario: --fail-on takes the place of the setting
-    Given "docspecsite.toml" sets "fail-on" to 3 in its "[check]" table
+    Given "docspecsite.toml" sets "fail_on" to 3 in its "[check]" table
     When I run the check with --fail-on 2
     Then the output is one warning line for "docs/guides/setup.md"
     And the exit code is 1
 
   Scenario: --fail-on 0 passes with warnings although the setting is set
-    Given "docspecsite.toml" sets "fail-on" to 2 in its "[check]" table
+    Given "docspecsite.toml" sets "fail_on" to 2 in its "[check]" table
     When I run the check with --fail-on 0
     Then the output is one warning line for "docs/guides/setup.md"
     And the exit code is 0
 
   Scenario: --fail-on gives a threshold when the settings give none
-    Given "docspecsite.toml" has no "fail-on" setting
+    Given "docspecsite.toml" has no "fail_on" setting
     When I run the check with --fail-on 2
     Then the exit code is 1
 
@@ -116,11 +116,11 @@ Feature: Fail-on on the command line
     Given a doc "docs/guides/table.md" with a table cell of 250 characters
     And the line of "docs/guides/setup.md" is cut to 100 characters
     When I run the check with --strict
-    Then the output is one warning line for "docs/guides/table.md", starting with "warning(level=1): text.table-cell-length: "
+    Then the output is one warning line for "docs/guides/table.md", starting with "warning(level=1): text.table_cell_length: "
     And the exit code is 1
 
   Scenario: --strict is the same as --fail-on 1
-    Given "docspecsite.toml" sets "fail-on" to 3 in its "[check]" table
+    Given "docspecsite.toml" sets "fail_on" to 3 in its "[check]" table
     When I run the check with --strict
     Then the output is one warning line for "docs/guides/setup.md"
     And the exit code is 1
@@ -143,7 +143,7 @@ Feature: Default levels with fail-on 3
   So that a big doc or a misread sentence end never blocks a commit
 
   Background:
-    Given "docspecsite.toml" sets "fail-on" to 3 in its "[check]" table
+    Given "docspecsite.toml" sets "fail_on" to 3 in its "[check]" table
     And no doc has a problem
 
   Scenario: A doc that is too big does not fail the check
@@ -155,13 +155,13 @@ Feature: Default levels with fail-on 3
   Scenario: A parenthesis inside another fails the check
     Given a doc "docs/guides/setup.md" with the line "Install it (see the note (below) first) before you start" on line 12
     When I run the check
-    Then the output is one warning line, starting with "warning(level=3): text.nested-parentheses: docs/guides/setup.md:12: "
+    Then the output is one warning line, starting with "warning(level=3): text.nested_parentheses: docs/guides/setup.md:12: "
     And the exit code is 1
 ```
 
 ## Line length
 
-A line whose visible text is longer than the limit gets one warning on that line ([text.line-length](../behavior/check-warnings.md#textline-length)).
+A line whose visible text is longer than the limit gets one warning on that line ([text.line_length](../behavior/check-warnings.md#textline_length)).
 
 ```gherkin
 Feature: Line length
@@ -171,7 +171,7 @@ Feature: Line length
 
   Background:
     Given no doc has a problem
-    And the limit of "text.line-length" is its default, 800 characters
+    And the limit of "text.line_length" is its default, 800 characters
 
   Scenario: A line at the limit passes
     Given a doc with a paragraph line of 800 characters
@@ -181,7 +181,7 @@ Feature: Line length
   Scenario: A line over the limit warns with the share over the limit
     Given a doc "docs/behavior/commands/check.md" with a paragraph line of 1674 characters on line 39
     When I run the check
-    Then the output is one "text.line-length" warning line for "docs/behavior/commands/check.md:39", at level 2
+    Then the output is one "text.line_length" warning line for "docs/behavior/commands/check.md:39", at level 2
     And the warning says that the line has 1674 characters, 109% over the limit of 800
 
   Scenario: The share is rounded down to a whole percent
@@ -192,11 +192,11 @@ Feature: Line length
   Scenario: A line less than one percent over the limit is just over
     Given a doc "docs/guides/setup.md" with a paragraph line of 805 characters on line 7
     When I run the check
-    Then the output is one "text.line-length" warning line for "docs/guides/setup.md:7", at level 2
+    Then the output is one "text.line_length" warning line for "docs/guides/setup.md:7", at level 2
     And the warning says that the line has 805 characters, just over the limit of 800
 
   Scenario: A setting changes the limit
-    Given "docspecsite.toml" sets "limit" to 100 for the kind "text.line-length"
+    Given "docspecsite.toml" sets "limit" to 100 for the kind "text.line_length"
     And a doc with a paragraph line of 101 characters
     When I run the check
     Then the warning says that the line has 101 characters, 1% over the limit of 100
@@ -204,7 +204,7 @@ Feature: Line length
   Scenario Outline: A heading, a list item and a block quote text are lines too
     Given a doc with <block> of 900 characters
     When I run the check
-    Then the output is one "text.line-length" warning line
+    Then the output is one "text.line_length" warning line
 
     Examples:
       | block                         |
@@ -225,12 +225,12 @@ Feature: Line length
   Scenario: A code span counts toward the length
     Given a doc with a paragraph line of 300 characters of text and a code span of 600 characters
     When I run the check
-    Then the output is one "text.line-length" warning line
+    Then the output is one "text.line_length" warning line
 
   Scenario: The text of a link and the alternative text of an image count
     Given a doc with a paragraph line of 400 characters of text, a link with 300 characters of text and an image with 200 characters of alternative text
     When I run the check
-    Then the output is one "text.line-length" warning line
+    Then the output is one "text.line_length" warning line
 
   Scenario: A table row is not measured as a line
     Given a doc with a table row of five cells of 180 characters each
@@ -252,7 +252,7 @@ Feature: Line length
 
 ## Table cells
 
-A table cell longer than the limit gets one warning on the line of its row ([text.table-cell-length](../behavior/check-warnings.md#texttable-cell-length)).
+A table cell longer than the limit gets one warning on the line of its row ([text.table_cell_length](../behavior/check-warnings.md#texttable_cell_length)).
 
 ```gherkin
 Feature: Table cell length
@@ -262,7 +262,7 @@ Feature: Table cell length
 
   Background:
     Given no doc has a problem
-    And the limit of "text.table-cell-length" is its default, 200 characters
+    And the limit of "text.table_cell_length" is its default, 200 characters
 
   Scenario: A cell at the limit passes
     Given a doc with a table whose third cell in a row has 200 characters
@@ -272,7 +272,7 @@ Feature: Table cell length
   Scenario: A cell over the limit warns on the line of its row
     Given a doc "docs/architecture/statuses.md" with a table row on line 41 whose third cell has 203 characters
     When I run the check
-    Then the output is one "text.table-cell-length" warning line for "docs/architecture/statuses.md:41", at level 1
+    Then the output is one "text.table_cell_length" warning line for "docs/architecture/statuses.md:41", at level 1
     And the warning says that table cell 3 has 203 characters, 1% over the limit of 200
 
   Scenario: A cell less than one percent over the limit is just over
@@ -288,7 +288,7 @@ Feature: Table cell length
   Scenario: A header cell is measured like any other cell
     Given a doc with a table whose second header cell has 250 characters
     When I run the check
-    Then the output is one warning line, starting with "warning(level=1): text.table-cell-length: "
+    Then the output is one warning line, starting with "warning(level=1): text.table_cell_length: "
     And the warning names table cell 2
 
   Scenario: A link target in a cell does not count toward its length
@@ -344,12 +344,12 @@ Feature: Doc size
     When I run the check
     Then the output is two warning lines
     And the first is the "doc.size" warning for "docs/guides/big.md"
-    And the second is the "text.line-length" warning for "docs/guides/big.md:3"
+    And the second is the "text.line_length" warning for "docs/guides/big.md:3"
 ```
 
 ## Sentences on a line
 
-A line over the limit that holds more than one sentence gets one warning ([text.sentences-per-line](../behavior/check-warnings.md#textsentences-per-line), [Where a sentence ends](../behavior/check-warnings.md#where-a-sentence-ends)).
+A line over the limit that holds more than one sentence gets one warning ([text.sentences_per_line](../behavior/check-warnings.md#textsentences_per_line), [Where a sentence ends](../behavior/check-warnings.md#where-a-sentence-ends)).
 
 ```gherkin
 Feature: Sentences on a line
@@ -359,7 +359,7 @@ Feature: Sentences on a line
 
   Background:
     Given no doc has a problem
-    And the limit of "text.sentences-per-line" is its default, 120 characters
+    And the limit of "text.sentences_per_line" is its default, 120 characters
 
   Scenario: Two sentences on a short line pass
     Given a doc with the line "The first sentence is short. The second one is short too."
@@ -379,13 +379,13 @@ Feature: Sentences on a line
   Scenario: A long line with three sentences warns
     Given a doc "docs/behavior/site.md" with a line on line 55 of 412 characters that holds three sentences
     When I run the check
-    Then the output is one "text.sentences-per-line" warning line for "docs/behavior/site.md:55", at level 2
+    Then the output is one "text.sentences_per_line" warning line for "docs/behavior/site.md:55", at level 2
     And the warning says that the line of 412 characters holds 3 sentences, while a line over 120 characters holds one
 
   Scenario Outline: The end of a sentence is found with any end mark
     Given a doc with a line of 150 characters that holds one sentence end "<end>" followed by a space and the next sentence
     When I run the check
-    Then the output is one "text.sentences-per-line" warning line, naming 2 sentences
+    Then the output is one "text.sentences_per_line" warning line, naming 2 sentences
 
     Examples:
       | end |
@@ -396,7 +396,7 @@ Feature: Sentences on a line
   Scenario: The next sentence may start with a lower-case letter
     Given a doc with a line of 150 characters that holds "the end. the next" in its middle
     When I run the check
-    Then the output is one "text.sentences-per-line" warning line, naming 2 sentences
+    Then the output is one "text.sentences_per_line" warning line, naming 2 sentences
 
   Scenario Outline: A sentence end is not counted when the next text does not start a sentence
     Given a doc with a line of 150 characters that holds "<text>" in its middle and no other sentence end
@@ -426,7 +426,7 @@ Feature: Sentences on a line
   Scenario Outline: A code span or a link may start the next sentence
     Given a doc with a line of 150 characters that holds "<text>" in its middle
     When I run the check
-    Then the output is one "text.sentences-per-line" warning line, naming 2 sentences
+    Then the output is one "text.sentences_per_line" warning line, naming 2 sentences
 
     Examples:
       | text                            |
@@ -451,10 +451,10 @@ Feature: Sentences on a line
   Scenario: A bold run in the middle of a line gives no exception
     Given a doc with a line of 150 characters that holds "Some text. **A bold run.** More text"
     When I run the check
-    Then the output is one "text.sentences-per-line" warning line
+    Then the output is one "text.sentences_per_line" warning line
 
   Scenario Outline: A project adds an abbreviation
-    Given "docspecsite.toml" sets "extra-abbreviations" to ["<entry>"] for the kind "text.sentences-per-line"
+    Given "docspecsite.toml" sets "extra_abbreviations" to ["<entry>"] for the kind "text.sentences_per_line"
     And a doc with a line of 150 characters that holds "approx. a hundred" in its middle and no other sentence end
     When I run the check
     Then nothing is reported
@@ -467,16 +467,16 @@ Feature: Sentences on a line
   Scenario: Without the setting the same abbreviation ends a sentence
     Given a doc with a line of 150 characters that holds "approx. a hundred" in its middle and no other sentence end
     When I run the check
-    Then the output is one "text.sentences-per-line" warning line, naming 2 sentences
+    Then the output is one "text.sentences_per_line" warning line, naming 2 sentences
 
   Scenario: A project replaces the sentence end
-    Given "docspecsite.toml" sets "sentence-end" to "\\S;\\s+" for the kind "text.sentences-per-line"
+    Given "docspecsite.toml" sets "sentence_end" to "\\S;\\s+" for the kind "text.sentences_per_line"
     And a doc with a line of 150 characters that holds "one; two" in its middle and no other end mark
     When I run the check
-    Then the output is one "text.sentences-per-line" warning line, naming 2 sentences
+    Then the output is one "text.sentences_per_line" warning line, naming 2 sentences
 
   Scenario: The abbreviations and the bold label apply to a replaced sentence end
-    Given "docspecsite.toml" sets "sentence-end" to "\\S[.?!]\\s+" for the kind "text.sentences-per-line"
+    Given "docspecsite.toml" sets "sentence_end" to "\\S[.?!]\\s+" for the kind "text.sentences_per_line"
     And a doc with a line of 150 characters that holds "e.g. 12 items" in its middle and no other sentence end
     When I run the check
     Then nothing is reported
@@ -484,7 +484,7 @@ Feature: Sentences on a line
 
 ## Parentheses
 
-A parenthesis inside another gets a warning on the line where the inner one opens ([text.nested-parentheses](../behavior/check-warnings.md#textnested-parentheses)).
+A parenthesis inside another gets a warning on the line where the inner one opens ([text.nested_parentheses](../behavior/check-warnings.md#textnested_parentheses)).
 
 ```gherkin
 Feature: Parentheses inside parentheses
@@ -498,7 +498,7 @@ Feature: Parentheses inside parentheses
   Scenario: A pair inside a pair warns
     Given a doc "docs/x.md" with the line "A sentence (with an aside (and a second one) in it) ends here" on line 20
     When I run the check
-    Then the output is one warning line, starting with "warning(level=3): text.nested-parentheses: docs/x.md:20: "
+    Then the output is one warning line, starting with "warning(level=3): text.nested_parentheses: docs/x.md:20: "
 
   Scenario: Pairs next to each other pass
     Given a doc "docs/x.md" with the line "A sentence (with one aside) and (another one) ends here"
@@ -508,7 +508,7 @@ Feature: Parentheses inside parentheses
   Scenario: A pair inside a table cell warns
     Given a doc "docs/x.md" with a table cell "an aside (and (another one))" on line 8
     When I run the check
-    Then the output is one "text.nested-parentheses" warning line for line 8
+    Then the output is one "text.nested_parentheses" warning line for line 8
 
   Scenario Outline: A closing bracket without an opening one is passed over
     Given a doc "docs/x.md" with the list item line "<line>"
@@ -538,7 +538,7 @@ Feature: Parentheses inside parentheses
   Scenario: One warning for a line, however many inner pairs open on it
     Given a doc "docs/x.md" with the line "A (b (c) and (d) and (e)) f" on line 5
     When I run the check
-    Then the output is one "text.nested-parentheses" warning line for line 5
+    Then the output is one "text.nested_parentheses" warning line for line 5
 
   Scenario: An outer pair closed on a later line is named by its lines
     Given a doc "docs/x.md" with these lines from line 20:
@@ -547,14 +547,14 @@ Feature: Parentheses inside parentheses
       holds a (second one) before it closes) ends here
       """
     When I run the check
-    Then the output is one "text.nested-parentheses" warning line for "docs/x.md:21", at level 3
+    Then the output is one "text.nested_parentheses" warning line for "docs/x.md:21", at level 3
     And the warning says that a parenthesis is inside another, which opens on line 20 and closes on line 21
 
   Scenario: An outer parenthesis that is never closed runs to the end of its text block
     Given a doc "docs/x.md" with a paragraph on lines 9 to 14, holding an opening bracket on line 9 that is never closed
     And a pair of brackets on line 12
     When I run the check
-    Then the output is one "text.nested-parentheses" warning line for "docs/x.md:12", at level 3
+    Then the output is one "text.nested_parentheses" warning line for "docs/x.md:12", at level 3
     And the warning says that a parenthesis is inside another, which opens on line 9 and is not closed before its text block ends on line 14
 
   Scenario: Each paragraph of a list item is a text block of its own
@@ -587,7 +587,7 @@ Feature: The warning settings
   So that a wrong warning setting never stops a build or a listing
 
   Scenario Outline: Other commands skip the [check] table
-    Given "docspecsite.toml" sets "fail-on" to -1 in its "[check]" table
+    Given "docspecsite.toml" sets "fail_on" to -1 in its "[check]" table
     When I <command>
     Then it reports nothing about the "[check]" table
 
@@ -615,12 +615,12 @@ Feature: The kind on every warning line
 
     Examples:
       | kind                                | level | path                   |
-      | text.table-cell-length              | 1     | docs/guides/setup.md:  |
-      | front-matter.ignored-build-status   | 2     | docs/scenarios/a.md:1: |
-      | text.line-length                    | 2     | docs/guides/setup.md:  |
-      | text.sentences-per-line             | 2     | docs/guides/setup.md:  |
+      | text.table_cell_length              | 1     | docs/guides/setup.md:  |
+      | front_matter.ignored_build_status   | 2     | docs/scenarios/a.md:1: |
+      | text.line_length                    | 2     | docs/guides/setup.md:  |
+      | text.sentences_per_line             | 2     | docs/guides/setup.md:  |
       | doc.size                            | 2     | docs/guides/setup.md:  |
-      | text.nested-parentheses             | 3     | docs/guides/setup.md:  |
+      | text.nested_parentheses             | 3     | docs/guides/setup.md:  |
 ```
 
 ## See also

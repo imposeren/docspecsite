@@ -421,7 +421,7 @@ class Resolver:
                 goes to, and which commit repository links point at.
             code: Public code elements that ``code:`` links may name, empty when the code is not loaded; None when the
                 code part is not built: ``code:`` links are then code-styled plain text, without a warning.
-            config: Settings whose ``source-url`` is the base URL of the repository on its host, to which
+            config: Settings whose ``source_url`` is the base URL of the repository on its host, to which
                 ``tree/<commit>/...`` or ``blob/<commit>/...`` is appended for links to repo files outside the site;
                 without it such links are plain text.
             front_matter_of: Gives the front matter of a link's target version, to mark links to redirect docs; None
@@ -435,7 +435,7 @@ class Resolver:
             unbuilt_part_files: Repo paths under ``docs/`` of files in found_files that the site does not copy because
                 their part is not built; they are linked on the repository host like files outside ``docs/``.
             should_warn_on_dropped_repo_link: Whether to warn about the first repository link of a latest version
-                turned into plain text for want of a ``source-url``; false when the caller reports the missing setting
+                turned into plain text for want of a ``source_url``; false when the caller reports the missing setting
                 itself.
         """
         self.history = history
@@ -483,7 +483,7 @@ class Resolver:
             warnings.warn(warning, stacklevel=2)
 
     def resolve_repo_link(self, version: Version, href: str, rest: str) -> ResolvedLink:
-        """Return a link on the repository host, or plain text if no ``source-url`` is configured.
+        """Return a link on the repository host, or plain text if no ``source_url`` is configured.
 
         The first link of a latest version turned into plain text issues a
         :exc:`~docspecsite.errors.DocspecsiteWarning` naming its version and ``href``, unless
@@ -505,7 +505,7 @@ class Resolver:
             self.is_dropped_repo_link_reported = True
             self.warn(
                 version,
-                "%s has no source-url: links to repository files, such as %s, are plain text",
+                "%s has no source_url: links to repository files, such as %s, are plain text",
                 ProjectConfig.CONFIG_FILE,
                 href,
             )

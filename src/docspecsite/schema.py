@@ -136,7 +136,7 @@ class FrontMatterValidator(DocCheck):
             return f"ADR file name must be <PREFIX>-NNNN-<slug>.md with PREFIX one of: {', '.join(adr_prefixes)}"
         return (
             "ADR file name must be <PREFIX>-NNNN-<slug>.md, and no ADR prefix is configured: "
-            "set adr-prefix or external-adr-prefixes in docspecsite.toml"
+            "set adr_prefix or external_adr_prefixes in docspecsite.toml"
         )
 
 

@@ -47,7 +47,7 @@ _INVALID_PACKAGE_NAME_WARNING = (
 )
 _NOT_FOUND_MARKER = '<span class="marker not-found">not found</span>'
 _UNKNOWN_COMPONENT_WARNING = (
-    'docspecsite.toml: "code-components" of "sample" has an unknown component: "backned"; ignored'
+    'docspecsite.toml: "code_components" of "sample" has an unknown component: "backned"; ignored'
 )
 _FIVE_SECTIONS = "Summary.\n\n" + "".join(f"## S{i}\n\n### Sub{i}\n\n" for i in range(1, 6))
 
@@ -529,8 +529,8 @@ def test_build_escapes_titles_and_subjects(repo: HistoryRepo, tmp_path: Path) ->
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("[code-components\n", "docspecsite.toml: not valid TOML: "),
-        ("source-url = 3\n", 'docspecsite.toml: "source-url" must be a string'),
+        ("[code_components\n", "docspecsite.toml: not valid TOML: "),
+        ("source_url = 3\n", 'docspecsite.toml: "source_url" must be a string'),
     ],
 )
 def test_build_invalid_config_fails(repo: HistoryRepo, tmp_path: Path, text: str, expected: str) -> None:
@@ -559,8 +559,8 @@ def test_build_code_error_is_a_warning(repo: HistoryRepo, tmp_path: Path, monkey
 
 def _commit_unknown_code_component(root: Path) -> None:
     (root / ProjectConfig.CONFIG_FILE).write_text(
-        'source-url = "https://github.com/o/r"\ncode-dirs = ["tools/*/src"]\n\n'
-        '[code-components]\nsample = ["core", "backned"]\n',
+        'source_url = "https://github.com/o/r"\ncode_dirs = ["tools/*/src"]\n\n'
+        '[code_components]\nsample = ["core", "backned"]\n',
         encoding="utf-8",
     )
     make_commit(root, "add an unknown component", "2026-11-07T12:00:00+00:00")
@@ -754,19 +754,19 @@ def test_build_reads_ref_not_worktree(repo: HistoryRepo, tmp_path: Path, rendere
     [
         ("", "No repository links.\n", [], "No repository links."),
         (
-            'source-url = "https://github.com/o/r"\n',
+            'source_url = "https://github.com/o/r"\n',
             "See [compose](../compose.yaml).\n",
             [],
             'href="https://github.com/o/r/blob/{sha}/compose.yaml"',
         ),
         (
-            'code-dirs = ["src"]\n',
+            'code_dirs = ["src"]\n',
             "No repository links.\n",
             ["links to repository files cannot be made"],
             "No repository",
         ),
         (
-            'code-dirs = ["src"]\n',
+            'code_dirs = ["src"]\n',
             "See [compose](../compose.yaml).\n",
             ["links to repository files cannot be made"],
             "See compose.",
@@ -789,8 +789,8 @@ def test_build_warns_once_without_source_url(
     with warnings.catch_warnings(record=True) as recorded:
         warnings.simplefilter("always")
         run_build(git_repo, "main", tmp_path / "site", renderer=renderer_name)
-    messages = [m for m in _get_messages(recorded) if "source-url" in m]
-    assert [m.rpartition("source-url: ")[2] for m in messages] == expected_messages
+    messages = [m for m in _get_messages(recorded) if "source_url" in m]
+    assert [m.rpartition("source_url: ")[2] for m in messages] == expected_messages
     assert expected_html.format(sha=sha) in read_site_file(tmp_path / "site", "a.html")
 
 
@@ -804,7 +804,7 @@ def test_build_does_not_warn_about_repo_links_of_old_versions(git_repo: Path, tm
     with warnings.catch_warnings(record=True) as recorded:
         warnings.simplefilter("always")
         run_build(git_repo, "main", site_dir)
-    assert not [m for m in _get_messages(recorded) if "source-url" in m]
+    assert not [m for m in _get_messages(recorded) if "source_url" in m]
     assert "See compose." in read_site_file(site_dir, f"a/v/{shorten_sha(sha)}.html")
 
 
@@ -839,9 +839,9 @@ def test_build_without_source_url_has_no_root_links(history_repo: HistoryRepo, t
     _assert_local_links_resolve(site_dir)
     assert "See compose and tpl." in read_site_file(site_dir, "meta/d.html")
     assert "Also compose." in read_site_file(site_dir, "meta/e.html")
-    assert [m for m in _get_messages(recorded) if "source-url" in m] == [
+    assert [m for m in _get_messages(recorded) if "source_url" in m] == [
         (
-            f"docs/meta/d.md@{shorten_sha(sha)}: docspecsite.toml has no source-url: "
+            f"docs/meta/d.md@{shorten_sha(sha)}: docspecsite.toml has no source_url: "
             "links to repository files, such as ../../compose.yaml, are plain text"
         )
     ]
@@ -1118,7 +1118,7 @@ def test_build_error_messages_keep_relative_paths(
 def _set_toc_min(root: Path, value: int) -> None:
     edit_text(
         root / ProjectConfig.CONFIG_FILE,
-        lambda text: f"toc-min-headings = {value}\n{text}",
+        lambda text: f"toc_min_headings = {value}\n{text}",
     )
 
 
@@ -1161,11 +1161,11 @@ def test_build_children_panel_only_on_code_pages(repo: HistoryRepo, tmp_path: Pa
 
 def test_build_warns_about_config_problems(repo: HistoryRepo, tmp_path: Path) -> None:
     root, _ = repo
-    edit_text(root / ProjectConfig.CONFIG_FILE, lambda text: f'adr_prefix = "DSS"\n{text}')
+    edit_text(root / ProjectConfig.CONFIG_FILE, lambda text: f'adr-prefix = "DSS"\n{text}')
     make_commit(root, "misspell a setting", "2026-11-07T12:00:00+00:00")
     with pytest.warns(DocspecsiteWarning) as recorded:
         run_build(root, "main", tmp_path / "site")
-    assert 'docspecsite.toml: unknown setting "adr_prefix"' in _get_messages(recorded)
+    assert 'docspecsite.toml: unknown setting "adr-prefix"' in _get_messages(recorded)
 
 
 @pytest.mark.parametrize("include_worktree", [False, True])
@@ -1173,7 +1173,7 @@ def test_build_accepts_a_byte_order_mark_in_the_config(
     repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName, *, include_worktree: bool
 ):
     root, _ = repo
-    edit_text(root / ProjectConfig.CONFIG_FILE, lambda text: f'\ufeffexternal-adr-prefixes = ["PYRF"]\n{text}')
+    edit_text(root / ProjectConfig.CONFIG_FILE, lambda text: f'\ufeffexternal_adr_prefixes = ["PYRF"]\n{text}')
     for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
         write_doc(root, f"architecture/decisions/{name}", "# ADR\n", decision="accepted", date="2026-11-18")
     make_commit(root, "add external ADR", "2026-11-07T12:00:00+00:00")
@@ -1189,13 +1189,13 @@ def test_build_reads_the_worktree_config(
 ):
     root, _ = repo
     committed = (root / ProjectConfig.CONFIG_FILE).read_text(encoding="utf-8")
-    (root / ProjectConfig.CONFIG_FILE).write_text(f"toc-min-headings = -1\n{committed}", encoding="utf-8")
-    with pytest.raises(BuildError, match='"toc-min-headings" must be a whole number of 0 or more'):
+    (root / ProjectConfig.CONFIG_FILE).write_text(f"toc_min_headings = -1\n{committed}", encoding="utf-8")
+    with pytest.raises(BuildError, match='"toc_min_headings" must be a whole number of 0 or more'):
         run_build(root, "main", tmp_path / "site", include_worktree=include_worktree, renderer=renderer_name)
-    (root / ProjectConfig.CONFIG_FILE).write_text(f'adr_prefix = "DSS"\n{committed}', encoding="utf-8")
+    (root / ProjectConfig.CONFIG_FILE).write_text(f'adr-prefix = "DSS"\n{committed}', encoding="utf-8")
     with pytest.warns(DocspecsiteWarning) as recorded:
         run_build(root, "main", tmp_path / "site", include_worktree=include_worktree, renderer=renderer_name)
-    assert 'docspecsite.toml: unknown setting "adr_prefix"' in _get_messages(recorded)
+    assert 'docspecsite.toml: unknown setting "adr-prefix"' in _get_messages(recorded)
     (root / ProjectConfig.CONFIG_FILE).write_text(committed.replace("o/r", "o/worktree"), encoding="utf-8")
     site_dir = tmp_path / "site"
     run_build(root, "main", site_dir, include_worktree=include_worktree, renderer=renderer_name)
@@ -1205,7 +1205,7 @@ def test_build_reads_the_worktree_config(
 
 def test_build_orders_adrs_by_configured_prefixes(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
     root, _ = repo
-    edit_text(root / ProjectConfig.CONFIG_FILE, lambda text: f'external-adr-prefixes = ["PYRF"]\n{text}')
+    edit_text(root / ProjectConfig.CONFIG_FILE, lambda text: f'external_adr_prefixes = ["PYRF"]\n{text}')
     for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
         write_doc(root, f"architecture/decisions/{name}", "# ADR\n", decision="accepted", date="2026-11-18")
     make_commit(root, "add external ADR", "2026-11-07T12:00:00+00:00")
@@ -1233,7 +1233,7 @@ def test_build_default_parts(repo: HistoryRepo) -> None:
     assert code_and_docs_builder.parts == {Part.DOCS, Part.CODE}
     assert code_and_docs_builder.docs.parts_label == "code+docs"
     (root / ProjectConfig.CONFIG_FILE).write_text("", encoding="utf-8")
-    make_commit(root, "drop code-dirs", "2026-11-07T12:00:00+00:00")
+    make_commit(root, "drop code_dirs", "2026-11-07T12:00:00+00:00")
     docs_only_builder = SiteBuilder(
         root, "main", include_worktree=False, vendor_dir=None, is_strict=False, parts=None, renderer=None
     )
@@ -1243,7 +1243,7 @@ def test_build_default_parts(repo: HistoryRepo) -> None:
 
 def test_build_code_part_needs_code_dirs(history_repo: HistoryRepo, tmp_path: Path) -> None:
     root, _ = history_repo
-    with pytest.raises(BuildError, match="code-dirs"):
+    with pytest.raises(BuildError, match="code_dirs"):
         run_build(root, "main", tmp_path / "site", parts=frozenset({Part.CODE}))
 
 
@@ -1361,14 +1361,14 @@ def test_build_docs_only_ignores_broken_code(
 
 
 def test_build_docs_only_no_source_url_start_warning(git_repo: Path, tmp_path: Path) -> None:
-    (git_repo / ProjectConfig.CONFIG_FILE).write_text('code-dirs = ["src"]\n', encoding="utf-8")
+    (git_repo / ProjectConfig.CONFIG_FILE).write_text('code_dirs = ["src"]\n', encoding="utf-8")
     (git_repo / "compose.yaml").write_text("services: {}\n", encoding="utf-8")
     write_doc(git_repo, "a.md", "See [compose](../compose.yaml).\n")
     make_commit(git_repo, "set the config")
     with warnings.catch_warnings(record=True) as recorded:
         warnings.simplefilter("always")
         run_build(git_repo, "main", tmp_path / "site", parts=frozenset({Part.DOCS}))
-    messages = [m.rpartition("source-url: ")[2] for m in _get_messages(recorded) if "source-url" in m]
+    messages = [m.rpartition("source_url: ")[2] for m in _get_messages(recorded) if "source_url" in m]
     assert messages == ["links to repository files, such as ../compose.yaml, are plain text"]
 
 
@@ -1542,11 +1542,11 @@ def test_build_code_only_without_entry_page(repo: HistoryRepo, tmp_path: Path, r
 def test_build_code_only_without_source_url(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
     root, _ = repo
     edit_text(
-        root / ProjectConfig.CONFIG_FILE, lambda text: text.replace('source-url = "https://github.com/o/r"\n', "")
+        root / ProjectConfig.CONFIG_FILE, lambda text: text.replace('source_url = "https://github.com/o/r"\n', "")
     )
     _add_code_only_docs(root)
     site_dir = tmp_path / "site"
-    with pytest.warns(DocspecsiteWarning, match="no source-url"):
+    with pytest.warns(DocspecsiteWarning, match="no source_url"):
         run_build(root, "main", site_dir, parts=frozenset({Part.CODE}), renderer=renderer_name)
     mod = read_site_file(site_dir, _make_code_page_path(renderer_name, "sample.mod"))
     docs_links = _extract_docs_links(mod)
@@ -2105,7 +2105,7 @@ def test_symlinked_code_dir_inside_another_code_dir_is_followed(
     root, _ = repo
     edit_text(
         root / "docspecsite.toml",
-        lambda text: text.replace('code-dirs = ["tools/*/src"]', 'code-dirs = ["tools/*/src", "tools/sample/src/ext"]'),
+        lambda text: text.replace('code_dirs = ["tools/*/src"]', 'code_dirs = ["tools/*/src", "tools/sample/src/ext"]'),
     )
     add_files(
         root,
@@ -2128,7 +2128,7 @@ def test_symlinked_code_dir_whose_link_text_passes_another_symlink_is_followed_q
     root, _ = repo
     edit_text(
         root / "docspecsite.toml",
-        lambda text: text.replace('code-dirs = ["tools/*/src"]', 'code-dirs = ["tools/*/src", "tools/sample/src/ext"]'),
+        lambda text: text.replace('code_dirs = ["tools/*/src"]', 'code_dirs = ["tools/*/src", "tools/sample/src/ext"]'),
     )
     add_files(
         root,

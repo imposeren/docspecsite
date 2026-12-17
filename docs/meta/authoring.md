@@ -66,7 +66,7 @@ The front matter and the title are required, and `docspecsite check` enforces th
 - **Keep it small.**
   A doc stays under 30,000 characters; lines say little when each holds one sentence.
   Past that, review whether to split it into a directory ([structure.md](structure.md#growing-a-doc-into-a-directory)).
-  The check reports an oversized doc as the `doc.size` warning kind, at a level below the template's `fail-on`, so a split is advice, decided doc by doc.
+  The check reports an oversized doc as the `doc.size` warning kind, at a level below the template's `fail_on`, so a split is advice, decided doc by doc.
 - **Present tense, target state.**
   "The system does X", never "we will add X" or "X was changed".
   A spec says what the system does.
@@ -97,7 +97,7 @@ The rule holds inside list items, with continuation lines indented, and inside b
 A bold label that starts a line may be followed by the sentence it labels.
 A table cell is exempt, since a cell cannot hold a line break.
 A line over 800 characters is a signal, not a must-split: handle it as [Long sentences](#long-sentences) says.
-The check reports these as the `text.sentences-per-line` and `text.line-length` warning kinds.
+The check reports these as the `text.sentences_per_line` and `text.line_length` warning kinds.
 Formatters must preserve line breaks as written.
 
 ## Long sentences
@@ -120,7 +120,7 @@ A sentence at or under that limit stays as it is, such as one that lists five or
   A list is for three or more branches, and a subsection only for branches that each need paragraphs of their own.
 
 Restated detail and nested parentheses stay banned at any length: see "Point, don't paste" above and [Parentheses](#parentheses).
-A table cell over 200 characters moves its detail below the table or into a list; the check reports it as the `text.table-cell-length` warning kind.
+A table cell over 200 characters moves its detail below the table or into a list; the check reports it as the `text.table_cell_length` warning kind.
 A sentence without these forms may stay long, such as one causal argument that needs its parts.
 Over 800 characters it is read again for clarity.
 When a reader would need to read it twice, it is rephrased or split.
@@ -150,7 +150,7 @@ These move out of a parenthesis:
   The full rule spelled out goes to its own sentence or to the section that owns it.
 
 A parenthesis never holds another parenthesis, whatever its length: reword so that none does.
-The check reports a nested parenthesis as the `text.nested-parentheses` warning kind.
+The check reports a nested parenthesis as the `text.nested_parentheses` warning kind.
 
 ## Style per layer
 

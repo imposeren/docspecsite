@@ -438,7 +438,7 @@ def make_string_tuple(value: object, *, strings_only: bool = False) -> tuple[str
 
     Args:
         value: Parsed front-matter or TOML setting value expected to be a list, such as the ``tags`` field or the
-            ``code-dirs`` setting.
+            ``code_dirs`` setting.
         strings_only: Whether to skip items that are not strings instead of converting them with ``str``.
     """
     if not isinstance(value, list):
@@ -450,7 +450,7 @@ def is_str_list(value: object) -> TypeGuard[list[str]]:
     """Return whether a value is a list whose items are all strings; an empty list counts.
 
     Args:
-        value: Parsed front-matter or TOML setting value of any type, such as ``components`` or ``code-dirs``.
+        value: Parsed front-matter or TOML setting value of any type, such as ``components`` or ``code_dirs``.
     """
     return isinstance(value, list) and all(isinstance(item, str) for item in value)
 

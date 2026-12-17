@@ -102,7 +102,7 @@ def test_warnings_come_after_the_problems(docs_tree: Path, capsys: pytest.Captur
     write_scenario_docs(docs_tree, status="implemented")
     _write_meta_doc(docs_tree, "# A\n\n[x](nope.md)\n")
     # a fail-on of 0 fails on no warning, so the exit code 1 comes from the problem alone
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[check]\nfail-on = 0\n")
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[check]\nfail_on = 0\n")
     assert main(["--repo", str(docs_tree), "check"]) == 1
     out, err = capsys.readouterr()
     lines = out.splitlines()
@@ -146,7 +146,7 @@ def test_strict_with_problems_and_warnings_prints_both_counts(
 def test_a_level_setting_changes_the_printed_level(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
     write_scenario_docs(docs_tree, status="implemented")
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
-        "[check.warnings.front-matter.ignored-build-status]\nlevel = 3\n"
+        "[check.warnings.front_matter.ignored_build_status]\nlevel = 3\n"
     )
     assert main(["--repo", str(docs_tree), "check"]) == 0
     assert capsys.readouterr().out.splitlines() == [SCENARIO_IMPLEMENTED_WARNING.replace("level=2", "level=3")]
@@ -155,7 +155,7 @@ def test_a_level_setting_changes_the_printed_level(docs_tree: Path, capsys: pyte
 def test_a_kind_at_level_0_prints_nothing_and_is_not_counted(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
     write_scenario_docs(docs_tree, status="implemented")
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
-        "[check.warnings.front-matter.ignored-build-status]\nlevel = 0\n"
+        "[check.warnings.front_matter.ignored_build_status]\nlevel = 0\n"
     )
     assert main(["--repo", str(docs_tree), "check", "--strict"]) == 0
     assert capsys.readouterr() == ("", "")
@@ -178,9 +178,9 @@ def test_a_warning_fails_the_check_only_at_or_above_the_fail_on_of_the_option_el
     docs_tree: Path, capsys: pytest.CaptureFixture[str], setting: str | None, option: list[str], exit_code: int
 ):
     write_scenario_docs(docs_tree, status="implemented")
-    fail_on_table = "" if setting is None else f"[check]\nfail-on = {setting}\n"
+    fail_on_table = "" if setting is None else f"[check]\nfail_on = {setting}\n"
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
-        f"{fail_on_table}[check.warnings.front-matter.ignored-build-status]\nlevel = 2\n"
+        f"{fail_on_table}[check.warnings.front_matter.ignored_build_status]\nlevel = 2\n"
     )
     assert main(["--repo", str(docs_tree), "check", *option]) == exit_code
     # the same warning line and count whatever the fail-on
@@ -199,10 +199,10 @@ def test_a_warning_fails_the_check_only_at_or_above_the_fail_on_of_the_option_el
 def test_other_commands_skip_the_check_table(
     git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], command: list[str]
 ):
-    (git_repo / ProjectConfig.CONFIG_FILE).write_text("[check]\nfail-on = -1\n")
+    (git_repo / ProjectConfig.CONFIG_FILE).write_text("[check]\nfail_on = -1\n")
     arguments = [argument.replace("<tmp>", str(tmp_path)) for argument in command]
     assert main(["--repo", str(git_repo), *arguments]) == 0
-    # the invalid fail-on would give a warning naming "check.fail-on": none means the command skipped the table
+    # the invalid fail-on would give a warning naming "check.fail_on": none means the command skipped the table
     assert "check" not in capsys.readouterr().err
 
 
@@ -264,7 +264,7 @@ def test_cli_list_status_list(docs_tree: Path, capsys: pytest.CaptureFixture[str
 
 
 def test_cli_list_orders_adrs_by_configured_prefixes(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr-prefix = "APP"\nexternal-adr-prefixes = ["PYRF"]\n')
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr_prefix = "APP"\nexternal_adr_prefixes = ["PYRF"]\n')
     for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
         write_doc(docs_tree, f"architecture/decisions/{name}", decision="accepted", date="2026-11-18")
     assert main(["--repo", str(docs_tree), "list", "--format", "json"]) == 0
@@ -275,8 +275,8 @@ def test_cli_list_orders_adrs_by_configured_prefixes(docs_tree: Path, capsys: py
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("[code-components\n", "docspecsite list: docspecsite.toml: not valid TOML: "),
-        ("source-url = 3\n", 'docspecsite list: docspecsite.toml: "source-url" must be a string\n'),
+        ("[code_components\n", "docspecsite list: docspecsite.toml: not valid TOML: "),
+        ("source_url = 3\n", 'docspecsite list: docspecsite.toml: "source_url" must be a string\n'),
     ],
 )
 def test_cli_list_stops_on_invalid_config(
@@ -291,18 +291,18 @@ def test_cli_list_stops_on_invalid_config(
 
 @_SHOW_DOCSPECSITE_WARNINGS
 def test_cli_list_warns_about_unknown_settings(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr_prefix = "APP"\nexternal-adr-prefixes = ["PYRF"]\n')
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr-prefix = "APP"\nexternal_adr_prefixes = ["PYRF"]\n')
     for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
         write_doc(docs_tree, f"architecture/decisions/{name}", decision="accepted", date="2026-11-18")
     assert main(["--repo", str(docs_tree), "list", "--format", "json"]) == 0
     captured = capsys.readouterr()
-    assert captured.err == 'warning: docspecsite.toml: unknown setting "adr_prefix"\n'
+    assert captured.err == 'warning: docspecsite.toml: unknown setting "adr-prefix"\n'
     adr_paths = [item["path"] for item in json.loads(captured.out) if "/decisions/" in item["path"]]
     assert adr_paths[:2] == ["architecture/decisions/PYRF-0001-b.md", "architecture/decisions/APP-0001-a.md"]
 
 
 def test_cli_list_accepts_a_byte_order_mark(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_bytes(b'\xef\xbb\xbfexternal-adr-prefixes = ["PYRF"]\n')
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_bytes(b'\xef\xbb\xbfexternal_adr_prefixes = ["PYRF"]\n')
     for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
         write_doc(docs_tree, f"architecture/decisions/{name}", decision="accepted", date="2026-11-18")
     assert main(["--repo", str(docs_tree), "list", "--format", "json"]) == 0
@@ -385,7 +385,7 @@ def test_cli_build_page_error_exit_1(
 
 
 def test_cli_build_strict_error(git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    (git_repo / ProjectConfig.CONFIG_FILE).write_text('source-url = "https://github.com/o/r"\n', encoding="utf-8")
+    (git_repo / ProjectConfig.CONFIG_FILE).write_text('source_url = "https://github.com/o/r"\n', encoding="utf-8")
     (git_repo / "docs/meta/bad.md").write_bytes(b"---\ntitle: \xff\n---\n")
     sha = make_commit(git_repo, "spec: add bad")
     site_dir = tmp_path / "site"
@@ -711,10 +711,10 @@ def test_cli_build_unknown_renderer_option_is_a_usage_error(
         ('[site]\nrenderer = "mkdocs"\n', '"site.renderer" must be "sphinx" or "internal"'),
         ('site = "sphinx"\n', '"site" must be a table'),
         (
-            '[code-reference]\ninherited-members = "all"\n',
-            '"code-reference.inherited-members" must be "none" or "project"',
+            '[code_reference]\ninherited_members = "all"\n',
+            '"code_reference.inherited_members" must be "none" or "project"',
         ),
-        ('code-reference = "project"\n', '"code-reference" must be a table'),
+        ('code_reference = "project"\n', '"code_reference" must be a table'),
     ],
     ids=["unknown-renderer", "not-a-table", "unknown-inherited-members", "code-reference-not-a-table"],
 )
@@ -732,10 +732,10 @@ def test_cli_build_stops_on_a_wrong_section_setting(
 def test_cli_build_warns_about_an_unknown_code_reference_setting_and_goes_on(
     git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    (git_repo / ProjectConfig.CONFIG_FILE).write_text("[code-reference]\nprivate-members = true\n", encoding="utf-8")
+    (git_repo / ProjectConfig.CONFIG_FILE).write_text("[code_reference]\nprivate_members = true\n", encoding="utf-8")
     site_dir = tmp_path / "site"
     assert main(["--repo", str(git_repo), "build", "--out", str(site_dir)]) == 0
-    assert 'warning: docspecsite.toml: unknown setting "code-reference.private-members"\n' in capsys.readouterr().err
+    assert 'warning: docspecsite.toml: unknown setting "code_reference.private_members"\n' in capsys.readouterr().err
     assert (site_dir / "index.html").is_file()
 
 
@@ -767,7 +767,7 @@ def test_cli_build_code_only_gives_no_docs_warnings(
     git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (git_repo / ProjectConfig.CONFIG_FILE).write_text(
-        'source-url = "https://github.com/o/r"\ncode-dirs = ["src"]\n', encoding="utf-8"
+        'source_url = "https://github.com/o/r"\ncode_dirs = ["src"]\n', encoding="utf-8"
     )
     (git_repo / "src/pkg").mkdir(parents=True)
     (git_repo / "src/pkg/__init__.py").write_text('"""Package."""\n', encoding="utf-8")

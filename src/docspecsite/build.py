@@ -287,7 +287,7 @@ class SiteBuilder:
     LEFT_OUT_WARNING = "%s: %s; left out"
     """Warning template for input the build cannot use, filled with the file's repo path and the reason."""
 
-    UNKNOWN_CODE_COMPONENT_WARNING = '%s: "code-components" of "%s" has an unknown component: "%s"; ignored'
+    UNKNOWN_CODE_COMPONENT_WARNING = '%s: "code_components" of "%s" has an unknown component: "%s"; ignored'
 
     # Helpers
     cache_fingerprint: str
@@ -343,11 +343,11 @@ class SiteBuilder:
             vendor_dir: Directory of the vendored third-party files the site uses; None means there are none.
             is_strict: Raise on the first :exc:`~docspecsite.errors.DocspecsiteError` of a page instead of recording it.
             parts: The parts of the site to build; None means the docs, and the code too when the settings have
-                ``code-dirs``.
+                ``code_dirs``.
             renderer: The site renderer that draws the site; None means the one the settings choose.
 
         Raises:
-            BuildError: The settings cannot be read, or the code part is asked for without ``code-dirs``.
+            BuildError: The settings cannot be read, or the code part is asked for without ``code_dirs``.
         """
         self.root = root
         self.page_guard = PageGuard(root, is_strict=is_strict)
@@ -361,7 +361,7 @@ class SiteBuilder:
         if parts is None:
             parts = available_parts
         elif not parts <= available_parts:
-            raise BuildError("the code part needs code-dirs in %s", ProjectConfig.CONFIG_FILE)
+            raise BuildError("the code part needs code_dirs in %s", ProjectConfig.CONFIG_FILE)
         history = self.leave_out_non_utf8_docs(loaded_history)
         self.cache_fingerprint = CacheRoot.compute_fingerprint()
         self.docs = SiteDocs(
@@ -383,7 +383,7 @@ class SiteBuilder:
         if self.is_missing_source_url_reported:
             warnings.warn(
                 DocspecsiteWarning(
-                    "%s has no source-url: links to repository files cannot be made", ProjectConfig.CONFIG_FILE
+                    "%s has no source_url: links to repository files cannot be made", ProjectConfig.CONFIG_FILE
                 ),
                 stacklevel=1,
             )
@@ -623,12 +623,12 @@ class SiteBuilder:
         )
 
     def get_available_parts(self) -> frozenset[Part]:
-        """Return every part the repo has the prerequisites for: the docs always, the code with ``code-dirs``."""
+        """Return every part the repo has the prerequisites for: the docs always, the code with ``code_dirs``."""
         return frozenset({Part.DOCS, Part.CODE} if self.config.code_dirs else {Part.DOCS})
 
     @property
     def is_missing_source_url_reported(self) -> bool:
-        """Whether the build warns at its start that the code part is built but the settings have no ``source-url``.
+        """Whether the build warns at its start that the code part is built but the settings have no ``source_url``.
 
         Then the resolver does not warn again about the links it turns into plain text.
         """
@@ -687,7 +687,7 @@ class SiteBuilder:
     def find_code_dirs(self) -> list[str]:
         """Return the code directories that exist in the ref's tree; ``.`` alone when the root is one of them.
 
-        The settings' code directories (``code-dirs``) are matched against each file's parent directories, and
+        The settings' code directories (``code_dirs``) are matched against each file's parent directories, and
         against the symlinks, which can stand for a code directory.
         """
         if self.config.is_code_dir("."):
@@ -763,7 +763,7 @@ class SiteBuilder:
             link_file.symlink_to(posixpath.relpath(target, posixpath.dirname(link) or "."))
 
     def use_known_code_components(self, vocabulary: Vocabulary) -> None:
-        """Warn about each unknown ``code-components`` id and leave it out of the settings the code pages read.
+        """Warn about each unknown ``code_components`` id and leave it out of the settings the code pages read.
 
         Docs: behavior/commands/build.md#what-the-build-does
 
@@ -782,7 +782,7 @@ class SiteBuilder:
         """Return the index entries of the code modules, for the component pages; none when the code is not loaded.
 
         Each module becomes an entry for its reference page, with its components from the settings'
-        ``code-components``.
+        ``code_components``.
 
         Args:
             codebase: The loaded code; None when it is not loaded.
@@ -953,7 +953,7 @@ def run_build(
             :exc:`~docspecsite.errors.DocspecsiteWarning` and :exc:`~docspecsite.errors.InternalErrorWarning` during the
             build.
         parts: The parts of the site to build; None means the docs, and the code too when ``docspecsite.toml`` has
-            ``code-dirs``.
+            ``code_dirs``.
         renderer: The site renderer that draws the site; None means the one ``docspecsite.toml`` chooses.
 
     Returns:
@@ -962,7 +962,7 @@ def run_build(
     Raises:
         BuildError: The working tree's root ``docspecsite.toml`` cannot be read, is not valid TOML or has an invalid
             value; with ``is_strict``, also on the first :exc:`~docspecsite.errors.DocspecsiteError` of a page, internal
-            error or warning; also when ``parts`` has the code part and the settings have no ``code-dirs``.
+            error or warning; also when ``parts`` has the code part and the settings have no ``code_dirs``.
     """
     if vendor_dir is None and os.environ.get(VENDOR_ENV):
         vendor_dir = Path(os.environ[VENDOR_ENV])

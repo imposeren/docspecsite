@@ -12,7 +12,7 @@ from typing import cast
 
 from .docs import is_str_list
 
-# The regular expression of where a sentence ends, when the sentence-end setting gives none: a character that is not a
+# The regular expression of where a sentence ends, when the sentence_end setting gives none: a character that is not a
 # space, an end mark, one or more spaces, and, not taken into the match, what starts the next sentence: a letter, the
 # backtick of a code span or the bracket of a link's text in the matching text.
 _DEFAULT_SENTENCE_END_REGEX = r"\S[.?!]\s+(?=[^\W\d_]|`|\[)"
@@ -31,13 +31,13 @@ OFF_LEVEL = 0
 class WarningKindName(StrEnum):
     """The name of a kind of warning, as the settings file and every warning line spell it."""
 
-    CODE_AMBIGUOUS_ROLE = "code.ambiguous-role"
+    CODE_AMBIGUOUS_ROLE = "code.ambiguous_role"
     DOC_SIZE = "doc.size"
-    IGNORED_BUILD_STATUS = "front-matter.ignored-build-status"
-    LINE_LENGTH = "text.line-length"
-    NESTED_PARENTHESES = "text.nested-parentheses"
-    SENTENCES_PER_LINE = "text.sentences-per-line"
-    TABLE_CELL_LENGTH = "text.table-cell-length"
+    IGNORED_BUILD_STATUS = "front_matter.ignored_build_status"
+    LINE_LENGTH = "text.line_length"
+    NESTED_PARENTHESES = "text.nested_parentheses"
+    SENTENCES_PER_LINE = "text.sentences_per_line"
+    TABLE_CELL_LENGTH = "text.table_cell_length"
 
 
 @dataclass(frozen=True)
@@ -56,7 +56,7 @@ class ExtraSetting[T]:
 
 
 def _parse_extra_abbreviations(value: object) -> tuple[str, ...]:
-    """Return the abbreviations of an ``extra-abbreviations`` value, each with a final period.
+    """Return the abbreviations of an ``extra_abbreviations`` value, each with a final period.
 
     Args:
         value: The value read from the settings file; valid when it is a list of strings, none empty or only spaces.
@@ -70,13 +70,13 @@ def _parse_extra_abbreviations(value: object) -> tuple[str, ...]:
 
 
 EXTRA_ABBREVIATIONS_SETTING: ExtraSetting[tuple[str, ...]] = ExtraSetting(
-    "extra-abbreviations", default=(), parse=_parse_extra_abbreviations
+    "extra_abbreviations", default=(), parse=_parse_extra_abbreviations
 )
-"""The abbreviations a project adds to the built-in ones of ``text.sentences-per-line``."""
+"""The abbreviations a project adds to the built-in ones of ``text.sentences_per_line``."""
 
 
 def _parse_sentence_end(value: object) -> re.Pattern[str]:
-    """Return the compiled regular expression of a ``sentence-end`` value.
+    """Return the compiled regular expression of a ``sentence_end`` value.
 
     Args:
         value: The value read from the settings file; valid when it is a string that compiles to an expression that
@@ -102,9 +102,9 @@ def _parse_sentence_end(value: object) -> re.Pattern[str]:
 
 
 SENTENCE_END_SETTING: ExtraSetting[re.Pattern[str]] = ExtraSetting(
-    "sentence-end", default=re.compile(_DEFAULT_SENTENCE_END_REGEX), parse=_parse_sentence_end
+    "sentence_end", default=re.compile(_DEFAULT_SENTENCE_END_REGEX), parse=_parse_sentence_end
 )
-"""The regular expression of where a sentence ends, for ``text.sentences-per-line``."""
+"""The regular expression of where a sentence ends, for ``text.sentences_per_line``."""
 
 
 @dataclass(frozen=True)

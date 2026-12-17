@@ -1,6 +1,6 @@
 ---
 title: Code reference — scenarios
-summary: Exact cases for how a Sphinx role in a docstring finds its target — from the docstring's class and module, by the end of a dotted path, with the kinds after "or else", for modules, a class's `__init__` and inherited members, with several matches, another package's name and a target that is not found — and how it reads; the inherited members a class's entry lists and the `inherited-members` setting with its messages; names in signatures, `code:` links in docs and in docstrings, docstrings as Markdown with their Google-style sections, `Docs:` lines and the lists of docs that describe a module; on the site and in the code check alike.
+summary: Exact cases for how a Sphinx role in a docstring finds its target — from the docstring's class and module, by the end of a dotted path, with the kinds after "or else", for modules, a class's `__init__` and inherited members, with several matches, another package's name and a target that is not found — and how it reads; the inherited members a class's entry lists and the `inherited_members` setting with its messages; names in signatures, `code:` links in docs and in docstrings, docstrings as Markdown with their Google-style sections, `Docs:` lines and the lists of docs that describe a module; on the site and in the code check alike.
 layer: scenarios
 components: [code-reference]
 tags: [rendering, checks]
@@ -222,7 +222,7 @@ Feature: How a class is constructed
 ## Inherited members
 
 A class's entry lists the members the class inherits from base classes in the project's own code, each with a note that it is inherited, which leads to where the member is defined ([DSR-18](../behavior/code-reference.md#requirements)), and a listed inherited member is an element of the inheriting class ([DSR-34](../behavior/code-reference.md#requirements)).
-These cases hold with either renderer, in a project that does not set the `inherited-members` setting.
+These cases hold with either renderer, in a project that does not set the `inherited_members` setting.
 The examples add to `example.build`:
 
 - the class `FastBuilder`, which derives from `SiteBuilder` and defines neither `attempt` nor `__init__`, while `SiteBuilder` defines both;
@@ -303,94 +303,94 @@ Feature: Inherited members
     And the build warns about it
 ```
 
-## The inherited-members setting
+## The inherited_members setting
 
-The `inherited-members` setting in the `[code-reference]` section is `"project"`, which is also its default, or `"none"`, with which no inherited member is listed and none is an element of the inheriting class.
+The `inherited_members` setting in the `[code_reference]` section is `"project"`, which is also its default, or `"none"`, with which no inherited member is listed and none is an element of the inheriting class.
 A wrong value, an unknown key and a section that is not a table give the messages of [configuration.md](../behavior/configuration.md#code-reference).
 The cases of the two values hold with either renderer.
 The examples use `FastBuilder` as above: it inherits `attempt` and `__init__` from `SiteBuilder`.
 
 ```gherkin
-Feature: The inherited-members setting
+Feature: The inherited_members setting
   As a docs author
   I want to choose whether a class's entry lists the members it inherits
   So that a project whose classes repeat many inherited members can keep its code reference short
 
   Scenario: The setting lists inherited members of the project's own classes
-    Given a project whose "[code-reference]" section sets "inherited-members" to "project"
+    Given a project whose "[code_reference]" section sets "inherited_members" to "project"
     When I build the site
     Then the code page of "example.build" lists "attempt" among the members of "example.build.FastBuilder"
 
   Scenario: The setting turns inherited members off
-    Given a project whose "[code-reference]" section sets "inherited-members" to "none"
+    Given a project whose "[code_reference]" section sets "inherited_members" to "none"
     When I build the site
     Then the code page of "example.build" lists no "attempt" among the members of "example.build.FastBuilder"
 
   Scenario: Without inherited members, a role does not find one at the inheriting class's path
-    Given a project whose "[code-reference]" section sets "inherited-members" to "none"
+    Given a project whose "[code_reference]" section sets "inherited_members" to "none"
     And a docstring in "example.ui" holds the role ":meth:`example.build.FastBuilder.attempt`"
     When I build the site
     Then the role shows the marker that the element no longer exists
     And the build warns about it
 
   Scenario: Without inherited members, the end of a dotted path finds the member only where it is defined
-    Given a project whose "[code-reference]" section sets "inherited-members" to "none"
+    Given a project whose "[code_reference]" section sets "inherited_members" to "none"
     And a docstring in "example.ui" holds the role ":meth:`.attempt`"
     When I build the site
     Then the role leads to "example.build.SiteBuilder.attempt"
     And the build gives no warning about it
 
   Scenario: Without inherited members, an inherited __init__ leads to the inheriting class
-    Given a project whose "[code-reference]" section sets "inherited-members" to "none"
+    Given a project whose "[code_reference]" section sets "inherited_members" to "none"
     And a docstring in "example.ui" holds the role ":meth:`example.build.FastBuilder.__init__`"
     When I build the site
     Then the role leads to the class "example.build.FastBuilder"
     And the build gives no warning about it
 
   Scenario: Without inherited members, a code link does not find one at the inheriting class's path
-    Given a project whose "[code-reference]" section sets "inherited-members" to "none"
+    Given a project whose "[code_reference]" section sets "inherited_members" to "none"
     And the latest version of the doc "architecture/build.md" holds the link "[attempt](code:example.build.FastBuilder.attempt)"
     When I build the site
     Then the link shows "attempt" with the marker that the element no longer exists
     And the build warns about it
 
   Scenario: Without inherited members, the check reports a code link to one at the inheriting class's path
-    Given a project whose "[code-reference]" section sets "inherited-members" to "none"
+    Given a project whose "[code_reference]" section sets "inherited_members" to "none"
     And the doc "architecture/build.md" holds the link "[attempt](code:example.build.FastBuilder.attempt)"
     When I run the check
     Then it reports a problem on the link in "architecture/build.md"
 
   Scenario: An unknown value of the setting stops the build
-    Given a project whose "[code-reference]" section sets "inherited-members" to "all"
+    Given a project whose "[code_reference]" section sets "inherited_members" to "all"
     When I build the site
-    Then the build stops with an error that names "code-reference.inherited-members" and its allowed values "none" and "project"
+    Then the build stops with an error that names "code_reference.inherited_members" and its allowed values "none" and "project"
     And the exit code is 1
 
   Scenario: The check reports an unknown value of the setting
-    Given a project whose "[code-reference]" section sets "inherited-members" to "all"
+    Given a project whose "[code_reference]" section sets "inherited_members" to "all"
     When I run the check
-    Then it reports a problem on "docspecsite.toml" that names "code-reference.inherited-members" and its allowed values "none" and "project"
+    Then it reports a problem on "docspecsite.toml" that names "code_reference.inherited_members" and its allowed values "none" and "project"
 
   Scenario: An unknown key in the code-reference section
-    Given a project whose "[code-reference]" section has the key "private-members"
+    Given a project whose "[code_reference]" section has the key "private_members"
     When I run the check
-    Then it reports on "docspecsite.toml" that the setting "code-reference.private-members" is unknown
+    Then it reports on "docspecsite.toml" that the setting "code_reference.private_members" is unknown
 
   Scenario: The build warns about an unknown key in the code-reference section and goes on
-    Given a project whose "[code-reference]" section has the key "private-members"
+    Given a project whose "[code_reference]" section has the key "private_members"
     When I build the site
-    Then the build warns that the setting "code-reference.private-members" is unknown
+    Then the build warns that the setting "code_reference.private_members" is unknown
     And the site is built
 
   Scenario: A code-reference setting that is not a section
-    Given a project whose "docspecsite.toml" sets "code-reference" to "project"
+    Given a project whose "docspecsite.toml" sets "code_reference" to "project"
     When I run the check
-    Then it reports on "docspecsite.toml" that "code-reference" must be a table
+    Then it reports on "docspecsite.toml" that "code_reference" must be a table
 
   Scenario: The build stops on a code-reference setting that is not a section
-    Given a project whose "docspecsite.toml" sets "code-reference" to "project"
+    Given a project whose "docspecsite.toml" sets "code_reference" to "project"
     When I build the site
-    Then the build stops with an error that says "code-reference" must be a table
+    Then the build stops with an error that says "code_reference" must be a table
     And the exit code is 1
 ```
 
@@ -787,7 +787,7 @@ Feature: Docs lines and the docs that describe a module
 
 ## The code check finds targets as the site does
 
-The code check follows the same rules, the `inherited-members` setting included, passes over a role whose target is another package's name or a name built into Python, and warns about a role whose target matches several elements.
+The code check follows the same rules, the `inherited_members` setting included, passes over a role whose target is another package's name or a name built into Python, and warns about a role whose target matches several elements.
 A `Docs:` line or role in a docstring whose target is not found is a problem on its code file ([check.md](../behavior/commands/check.md#what-the-check-reports)).
 
 ```gherkin
@@ -827,7 +827,7 @@ Feature: The code check finds targets as the site does
     Given the module "example.widgets" also defines a class "SiteBuilder"
     And line 12 of "src/example/ui.py", inside a docstring that starts on line 10, holds the role ":class:`.SiteBuilder`"
     When I run the check with the code check
-    Then it gives a "code.ambiguous-role" warning for "src/example/ui.py:12"
+    Then it gives a "code.ambiguous_role" warning for "src/example/ui.py:12"
     And the warning names ".SiteBuilder" and lists "example.build.SiteBuilder" and "example.widgets.SiteBuilder"
 
   Scenario: A kind after "or else" passes the code check
@@ -857,11 +857,11 @@ Feature: The code check finds targets as the site does
     Given the class "example.build.FastBuilder" derives from "example.build.SiteBuilder" and does not define "attempt"
     And line 12 of "src/example/ui.py", inside a docstring that starts on line 10, holds the role ":meth:`.attempt`"
     When I run the check with the code check
-    Then it gives a "code.ambiguous-role" warning for "src/example/ui.py:12"
+    Then it gives a "code.ambiguous_role" warning for "src/example/ui.py:12"
     And the warning names ".attempt" and lists "example.build.FastBuilder.attempt" and "example.build.SiteBuilder.attempt"
 
   Scenario: Without inherited members, one at the inheriting class's path is a problem in the code check
-    Given a project whose "[code-reference]" section sets "inherited-members" to "none"
+    Given a project whose "[code_reference]" section sets "inherited_members" to "none"
     And the class "example.build.FastBuilder" derives from "example.build.SiteBuilder" and does not define "attempt"
     And a docstring in "example.ui" holds the role ":meth:`example.build.FastBuilder.attempt`"
     When I run the check with the code check
@@ -883,5 +883,5 @@ Feature: The code check finds targets as the site does
 ## See also
 
 - [behavior/code-reference.md](../behavior/code-reference.md#requirements) — the rules these cases pin down.
-- [behavior/configuration.md](../behavior/configuration.md#code-reference) — the `inherited-members` setting and its problems.
+- [behavior/configuration.md](../behavior/configuration.md#code-reference) — the `inherited_members` setting and its problems.
 - [architecture/code-reference.md](../architecture/code-reference.md) — the lookup that the code check and the `internal` renderer share.

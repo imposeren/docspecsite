@@ -26,7 +26,7 @@ This doc holds what is specific to it; what both renderers share (the build fron
 
 ## Requirements fulfilled
 
-- [The generated Contents list (`toc-min-headings`)](../../behavior/configuration.md#settings): [Contents](#contents).
+- [The generated Contents list (`toc_min_headings`)](../../behavior/configuration.md#settings): [Contents](#contents).
 - [What a code page shows, its links and the note on an inherited member (DSR-18, DSR-34)](../../behavior/code-reference.md#requirements): [Code reference pages](#code-reference-pages).
 - [A component whose name cannot be a file name, and what a switch of renderers changes](../../behavior/site.md#renderers): [Pages and links](#pages-and-links).
 
@@ -47,7 +47,7 @@ How the code is read and how roles are looked up is in [code-reference.md](../co
 
 - the module docstring, then its classes, functions, constants and type aliases;
 - for each class: base classes (linked), the class docstring, then **members** — methods, properties, attributes and class variables — each with full **signature, type annotations and defaults**, decorators (e.g. `@property`, `@classmethod`), and its docstring;
-- for each class, the members inherited from bases in the project's own code as entries of the class too, each with its note that the member is inherited, as the `inherited-members` setting says ([code-reference.md](../code-reference.md#inherited-members));
+- for each class, the members inherited from bases in the project's own code as entries of the class too, each with its note that the member is inherited, as the `inherited_members` setting says ([code-reference.md](../code-reference.md#inherited-members));
 - docstring text as Markdown, through the same parser as the docs ([behavior/code-reference.md](../../behavior/code-reference.md#docstrings));
 - the docstring sections that list an element's parts (Google style, as griffe reads it), each as a list: the supported sections in the table of [behavior/code-reference.md](../../behavior/code-reference.md#docstrings), plus `Methods:` and `Warnings:`, which griffe reads as lists of functions and of warnings;
 - the parameters and the return value, merged with the annotations;
@@ -61,12 +61,12 @@ A role's link text is set once the target is resolved: the found element's full 
 
 ### Contents
 
-The renderer inserts the Contents list that the `toc-min-headings` setting asks for ([behavior/configuration.md](../../behavior/configuration.md#settings)), of the doc's `##` headings, each with its `###` headings nested, into the body, right before the first `##` section, so after the summary paragraph when there is one ([meta/authoring.md](../../meta/authoring.md#page-shape)).
+The renderer inserts the Contents list that the `toc_min_headings` setting asks for ([behavior/configuration.md](../../behavior/configuration.md#settings)), of the doc's `##` headings, each with its `###` headings nested, into the body, right before the first `##` section, so after the summary paragraph when there is one ([meta/authoring.md](../../meta/authoring.md#page-shape)).
 It links to the same heading anchors that `docspecsite check` validates, and every version of the doc gets it.
 
 ### Body cache
 
-The body cache keys the rendered HTML of a version by (the version's content key from the backend — git's blob sha —, a hash of how each of the version's links is drawn, the `toc-min-headings` setting, the build fingerprint).
+The body cache keys the rendered HTML of a version by (the version's content key from the backend — git's blob sha —, a hash of how each of the version's links is drawn, the `toc_min_headings` setting, the build fingerprint).
 Only changed versions and pages with a link that is drawn differently are re-rendered.
 How a link is drawn, the build fingerprint and the rules of the cache roots, which this cache shares with the others, are in [index.md](index.md#incremental-builds).
 

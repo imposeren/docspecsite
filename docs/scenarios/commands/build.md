@@ -1,6 +1,6 @@
 ---
 title: The build command — scenarios
-summary: Exact cases for the revision a build shows by default, for the source links of changed code in a preview and of a symlinked code directory, for body links whose target is found or not found, for an old version's link to a doc deleted then and added again later, for unknown components in `code-components` in the build, for choosing the renderer that draws the site, and, with the standard renderer, for rebuilds that leave no page stale, for the archive pages it shows every version at its own address and every diff on, for the documentation tool's warnings and for a failure inside that tool.
+summary: Exact cases for the revision a build shows by default, for the source links of changed code in a preview and of a symlinked code directory, for body links whose target is found or not found, for an old version's link to a doc deleted then and added again later, for unknown components in `code_components` in the build, for choosing the renderer that draws the site, and, with the standard renderer, for rebuilds that leave no page stale, for the archive pages it shows every version at its own address and every diff on, for the documentation tool's warnings and for a failure inside that tool.
 layer: scenarios
 components: [site, code-reference]
 tags: [cli, rendering]
@@ -21,7 +21,7 @@ The first is which [revision](../../behavior/glossary.md) a build shows when no 
 The second is which code pages of such a preview link to their source.
 The third is which link targets count as found, and how a body link (a link in a doc's text) whose target is not found is shown.
 A case pins where an old version's link leads when its target was deleted then and added again later.
-Further cases cover the source links of a path in `code-dirs` that is a symlink, unknown components in the `[code-components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and which [renderer](../../behavior/site.md#renderers) draws the site.
+Further cases cover the source links of a path in `code_dirs` that is a symlink, unknown components in the `[code_components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and which [renderer](../../behavior/site.md#renderers) draws the site.
 With the standard renderer, further cases cover rebuilds that leave no page stale, what its [archive pages](../../behavior/site.md#archive-pages) show, the documentation tool's warnings and a failure inside that tool.
 
 ## Building what is checked out
@@ -87,7 +87,7 @@ Feature: Previewing the working tree
   So that a source link never leads to code other than the code on the page
 
   Scenario: Code changed in the working tree gets no source links
-    Given a project with "source-url" and "code-dirs" set
+    Given a project with "source_url" and "code_dirs" set
     And an uncommitted new module "pkg/new.py" and an uncommitted change to "pkg/a.py"
     And "pkg/b.py" is unchanged
     When I build the site with --include-worktree
@@ -215,7 +215,7 @@ Feature: Source links of a symlinked code directory
   So that a symlinked code directory does not lead me to a path the repo host does not show
 
   Scenario: Source links use the path the symlink leads to
-    Given a project with "source-url" set and "code-dirs" set to "src"
+    Given a project with "source_url" set and "code_dirs" set to "src"
     And "src" is a symlink to the directory "lib/python" in the repo
     And "lib/python/pkg/__init__.py" holds the package "pkg"
     And the site is built
@@ -223,23 +223,23 @@ Feature: Source links of a symlinked code directory
     Then it links each element to its source in "lib/python/pkg/__init__.py" at the built revision
 ```
 
-## Unknown components in code-components
+## Unknown components in code_components
 
-Every component that the `[code-components]` setting gives must be in the repo's component list: `build` warns about an unknown one and leaves it out ([build.md](../../behavior/commands/build.md#what-the-build-does)).
+Every component that the `[code_components]` setting gives must be in the repo's component list: `build` warns about an unknown one and leaves it out ([build.md](../../behavior/commands/build.md#what-the-build-does)).
 
 ```gherkin
-Feature: Unknown components in code-components
+Feature: Unknown components in code_components
   As a docs author
   I want a mistyped component in docspecsite.toml reported
   So that code pages never carry a component that has no page
 
   Background:
-    Given a project whose "[code-components]" gives "example.api" the components "backend" and "backned"
+    Given a project whose "[code_components]" gives "example.api" the components "backend" and "backned"
     And "backend" is in the component list and "backned" is not
 
   Scenario: The build warns and leaves the unknown component out
     When I build the site
-    Then the build warns on "docspecsite.toml" that "backned", a component of "example.api" in "code-components", is unknown and left out
+    Then the build warns on "docspecsite.toml" that "backned", a component of "example.api" in "code_components", is unknown and left out
     And the code pages of "example.api" show the component "backend" only
 
   Scenario: A docs-only build says nothing about it
@@ -359,9 +359,9 @@ Feature: Rebuilding with the standard renderer
   Scenario: A changed setting reaches the older versions
     Given an older version of "docs/guides/usage.md" links to the repo file "compose.yaml"
     And the site was built with the "sphinx" renderer
-    When I change the "source-url" setting
+    When I change the "source_url" setting
     And I build the site again
-    Then the page of that older version links "compose.yaml" under the new "source-url"
+    Then the page of that older version links "compose.yaml" under the new "source_url"
 
   Scenario: Changed code reaches the older versions
     Given an older version of "docs/guides/usage.md" holds the link "[the builder](code:example.build.SiteBuilder)"

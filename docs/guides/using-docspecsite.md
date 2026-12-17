@@ -67,11 +67,11 @@ How it works: [architecture/distribution.md](../architecture/distribution.md#how
 3. Add `docspecsite.toml` at the repo root, with at least the project's ADR prefix and its web URL ([behavior/configuration.md](../behavior/configuration.md)):
 
    ```toml
-   adr-prefix = "APP"
-   source-url = "https://github.com/example/project"
+   adr_prefix = "APP"
+   source_url = "https://github.com/example/project"
    ```
 
-   With Python code, also `code-dirs` (e.g. `["src"]`) and `[code-components]`.
+   With Python code, also `code_dirs` (e.g. `["src"]`) and `[code_components]`.
    The site is drawn by the standard `sphinx` renderer; to keep the older site for now, add `[site]` with `renderer = "internal"` ([behavior/configuration.md](../behavior/configuration.md#site)), which a later release removes.
 
 4. Add `/site/` and `/.docspecsite-cache/` to `.gitignore`.
@@ -101,5 +101,5 @@ How it works: [architecture/distribution.md](../architecture/distribution.md#how
 - `docs-check` and the compose services disagree: the two tags differ; set both to the same release.
 - The image fails on a repo checked out as a git worktree: the worktree's `.git` file points to the main repo's git directory, which the container does not see.
   Mount that directory too, at the same path as on the host (in `compose.yaml`, a `volumes` entry such as `- /home/me/project/.git:/home/me/project/.git`).
-- Every ADR is reported with "ADR file name must be …": `adr-prefix` is missing or not capital letters only.
-- Code reference pages are missing and `code:` links do not resolve: `code-dirs` is missing or does not name the directories that hold the packages.
+- Every ADR is reported with "ADR file name must be …": `adr_prefix` is missing or not capital letters only.
+- Code reference pages are missing and `code:` links do not resolve: `code_dirs` is missing or does not name the directories that hold the packages.

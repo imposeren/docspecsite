@@ -35,15 +35,15 @@ Documentation terms (layer, status, redirect doc, version of a doc…) are in [m
   Without one, docspecsite builds a versionless site.
 - **versioning backend**: The part of docspecsite that reads the history of one kind of version control (`git`), or that works without one (`none`); chosen with the `backend` setting ([versioning-backends.md](versioning-backends.md)).
 - **versionless site**: A site built without version control: each doc has only its current version, with no older versions, version picker or diffs.
-- **warning kind**: One named sort of warning of `docspecsite check`, such as `text.line-length`.
+- **warning kind**: One named sort of warning of `docspecsite check`, such as `text.line_length`.
   Its name is an area and a name within it, joined by `.` ([check-warnings.md](check-warnings.md#the-warning-kinds)).
 - **warning level**: The whole number a warning kind carries, which says how serious its warnings are: 0 turns the kind off, and a higher number is more serious ([check-warnings.md](check-warnings.md#levels-and-fail-on)).
 - **working copy version**: Changes to a doc not yet saved as a revision (uncommitted, with git), shown as an extra newest version when the site is built with `--include-worktree`.
 
 More on the terms above:
 
-- **ADR prefix**: A repo has its own prefix (`adr-prefix` in `docspecsite.toml`) and may hold external ADRs, taken from elsewhere with their IDs, whose prefixes `external-adr-prefixes` lists, such as the template's `BASE` ([configuration.md](configuration.md)).
+- **ADR prefix**: A repo has its own prefix (`adr_prefix` in `docspecsite.toml`) and may hold external ADRs, taken from elsewhere with their IDs, whose prefixes `external_adr_prefixes` lists, such as the template's `BASE` ([configuration.md](configuration.md)).
 - **archive page**: It has a top bar that leads back to the current docs, on an older version the old-version warning, and the text or the diff, without the side bar and the search box of the pages of latest versions ([site.md](site.md#archive-pages)).
 - **main line of history**: The commits made on a merged branch before the merge are therefore not versions of their own.
 - **site renderer**: It is chosen with the `renderer` setting or `build --renderer` ([site.md](site.md#renderers)).
-- **text block**: `docspecsite check` matches parentheses within a text block ([check-warnings.md](check-warnings.md#textnested-parentheses)).
+- **text block**: `docspecsite check` matches parentheses within a text block ([check-warnings.md](check-warnings.md#textnested_parentheses)).

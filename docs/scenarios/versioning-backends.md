@@ -121,22 +121,22 @@ Feature: Building without version control
     Then the site holds "diagram.png" and not ".notes"
 
   Scenario: The code reference comes from disk
-    Given code-dirs names a directory with a Python package
+    Given code_dirs names a directory with a Python package
     When I build the site
     Then the code reference shows that package as it is on disk
 
   Scenario: Source links need a link pattern
-    Given source-url is set and versioning.none sets no link pattern
+    Given source_url is set and versioning.none sets no link pattern
     When I build the site
     Then code reference pages have no source links
 
   Scenario: A link pattern without a revision
-    Given versioning.none sets file-link to "{source-url}/blob/main/{path}"
+    Given versioning.none sets file_link to "{source_url}/blob/main/{path}"
     When I build the site
     Then each code reference page links to its source file under the main branch on the repo host
 
   Scenario: A link pattern cannot name a revision
-    Given versioning.none sets file-link to "{source-url}/blob/{revision}/{path}"
+    Given versioning.none sets file_link to "{source_url}/blob/{revision}/{path}"
     When I check the docs
     Then a problem on docspecsite.toml says the pattern names a revision
 ```
@@ -193,7 +193,7 @@ Feature: Versions from tags only
   So that a long history gives only the versions that matter
 
   Background:
-    Given the git backend is in use with versions set to "tags" and tag-pattern set to "v*"
+    Given the git backend is in use with versions set to "tags" and tag_pattern set to "v*"
 
   Scenario: A doc's versions are the ones current at matching tags
     Given a doc changed in commits A and B, in that order
@@ -241,15 +241,15 @@ Feature: Link patterns
   So that source links work on my host
 
   Scenario: GitLab links
-    Given the git backend is in use with source-url "https://gitlab.example.com/group/project"
-    And versioning.git sets file-link to "{source-url}/-/blob/{revision}/{path}"
+    Given the git backend is in use with source_url "https://gitlab.example.com/group/project"
+    And versioning.git sets file_link to "{source_url}/-/blob/{revision}/{path}"
     When I build the site
     Then each code reference page links to its source file under "https://gitlab.example.com/group/project/-/blob/<commit>/"
 ```
 
 ## Settings for versions from tags
 
-`versions = "tags"` requires `tag-pattern` ([Versions from tags only](../behavior/versioning-backends.md#versions-from-tags-only)).
+`versions = "tags"` requires `tag_pattern` ([Versions from tags only](../behavior/versioning-backends.md#versions-from-tags-only)).
 
 ```gherkin
 Feature: Settings for versions from tags
@@ -258,9 +258,9 @@ Feature: Settings for versions from tags
   So that a site is never built from the wrong set of tags
 
   Scenario: Versions from tags need a tag pattern
-    Given the settings set versions to "tags" without a tag-pattern
+    Given the settings set versions to "tags" without a tag_pattern
     When I check the docs
-    Then a problem on docspecsite.toml says that tag-pattern is required with versions set to "tags"
+    Then a problem on docspecsite.toml says that tag_pattern is required with versions set to "tags"
     And building the site stops with the same error
 ```
 

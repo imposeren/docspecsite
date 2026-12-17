@@ -43,7 +43,7 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
   - front-matter schema;
   - `layer` matches directory;
   - every directory has an `index.md` that lists each direct child doc and child directory with a description in its `## Docs in this folder` section ([meta/structure.md](../../meta/structure.md#every-directory-has-an-indexmd)), where a symlink is neither a directory that needs an `index.md` nor a child that an index lists ([DSR-39](../doc-symlinks.md#requirements));
-  - all links (body, `related`, `redirect_to`, `code:`, `web-api:`) resolve, where a `code:` link resolves by the lookup rules of [DSR-34](../code-reference.md#requirements), which count the inherited members that the `inherited-members` setting lists ([configuration.md](../configuration.md#code-reference)), where a body link to a directory is a link to its `index.md`, and an anchor in it names a heading there ([check](#what-the-check-reports));
+  - all links (body, `related`, `redirect_to`, `code:`, `web-api:`) resolve, where a `code:` link resolves by the lookup rules of [DSR-34](../code-reference.md#requirements), which count the inherited members that the `inherited_members` setting lists ([configuration.md](../configuration.md#code-reference)), where a body link to a directory is a link to its `index.md`, and an anchor in it names a heading there ([check](#what-the-check-reports));
   - components are in the project's component list or the shared ones ([meta/vocabulary.md](../../meta/vocabulary.md));
   - no `#`, `%` or `?` in file or directory names under `docs/` ([meta/structure.md](../../meta/structure.md#naming)) and no file name under `docs/` that is not valid UTF-8 ([Input that cannot be used](index.md#input-that-cannot-be-used));
   - no symlink under `docs/` that leads out of the repo, to nothing, to a doc or to a directory with a doc inside, whatever the symlink's own name ([DSR-39](../doc-symlinks.md#requirements));
@@ -148,7 +148,7 @@ With warnings only, just the number of warnings is printed.
 `--optional-checks` names the optional checks to run, separated by commas without spaces.
 The optional checks are docspecsite's own: `code`.
 Any other name, or an empty list, is a command-line error whose message lists the available checks.
-The `code` check (`--optional-checks code`) checks the code in the settings' `code-dirs`, from the working tree: each `Docs:` line and Sphinx role in a docstring is a problem on its code file and line when its target is not found.
+The `code` check (`--optional-checks code`) checks the code in the settings' `code_dirs`, from the working tree: each `Docs:` line and Sphinx role in a docstring is a problem on its code file and line when its target is not found.
 A role whose target is another package's name, such as `pathlib.Path` or a name built into Python such as `ValueError`, is passed over ([DSR-34](../code-reference.md#requirements)).
 The code check gives a problem in these cases:
 
@@ -157,14 +157,14 @@ The code check gives a problem in these cases:
 - a `Docs:` line that names a heading its doc does not have: the problem names the anchor and the doc.
 
 It finds the target of a role by the rules of [DSR-34](../code-reference.md#requirements), as the site does.
-A role whose target matches several elements by the end of their dotted paths is a warning of the kind `code.ambiguous-role` on its code file and line, which names the role's target and lists the elements it matches.
+A role whose target matches several elements by the end of their dotted paths is a warning of the kind `code.ambiguous_role` on its code file and line, which names the role's target and lists the elements it matches.
 A `code:` link in a docstring is a problem on its code file and line, whatever its target, which is not looked up: docstrings refer to code with roles only ([DSR-34](../code-reference.md#requirements)), and the problem says so.
 The hint offers the link's target written in the `:obj:` role, which finds an element of any kind, such as `` :obj:`example.build.SiteBuilder`  ``.
 For a link with nothing after `code:`, such as `[see](code:)`, the hint offers to write a role that names the code element, or to remove the link.
 A package name found in more than one code directory is a problem naming the package and its directories, and the code is then not checked.
-Without `code-dirs` the code check adds nothing.
+Without `code_dirs` the code check adds nothing.
 
-The problems in `docspecsite.toml` are given with each setting in [configuration.md](../configuration.md#settings); an unknown component in `[code-components]` is reported by every `check`, with or without the `code` check.
+The problems in `docspecsite.toml` are given with each setting in [configuration.md](../configuration.md#settings); an unknown component in `[code_components]` is reported by every `check`, with or without the `code` check.
 
 ### Warnings
 
@@ -172,7 +172,7 @@ A warning is something the check found that does not break a rule but deserves a
 Every warning belongs to a warning kind and carries that kind's level ([DSR-54](../check-warnings.md#requirements)).
 The kinds, their levels and limits, and what each one reports are in [check-warnings.md](../check-warnings.md#the-warning-kinds).
 
-Each warning is printed on its own line, without a hint, as a problem line with `warning(level=<n>): <kind>: ` before it, such as `warning(level=2): text.line-length: docs/behavior/commands/check.md:39: <message>`.
+Each warning is printed on its own line, without a hint, as a problem line with `warning(level=<n>): <kind>: ` before it, such as `warning(level=2): text.line_length: docs/behavior/commands/check.md:39: <message>`.
 
 A warning about a whole file, such as an oversized doc, has no line number.
 The warnings come after all the problems, sorted by path, then line, then message.
@@ -191,7 +191,7 @@ The exit code is 0 when there is no problem and no warning at or above the run's
 
 In a [doc without a build status](../../meta/lifecycle.md#docs-without-a-build-status), the check ignores what [DSR-53](../docs-format.md#docs-without-a-build-status) says it ignores.
 It can report the warning below, and in a scenario doc also the problem below, both on the doc's first line.
-A `status` field that holds `implemented`, as a single value or in a list, gets a warning of the kind `front-matter.ignored-build-status`, at the level that [check-warnings.md](../check-warnings.md#front-matterignored-build-status) gives.
+A `status` field that holds `implemented`, as a single value or in a list, gets a warning of the kind `front_matter.ignored_build_status`, at the level that [check-warnings.md](../check-warnings.md#front_matterignored_build_status) gives.
 In a scenario doc and in a glossary alike, the warning says that the value is ignored, since the doc has no build status: nobody keeps the value true, and it can mislead a reader.
 
 The problem is for scenario docs only: a `related` front-matter field that names no behavior or ui doc with a build status that is neither `deprecated` nor `redirect`.

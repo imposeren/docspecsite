@@ -66,7 +66,7 @@ The design: [architecture/check-warnings.md](../check-warnings.md).
 ## Consequences
 
 - A kind's level, its limit and the run's fail-on are settings, and `--strict` becomes the same as `--fail-on 1`.
-- A project that runs `check --strict` fails on every new text kind after upgrading, since each has a default level of 1 or more, until it lowers the kinds' levels, sets `fail-on`, or switches to `--fail-on <n>`.
+- A project that runs `check --strict` fails on every new text kind after upgrading, since each has a default level of 1 or more, until it lowers the kinds' levels, sets `fail_on`, or switches to `--fail-on <n>`.
 - A problem has no level, so no setting can turn a broken rule into a pass.
 - The printed warning names its level and kind, so a script that matched the old `warning: ` prefix must change.
 - Kind names are part of the settings file and of the output, so renaming a kind is an incompatible change.

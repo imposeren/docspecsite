@@ -54,7 +54,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   Below it come the doc's own text and its version picker.
   A link from another doc to a redirect doc carries a small marker that the doc has moved.
 - **DSR-35** The site is built in **parts**, and a build renders the parts it is asked for: `docs` (the hand-written docs, their versions and diffs, the index pages and `llms.txt`) and `code` (the code reference with its entry page); by default every part the repo has ([build.md](commands/build.md#what-the-build-does)).
-  Links into a part that is not built never dangle: a `code:` link in a docs-only site is its text in code style, and a link from the code reference to a doc in a code-only site leads to the doc's Markdown file on the repo host (plain text without `source-url`), and a link to another file of the part not built, such as an image, leads to that file on the repo host the same way.
+  Links into a part that is not built never dangle: a `code:` link in a docs-only site is its text in code style, and a link from the code reference to a doc in a code-only site leads to the doc's Markdown file on the repo host (plain text without `source_url`), and a link to another file of the part not built, such as an image, leads to that file on the repo host the same way.
   When the parts are built together, they link to each other as one site.
 
 ### Navigation and indexes
@@ -79,7 +79,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 - **DSR-29** The rendered site is for humans.
   Agents use the raw Markdown and git for content, history and diffs, and lookup commands for code and the web API schema ([DSR-30](web-api-reference.md#looking-up-the-schema), [DSR-31](code-reference.md#requirements)); the tooling provides no Markdown copies of rendered pages.
 
-Listings that include ADRs (the index pages and the machine listing here, and `list`, [list.md](commands/list.md#options-and-output)) sort docs by path, except that external ADRs come before the repo's own, by prefix in the order `external-adr-prefixes` lists them.
+Listings that include ADRs (the index pages and the machine listing here, and `list`, [list.md](commands/list.md#options-and-output)) sort docs by path, except that external ADRs come before the repo's own, by prefix in the order `external_adr_prefixes` lists them.
 
 The site's name is the title of `docs/index.md`, or a fixed generic name when that doc is absent or has no title.
 The words docspecsite adds to the pages around the docs' text are in English only.
@@ -104,7 +104,7 @@ There are two, and a project chooses one with the `renderer` setting ([configura
 - `sphinx`, the standard renderer, named after the documentation tool it is built on; it is used when nothing else is chosen.
 - `internal`, docspecsite's older renderer of its own.
   It stays only while projects move to the standard renderer, so that a project can keep it until the new site suits it, and so that both sites of the same docs can be built and compared side by side.
-  A later release removes it, together with the setting and the option that choose it, and the `toc-min-headings` setting, which only it uses ([configuration.md](configuration.md#settings)).
+  A later release removes it, together with the setting and the option that choose it, and the `toc_min_headings` setting, which only it uses ([configuration.md](configuration.md#settings)).
 
 Both draw the same pages from the same docs: every version, diff, index page, the status board and the listing for agents, with the same status badges, components, tags, breadcrumb, panels, markers and old-version warnings.
 What a reader of the docs sees differently is the page around an older version or a diff: the `sphinx` renderer shows those on [archive pages](#archive-pages).

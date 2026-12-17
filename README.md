@@ -34,7 +34,7 @@ A project pins one release tag (`vX.Y.Z` below: use the latest [release tag](htt
 
   Then `docker compose run --rm docs build` writes the site to `./site`.
 
-Settings live in `docspecsite.toml` at the project's root (`adr-prefix`, `source-url`, `code-dirs`, `code-components`, `toc-min-headings`).
+Settings live in `docspecsite.toml` at the project's root (`adr_prefix`, `source_url`, `code_dirs`, `code_components`, `toc_min_headings`).
 Projects started from the template have all of this already.
 The full guide: [docs/guides/using-docspecsite.md](docs/guides/using-docspecsite.md).
 

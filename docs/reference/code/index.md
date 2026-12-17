@@ -18,4 +18,4 @@ In raw form, use the code itself: a `code:docspecsite.check.Checker` link means 
 - How hand-written docs link to code and back: [meta/linking.md](../../meta/linking.md#code-links).
 - How the pages are generated: [architecture/code-reference.md](../../architecture/code-reference.md).
 
-Pages are generated for the packages in the directories named by `code-dirs` in `docspecsite.toml`: here the [`code:docspecsite`](code:docspecsite) package in `src/`.
+Pages are generated for the packages in the directories named by `code_dirs` in `docspecsite.toml`: here the [`code:docspecsite`](code:docspecsite) package in `src/`.

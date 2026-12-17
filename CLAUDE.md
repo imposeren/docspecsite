@@ -18,7 +18,7 @@ docspecsite checks a repo's docs against the docs-driven method and renders ever
   Nothing is built from a `draft` or `parked-draft` doc (`docs/meta/lifecycle.md#drafts`).
 - How docs are written: `docs/meta/index.md`. Templates: `docs/meta/templates/`.
   `docs/meta/` and `docs/agents/` are a copy of the template's; change them in the template first, then sync them here.
-- ADRs are numbered `<PREFIX>-NNNN`; this repo's prefix is `DSS` (`adr-prefix` in `docspecsite.toml`), and `BASE-*` ADRs come from the template (`external-adr-prefixes = ["BASE"]`) (`docs/meta/structure.md#adr-ids`).
+- ADRs are numbered `<PREFIX>-NNNN`; this repo's prefix is `DSS` (`adr_prefix` in `docspecsite.toml`), and `BASE-*` ADRs come from the template (`external_adr_prefixes = ["BASE"]`) (`docs/meta/structure.md#adr-ids`).
 - A rule that docspecsite enforces lives in two places: the rule in the template's `docs/meta/`, the enforcement here (`docs/architecture/quality-gate.md#review-before-commit`).
 
 ## Hard rules

@@ -237,14 +237,14 @@ class SphinxCode:
 
     @cached_property
     def blob_base_url(self) -> str | None:
-        """URL to which a repo path is appended for a source link at the built revision; None without ``source-url``."""
+        """URL to which a repo path is appended for a source link at the built revision; None without ``source_url``."""
         site = self.sphinx_site.site
         source_url = site.config.source_url
         return f"{source_url}/blob/{site.docs.history.head}" if source_url else None
 
     @cached_property
     def fingerprint(self) -> str:
-        """A hash of the code files the build reads and of the ``inherited-members`` setting.
+        """A hash of the code files the build reads and of the ``inherited_members`` setting.
 
         It covers each copied code file's repo path and bytes: where a link to a code element leads, and whether it
         gets the "no longer exists" marker, depends only on these.
@@ -340,7 +340,7 @@ class SphinxCode:
 
         That is when docspecsite's own load of the code has the member as an element at the inheriting class's path
         (:attr:`~docspecsite.coderef.Codebase.index`), so the site lists what the code check finds: only with the
-        ``inherited-members`` setting ``"project"``, and only a member of a class in the project's own packages that
+        ``inherited_members`` setting ``"project"``, and only a member of a class in the project's own packages that
         reaches the inheriting class through the project's own classes alone. autoapi's own list goes on through a
         class of another package that astroid can import.
 
@@ -471,7 +471,7 @@ class SphinxCode:
         3.9.0's ``Parser`` writes and autoapi does not document; a guard test pins it. Fallback: the lines of the
         element in docspecsite's own load of the code.
 
-        There is none without ``source-url``, for an element autoapi did not read, and for a file that differs from
+        There is none without ``source_url``, for an element autoapi did not read, and for a file that differs from
         the built revision's.
 
         Args:

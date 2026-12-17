@@ -668,7 +668,7 @@ class Checker:
     SYMLINK_MESSAGE = 'symlink to "{target}" leads {end}'
 
     UNKNOWN_CODE_COMPONENT_MESSAGE = (
-        '"code-components" of "{key}" has an unknown component: "{component}" (add it to architecture/components.md)'
+        '"code_components" of "{key}" has an unknown component: "{component}" (add it to architecture/components.md)'
     )
 
     # State
@@ -926,7 +926,7 @@ class Checker:
         return False
 
     def check_code_components(self) -> list[Problem]:
-        """Check that every id in the settings' ``code-components`` is in the component vocabulary; return the problems.
+        """Check that every id in the settings' ``code_components`` is in the component vocabulary; return the problems.
 
         Docs: behavior/configuration.md#settings
         """

@@ -225,7 +225,7 @@ def test_the_code_check_reports_a_target_the_site_does_not_find(example_tree: Pa
 
 def test_the_code_check_warns_about_several_matching_elements(example_tree: Path) -> None:
     expected = (
-        f"warning(level=1): code.ambiguous-role: src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: "
+        f"warning(level=1): code.ambiguous_role: src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: "
         'more than one code element for ".SiteBuilder": '
         '"example.build.SiteBuilder", "example.widgets.SiteBuilder"'
     )
@@ -234,7 +234,7 @@ def test_the_code_check_warns_about_several_matching_elements(example_tree: Path
 
 def test_the_code_check_warns_about_an_inherited_member_among_several_matches(example_tree: Path) -> None:
     expected = (
-        f"warning(level=1): code.ambiguous-role: src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: "
+        f"warning(level=1): code.ambiguous_role: src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: "
         'more than one code element for ".attempt": '
         '"example.build.FastBuilder.attempt", "example.build.SiteBuilder.attempt"'
     )

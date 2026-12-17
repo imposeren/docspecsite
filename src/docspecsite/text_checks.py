@@ -65,9 +65,9 @@ class _LengthCheck:
 
 
 class LineLengthCheck(_LengthCheck, TextBlockCheck):
-    """The check of ``text.line-length``: a line of a paragraph or heading whose visible text is over the limit.
+    """The check of ``text.line_length``: a line of a paragraph or heading whose visible text is over the limit.
 
-    Docs: behavior/check-warnings.md#textline-length
+    Docs: behavior/check-warnings.md#textline_length
     """
 
     def check_block(self, doc: Doc, block: TextBlock) -> list[Problem]:
@@ -97,9 +97,9 @@ class LineLengthCheck(_LengthCheck, TextBlockCheck):
 
 
 class TableCellLengthCheck(_LengthCheck, TextBlockCheck):
-    """The check of ``text.table-cell-length``: a table cell whose visible text is over the limit.
+    """The check of ``text.table_cell_length``: a table cell whose visible text is over the limit.
 
-    Docs: behavior/check-warnings.md#texttable-cell-length
+    Docs: behavior/check-warnings.md#texttable_cell_length
     """
 
     def check_block(self, doc: Doc, block: TextBlock) -> list[Problem]:
@@ -289,9 +289,9 @@ class SentenceEnds:
 
 
 class SentencesPerLineCheck(_LengthCheck, TextBlockCheck):
-    """The check of ``text.sentences-per-line``: a line over the limit that holds more than one sentence.
+    """The check of ``text.sentences_per_line``: a line over the limit that holds more than one sentence.
 
-    Docs: behavior/check-warnings.md#textsentences-per-line
+    Docs: behavior/check-warnings.md#textsentences_per_line
     """
 
     sentence_ends: SentenceEnds
@@ -338,13 +338,13 @@ class SentencesPerLineCheck(_LengthCheck, TextBlockCheck):
 
 
 class NestedParenthesesCheck(TextBlockCheck):
-    """The check of ``text.nested-parentheses``: a pair of parentheses inside another, in one text block.
+    """The check of ``text.nested_parentheses``: a pair of parentheses inside another, in one text block.
 
     Each text block, table cells included, is matched on its own. A line gets one warning, the one that names the
     outermost parenthesis around the first inner pair that opens on it, also when several cells of a table row on it
     hold inner pairs.
 
-    Docs: behavior/check-warnings.md#textnested-parentheses
+    Docs: behavior/check-warnings.md#textnested_parentheses
     """
 
     LOOKED_AT_MARKS: ClassVar[frozenset[SegmentMark]] = frozenset({SegmentMark.TEXT, SegmentMark.LINK_TEXT})
