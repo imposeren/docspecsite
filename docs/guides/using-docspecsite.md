@@ -2,7 +2,7 @@
 title: Use docspecsite in a project
 summary: How a project adds docspecsite — the docs-check prek hook and the docs compose services, both pinned to one release tag, and docspecsite.toml — and how it upgrades to a new release.
 layer: guides
-status: implemented
+status: [implemented, specified]
 milestone: first-release
 priority: must
 components: [distribution]
@@ -11,6 +11,7 @@ related:
   - architecture/distribution.md
   - architecture/versioning.md
   - behavior/configuration.md
+  - behavior/layers-and-doc-kinds.md
   - behavior/commands/index.md
 ---
 
@@ -84,6 +85,37 @@ How it works: [architecture/distribution.md](../architecture/distribution.md#how
 - `docker compose run --rm docs list --status specified` — any docspecsite command ([behavior/commands/](../behavior/commands/index.md)).
 - `docker compose run --rm docs-build` builds `./site`, which `docs-serve` serves from the repo mounted read-only.
 - `docker compose run --rm docs build --include-worktree` shows uncommitted edits.
+
+## Adding a layer
+
+> **Not built yet.**
+
+A project adds a layer of its own, such as a folder for experiments, with a table in `docspecsite.toml` and a folder below `docs/` ([behavior/layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md)).
+
+1. Create `docs/<name>/` with an `index.md`.
+   The layer's name is the folder's name: lowercase letters, digits and hyphens.
+
+2. Add `[layers.<name>]` to `docspecsite.toml` and set the rule options the layer needs ([the rule options](../behavior/layers-and-doc-kinds.md#the-rule-options)), such as the statuses its docs may have, whether they have a build status, and which front-matter fields they need:
+
+   ```toml
+   [layers.experiments]
+   statuses = ["planned", "running", "concluded"]
+   build_tracked = false
+   required_fields = ["title", "summary", "layer", "status", "components", "tags", "related"]
+   code_links = "unchecked"
+   ```
+
+   An empty table makes the layer known, with the method's defaults for every option.
+
+3. Give the docs the layer's name in their `layer` field and a `status` from the table's `statuses` list.
+
+4. For a group of docs of the layer that needs other rules, add `[doc_kinds.<name>]` with a `match` list of globs, relative to `docs/`.
+   When two kinds give one doc different values for an option, `check` reports a conflict, and a higher `priority` key on one kind settles it ([kind conflicts](../behavior/layers-and-doc-kinds.md#kind-conflicts)).
+
+5. Run `docspecsite check`.
+   A wrong table is an invalid setting: the problems name the key by its dotted path, and no doc is checked until they are fixed ([what each problem names](../behavior/layers-and-doc-kinds.md#what-each-problem-names)).
+
+A project with no such tables is checked as before.
 
 ## Upgrading
 

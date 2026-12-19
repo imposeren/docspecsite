@@ -20,8 +20,10 @@ docspecsite is the tool behind the [docs-driven template](https://github.com/imp
 - It **answers questions** about the docs without rendering: which docs match some front-matter values, and which docs link to a given doc.
 - It **generates a code reference** from a project's Python code and links docs and code both ways.
 
-It implements the rules of the method's `docs/meta/` layer ([meta/](../meta/index.md)); it does not make those rules configurable.
-Only project settings, such as the repo's ADR prefix, are configuration.
+It implements the rules of the method's `docs/meta/` layer ([meta/](../meta/index.md)) as built-in definitions of layers and doc kinds.
+A project may add or change layers and doc kinds with a fixed set of rule options ([layers-and-doc-kinds.md](layers-and-doc-kinds.md)).
+What a rule does stays docspecsite's.
+Other project settings, such as the repo's ADR prefix, are configuration too.
 
 ## Docs in this folder
 
@@ -34,6 +36,7 @@ Only project settings, such as the repo's ADR prefix, are configuration.
 - [distribution.md](distribution.md) — How projects run docspecsite: the `docs-check` prek hook and the Docker image, pinned to a release tag.
 - [commands/](commands/index.md) — The `check`, `list`, `backlinks` and `build` commands: options, output and exit codes.
 - [check-warnings.md](check-warnings.md) — The kinds of the check's warnings, what each one reports, their levels and limits, and the threshold that makes a warning fail the check.
+- [layers-and-doc-kinds.md](layers-and-doc-kinds.md) — How a project chooses which of docspecsite's rules apply to the docs of a folder or of a kind of doc, in `docspecsite.toml`.
 - [configuration.md](configuration.md) — The `docspecsite.toml` settings file at the root of a checked repo.
 - [web-api-reference.md](web-api-reference.md) — The HTTP API reference rendered from a committed web API schema.
 - [versioning-backends.md](versioning-backends.md) — The choice of where versions come from: git, no version control, or another version control from a separate package; versions from tags only.

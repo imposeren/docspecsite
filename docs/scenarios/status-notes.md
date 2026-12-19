@@ -9,6 +9,7 @@ related:
   - behavior/status-notes.md
   - behavior/site.md
   - scenarios/docs-format.md
+  - behavior/layers-and-doc-kinds.md
   - architecture/statuses.md
 ---
 
@@ -315,4 +316,97 @@ Feature: Partly built docs on the site
     Given a scenario doc without "status"
     When I open the doc's page
     Then it shows no status badge
+```
+
+## Statuses a layer or doc kind allows
+
+These cases pin down which `status` values a doc may have when its layer or doc kind sets the `statuses` option, and how a custom status is read, listed and shown ([DSR-44](../behavior/status-notes.md#requirements), [DSR-48](../behavior/status-notes.md#requirements), [DSR-49](../behavior/status-notes.md#requirements), [layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md#custom-statuses)).
+The experiments layer in them is defined as `[layers.experiments]` with `build_tracked = false`, `statuses = ["draft", "planned", "running", "paused", "concluded"]` and `required_fields = ["title", "summary", "layer", "components", "tags", "related"]`.
+
+```gherkin
+Feature: Statuses a layer or doc kind allows
+  As a docs author
+  I want a layer of my own to have its own statuses
+  So that docs such as experiments are not forced into the build statuses
+
+  Scenario Outline: A custom status the layer allows passes
+    Given a doc "docs/experiments/cache-warmup.md" with status <status>
+    When I run the check
+    Then the check reports no problem about the doc's status
+
+    Examples:
+      | status    |
+      | planned   |
+      | running   |
+      | concluded |
+      | redirect  |
+
+  Scenario: A status the layer does not allow
+    Given a doc "docs/experiments/cache-warmup.md" with status archived
+    When I run the check
+    Then the check reports a problem on the doc's first line
+    And the problem names the statuses the experiments layer allows, then "redirect"
+
+  Scenario: A build status alone is ignored, not rejected
+    Given a doc "docs/experiments/cache-warmup.md" with status implemented
+    When I run the check
+    Then the check reports only the warning that "implemented" is ignored
+    And the doc is read as having no status
+    And the check reports no problem about the doc's status
+
+  Scenario: A list of one custom status reads as that status
+    Given a doc "docs/experiments/cache-warmup.md" with status [running]
+    When I run the check
+    Then the doc's status is read as running
+    And the check reports no problem and no warning about the status
+
+  Scenario: A list of two custom statuses is a problem
+    Given a doc "docs/experiments/cache-warmup.md" with status [running, paused]
+    When I run the check
+    Then the check reports a problem about the doc's status
+
+  Scenario: A build status next to a custom one is ignored
+    Given a doc "docs/experiments/cache-warmup.md" with status [running, specified]
+    When I run the check
+    Then the doc's status is read as running
+    And the check reports no problem and no warning about the status
+
+  Scenario: A layer with no statuses allows only a redirect
+    Given a layer "journal" defined with statuses = []
+    And a doc "docs/journal/day-one.md" with status draft
+    When I run the check
+    Then the check reports a problem that names "redirect" as the only allowed status
+
+  Scenario: A doc of another layer keeps the method's statuses
+    Given a behavior doc with status running
+    When I run the check
+    Then the check reports a problem that lists the method statuses and "redirect"
+
+  Scenario: A list in a build-tracked doc may hold only the allowed build statuses
+    Given a layer "ideas" defined with statuses = ["draft", "specified"]
+    And a doc "docs/ideas/idea.md" with status [specified, changed]
+    When I run the check
+    Then the check reports a problem that names "changed" and lists the allowed values
+
+  Scenario: list finds a doc by a custom status
+    Given a doc "docs/experiments/cache-warmup.md" with status running
+    When I run "list --status running"
+    Then the output lists "experiments/cache-warmup.md" with the status "running"
+
+  Scenario: A custom status is not on the status board
+    Given a doc "docs/experiments/cache-warmup.md" with status running
+    When the site is built
+    Then the status board does not list the doc
+    And its entry on its tag page shows the status "running" as text
+
+  Scenario: A custom status has a neutral badge
+    Given a doc "docs/experiments/cache-warmup.md" with status running
+    When I open the doc's page
+    Then it shows a status badge "running" in a neutral colour
+    And the page looks the same in both site renderers
+
+  Scenario: A project without tables reads statuses as before
+    Given a docs tree and a "docspecsite.toml" with no "layers" and no "doc_kinds" table
+    When I run the check
+    Then the check accepts and rejects the same statuses as it did before the tables existed
 ```

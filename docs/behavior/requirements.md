@@ -2,7 +2,7 @@
 title: Docs system requirements — index
 summary: The index of docspecsite's numbered requirements (DSR-n) — every ID, the doc that holds it, and the rule for numbering new ones.
 layer: behavior
-status: [implemented, changed]
+status: [implemented, changed, specified]
 milestone: first-release
 priority: must
 components: [docs-system]
@@ -20,6 +20,7 @@ related:
   - behavior/versioning-backends.md
   - behavior/web-api-reference.md
   - behavior/doc-symlinks.md
+  - behavior/layers-and-doc-kinds.md
   - behavior/status-notes.md
   - behavior/check-warnings.md
   - architecture/docs-tooling.md
@@ -63,13 +64,19 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 
 - **DSR-20**, **DSR-51**, **DSR-36** What the check validates, hints under problems, and the code check: [check.md](commands/check.md#requirements).
 - **DSR-52**, **DSR-33** A doc's title, and how ADR files are named: [docs-format.md](docs-format.md#requirements).
-- **DSR-53** Docs without a build status: their build status, milestone, priority and status notes ignored, a warning for `implemented`, and the docs a scenario doc gives cases for in `related`: [docs-format.md](docs-format.md#docs-without-a-build-status).
+- **DSR-53** Docs that are not build-tracked: their build status, milestone, priority and status notes ignored, a warning for `implemented`, and the docs that a doc with `related_owners` must name in `related`: [docs-format.md](docs-format.md#docs-without-a-build-status).
 - **DSR-54**, **DSR-55** The kinds and levels of the check's warnings, the threshold that fails the check, and the warnings on the text of the docs: [check-warnings.md](check-warnings.md#requirements).
 - **DSR-21** The `docs-check` prek hook: [distribution.md](distribution.md#requirements).
 
 ## Settings
 
 - **DSR-32** Project settings in `docspecsite.toml`: [configuration.md](configuration.md#requirements).
+
+## Layers and doc kinds
+
+> **Not built yet.**
+
+- **DSR-56** Layers and doc kinds a project defines in `docspecsite.toml`, the rule options they set, how the rules of one doc are worked out, and the built-in definitions: [layers-and-doc-kinds.md](layers-and-doc-kinds.md#requirements).
 
 ## Running
 

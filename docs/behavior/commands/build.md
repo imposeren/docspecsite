@@ -12,6 +12,7 @@ related:
   - scenarios/commands/build.md
   - behavior/commands/index.md
   - behavior/commands/check.md
+  - behavior/layers-and-doc-kinds.md
   - behavior/site.md
   - behavior/code-reference.md
   - behavior/doc-symlinks.md
@@ -123,6 +124,8 @@ The build leaves out a symlink that leads out of the repo or to nothing (a targe
 A body link (a link in a doc's text) whose target is not found is shown as its text with a marker that its target is not found.
 The marker is for body links only: a `code:` link has markers of its own, and the marker is not used for the `related` and `redirect_to` entries of the front matter or for `Docs:` lines in code.
 The marker is shown in every version; the warning (an unresolvable link) is given only for the latest version of the linking doc.
+A `code:` link to an element the code reference does not show gets the markers and the warning of [DSR-13](../code-reference.md#requirements).
+A doc without a front-matter block gets a page as [site.md](../site.md#renderers) says.
 A target is **found** when it is a doc of the site, or a file that the [versioning backend](../glossary.md) provides for the build.
 Such a file is:
 

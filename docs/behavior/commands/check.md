@@ -2,7 +2,7 @@
 title: The check command
 summary: The `check` command — what it validates (DSR-20), hints under problems (DSR-51), the code check (DSR-36), warnings with their levels, `--fail-on`, `--strict` and exit codes.
 layer: behavior
-status: [implemented, changed]
+status: [implemented, changed, specified]
 milestone: first-release
 priority: must
 code: [docspecsite.cli]
@@ -19,6 +19,7 @@ related:
   - behavior/status-notes.md
   - behavior/code-reference.md
   - behavior/configuration.md
+  - behavior/layers-and-doc-kinds.md
   - behavior/distribution.md
   - behavior/versioning-backends.md
   - behavior/requirements.md
@@ -35,15 +36,16 @@ The exit code says whether there were problems, or warnings at a level that the 
 ## Requirements
 
 > **Changed, not built yet.** Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
+> DSR-20's rules on the front-matter schema, `layer`, indexes and code links are read from each doc's rule set ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md)).
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
 
 - **DSR-20** A check command validates:
 
-  - front-matter schema;
-  - `layer` matches directory;
-  - every directory has an `index.md` that lists each direct child doc and child directory with a description in its `## Docs in this folder` section ([meta/structure.md](../../meta/structure.md#every-directory-has-an-indexmd)), where a symlink is neither a directory that needs an `index.md` nor a child that an index lists ([DSR-39](../doc-symlinks.md#requirements));
-  - all links (body, `related`, `redirect_to`, `code:`, `web-api:`) resolve, where a `code:` link resolves by the lookup rules of [DSR-34](../code-reference.md#requirements), which count the inherited members that the `inherited_members` setting lists ([configuration.md](../configuration.md#code-reference)), where a body link to a directory is a link to its `index.md`, and an anchor in it names a heading there ([check](#what-the-check-reports));
+  - front-matter schema, by the rule set of the doc's layer and doc kinds ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md));
+  - `layer` names a defined layer and matches the directory;
+  - every directory whose rule set asks for an `index.md` has one that lists each direct child doc whose `index_entry` is `folder`, and each child directory, with a description in its `## Docs in this folder` section ([meta/structure.md](../../meta/structure.md#every-directory-has-an-indexmd), [layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options)), where a symlink is neither a directory that needs an `index.md` nor a child that an index lists ([DSR-39](../doc-symlinks.md#requirements));
+  - all links (body, `related`, `redirect_to`, `code:`, `web-api:`) resolve, except `code:` links in a doc with `code_links = "unchecked"` ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options)), where a `code:` link resolves by the lookup rules of [DSR-34](../code-reference.md#requirements), which count the inherited members that the `inherited_members` setting lists ([configuration.md](../configuration.md#code-reference)), where a body link to a directory is a link to its `index.md`, and an anchor in it names a heading there ([check](#what-the-check-reports));
   - components are in the project's component list or the shared ones ([meta/vocabulary.md](../../meta/vocabulary.md));
   - no `#`, `%` or `?` in file or directory names under `docs/` ([meta/structure.md](../../meta/structure.md#naming)) and no file name under `docs/` that is not valid UTF-8 ([Input that cannot be used](index.md#input-that-cannot-be-used));
   - no symlink under `docs/` that leads out of the repo, to nothing, to a doc or to a directory with a doc inside, whatever the symlink's own name ([DSR-39](../doc-symlinks.md#requirements));
@@ -51,7 +53,7 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
   - every doc has its title in its place ([DSR-52](../docs-format.md#requirements));
   - no doc's page takes the URL of a generated page ([architecture/site/index.md](../../architecture/site/index.md#output-layout)).
 
-  It also checks that a partly built doc's statuses and its status notes agree ([DSR-44](../status-notes.md#requirements) to [DSR-46](../status-notes.md#requirements)), and that a scenario doc names the docs it gives cases for ([DSR-53](../docs-format.md#docs-without-a-build-status)).
+  It also checks that a partly built doc's statuses and its status notes agree ([DSR-44](../status-notes.md#requirements) to [DSR-46](../status-notes.md#requirements)), and that a doc whose rule set's `related_owners` list is not empty names the docs it gives cases for ([DSR-53](../docs-format.md#docs-without-a-build-status)).
   Doc templates are not docs and are not checked ([meta/structure.md](../../meta/structure.md#outside-docs)).
   The code is not checked: specs may change before it does ([meta/linking.md](../../meta/linking.md#code-links)).
   Deletes and renames under `docs/` are not checked: a doc may be deleted or renamed ([DSR-6](../versioning-backends.md#versions-of-a-doc)), and links to it from the docs that stay are checked like any other link.
@@ -196,16 +198,46 @@ Both options are meant for CI, as `build --strict` is.
 
 The exit code is 0 when there is no problem and no warning at or above the run's fail-on, and 1 otherwise.
 
+### Problems from layers and doc kinds
+
+> **Not built yet.**
+
+Each doc is checked against the rule set of its layer and doc kinds ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#how-a-docs-rule-set-is-worked-out)).
+With the built-in definitions, the results are those of the method.
+Where a project's tables or the built-in ones change a rule, these are the cases, in the order of the doc's front matter and then of its text:
+
+- **`layer`.** A doc whose `layer` field does not name a layer that is defined, or does not match its directory, gets a problem that lists the defined layers in order.
+  For a doc below a directory that no layer definition names, the hint says to define the layer in `docspecsite.toml` as `[layers.<directory>]`.
+- **`status`.** A single value that the doc's `statuses` option does not allow and that is not `redirect` is a problem on the doc's first line, which lists the allowed values.
+- **A list item in `status`.** A value in a list that the doc does not allow is a problem that names the value and lists what is allowed.
+  In a doc that is not build-tracked, the build statuses are left out first ([DSR-53](../docs-format.md#docs-without-a-build-status)): a custom status next to one is not a list item problem, and what is left that is not exactly one allowed status is a problem on the doc's first line, such as `status: [running, paused]`.
+- **Required fields.** A field in the doc's `required_fields` that the front matter does not have is a problem that names the field.
+  A layer or kind that drops a field from the list, such as `status` for the scenarios layer, makes it optional there.
+  A field that is present is still checked for its type.
+- **Missing front matter.** A doc without a front-matter block is a problem, unless its rule set has `front_matter = "optional"`.
+  A block that does not load is a problem under both values.
+- **Code links.** A `code:` link or a `code` entry that names no code element is a problem, unless the rule set has `code_links = "unchecked"`.
+- **Indexes.** A doc must be listed in its directory's `index.md`, unless its rule set has `index_entry = "none"`.
+  A directory needs an `index.md` only when the rule set of the path `<directory>/index.md` has `index_entry = "folder"` ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options)).
+- **A declared field.** A value of a field declared under `fields` that is not a date, is not text, or is not one of the declared `values` is a problem on the doc that names the field, the value and what the field takes.
+- **A kind conflict.** Two doc kinds that give one option different values for a doc, with the same priority, are one problem on `docspecsite.toml` that names both kinds, the option (a field as `fields.<field>`), the two values and the first doc, by path, that both match, and says to change a glob or to give one kind a higher `priority`.
+  `check` goes on and checks the docs, with the value of the kind defined later ([Kind conflicts](../layers-and-doc-kinds.md#kind-conflicts)).
+
+A wrong table is an invalid setting: `check` reports its problems and checks no doc ([Problems in the settings](#problems-in-the-settings)).
+A kind conflict is not an invalid setting, since it is found while the docs are read.
+
 ### Docs without a build status
 
-In a [doc without a build status](../../meta/lifecycle.md#docs-without-a-build-status), the check ignores what [DSR-53](../docs-format.md#docs-without-a-build-status) says it ignores.
-It can report the warning below, and in a scenario doc also the problem below, both on the doc's first line.
-A `status` field that holds `implemented`, as a single value or in a list, gets a warning of the kind `front_matter.ignored_build_status`, at the level that [check-warnings.md](../check-warnings.md#front_matterignored_build_status) gives.
-In a scenario doc and in a glossary alike, the warning says that the value is ignored, since the doc has no build status: nobody keeps the value true, and it can mislead a reader.
+> **Changed, not built yet.** The check reads which docs these are, and which docs must name owners in `related`, from the doc's rule set.
 
-The problem is for scenario docs only: a `related` front-matter field that names no behavior or ui doc with a build status that is neither `deprecated` nor `redirect`.
-The problem says so, and its hint offers to add to `related` the behavior or ui docs whose rules the doc gives cases for.
-When the `related` field names a behavior or ui doc that is `deprecated`, the hint also offers to write `status: deprecated` if they are all deprecated.
+In a [doc without a build status](../../meta/lifecycle.md#docs-without-a-build-status), the check ignores what [DSR-53](../docs-format.md#docs-without-a-build-status) says it ignores.
+It can report the warning below, and in a doc whose rule set's `related_owners` list is not empty, such as a scenario doc, also the problem below, both on the doc's first line.
+A `status` field that holds `implemented`, as a single value or in a list, gets a warning of the kind `front_matter.ignored_build_status`, at the level that [check-warnings.md](../check-warnings.md#front_matterignored_build_status) gives.
+In every doc that is not build-tracked, the warning says that the value is ignored, since the doc has no build status: nobody keeps the value true, and it can mislead a reader.
+
+The problem is for docs whose rule set's `related_owners` list is not empty, which are the scenario docs with the built-in definitions: a `related` front-matter field that names no doc of the owner layers (behavior and ui, for scenario docs) with a build status that is neither `deprecated` nor `redirect`.
+The problem says so, and its hint offers to add to `related` docs of the doc's `related_owners` layers whose rules the doc gives cases for.
+When the `related` field names a doc of those layers that is `deprecated`, the hint also offers to write `status: deprecated` if they are all deprecated.
 
 ## See also
 

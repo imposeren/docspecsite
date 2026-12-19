@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail_on` threshold decide whether a warning fails the check.
 layer: behavior
-status: implemented
+status: [implemented, changed]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -99,6 +99,8 @@ A message of a kind that measures a length gives the measure, the limit and how 
 
 ## What the text warnings read
 
+> **Changed, not built yet.** A doc with `body_checks = false` is skipped.
+
 The four `text.*` kinds read only the text a reader of the rendered doc sees, part by part, and `doc.size` reads the file:
 
 - **Lines.** Each line of a paragraph, of a list item's text, of a heading or of a block quote's text.
@@ -116,6 +118,7 @@ The four `text.*` kinds do not read these; `doc.size` is the exception and count
 - A line that only gives a link's target, the Markdown form `[name]: target`.
 
 The text warnings cover every doc the check checks, the project's copies of the method's `docs/meta/` and `docs/agents/` included.
+A doc whose rule set has `body_checks = false` ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#the-rule-options)) is skipped by the `text.*` kinds and by `doc.size`.
 
 ### Visible text
 

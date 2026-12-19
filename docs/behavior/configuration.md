@@ -1,8 +1,8 @@
 ---
 title: Configuration — docspecsite.toml
-summary: The optional `docspecsite.toml` file at the root of a checked repo — the repo's ADR prefix, its web URL, where its Python code is and which components it belongs to, the Contents-list threshold, which renderer draws the site, which inherited members the code reference lists, where versions come from, and the warning levels and limits of `check`.
+summary: The optional `docspecsite.toml` at the root of a checked repo, with every setting of docspecsite's commands and the project's own layers and doc kinds.
 layer: behavior
-status: [implemented, changed]
+status: [implemented, changed, specified]
 milestone: first-release
 priority: must
 code: [docspecsite.config, docspecsite.settings]
@@ -21,6 +21,7 @@ related:
   - behavior/commands/build.md
   - behavior/code-reference.md
   - scenarios/code-reference.md
+  - behavior/layers-and-doc-kinds.md
 ---
 
 # Configuration — docspecsite.toml
@@ -32,6 +33,7 @@ Every command reads the file as it is on disk in the checked-out files, never a 
 ## Requirements
 
 > **Changed, not built yet.** There is no `[versioning]` table: where versions come from is not a setting yet.
+> The `[layers]` and `[doc_kinds]` tables of DSR-32 are not built yet.
 
 This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
@@ -44,7 +46,8 @@ This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering lis
   - which site renderer draws the site ([site.md](site.md#renderers));
   - which inherited members the code reference lists ([code-reference.md](code-reference.md#requirements));
   - where versions come from ([versioning-backends.md](versioning-backends.md));
-  - the levels and limits of the check's warnings, with the level that fails the check ([check-warnings.md](check-warnings.md#requirements)).
+  - the levels and limits of the check's warnings, with the level that fails the check ([check-warnings.md](check-warnings.md#requirements));
+  - the project's own layers and doc kinds, with the rules that apply to their docs ([layers-and-doc-kinds.md](layers-and-doc-kinds.md)).
 
   The file is always read from disk, never through the version control.
   The file is optional; a missing setting takes its default.
@@ -68,6 +71,14 @@ The file is read as it is, so it must be valid TOML as it stands on disk:
 - A byte-order mark at its start makes it not valid TOML.
 - Line endings that are lone carriage returns make it not valid TOML.
 - Windows line endings are fine.
+
+### Layers and doc kinds
+
+> **Not built yet.**
+
+The `[layers.<name>]` and `[doc_kinds.<name>]` tables say which rules apply to which docs.
+Both are optional, and a project without them gets the built-in definitions of the method's layers and glossaries.
+Their keys, the rule options with their defaults and the problems of a wrong table are in [layers-and-doc-kinds.md](layers-and-doc-kinds.md).
 
 ### What an invalid setting does
 

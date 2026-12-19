@@ -2,7 +2,7 @@
 title: Code reference
 summary: The code reference generated from a project's Python code and docstrings for its latest version only — `code:` links and `Docs:` lines between docs and code, docstrings written in Markdown with Google-style sections, Sphinx roles in docstrings, backlinks to the docs that describe the code, and the code lookup command agents use instead.
 layer: behavior
-status: implemented
+status: [implemented, changed]
 milestone: first-release
 priority: must
 components: [code-reference]
@@ -28,11 +28,14 @@ It is one part of the [site](site.md); the code check that validates its referen
 
 ## Requirements
 
+> **Changed, not built yet.** DSR-13 gives no build warning for a link in a doc with `code_links = "unchecked"`.
+
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
 - **DSR-13** `code:` links and `Docs:` docstring lines resolve as described in [meta/linking.md](../meta/linking.md#code-links).
   On the site, a `code:` link in a doc leads to its element on the code reference; in an old version of a doc, it leads to the latest code reference with a marker that says it shows the current code, which may differ from that version.
   A `code:` link to an element the code reference does not show, another package's name such as `code:pathlib.Path` included, is shown as its text with the marker that the element no longer exists, and the build warns about it for the latest version of the doc, as for other links.
+  In a doc whose rule set has `code_links = "unchecked"` ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#the-rule-options)), the build gives no warning for such a link, and the page still shows the marker.
   A `Docs:` line on a code page links to the doc it names, at its heading when it has an anchor.
   A `Docs:` line that names a doc or a heading that does not exist is shown as the doc's path in plain text, without a link or a marker, and the build gives no warning about it: the code check reports it ([DSR-36](commands/check.md#requirements)).
   `web-api:` links are part of the HTTP API reference ([web-api-reference.md](web-api-reference.md)).

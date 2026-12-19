@@ -8,6 +8,7 @@ related:
   - behavior/docs-format.md
   - behavior/commands/check.md
   - scenarios/status-notes.md
+  - behavior/layers-and-doc-kinds.md
   - architecture/docs-tooling.md
   - architecture/statuses.md
 ---
@@ -386,6 +387,211 @@ Feature: Checking the docs a scenario doc gives cases for
       | a scenario doc with status redirect     |
       | the scenario index "scenarios/index.md" |
       | a behavior doc                          |
+```
+
+## Layers and doc kinds
+
+These cases pin down how the rules of one doc follow from its layer and its doc kinds ([DSR-56](../behavior/layers-and-doc-kinds.md#requirements), [DSR-53](../behavior/docs-format.md#docs-without-a-build-status), [DSR-52](../behavior/docs-format.md#requirements)).
+The tables are those of the example in [layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md#the-tables), unless a case says otherwise.
+The cases on statuses are in [status-notes.md](status-notes.md#statuses-a-layer-or-doc-kind-allows), and those on invalid tables, kind conflicts and declared fields are in [commands/check.md](commands/check.md#layers-and-doc-kinds-in-the-check).
+
+```gherkin
+Feature: The rules of a doc follow from its layer and doc kinds
+  As a docs author
+  I want to say which rules apply to the docs of a folder or of a kind
+  So that layers such as experiments fit the method without a change to docspecsite
+
+  Scenario: A project's layer gives its docs its own rules
+    Given a "docspecsite.toml" with "[layers.experiments]" that sets build_tracked = false and a required_fields list without "status"
+    And a doc "docs/experiments/cache-warmup/index.md" with status running and no "milestone" and no "priority"
+    When I run the check
+    Then the check reports no problem and no warning for the doc
+
+  Scenario: A directory without a layer definition
+    Given no "[layers.drafts]" table
+    And a doc "docs/drafts/idea.md" with the "layer" field "drafts"
+    When I run the check
+    Then the check reports a layer problem that lists the defined layers
+    And the hint says to define the layer in "docspecsite.toml" as "[layers.drafts]"
+
+  Scenario: The directory decides the layer, not the field
+    Given a doc "docs/experiments/cache-warmup.md" whose "layer" field is "behavior"
+    When I run the check
+    Then the check reports that its "layer" does not match its directory
+
+  Scenario: A doc kind gives its docs rules on top of the layer's
+    Given a "[doc_kinds.experiment_log]" with match = ["experiments/*/log/**"] and index_entry = "none"
+    And a doc "docs/experiments/cache-warmup/log/day-one.md" that its directory's "index.md" does not list
+    When I run the check
+    Then the check reports no problem about the missing entry
+
+  Scenario: A doc that matches no kind has the layer's rules alone
+    Given the same tables
+    And a doc "docs/experiments/cache-warmup/notes.md" that its directory's "index.md" does not list
+    When I run the check
+    Then the check reports a missing entry in its directory's "index.md"
+
+  Scenario: A kind wins over its layer
+    Given "[layers.experiments]" sets code_links = "checked"
+    And "[doc_kinds.experiment_log]" sets code_links = "unchecked"
+    And a doc "docs/experiments/cache-warmup/log/day-one.md" with a "code:" link to a removed element
+    When I run the check
+    Then the check reports no problem for that link
+
+  Scenario: The kind of higher priority wins without a conflict
+    Given "[doc_kinds.a]" and "[doc_kinds.b]" both match "experiments/x/log/day.md"
+    And "a" sets index_entry = "none" and "b" sets index_entry = "folder" with priority = 1
+    When I run the check
+    Then the doc needs an entry in its directory's "index.md"
+    And the check reports no kind conflict
+
+  Scenario: A project kind wins over the built-in glossary kind
+    Given "[doc_kinds.terms]" with match = ["**/glossary.md"] that sets required_fields = ["title"]
+    And a doc "docs/behavior/glossary.md" with only a "title"
+    When I run the check
+    Then the check reports no problem and no kind conflict
+
+  Scenario: A table with a built-in name changes only the keys it sets
+    Given a "[layers.scenarios]" table with only build_tracked = true
+    And a scenario doc "docs/scenarios/import.md" that names no behavior or ui doc in "related"
+    When I run the check
+    Then the check still reports that "related" names none of the docs the scenario doc gives cases for
+
+  Scenario: A glossary kind turned off
+    Given a "[doc_kinds.glossary]" table with match = []
+    And a doc "docs/behavior/glossary.md" without "status"
+    When I run the check
+    Then the check reports that the required field "status" is missing
+
+  Scenario: A doc that is not build-tracked in a project layer
+    Given a doc "docs/experiments/cache-warmup.md" with status [running, specified] and a "milestone" field
+    When I run the check
+    Then the check reports no problem about "status" and no warning about "specified"
+    And the "milestone" is ignored
+
+  Scenario: A project without tables is checked as before
+    Given a "docspecsite.toml" with no "layers" and no "doc_kinds" table
+    When I run the check on docs that passed before the tables existed
+    Then the check reports the same problems and warnings as before, and none new
+
+  Scenario: Code links that are not checked
+    Given a layer with code_links = "unchecked"
+    And a doc in it with a "code:" link to an element that no longer exists
+    When I run the check
+    Then the check reports no problem for the link
+    And the build gives no warning for it, and the page shows the marker that the element no longer exists
+
+  Scenario: Body checks that are off
+    Given a kind with body_checks = false
+    And a doc of that kind with text before its first level-1 heading and a line over the limit of "text.line_length"
+    When I run the check
+    Then the check reports no title problem and no text warning for the doc
+    And a broken link in the doc is still reported
+
+  Scenario: The title of a doc with front matter when the body checks are off
+    Given a kind with body_checks = false
+    And a doc of that kind with front matter whose "title" is "Log" and the first level-1 heading "# Day one"
+    When the site is built
+    Then the page's heading is "Log"
+
+  Scenario: A directory whose docs need no entry needs no index
+    Given "[doc_kinds.experiment_log]" with match = ["experiments/*/log/**"] and index_entry = "none"
+    And docs "docs/experiments/cache-warmup/log/day-one.md" and "docs/experiments/cache-warmup/log/day-two.md"
+    And no "docs/experiments/cache-warmup/log/index.md"
+    When I run the check
+    Then the check reports no missing "index.md" for "experiments/cache-warmup/log/"
+    And it reports no missing entry for that directory in the "index.md" above it
+
+  Scenario: A doc that needs an entry in a directory that needs no index
+    Given the same tables, and a doc "docs/experiments/cache-warmup/log/summary.md" of another kind with index_entry = "folder"
+    And no "docs/experiments/cache-warmup/log/index.md"
+    When I run the check
+    Then the check reports no missing entry for "summary.md"
+
+  Scenario: A build status from another table is ignored without a settings problem
+    Given "[layers.notes]" with build_tracked = false and no "statuses" option
+    And "[doc_kinds.notes_log]" with match = ["notes/log/**"] and statuses = ["specified", "running"]
+    And a doc "docs/notes/log/day-one.md" with status [running, specified]
+    When I run the check
+    Then the check reports no settings problem
+    And the doc's status is read as running, with no problem and no ignored-status warning
+
+  Scenario: A project layer with related_owners
+    Given "[layers.experiments]" with related_owners = ["behavior"]
+    And a doc "docs/experiments/cache-warmup.md" that names in "related" only a behavior doc "behavior/cache.md"
+    When I run the check
+    Then the check reports no problem when "behavior/cache.md" has status implemented, specified, changed or draft
+    And the check reports that "related" names no owner when "behavior/cache.md" is deprecated or a redirect
+    And the check reports that "related" names no owner when the named doc is in a layer that is not build-tracked
+    And the check reports no owner problem when the named behavior doc has a custom status that its layer allows
+
+  Scenario: An equal-priority conflict with the built-in glossary kind
+    Given "[doc_kinds.terms]" with match = ["**/glossary.md"], priority = -1 and required_fields = ["title"]
+    And a doc "docs/behavior/glossary.md"
+    When I run the check
+    Then the check reports one problem on "docspecsite.toml" that names "doc_kinds.glossary" and "doc_kinds.terms" and the option "required_fields"
+
+  Scenario: A kind wins over its layer whatever its priority
+    Given "[layers.experiments]" sets code_links = "checked"
+    And "[doc_kinds.experiment_log]" with priority = -100 sets code_links = "unchecked"
+    And a doc "docs/experiments/cache-warmup/log/day-one.md" with a "code:" link to a removed element
+    When I run the check
+    Then the check reports no problem for that link
+    And the check reports no kind conflict
+
+  Scenario: A declared field that is also required
+    Given "[doc_kinds.experiment.fields.started]" with type = "date" and match = ["experiments/*/index.md"]
+    And required_fields of the kind, listing "started" next to the method's fields
+    And a doc "docs/experiments/cache-warmup/index.md" without "started"
+    When I run the check
+    Then the check reports that the required field "started" is missing
+    And a doc of the kind with "started: 2026-12-01" passes
+
+  Scenario: An old version of a doc that moved is read by the rules of its old place
+    Given a doc that was below "docs/experiments/" in an older version and is below "docs/behavior/" now
+    When the site is built
+    Then the older version is read with the rules of its path at that time and today's definitions
+```
+
+```gherkin
+Feature: Docs without a front-matter block
+  As a docs author
+  I want some docs, such as a log entry, to need no front matter
+  So that I can write them as plain Markdown
+
+  Background:
+    Given a "[doc_kinds.experiment_log]" with front_matter = "optional" and body_checks = false
+
+  Scenario: A doc without front matter is not a problem
+    Given a doc "docs/experiments/cache-warmup/log/day-one.md" with no front-matter block
+    When I run the check
+    Then the check reports no problem for the doc
+
+  Scenario: The page of a doc without front matter
+    Given the same doc, with the first level-1 heading "# Day one"
+    When the site is built
+    Then the doc has a page in both site renderers titled "Day one"
+    And the page has the breadcrumb and can be reached by a link
+
+  Scenario: A doc without front matter or heading is titled by its file name
+    Given a doc "docs/experiments/cache-warmup/log/day-one.md" with no front matter and no heading
+    When the site is built
+    Then its page is titled "day-one"
+
+  Scenario: Listings leave the doc out
+    Given the same doc
+    When I run "list" and build the site
+    Then "list", "llms.txt", the tag pages, the component pages and the status board do not show the doc
+
+  Scenario: A front-matter block that loads is checked
+    Given a doc of the kind whose front matter lacks a field in its "required_fields"
+    When I run the check
+    Then the check reports the missing field
+
+  Scenario: A front-matter block that does not load is a problem
+    Given a doc of the kind whose front-matter block is not valid YAML
+    When I run the check
+    Then the check reports a problem for the doc
 ```
 
 ## See also

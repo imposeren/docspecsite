@@ -59,6 +59,8 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 ### Navigation and indexes
 
+> **Changed, not built yet.** The listing is grouped by layer in the order of the layer definitions, and leaves out a doc without front matter.
+
 - **DSR-14** Each page shows: breadcrumb (up, ending with the page itself), children (down), `related` and computed **backlinks** (across), status (every status of a partly built doc and none for a doc without a status: [DSR-49](status-notes.md#requirements)), components and tags.
   On the page of a folder's `index.md`, the children are the list in the doc's own "Docs in this folder" section.
   A code page also lists its submodules.
@@ -75,11 +77,13 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   - in the title, each `\`, `[` and `]` is written with a backslash before it (`\\`, `\[`, `\]`).
 
   A doc without a status has no `status:` part: `- [<title>](<url>): <summary> (components: <components>; source: docs/<path>)` ([DSR-47](status-notes.md#requirements)).
+  The listing groups the docs by layer, in the built-in order of the layers and then the project's own layers in the order of `docspecsite.toml` ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#built-in-definitions)), and within a layer by path, as below.
+  A doc without a front-matter block is not in it ([Renderers](#renderers)).
 
 - **DSR-29** The rendered site is for humans.
   Agents use the raw Markdown and git for content, history and diffs, and lookup commands for code and the web API schema ([DSR-30](web-api-reference.md#looking-up-the-schema), [DSR-31](code-reference.md#requirements)); the tooling provides no Markdown copies of rendered pages.
 
-Listings that include ADRs (the index pages and the machine listing here, and `list`, [list.md](commands/list.md#options-and-output)) sort docs by path, except that external ADRs come before the repo's own, by prefix in the order `external_adr_prefixes` lists them.
+Listings that include ADRs (the index pages and the machine listing here, within each layer group, and `list`, [list.md](commands/list.md#options-and-output)) sort docs by path, except that external ADRs come before the repo's own, by prefix in the order `external_adr_prefixes` lists them.
 
 The site's name is the title of `docs/index.md`, or a fixed generic name when that doc is absent or has no title.
 The words docspecsite adds to the pages around the docs' text are in English only.
@@ -98,6 +102,8 @@ With the `sphinx` renderer, such a heading has only a numbered anchor of the doc
 
 ## Renderers
 
+> **Changed, not built yet.** A doc without front matter gets a page in both renderers.
+
 A site renderer, or renderer for short, is the part of docspecsite that draws the site's pages.
 There are two, and a project chooses one with the `renderer` setting ([configuration.md](configuration.md#site)), or for one build with `build --renderer` ([build.md](commands/build.md#what-the-build-does)):
 
@@ -107,6 +113,9 @@ There are two, and a project chooses one with the `renderer` setting ([configura
   A later release removes it, together with the setting and the option that choose it, and the `toc_min_headings` setting, which only it uses ([configuration.md](configuration.md#settings)).
 
 Both draw the same pages from the same docs: every version, diff, index page, the status board and the listing for agents, with the same status badges, components, tags, breadcrumb, panels, markers and old-version warnings.
+A doc without a front-matter block, which a layer or doc kind with `front_matter = "optional"` allows ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#the-rule-options)), has a page in both renderers, reached by links and with the breadcrumb, and titled as [DSR-52](docs-format.md#requirements) says.
+It has no fields, so it is on no tag page, component page or status board, and not in `llms.txt`.
+`list` leaves it out too ([list.md](commands/list.md#options-and-output)).
 What a reader of the docs sees differently is the page around an older version or a diff: the `sphinx` renderer shows those on [archive pages](#archive-pages).
 The differences on code pages are in [code-reference.md](code-reference.md#requirements) (DSR-34, how a role reads) and in its [Docstrings](code-reference.md#docstrings) section.
 

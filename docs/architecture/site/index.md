@@ -51,7 +51,10 @@ What the site shows is in [behavior/site.md](../../behavior/site.md); the histor
 ### Not built yet in full
 
 > **Changed, not built yet.** There are no versioning backends or link patterns yet: the history always comes from git.
+> The build does not read the rule sets yet: a doc without a front-matter block gets no page, the `Resolver` ignores `code_links`, and a custom status has no neutral badge.
 
+- [A page for a doc without a front-matter block, and no warning for a missing code element under `code_links = "unchecked"`](../../behavior/site.md#renderers): [What the renderers share](#the-renderer-seam).
+- [A custom status's neutral badge (DSR-49)](../../behavior/status-notes.md#requirements): [Page anatomy](#page-anatomy).
 - [No stale page (DSR-24)](../../behavior/site.md#building), and [the cache that only saves time](../../behavior/commands/build.md#what-the-build-does): [Incremental builds](#incremental-builds).
 - [Links to the repo host follow link patterns (DSR-42)](../../behavior/versioning-backends.md#requirements): [Parts](#parts).
 
@@ -108,7 +111,9 @@ What both need is decided once, in modules of the front or of the doc model, and
 
 - the diff text of a diff page (the unified diff of two versions); each renderer marks it up its own way;
 - which pages are versionless (the code reference's entry page);
-- the target and marker of each link in each version (`Resolver` and `PageLinks` in `docspecsite.urls`): a renderer-neutral target, either a doc path with its version and anchor or the dotted path of a code element, plus the marker; each renderer maps the target to its own URL;
+- the target and marker of each link in each version (`Resolver` and `PageLinks` in `docspecsite.urls`): a renderer-neutral target, either a doc path with its version and anchor or the dotted path of a code element, plus the marker; each renderer maps the target to its own URL.
+  The `Resolver` reads the `code_links` option of the linking doc's rule set to decide whether a link to a missing code element gives a warning ([behavior/code-reference.md](../../behavior/code-reference.md#requirements));
+- the page and title of a doc without a front-matter block, which a rule set with `front_matter` `"optional"` allows: the doc gets a page in both renderers, titled by its first level-1 heading or its file name, and the generated indexes leave it out, since it has no fields;
 - the index entries and their grouping (tags, components, milestones, priorities, the status board) and the `llms.txt` text: `docspecsite.indexes` is split into this model part, which both renderers use, and the `internal` renderer's HTML part;
 - the reserved paths of both renderers, in one list in `docspecsite.urls` ([Output layout](#output-layout));
 - which non-Markdown files under `docs/` are copied, and how symlinks there are followed ([Output layout](#output-layout));
@@ -159,7 +164,10 @@ A build never reuses pages of an earlier build with other parts: a page's links 
 
 ### Page anatomy
 
+> **Changed, not built yet.** The style sheets have no neutral colour yet for a status without one of its own.
+
 Every page has the parts that [DSR-8, DSR-9 and DSR-12](../../behavior/site.md#rendering) and [DSR-14](../../behavior/site.md#navigation-and-indexes) give it, its status badges as [statuses.md](../statuses.md#statuses-and-status-notes) computes them.
+Each renderer's style sheet has a `.status-<name>` colour for each method status and one neutral colour for any other, such as a custom status ([DSR-49](../../behavior/status-notes.md#requirements)).
 Both renderers make these parts from the prepared input, so they hold the same values.
 The layout around them is each renderer's own.
 No renderer writes an automatic redirect for a redirect doc ([DSR-12](../../behavior/site.md#rendering)).
@@ -169,12 +177,14 @@ With the `sphinx` renderer, these elements sit on furo's layout, and version and
 ### Incremental builds
 
 > **Changed, not built yet.** There are no versioning backends or link patterns yet: the cache roots have no backend part, and a link to a repo file comes from `source_url` alone.
+> The fingerprint does not hold the layer and kind definitions yet.
 
 Both renderers take work of earlier builds from caches in `.docspecsite-cache/` (gitignored; inside the checked repo, so it persists between container runs), and no page of a build is stale because of them ([DSR-24](../../behavior/site.md#building)).
 `.docspecsite-cache/` holds only these caches: the `sphinx` renderer's build directory is a temporary directory of the system, each build's own ([sphinx.md](sphinx.md#sphinx-build-directory)).
 This section gives what every cache of the build shares, and the build front's front matter cache; the `internal` renderer's body cache is in [internal.md](internal.md#body-cache), the `sphinx` renderer's cache in [archive-pages.md](archive-pages.md#cache-of-the-sphinx-renderer).
 
-The **build fingerprint** is a hash, computed once per build, of docspecsite's own files and of the installed versions of the libraries that parse and draw the pages of either renderer.
+The **build fingerprint** is a hash, computed once per build, of docspecsite's own files, of the installed versions of the libraries that parse and draw the pages of either renderer, and of the resolver's layer and kind definitions as the build uses them ([docs-tooling.md](../docs-tooling.md#layers-doc-kinds-and-rule-options)).
+So a changed table gives both renderers new cache roots, and no page is stale because of a cache.
 Every key and every cache root holds it, so an entry made by another version of any of them is never read.
 A renderer's cache keys the body of a version by the version's content key from the backend — git's blob sha —, a hash of how each of the version's links is drawn, and the build fingerprint, plus whatever else decides that renderer's body.
 How a link is drawn is its URL, its markers and, for a link drawn as text, the form of that text.
