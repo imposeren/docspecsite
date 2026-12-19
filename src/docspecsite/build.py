@@ -381,7 +381,7 @@ class SiteBuilder:
                 ),
                 stacklevel=1,
             )
-        if self.is_missing_source_url_reported:
+        if self.should_warn_on_missing_source_url:
             warnings.warn(
                 DocspecsiteWarning(
                     "%s has no source_url: links to repository files cannot be made", ProjectConfig.CONFIG_FILE
@@ -628,7 +628,7 @@ class SiteBuilder:
         return frozenset({Part.DOCS, Part.CODE} if self.config.code_dirs else {Part.DOCS})
 
     @property
-    def is_missing_source_url_reported(self) -> bool:
+    def should_warn_on_missing_source_url(self) -> bool:
         """Whether the build warns at its start that the code part is built but the settings have no ``source_url``.
 
         Then the resolver does not warn again about the links it turns into plain text.
@@ -870,7 +870,7 @@ class SiteBuilder:
             doc_pages=self.docs,
             found_files=self.found_files,
             unbuilt_part_files=self.unbuilt_part_files,
-            should_warn_on_dropped_repo_link=not self.is_missing_source_url_reported,
+            should_warn_on_dropped_repo_link=not self.should_warn_on_missing_source_url,
         )
         vocabulary = Vocabulary.parse(self.docs.read_latest_text)
         if self.docs.is_code_part_built:

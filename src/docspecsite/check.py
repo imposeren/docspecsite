@@ -594,7 +594,7 @@ class RelatedOwnersCheck(DocCheck):
             doc: Parsed doc whose ``related`` list is checked.
         """
         owner_layers = LAYERS_WITHOUT_BUILD_STATUS.get(derive_dir_layer(doc.path))
-        if owner_layers is None or is_glossary(doc.path) or is_dir_index(doc.path) or not self._is_checked(doc):
+        if owner_layers is None or is_glossary(doc.path) or is_dir_index(doc.path) or not self._should_check(doc):
             return []
         owners = self.find_named_owners(doc, owner_layers)
         if any(not owner.status.is_retired for owner in owners):
@@ -606,7 +606,7 @@ class RelatedOwnersCheck(DocCheck):
         return [Problem(doc.path, 1, self.NO_CURRENT_OWNER_MESSAGE.format(layers=layers), hint=hint)]
 
     @staticmethod
-    def _is_checked(doc: Doc) -> bool:
+    def _should_check(doc: Doc) -> bool:
         """Return whether the rule applies to a doc: it has a ``related`` list of strings and is current or a draft.
 
         Args:

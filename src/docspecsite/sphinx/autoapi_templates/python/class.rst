@@ -38,7 +38,7 @@
    {{ obj.docstring|indent(3) }}
    {% endif %}
    {% set constructor = obj.constructor %}
-   {% if constructor and constructor.docstring.strip() and (not constructor.inherited or docspecsite_is_listed(constructor)) %}
+   {% if constructor and constructor.docstring.strip() and (not constructor.inherited or docspecsite_should_list(constructor)) %}
 
    .. py:method:: __init__({{ constructor.args }})
 

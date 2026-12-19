@@ -206,12 +206,12 @@ class SentenceEnds:
             mark_position = self._compute_mark_position(match)
             if mark_position is not None and mark_position > last_mark_position:
                 last_mark_position = mark_position
-                if self._is_counted(matching_text, mark_position, label_end_position):
+                if self._should_count(matching_text, mark_position, label_end_position):
                     end_positions.append(mark_position)
             match = self.pattern.search(matching_text, match.start() + 1)
         return end_positions
 
-    def _is_counted(self, matching_text: str, mark_position: int, label_end_position: int | None) -> bool:
+    def _should_count(self, matching_text: str, mark_position: int, label_end_position: int | None) -> bool:
         """Return whether an end mark ends a sentence another one follows, outside the label and an abbreviation.
 
         Args:

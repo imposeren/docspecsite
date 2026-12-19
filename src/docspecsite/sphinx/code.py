@@ -333,10 +333,10 @@ class SphinxCode:
             jinja_env: The environment autoapi renders its templates with.
         """
         cast(dict[str, object], jinja_env.globals).update(
-            docspecsite_is_listed=self.is_listed, docspecsite_make_inherited_note=self.make_inherited_note
+            docspecsite_should_list=self.should_list, docspecsite_make_inherited_note=self.make_inherited_note
         )
 
-    def is_listed(self, member: PythonObject) -> bool:
+    def should_list(self, member: PythonObject) -> bool:
         """Return whether the code reference lists an inherited member under the class that inherits it.
 
         That is when docspecsite's own load of the code has the member as an element at the inheriting class's path
@@ -375,7 +375,7 @@ class SphinxCode:
     ) -> bool | None:
         """Return whether autoapi leaves an object out, or None for autoapi's choice (``autoapi-skip-member`` handler).
 
-        An inherited member that the code reference does not list (:meth:`is_listed`) is left out. A public member of
+        An inherited member that the code reference does not list (:meth:`should_list`) is left out. A public member of
         a module that autoapi hides only because the module's ``__all__`` leaves it out is shown, since the code
         reference shows every public member, as the code check reads them. That reads the ``hide`` key that
         sphinx-autoapi 3.9.0's ``Mapper._hide_yo_kids`` sets, which autoapi does not document; a guard test pins it.
@@ -392,7 +392,7 @@ class SphinxCode:
             options: autoapi's options; unused, given by the event.
         """
         if obj.inherited:
-            return None if self.is_listed(obj) else True
+            return None if self.should_list(obj) else True
         if skip and obj.obj.get("hide") and not obj.imported and self.is_hidden_by_all(name):
             return obj.is_private_member or obj.is_special_member
         return None

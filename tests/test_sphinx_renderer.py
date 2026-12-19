@@ -133,7 +133,7 @@ _MARKDOWN_DOCSTRING_UPSTREAM_SHA256 = {
 _CODE_REFERENCE_UPSTREAM_SHA256 = {
     # SphinxCode.objects_by_id and MarkdownSummary.get_items: the objects sphinx-autoapi 3.9.0 keeps on the environment.
     autoapi_mapper.Mapper.map: "4daa49a09479c099939741535b13f8ac17baccce89475d4fd9c65059f44d173d",
-    # SphinxCode.is_listed, make_inherited_note, decide_skip and resolve_source_link: the object data autoapi writes.
+    # SphinxCode.should_list, make_inherited_note, decide_skip and resolve_source_link: the object data autoapi writes.
     autoapi_parser.Parser: "6c8001fad448c1c8cfb72fa8294a7093a694e5d2e91ec4f013b72b66ccb284e8",
     # SphinxCode.register_copy: astroid's module cache and its read of a file into it.
     AstroidManager.__init__: "4b936f075c331b4e3429ef39b0c05bfbecfc72dd3a2aac7647be75bd9e135c36",
