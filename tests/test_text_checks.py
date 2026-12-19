@@ -1,11 +1,10 @@
 from pathlib import Path
 
 import pytest
-from conftest import add_files, write_doc, write_guides
+from conftest import add_files, write_config, write_doc, write_guides
 
 from docspecsite.check import Checker
 from docspecsite.cli import main
-from docspecsite.config import ProjectConfig
 from docspecsite.text_checks import (
     DocSizeCheck,
     DocumentTextBlockChecks,
@@ -64,10 +63,6 @@ def write_doc_of_size(root: Path, path: str, size_chars: int, start_text: str = 
     add_files(root, {f"docs/{path}": (start_text + filler).encode()})
 
 
-def write_settings(root: Path, text: str) -> None:
-    (root / ProjectConfig.CONFIG_FILE).write_text(text, encoding="utf-8")
-
-
 def test_line_at_limit_passes(tmp_path: Path):
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(800)})
     assert find_warnings(tmp_path) == []
@@ -100,7 +95,7 @@ def test_share_is_rounded_down_and_under_one_percent_is_just_over(tmp_path: Path
 
 
 def test_limit_setting_changes_limit(tmp_path: Path):
-    write_settings(tmp_path, "[check.warnings.text.line_length]\nlimit = 100\n")
+    write_config(tmp_path, "[check.warnings.text.line_length]\nlimit = 100\n")
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(101)})
     assert find_warnings(tmp_path) == [
         (
@@ -539,7 +534,7 @@ def test_no_sentence_end_is_counted(tmp_path: Path, middle: str):
 def test_end_of_last_sentence_is_not_counted(tmp_path: Path, end: str):
     # without the default's spaces after the end mark, the line's final period matches too; no letter, digit or code
     # span follows it
-    write_settings(tmp_path, '[check.warnings.text.sentences_per_line]\nsentence_end = "\\\\S[.?!]"\n')
+    write_config(tmp_path, '[check.warnings.text.sentences_per_line]\nsentence_end = "\\\\S[.?!]"\n')
     write_doc_at_lines(
         tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(SENTENCE_CHECK_LINE_LENGTH - len(end)) + end}
     )
@@ -560,7 +555,7 @@ def test_end_of_last_sentence_is_not_counted(tmp_path: Path, end: str):
     ],
 )
 def test_bold_label_at_start_of_line_is_not_sentence(tmp_path: Path, start: str, settings_text: str):
-    write_settings(tmp_path, settings_text)
+    write_config(tmp_path, settings_text)
     visible_start_length = len(start.replace("**", ""))
     write_doc_at_lines(
         tmp_path,
@@ -588,7 +583,7 @@ def test_sentence_ends_in_bold_run_in_middle_of_line_are_counted(tmp_path: Path)
 
 @pytest.mark.parametrize("entry", ["approx.", "approx"])
 def test_project_adds_abbreviation(tmp_path: Path, entry: str):
-    write_settings(tmp_path, f'[check.warnings.text.sentences_per_line]\nextra_abbreviations = ["{entry}"]\n')
+    write_config(tmp_path, f'[check.warnings.text.sentences_per_line]\nextra_abbreviations = ["{entry}"]\n')
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -613,7 +608,7 @@ def test_without_setting_abbreviation_ends_sentence(tmp_path: Path):
 
 
 def test_project_replaces_sentence_end(tmp_path: Path):
-    write_settings(tmp_path, '[check.warnings.text.sentences_per_line]\nsentence_end = "\\\\S;\\\\s+"\n')
+    write_config(tmp_path, '[check.warnings.text.sentences_per_line]\nsentence_end = "\\\\S;\\\\s+"\n')
     write_doc_at_lines(
         tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(SENTENCE_CHECK_LINE_LENGTH, " one; two ")}
     )
@@ -634,7 +629,7 @@ def test_project_replaces_sentence_end(tmp_path: Path):
     ],
 )
 def test_abbreviations_apply_to_replaced_sentence_end(tmp_path: Path, sentence_end: str, middle: str):
-    write_settings(tmp_path, f'[check.warnings.text.sentences_per_line]\nsentence_end = "{sentence_end}"\n')
+    write_config(tmp_path, f'[check.warnings.text.sentences_per_line]\nsentence_end = "{sentence_end}"\n')
     write_doc_at_lines(
         tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(SENTENCE_CHECK_LINE_LENGTH, middle)}
     )
@@ -642,7 +637,7 @@ def test_abbreviations_apply_to_replaced_sentence_end(tmp_path: Path, sentence_e
 
 
 def test_sentence_ends_that_share_letter_of_replaced_sentence_end_are_all_counted(tmp_path: Path):
-    write_settings(tmp_path, '[check.warnings.text.sentences_per_line]\nsentence_end = "\\\\w[.?!]\\\\s+\\\\w"\n')
+    write_config(tmp_path, '[check.warnings.text.sentences_per_line]\nsentence_end = "\\\\w[.?!]\\\\s+\\\\w"\n')
     write_doc_at_lines(
         tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(SENTENCE_CHECK_LINE_LENGTH, " x. y. z ")}
     )
@@ -694,7 +689,7 @@ def test_strict_fails_on_table_cell_warning_of_level_1(docs_tree: Path, capsys: 
 
 def test_big_doc_does_not_fail_with_fail_on_3(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
     write_guides(docs_tree)
-    write_settings(docs_tree, "[check]\nfail_on = 3\n")
+    write_config(docs_tree, "[check]\nfail_on = 3\n")
     write_doc_of_size(
         docs_tree, "guides/setup.md", 31000, (docs_tree / "docs/guides/setup.md").read_text(encoding="utf-8") + "\n"
     )
@@ -922,7 +917,7 @@ def test_parentheses_in_link_text_are_looked_at(tmp_path: Path):
 
 def test_nested_parenthesis_fails_with_fail_on_3(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
     write_guides(docs_tree)
-    write_settings(docs_tree, "[check]\nfail_on = 3\n")
+    write_config(docs_tree, "[check]\nfail_on = 3\n")
     write_doc_at_lines(
         docs_tree,
         "guides/setup.md",
@@ -950,7 +945,7 @@ def test_nested_parenthesis_fails_with_fail_on_3(docs_tree: Path, capsys: pytest
 def test_text_kind_at_level_0_has_no_part_in_text_block_checks(
     tmp_path: Path, kind_name: str, part_type: type[TextBlockCheck]
 ):
-    write_settings(tmp_path, f"[check.warnings.{kind_name}]\nlevel = 0\n")
+    write_config(tmp_path, f"[check.warnings.{kind_name}]\nlevel = 0\n")
     [text_block_checks] = [
         doc_check for doc_check in Checker(tmp_path).make_doc_checks() if isinstance(doc_check, DocumentTextBlockChecks)
     ]
@@ -963,7 +958,7 @@ def test_text_kind_at_level_0_has_no_part_in_text_block_checks(
 
 
 def test_with_every_text_kind_and_doc_size_at_level_0_no_text_check_is_made(tmp_path: Path):
-    write_settings(
+    write_config(
         tmp_path,
         "[check.warnings.text.line_length]\nlevel = 0\n"
         "[check.warnings.text.table_cell_length]\nlevel = 0\n"

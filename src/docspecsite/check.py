@@ -18,7 +18,7 @@ import griffe
 
 from .choices import Choice
 from .coderef import Codebase, CodeError
-from .config import ProjectConfig, SiteRendererName
+from .config import CheckProjectConfigFile, ConfigError, ProjectConfig, SiteRendererName
 from .docs import (
     DIR_INDEX_NAME,
     DOC_SUFFIX,
@@ -40,7 +40,6 @@ from .links import DocLinks, Ref
 from .markdown import MarkdownText, SectionNote
 from .problems import DocCheck, Problem
 from .schema import (
-    STATUS_NOTES,
     FrontMatterValidator,
     is_valid_status,
     make_status_edit_hint,
@@ -673,7 +672,7 @@ class Checker:
 
     # State
     loading_problems: list[Problem]
-    """The problems found so far while loading the settings and the code."""
+    """The problems found so far while loading the docs and the code."""
 
     # Arguments of __init__
     root: Path
@@ -682,7 +681,8 @@ class Checker:
     def __init__(self, root: Path) -> None:
         """Prepare the checks of a repository; the settings, docs, vocabulary and code are loaded on first use.
 
-        A ``docspecsite.toml`` that fails to load, and code that fails to load, become problems instead of errors.
+        Invalid settings in ``docspecsite.toml``, docs that cannot be read and code that fails to load become
+        problems of :meth:`run` instead of errors.
 
         Args:
             root: Repository root whose working-tree docs, ``docspecsite.toml`` and code are checked.
@@ -691,23 +691,24 @@ class Checker:
         self.loading_problems = []
 
     @cached_property
-    def config(self) -> ProjectConfig | None:
-        """The project settings; None when ``docspecsite.toml`` failed to load. Their problems are recorded."""
-        config = ProjectConfig.load(self.root)
-        self.loading_problems.extend(
-            Problem(ProjectConfig.CONFIG_FILE, None, message, under_docs=False) for message in config.problems
-        )
-        if config.read_error:
-            return None
-        return config
+    def config(self) -> CheckProjectConfigFile:
+        """The project settings, with the ``[check]`` table, read from ``docspecsite.toml`` on first use.
 
-    @cached_property
+        Raises:
+            ConfigError: A setting is invalid or unknown, or the file cannot be read or is not valid TOML.
+        """
+        return CheckProjectConfigFile.from_root(self.root)
+
+    @property
     def check_settings(self) -> CheckSettings:
-        """The settings of the check's warnings; the registry's defaults when ``docspecsite.toml`` failed to load.
+        """The settings of the check's warnings (``[check]``).
 
         Docs: architecture/check-warnings.md#settings
+
+        Raises:
+            ConfigError: The settings are invalid.
         """
-        return self.config.check_settings if self.config is not None else CheckSettings.from_registry()
+        return self.config.check
 
     @cached_property
     def doc_set(self) -> DocSet:
@@ -769,10 +770,10 @@ class Checker:
     def front_matter_validator(self) -> FrontMatterValidator:
         """The validator of the docs' front matter, against the vocabulary and the ADR prefixes of the settings.
 
-        Without valid settings the ADR prefixes are unknown, so ADR names are not checked.
+        Raises:
+            ConfigError: The settings are invalid.
         """
-        adr_prefixes = self.config.adr_prefixes if self.config is not None else None
-        return FrontMatterValidator(self.vocabulary, adr_prefixes)
+        return FrontMatterValidator(self.vocabulary, self.config.adr_prefixes)
 
     @cached_property
     def link_check(self) -> LinkCheck:
@@ -781,17 +782,22 @@ class Checker:
 
     @cached_property
     def status_note_check(self) -> StatusNoteCheck:
-        """The check of the docs' status notes, with the project's status note texts; the defaults without settings."""
-        return StatusNoteCheck(self.config.status_notes if self.config is not None else STATUS_NOTES)
+        """The check of the docs' status notes, with the project's status note texts.
+
+        Raises:
+            ConfigError: The settings are invalid.
+        """
+        return StatusNoteCheck(self.config.status_notes.labels)
 
     @cached_property
     def codebase(self) -> Codebase | None:
-        """The project code; None when the settings or the code failed to load.
+        """The project code, or None when the code failed to load.
 
         A code failure is recorded, and so is each input in the code directories that the code leaves out.
+
+        Raises:
+            ConfigError: The settings are invalid.
         """
-        if self.config is None:
-            return None
         try:
             codebase = Codebase.load(self.root, self.config)
         except (CodeError, griffe.GriffeError) as error:
@@ -835,7 +841,7 @@ class Checker:
         if text_block_checks.parts:
             doc_checks.append(text_block_checks)
         if not check_settings.is_kind_off(WarningKindName.DOC_SIZE):
-            doc_checks.append(DocSizeCheck(check_settings.limits_by_kind[WarningKindName.DOC_SIZE]))
+            doc_checks.append(DocSizeCheck(check_settings.get_limit(WarningKindName.DOC_SIZE)))
         if self.codebase is not None:
             doc_checks.append(CodeLinkCheck(self.codebase))
         return doc_checks
@@ -843,8 +849,9 @@ class Checker:
     def run(self, optional_checks: frozenset[OptionalCheck] = frozenset()) -> list[Problem]:
         """Run all checks of the docs and return the problems found, sorted and without duplicates, warnings last.
 
-        Each warning gets its kind's level, and warnings at level 0 are left out. Of problems that differ only in their
-        hints, the first found is kept.
+        When ``docspecsite.toml`` has invalid settings, return only its problems, one per invalid setting, and check no
+        doc. Each warning gets its kind's level, and warnings at level 0 are left out. Of problems that differ only in
+        their hints, the first found is kept.
 
         The checks cover front matter, links and their heading anchors, status notes, titles, directory indexes, file
         names, symlinks, reserved paths, links from the code, and the settings; the full list is the project's
@@ -858,8 +865,11 @@ class Checker:
         Args:
             optional_checks: The optional checks to run as well.
         """
-        # Read first: loading the settings records their problems, which must be in place before they are copied below.
-        check_settings = self.check_settings
+        try:
+            check_settings = self.check_settings
+        except ConfigError as error:
+            # The docs would be checked against settings the project did not write, so none is checked.
+            return [Problem(ProjectConfig.CONFIG_FILE, None, problem, under_docs=False) for problem in error.problems]
         problems: list[Problem] = []
         doc_checks = self.make_doc_checks()
         for doc in self.doc_set:
@@ -877,7 +887,7 @@ class Checker:
                 problems.extend(self.check_code_references())
         except (CodeError, griffe.GriffeError) as error:
             problems.append(self.make_code_problem(error))
-        # Read last: the checks above load the settings and the code, which records their problems.
+        # Read last: the checks above load the docs and the code, which records their problems.
         problems.extend(self.loading_problems)
         return sorted(
             dict.fromkeys(self._resolve_levels(problems, check_settings)),
@@ -897,7 +907,7 @@ class Checker:
             if problem.kind_name is not None:
                 if check_settings.is_kind_off(problem.kind_name):
                     continue
-                problem = replace(problem, level=check_settings.settings_by_kind[problem.kind_name].level)
+                problem = replace(problem, level=check_settings.get_kind_settings(problem.kind_name).level)
             resolved.append(problem)
         return resolved
 
@@ -929,9 +939,10 @@ class Checker:
         """Check that every id in the settings' ``code_components`` is in the component vocabulary; return the problems.
 
         Docs: behavior/configuration.md#settings
+
+        Raises:
+            ConfigError: The settings are invalid.
         """
-        if self.config is None:
-            return []
         checked = self.config.check_code_components(self.vocabulary.components)
         return [
             Problem(

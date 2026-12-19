@@ -187,6 +187,19 @@ def test_warning_fails_check_only_at_or_above_fail_on_of_option_else_setting(
     assert capsys.readouterr() == (SCENARIO_IMPLEMENTED_WARNING + "\n", "1 warning(s)\n")
 
 
+def test_check_with_an_invalid_fail_on_fails_on_the_settings_problem_alone(
+    docs_tree: Path, capsys: pytest.CaptureFixture[str]
+):
+    write_scenario_docs(docs_tree, status="implemented")
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[check]\nfail_on = -1\n")
+    assert main(["--repo", str(docs_tree), "check"]) == 1
+    # the scenario doc's warning is missing: no doc is checked against invalid settings
+    assert capsys.readouterr() == (
+        "docspecsite.toml: check.fail_on: Input should be greater than or equal to 0\n",
+        "1 problem(s)\n",
+    )
+
+
 @_SHOW_DOCSPECSITE_WARNINGS
 @pytest.mark.parametrize(
     "command",
@@ -276,7 +289,7 @@ def test_cli_list_orders_adrs_by_configured_prefixes(docs_tree: Path, capsys: py
     ("text", "expected"),
     [
         ("[code_components\n", "docspecsite list: docspecsite.toml: not valid TOML: "),
-        ("source_url = 3\n", 'docspecsite list: docspecsite.toml: "source_url" must be a string\n'),
+        ("source_url = 3\n", "docspecsite list: docspecsite.toml: source_url: Input should be a valid string\n"),
     ],
 )
 def test_cli_list_stops_on_invalid_config(
@@ -296,20 +309,28 @@ def test_cli_list_warns_about_unknown_settings(docs_tree: Path, capsys: pytest.C
         write_doc(docs_tree, f"architecture/decisions/{name}", decision="accepted", date="2026-11-18")
     assert main(["--repo", str(docs_tree), "list", "--format", "json"]) == 0
     captured = capsys.readouterr()
-    assert captured.err == 'warning: docspecsite.toml: unknown setting "adr-prefix"\n'
+    assert captured.err == "warning: docspecsite.toml: adr-prefix: unknown setting\n"
     adr_paths = [item["path"] for item in json.loads(captured.out) if "/decisions/" in item["path"]]
     assert adr_paths[:2] == ["architecture/decisions/PYRF-0001-b.md", "architecture/decisions/APP-0001-a.md"]
 
 
-def test_cli_list_accepts_byte_order_mark(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_bytes(b'\xef\xbb\xbfexternal_adr_prefixes = ["PYRF"]\n')
-    for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
-        write_doc(docs_tree, f"architecture/decisions/{name}", decision="accepted", date="2026-11-18")
-    assert main(["--repo", str(docs_tree), "list", "--format", "json"]) == 0
-    captured = capsys.readouterr()
-    assert captured.err == ""
-    adr_paths = [item["path"] for item in json.loads(captured.out) if "/decisions/" in item["path"]]
-    assert adr_paths[:2] == ["architecture/decisions/PYRF-0001-b.md", "architecture/decisions/APP-0001-a.md"]
+def test_cli_backlinks_stops_on_invalid_config(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text("toc_min_headings = -1\n")
+    assert main(["--repo", str(docs_tree), "backlinks", "docs/meta/index.md"]) == 1
+    assert capsys.readouterr() == (
+        "",
+        "docspecsite backlinks: docspecsite.toml: toc_min_headings: Input should be greater than or equal to 0\n",
+    )
+
+
+@_SHOW_DOCSPECSITE_WARNINGS
+def test_cli_backlinks_warns_about_unknown_settings(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr-prefix = "APP"\n')
+    assert main(["--repo", str(docs_tree), "backlinks", "docs/meta/index.md"]) == 0
+    assert capsys.readouterr() == (
+        "index.md\tbody\tindex\n",
+        "warning: docspecsite.toml: adr-prefix: unknown setting\n",
+    )
 
 
 @pytest.mark.parametrize("command", [["list"], ["backlinks", "index.md"], ["backlinks", "nope.md"]])
@@ -705,29 +726,6 @@ def test_cli_build_unknown_renderer_option_is_usage_error(
     assert not site_dir.exists()
 
 
-@pytest.mark.parametrize(
-    ("text", "message"),
-    [
-        ('[site]\nrenderer = "mkdocs"\n', '"site.renderer" must be "sphinx" or "internal"'),
-        ('site = "sphinx"\n', '"site" must be a table'),
-        (
-            '[code_reference]\ninherited_members = "all"\n',
-            '"code_reference.inherited_members" must be "none" or "project"',
-        ),
-        ('code_reference = "project"\n', '"code_reference" must be a table'),
-    ],
-    ids=["unknown-renderer", "not-a-table", "unknown-inherited-members", "code-reference-not-a-table"],
-)
-def test_cli_build_stops_on_wrong_section_setting(
-    git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str, message: str
-) -> None:
-    (git_repo / ProjectConfig.CONFIG_FILE).write_text(text, encoding="utf-8")
-    site_dir = tmp_path / "site"
-    assert main(["--repo", str(git_repo), "build", "--out", str(site_dir)]) == 1
-    assert capsys.readouterr().err == f"docspecsite build: docspecsite.toml: {message}\n"
-    assert not site_dir.exists()
-
-
 @_SHOW_DOCSPECSITE_WARNINGS
 def test_cli_build_warns_about_unknown_code_reference_setting_and_goes_on(
     git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -735,7 +733,7 @@ def test_cli_build_warns_about_unknown_code_reference_setting_and_goes_on(
     (git_repo / ProjectConfig.CONFIG_FILE).write_text("[code_reference]\nprivate_members = true\n", encoding="utf-8")
     site_dir = tmp_path / "site"
     assert main(["--repo", str(git_repo), "build", "--out", str(site_dir)]) == 0
-    assert 'warning: docspecsite.toml: unknown setting "code_reference.private_members"\n' in capsys.readouterr().err
+    assert "warning: docspecsite.toml: code_reference.private_members: unknown setting\n" in capsys.readouterr().err
     assert (site_dir / "index.html").is_file()
 
 

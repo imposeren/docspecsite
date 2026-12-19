@@ -357,7 +357,7 @@ class SiteBuilder:
         self.vendor_dir = vendor_dir
         loaded_history = History.load(self.git, ref, worktree_root=root if include_worktree else None)
         self.config = self.load_config()
-        self.renderer = renderer if renderer is not None else self.config.renderer
+        self.renderer = renderer if renderer is not None else self.config.site.renderer
         available_parts = self.get_available_parts()
         if parts is None:
             parts = available_parts
@@ -661,7 +661,7 @@ class SiteBuilder:
             BuildError: The file cannot be read, is not valid TOML, or a setting has an invalid value.
         """
         try:
-            return ProjectConfig.load(self.root).require_valid()
+            return ProjectConfig.load(self.root)
         except ConfigError as error:
             raise BuildError(error.message, *error.values) from error
 
@@ -777,7 +777,9 @@ class SiteBuilder:
                 DocspecsiteWarning(self.UNKNOWN_CODE_COMPONENT_WARNING, ProjectConfig.CONFIG_FILE, key, component),
                 stacklevel=1,
             )
-        self.config = replace(self.config, code_components=checked.known)
+        self.config = self.config.model_copy(
+            update={"code_components": {key: list(ids) for key, ids in checked.known.items()}}
+        )
 
     def collect_code_entries(self, codebase: Codebase | None) -> list[IndexEntry]:
         """Return the index entries of the code modules, for the component pages; none when the code is not loaded.

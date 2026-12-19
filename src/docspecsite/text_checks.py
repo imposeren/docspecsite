@@ -428,16 +428,15 @@ class DocumentTextBlockChecks(DocCheck):
         Args:
             check_settings: The effective settings of the check's warnings.
         """
-        limits_by_kind = check_settings.limits_by_kind
-        sentences_settings = check_settings.settings_by_kind[WarningKindName.SENTENCES_PER_LINE]
+        sentences_settings = check_settings.get_kind_settings(WarningKindName.SENTENCES_PER_LINE)
         # A part is built only when its kind is on, so a turned-off kind costs no work.
         part_factory_by_kind: dict[WarningKindName, Callable[[], TextBlockCheck]] = {
-            WarningKindName.LINE_LENGTH: lambda: LineLengthCheck(limits_by_kind[WarningKindName.LINE_LENGTH]),
+            WarningKindName.LINE_LENGTH: lambda: LineLengthCheck(check_settings.get_limit(WarningKindName.LINE_LENGTH)),
             WarningKindName.TABLE_CELL_LENGTH: lambda: TableCellLengthCheck(
-                limits_by_kind[WarningKindName.TABLE_CELL_LENGTH]
+                check_settings.get_limit(WarningKindName.TABLE_CELL_LENGTH)
             ),
             WarningKindName.SENTENCES_PER_LINE: lambda: SentencesPerLineCheck(
-                limits_by_kind[WarningKindName.SENTENCES_PER_LINE],
+                check_settings.get_limit(WarningKindName.SENTENCES_PER_LINE),
                 SentenceEnds(
                     sentences_settings.get_extra(SENTENCE_END_SETTING),
                     sentences_settings.get_extra(EXTRA_ABBREVIATIONS_SETTING),

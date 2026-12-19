@@ -14,8 +14,9 @@ from docspecsite.diskcache import CacheRoot, FrontMatterCache
 from docspecsite.markdown import FrontMatterSplit, Marker, RenderedLink
 
 # Direct runtime dependencies of docspecsite that neither parse nor draw a page, so no cache entry depends on their
-# versions: PyYAML loads the front matter, which is read in every build.
-_NON_PAGE_DISTRIBUTIONS = ("pyyaml",)
+# versions: PyYAML loads the front matter, which is read in every build, and pydantic and pydantic-settings only read
+# docspecsite.toml.
+_NON_PAGE_DISTRIBUTIONS = ("pydantic", "pydantic-settings", "pyyaml")
 FP = "a" * 64
 
 

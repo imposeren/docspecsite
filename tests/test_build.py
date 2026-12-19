@@ -530,7 +530,7 @@ def test_build_escapes_titles_and_subjects(repo: HistoryRepo, tmp_path: Path) ->
     ("text", "expected"),
     [
         ("[code_components\n", "docspecsite.toml: not valid TOML: "),
-        ("source_url = 3\n", 'docspecsite.toml: "source_url" must be a string'),
+        ("source_url = 3\n", "docspecsite.toml: source_url: Input should be a valid string"),
     ],
 )
 def test_build_invalid_config_fails(repo: HistoryRepo, tmp_path: Path, text: str, expected: str) -> None:
@@ -1165,22 +1165,7 @@ def test_build_warns_about_config_problems(repo: HistoryRepo, tmp_path: Path) ->
     make_commit(root, "misspell a setting", "2026-11-07T12:00:00+00:00")
     with pytest.warns(DocspecsiteWarning) as recorded:
         run_build(root, "main", tmp_path / "site")
-    assert 'docspecsite.toml: unknown setting "adr-prefix"' in _get_messages(recorded)
-
-
-@pytest.mark.parametrize("include_worktree", [False, True])
-def test_build_accepts_byte_order_mark_in_config(
-    repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName, *, include_worktree: bool
-):
-    root, _ = repo
-    edit_text(root / ProjectConfig.CONFIG_FILE, lambda text: f'\ufeffexternal_adr_prefixes = ["PYRF"]\n{text}')
-    for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
-        write_doc(root, f"architecture/decisions/{name}", "# ADR\n", decision="accepted", date="2026-11-18")
-    make_commit(root, "add external ADR", "2026-11-07T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    run_build(root, "main", site_dir, include_worktree=include_worktree, renderer=renderer_name)
-    llms = read_site_file(site_dir, "llms.txt")
-    assert llms.index("PYRF-0001-b") < llms.index("APP-0001-a")
+    assert "docspecsite.toml: adr-prefix: unknown setting" in _get_messages(recorded)
 
 
 @pytest.mark.parametrize("include_worktree", [False, True])
@@ -1190,12 +1175,14 @@ def test_build_reads_worktree_config(
     root, _ = repo
     committed = (root / ProjectConfig.CONFIG_FILE).read_text(encoding="utf-8")
     (root / ProjectConfig.CONFIG_FILE).write_text(f"toc_min_headings = -1\n{committed}", encoding="utf-8")
-    with pytest.raises(BuildError, match='"toc_min_headings" must be a whole number of 0 or more'):
+    with pytest.raises(
+        BuildError, match=r"^docspecsite\.toml: toc_min_headings: Input should be greater than or equal to 0$"
+    ):
         run_build(root, "main", tmp_path / "site", include_worktree=include_worktree, renderer=renderer_name)
     (root / ProjectConfig.CONFIG_FILE).write_text(f'adr-prefix = "DSS"\n{committed}', encoding="utf-8")
     with pytest.warns(DocspecsiteWarning) as recorded:
         run_build(root, "main", tmp_path / "site", include_worktree=include_worktree, renderer=renderer_name)
-    assert 'docspecsite.toml: unknown setting "adr-prefix"' in _get_messages(recorded)
+    assert "docspecsite.toml: adr-prefix: unknown setting" in _get_messages(recorded)
     (root / ProjectConfig.CONFIG_FILE).write_text(committed.replace("o/r", "o/worktree"), encoding="utf-8")
     site_dir = tmp_path / "site"
     run_build(root, "main", site_dir, include_worktree=include_worktree, renderer=renderer_name)

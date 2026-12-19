@@ -182,12 +182,6 @@ def test_run_bad_front_matter_still_checks_links(docs_tree: Path) -> None:
     assert messages == sorted(messages)
 
 
-def test_run_uses_default_status_note_texts_without_settings(docs_tree: Path) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[status-notes\n", encoding="utf-8")
-    write_doc(docs_tree, "meta/s.md", "# S\n\n## A\n\n> **Not built yet.**\n", status=["implemented", "specified"])
-    assert [p for p in Checker(docs_tree).run() if p.path == "meta/s.md"] == []
-
-
 @pytest.mark.parametrize("optional_checks", [frozenset(), frozenset({OptionalCheck.CODE})])
 def test_run_reports_unknown_code_component(docs_tree: Path, optional_checks: frozenset[OptionalCheck]) -> None:
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text('[code_components]\n"example.api" = ["core", "backned"]\n')
@@ -202,12 +196,9 @@ def test_run_reports_unknown_code_component(docs_tree: Path, optional_checks: fr
 def test_run_reports_invalid_config(docs_tree: Path) -> None:
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[code_components\n")
     (docs_tree / "docs" / "meta" / "bad.md").write_text("# Bad\n")
-    problems = Checker(docs_tree).run()
-    bad = [p for p in problems if p.path == ProjectConfig.CONFIG_FILE]
-    assert len(bad) == 1
-    assert not bad[0].under_docs
-    assert str(bad[0]).startswith("docspecsite.toml: not valid TOML: ")
-    assert "docs/meta/bad.md: no front matter" in [str(p) for p in problems]
+    [problem] = Checker(docs_tree).run()  # the doc's missing front matter is not reported
+    assert (problem.path, problem.line_number, problem.under_docs) == (ProjectConfig.CONFIG_FILE, None, False)
+    assert str(problem).startswith("docspecsite.toml: not valid TOML: ")
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root reads any file")
@@ -519,38 +510,24 @@ def test_run_takes_adr_prefix_from_config(docs_tree: Path) -> None:
 @pytest.mark.parametrize(
     ("text", "messages"),
     [
-        (
-            'adr-prefix = "DSS"\ncode_dirs = ["/abs/src"]\n',
-            [
-                '"code_dirs" entries must be paths inside the repo, without ".." or a leading "/": "/abs/src"',
-                'unknown setting "adr-prefix"',
-            ],
+        pytest.param('[site]\ntheme = "furo"\n', ["site.theme: unknown setting"], id="unknown nested key"),
+        pytest.param(
+            "toc_min_headings = true\n", ["toc_min_headings: Input should be a valid integer"], id="wrong type"
         ),
-        (
-            '[site]\nrenderer = "mkdocs"\ntheme = "furo"\n',
-            ['"site.renderer" must be "sphinx" or "internal"', 'unknown setting "site.theme"'],
+        pytest.param(
+            'code_dirs = ["/abs/src"]\n',
+            ['code_dirs[0]: must be a non-empty relative path without ".."'],
+            id="broken validator rule",
         ),
-        (
-            '[code_reference]\ninherited_members = "all"\nprivate_members = true\n',
-            [
-                '"code_reference.inherited_members" must be "none" or "project"',
-                'unknown setting "code_reference.private_members"',
-            ],
-        ),
-        ('code_reference = "project"\n', ['"code_reference" must be a table']),
     ],
-    ids=["settings", "site-section", "code-reference-section", "code-reference-not-a-table"],
 )
 def test_run_reports_config_problems(docs_tree: Path, text: str, messages: list[str]) -> None:
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(text)
-    found = [p for p in Checker(docs_tree).run() if p.path == ProjectConfig.CONFIG_FILE]
-    assert [(p.message, p.under_docs) for p in found] == [(message, False) for message in messages]
-
-
-def test_run_skips_adr_names_when_config_is_invalid(docs_tree: Path) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[code_components\n")
-    write_doc(docs_tree, "architecture/decisions/DSS-0001-b.md", decision="accepted", date="2026-11-18")
-    assert not [p for p in Checker(docs_tree).run() if "ADR file name" in p.message]
+    (docs_tree / "docs" / "meta" / "bad.md").write_text("# Bad\n")  # a doc that would have a problem if checked
+    problems = Checker(docs_tree).run()
+    assert [(p.path, p.line_number, p.message, p.under_docs) for p in problems] == [
+        (ProjectConfig.CONFIG_FILE, None, message, False) for message in messages
+    ]
 
 
 def test_run_finds_code_in_repo_root(code_tree: Path) -> None:

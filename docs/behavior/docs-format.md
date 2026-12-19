@@ -2,7 +2,7 @@
 title: Docs format
 summary: What docspecsite takes as a doc — the files and their front matter, where a doc's title is, how ADR files are named, and which docs have no build status.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: first-release
 priority: must
 components: [checks, site]
@@ -27,9 +27,6 @@ This doc says what docspecsite takes as a doc: the files and how they are conver
 The check reports what breaks these rules; its problem lines and hints are in [check.md](commands/check.md#what-the-check-reports).
 
 ## Requirements
-
-> **Changed, not built yet.** When `docspecsite.toml` is not valid TOML, the code still skips the ADR file-name rule.
-> The target is that `check` reports the file and stops.
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 

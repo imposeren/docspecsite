@@ -2,7 +2,7 @@
 title: Check warnings and their levels — design
 summary: How `docspecsite check` builds its warnings — one registry of warning kinds, the effective `[check]` settings, one level step that resolves levels and the pass-or-fail decision, text checks in a module of their own, and the visible-text segments that `MarkdownText` hands them.
 layer: architecture
-status: [implemented, changed]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -99,8 +99,6 @@ A warning prints with its level and kind before the problem line, as [behavior/c
 A problem has no level: no setting can turn a broken rule into a pass.
 
 ### Settings
-
-> **Changed, not built yet.** `check` still goes on with the defaults for a file that cannot be read.
 
 `ProjectConfig` holds the `[check]` table as read into the settings models: the fail-on when the file sets it, and each kind's effective level, limit and extra settings.
 The registry of warning kinds gives the models of `[check.warnings]`, so a new kind is still one registry entry ([docs-tooling.md](docs-tooling.md#configuration)).

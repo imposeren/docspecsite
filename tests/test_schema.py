@@ -240,11 +240,6 @@ def test_adr_name_rule_runs_without_front_matter() -> None:
     ]
 
 
-def test_adr_name_rule_skipped_without_prefixes() -> None:
-    adr = make_doc("architecture/decisions/APP-0001-x.md", decision="accepted", date="2026-11-18")
-    assert FrontMatterValidator(VOCAB, None).check(adr) == []
-
-
 @pytest.mark.parametrize(
     ("values", "expected"),
     [

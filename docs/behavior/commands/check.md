@@ -168,8 +168,6 @@ The problems in `docspecsite.toml` are given with each setting in [configuration
 
 ### Problems in the settings
 
-> **Changed, not built yet.** The code still gives an invalid setting its default and goes on to check the docs.
-
 `check` reads `docspecsite.toml` first.
 When any setting is invalid, `check` reports each invalid setting as a problem on `docspecsite.toml`, fails, and stops: it checks no doc, so its output holds the settings problems and nothing else ([DSS-0011](../../architecture/decisions/DSS-0011-pydantic-settings-for-settings.md#context)).
 The unknown component in `[code_components]` is not one of them, since finding it needs the docs' component list.

@@ -1,7 +1,6 @@
 import re
 import warnings
 from collections.abc import Iterator
-from dataclasses import replace
 from pathlib import Path
 
 import griffe
@@ -68,7 +67,7 @@ class S:
 def test_find_packages(code_tree: Path, tmp_path_factory: pytest.TempPathFactory) -> None:
     found = Codebase.find_packages(code_tree, ProjectConfig.load(code_tree))
     assert found == FoundPackages((Package("sample", code_tree / "tools/sample/src/sample", "tools/sample/src"),), ())
-    empty = Codebase.find_packages(tmp_path_factory.mktemp("empty"), ProjectConfig.from_bytes(None))
+    empty = Codebase.find_packages(tmp_path_factory.mktemp("empty"), ProjectConfig())
     assert empty == FoundPackages((), ())
 
 
@@ -308,7 +307,7 @@ def _build_module_pages(
         described_in: Docs that describe each module, by module path, shown on its page.
     """
     code_reference = CodeReference.for_commit(
-        codebase, replace(config, source_url=source_url), "c0ffee", locate_doc_target=make_doc_url
+        codebase, config.model_copy(update={"source_url": source_url}), "c0ffee", locate_doc_target=make_doc_url
     )
     return [code_reference.build_page(module, described_in.get(module.path, [])) for module in codebase.modules]
 

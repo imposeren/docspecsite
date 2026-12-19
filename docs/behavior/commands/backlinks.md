@@ -2,7 +2,7 @@
 title: The backlinks command
 summary: The `backlinks` command (DSR-28) — the paths it takes, the links it counts, its text and JSON output and its exit codes.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: first-release
 priority: must
 code: [docspecsite.cli]
@@ -30,8 +30,6 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
 - **DSR-28** A query command for agents: list the docs that link to a given doc (body links, `related`, `redirect_to`), without rendering.
 
 ## Options and output
-
-> **Changed, not built yet.** `backlinks` reads no settings in the code yet.
 
 `<path>` is `docs/x.md` (from the repo root), `x.md` (relative to `docs/`) or an absolute path.
 It is read as written, without following symlinks; a path that leaves `docs/` through `..` is not a doc.

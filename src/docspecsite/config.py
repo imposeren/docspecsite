@@ -1,25 +1,39 @@
 """Project settings read from ``docspecsite.toml`` at the root of the checked repository.
 
 Docs: behavior/configuration.md
+Docs: architecture/docs-tooling.md#configuration
 Docs: architecture/statuses.md#adr-ids
 Docs: architecture/check-warnings.md#settings
 """
 
-import re
 import tomllib
 import warnings
 from collections.abc import Collection, Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path, PurePosixPath
-from typing import ClassVar
+from types import MappingProxyType
+from typing import Annotated, ClassVar, Self, cast, override
 
-from .docs import is_str_list, make_string_tuple
+from pydantic import AfterValidator, Field, StringConstraints, ValidationError, field_validator, model_validator
+from pydantic_settings import (
+    BaseSettings,
+    PydanticBaseSettingsSource,
+    SettingsConfigDict,
+    TomlConfigSettingsSource,
+)
+
 from .errors import DocspecsiteError, DocspecsiteWarning
 from .schema import ADR_DIR, ADR_NAME_PATTERN, STATUS_NOTES
-from .statuses import BUILD_STATUSES
-from .text import decode_text
-from .warning_kinds import WARNING_KINDS, CheckSettings, KindSettings, WarningKind, WarningKindName
+from .settings import RelativeGlob, SettingsModel, describe_validation_error, make_rule_error
+from .statuses import Status
+from .warning_kinds import CheckSettings
+
+type AdrPrefix = Annotated[str, StringConstraints(pattern=r"^[A-Z]+$")]
+"""An ADR prefix: capital letters only."""
+
+# The default status note text of each build status.
+_DEFAULT_STATUS_NOTE_TEXTS: Mapping[Status, str] = {status: label for label, status in STATUS_NOTES.items()}
 
 
 class SiteRendererName(StrEnum):
@@ -49,7 +63,20 @@ class InheritedMembers(StrEnum):
 
 
 class ConfigError(DocspecsiteError):
-    """Error for a ``docspecsite.toml`` that cannot be used: unreadable, not valid TOML, or with an invalid value."""
+    """Error for a ``docspecsite.toml`` that cannot be used: unreadable, not valid TOML, or with an invalid setting."""
+
+    problems: tuple[str, ...]
+    """See :meth:`__init__`."""
+
+    def __init__(self, problems: tuple[str, ...]) -> None:
+        """Hold the problems of the settings file, for a message that names the file and joins them.
+
+        Args:
+            problems: The problems, each ``<dotted path>: <what is wrong>``, or one problem without a path for a file
+                that cannot be read or is not valid TOML.
+        """
+        super().__init__("%s: %s", ProjectConfig.CONFIG_FILE, "; ".join(problems))
+        self.problems = problems
 
 
 @dataclass(frozen=True)
@@ -69,154 +96,190 @@ class CodeComponentsCheck:
     """The unknown entries as ``(key, component)``, in the order the settings give them."""
 
 
-@dataclass(frozen=True)
-class ProjectConfig:
-    """Docspecsite settings read from the project's ``docspecsite.toml``."""
+def _check_status_note_text(text: str) -> str:
+    """Return a status note text that could match a bold label.
 
-    # Files
-    CONFIG_FILE: ClassVar[str] = "docspecsite.toml"
-    """Name of the settings file at the repository root."""
+    Args:
+        text: The text as the ``[status_notes]`` table gives it.
 
-    # Defaults
-    DEFAULT_RENDERER: ClassVar[SiteRendererName] = SiteRendererName.SPHINX
-    """Default of the ``renderer`` setting of the ``[site]`` section, also taken for a wrong value of it."""
+    Raises:
+        ValueError: The text is empty or has spaces at its start or end.
+    """
+    if not text or text != text.strip():
+        raise ValueError("must be non-empty text without spaces at its ends")
+    return text
 
-    DEFAULT_INHERITED_MEMBERS: ClassVar[InheritedMembers] = InheritedMembers.PROJECT
-    """Default of the ``inherited_members`` setting of the ``[code_reference]`` section."""
 
-    DEFAULT_TOC_MIN: ClassVar[int] = 5
-    """Default of ``toc_min_headings``."""
+type StatusNoteText = Annotated[str, AfterValidator(_check_status_note_text)]
+"""The text of a status note's label, without ``**`` and ``>``."""
 
-    # Settings
-    code_dirs: tuple[str, ...]
-    """Globs of the directories holding the Python packages (``code_dirs``), relative to the repository root."""
 
-    source_url: str
-    """Base URL of the repository host (``source_url``), without a trailing ``/``; empty when unset."""
+class StatusNotesSettings(SettingsModel):
+    """The status note texts of the ``[status_notes]`` table, one per build status, each with a default.
 
-    code_components: Mapping[str, tuple[str, ...]]
-    """Component ids by dotted-name prefix (``[code_components]``)."""
-
-    adr_prefix: str = ""
-    """The repository's own ADR prefix (``adr_prefix``); empty when unset, so only external ADRs are valid."""
-
-    external_adr_prefixes: tuple[str, ...] = ()
-    """Prefixes of ADRs taken from elsewhere (``external_adr_prefixes``), in the order listings show them."""
-
-    toc_min_headings: int = DEFAULT_TOC_MIN
-    """Number of ``##`` sections from which a doc gets a Contents list; 0 turns it off (``toc_min_headings``)."""
-
-    status_notes: Mapping[str, str] = STATUS_NOTES
-    """Status note labels, each with the status it announces (``[status_notes]``): the defaults, with the project's
-    texts replacing those of the statuses it sets.
-
-    Docs: behavior/configuration.md
+    Docs: behavior/configuration.md#settings
     """
 
-    renderer: SiteRendererName = DEFAULT_RENDERER
-    """The site renderer that draws the site (``renderer`` of the ``[site]`` section).
+    # In the order of the statuses' fields, which the problem about two statuses with one text follows.
+    specified: StatusNoteText = _DEFAULT_STATUS_NOTE_TEXTS[Status.SPECIFIED]
+    """The label of a section that is not built yet."""
+
+    changed: StatusNoteText = _DEFAULT_STATUS_NOTE_TEXTS[Status.CHANGED]
+    """The label of a section whose change is not built yet."""
+
+    implemented: StatusNoteText = _DEFAULT_STATUS_NOTE_TEXTS[Status.IMPLEMENTED]
+    """The label of a section that is built."""
+
+    @model_validator(mode="after")
+    def _check_distinct_texts(self) -> Self:
+        """Return the settings when no two statuses have one text, which would make a label give two statuses.
+
+        Raises:
+            PydanticCustomError: A status has the text of an earlier one, and the error names the later status.
+        """
+        statuses_by_text: dict[str, str] = {}
+        for status, text in self.model_dump().items():
+            if text in statuses_by_text:
+                raise make_rule_error(
+                    (status,), f'gives "{statuses_by_text[text]}" and "{status}" the same text: "{text}"'
+                )
+            statuses_by_text[text] = status
+        return self
+
+    @property
+    def labels(self) -> Mapping[str, Status]:
+        """The status note labels, each with the status it announces."""
+        return MappingProxyType({text: Status(status) for status, text in self.model_dump().items()})
+
+
+class SiteSettings(SettingsModel):
+    """The settings of the ``[site]`` table: the site that ``build`` draws.
 
     Docs: behavior/configuration.md#site
     """
 
-    inherited_members: InheritedMembers = DEFAULT_INHERITED_MEMBERS
-    """Which inherited members the code reference lists (``inherited_members`` of the ``[code_reference]`` section).
+    # TOML gives an enum's value as text, which strict validation would refuse.
+    renderer: SiteRendererName = Field(default=SiteRendererName.SPHINX, strict=False)
+    """The site renderer that draws the site."""
+
+
+class CodeReferenceSettings(SettingsModel):
+    """The settings of the ``[code_reference]`` table: the code reference's pages.
 
     Docs: behavior/configuration.md#code-reference
     """
 
-    check_settings: CheckSettings = field(default_factory=CheckSettings.from_registry)
-    """The settings of the check's warnings (``[check]``); only the check reads them."""
+    DEFAULT_INHERITED_MEMBERS: ClassVar[InheritedMembers] = InheritedMembers.PROJECT
+    """Default of the ``inherited_members`` setting."""
 
-    # Problems found while reading
-    unknown_settings: tuple[str, ...] = ()
-    """Messages about settings docspecsite does not know; they are ignored."""
+    # TOML gives an enum's value as text, which strict validation would refuse.
+    inherited_members: InheritedMembers = Field(default=DEFAULT_INHERITED_MEMBERS, strict=False)
+    """Which inherited members the code reference lists."""
 
-    invalid_values: tuple[str, ...] = ()
-    """Messages about settings with an invalid value; those settings took their defaults."""
 
-    read_error: str = ""
-    """Why the file could not be read (unreadable, or not valid UTF-8 TOML); every setting then took its default.
+class ProjectConfig(SettingsModel):
+    """Docspecsite settings: the keys of the project's ``docspecsite.toml``, each a field of the same name.
 
-    Empty when the file was read or is missing.
+    :meth:`load` reads them for the commands other than ``check``, and :class:`ProjectConfigFile` is the model that
+    reads the file.
     """
 
-    check_problems: tuple[str, ...] = ()
-    """Messages about unknown settings and invalid values in ``[check]``; only the check reports them."""
+    CONFIG_FILE: ClassVar[str] = "docspecsite.toml"
+    """Name of the settings file at the repository root."""
 
-    @property
-    def problems(self) -> tuple[str, ...]:
-        """Messages about a file that could not be read, then about unknown settings, invalid values and ``[check]``."""
-        return (
-            *((self.read_error,) if self.read_error else ()),
-            *self.unknown_settings,
-            *self.invalid_values,
-            *self.check_problems,
-        )
+    adr_prefix: AdrPrefix = ""
+    """The repository's own ADR prefix, empty when unset, so only external ADRs are valid."""
+
+    external_adr_prefixes: list[AdrPrefix] = Field(default_factory=list)
+    """Prefixes of ADRs taken from elsewhere, in the order listings show them."""
+
+    source_url: str = ""
+    """Base URL of the repository host, without a trailing ``/``, empty when unset."""
+
+    code_dirs: list[RelativeGlob] = Field(default_factory=list)
+    """Globs of the directories holding the Python packages, relative to the repository root."""
+
+    code_components: dict[str, list[str]] = Field(default_factory=dict)
+    """Component ids by dotted-name prefix."""
+
+    toc_min_headings: int = Field(default=5, ge=0)
+    """Number of ``##`` sections from which a doc gets a Contents list. 0 turns it off."""
+
+    status_notes: StatusNotesSettings = StatusNotesSettings()
+    """The status note texts (``[status_notes]``)."""
+
+    site: SiteSettings = SiteSettings()
+    """The settings of the site (``[site]``)."""
+
+    code_reference: CodeReferenceSettings = CodeReferenceSettings()
+    """The settings of the code reference (``[code_reference]``)."""
+
+    check: object = None
+    """The ``[check]`` table, not read: only the check reads it, through :class:`CheckProjectConfigFile`, so nothing
+    in it stops another command."""
+
+    @field_validator("source_url")
+    @classmethod
+    def _strip_trailing_slashes(cls, source_url: str) -> str:
+        """Return the URL without its trailing slashes, so links can be joined to it with one ``/``.
+
+        Args:
+            source_url: The URL as the settings give it.
+        """
+        return source_url.rstrip("/")
+
+    @model_validator(mode="after")
+    def _check_external_adr_prefixes(self) -> Self:
+        """Return the settings when no ``external_adr_prefixes`` entry equals ``adr_prefix`` or repeats an earlier one.
+
+        Raises:
+            PydanticCustomError: The first entry that does, named by its index.
+        """
+        for index, prefix in enumerate(self.external_adr_prefixes):
+            if prefix == self.adr_prefix:
+                raise make_rule_error(("external_adr_prefixes", index), "must not equal adr_prefix")
+            if prefix in self.external_adr_prefixes[:index]:
+                raise make_rule_error(("external_adr_prefixes", index), "repeats an earlier entry")
+        return self
 
     @property
     def adr_prefixes(self) -> tuple[str, ...]:
         """The prefixes an ADR file name may start with, in listing order: the external ones, then the repo's own."""
         if not self.adr_prefix:
-            return self.external_adr_prefixes
+            return tuple(self.external_adr_prefixes)
         return (*self.external_adr_prefixes, self.adr_prefix)
 
     @classmethod
-    def from_bytes(cls, content: bytes | None) -> ProjectConfig:
-        """Read the project settings from the content of ``docspecsite.toml``.
-
-        A missing setting takes its default. An unknown setting is listed in :attr:`unknown_settings`; a setting with
-        an invalid value is listed in :attr:`invalid_values` and also takes its default (an invalid ``code_dirs`` or
-        ``external_adr_prefixes`` entry is left out). Content that is not valid UTF-8 TOML is described in
-        :attr:`read_error`, and every setting takes its default.
-
-        Args:
-            content: Content of the root ``docspecsite.toml``, UTF-8 with an optional byte-order mark and any line
-                endings; ``None`` or empty means the file is missing and every setting takes its default.
-        """
-        if not content:
-            return ProjectConfigParser({}).parse()
-        try:
-            text = decode_text(content).replace("\r\n", "\n").replace("\r", "\n")
-            settings = tomllib.loads(text)
-        except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
-            return replace(ProjectConfigParser({}).parse(), read_error=f"not valid TOML: {error}")
-        return ProjectConfigParser(settings).parse()
-
-    @classmethod
     def load(cls, root: Path) -> ProjectConfig:
-        """Read the project settings from a working tree's ``docspecsite.toml``, as the ``from_bytes`` method does.
+        """Read the project settings from a working tree's ``docspecsite.toml``, for the commands other than ``check``.
 
-        A file that exists but cannot be read is described in :attr:`read_error`, and every setting takes its default.
+        The ``[check]`` table is not read. Each unknown setting is ignored with a
+        :exc:`~docspecsite.errors.DocspecsiteWarning`, so a setting of a newer release does not stop an older one.
+        Without the file every setting takes its default.
 
         Args:
-            root: Root of the working tree; without the file every setting takes its default.
-        """
-        config_file = root / cls.CONFIG_FILE
-        if not config_file.is_file():
-            return cls.from_bytes(None)
-        try:
-            content = config_file.read_bytes()
-        except OSError as error:
-            return replace(cls.from_bytes(None), read_error=f"cannot be read: {error}")
-        return cls.from_bytes(content)
-
-    def require_valid(self) -> ProjectConfig:
-        """Return these settings if the file was read and every value is valid.
-
-        Each unknown setting is ignored with a :exc:`~docspecsite.errors.DocspecsiteWarning`, so a setting of a newer
-        release does not stop an older one. The problems of ``[check]`` are left out, since only the check reads it.
+            root: Root of the working tree.
 
         Raises:
-            ConfigError: The file could not be read or is not valid UTF-8 TOML, or a setting has an invalid value.
+            ConfigError: The file cannot be read or is not valid TOML, or a setting is invalid, unknown settings
+                aside.
         """
-        if self.read_error:
-            raise ConfigError("%s: %s", self.CONFIG_FILE, self.read_error)
-        if self.invalid_values:
-            raise ConfigError("%s: %s", self.CONFIG_FILE, "; ".join(self.invalid_values))
-        for message in self.unknown_settings:
-            warnings.warn(DocspecsiteWarning("%s: %s", self.CONFIG_FILE, message), stacklevel=2)
-        return self
+        try:
+            return ProjectConfigFile.from_root(root)
+        except ConfigError as error:
+            # from_root raises the problems of a validation from its ValidationError, and those of a file that
+            # cannot be used from the read error, which stops this command too.
+            validation_error = error.__cause__
+            if not isinstance(validation_error, ValidationError) or any(
+                details["type"] != "extra_forbidden" for details in validation_error.errors()
+            ):
+                raise
+            for problem in error.problems:
+                warnings.warn(DocspecsiteWarning("%s: %s", cls.CONFIG_FILE, problem), stacklevel=2)
+        # The root model cannot ignore unknown keys for one validation (pydantic-settings applies only its own
+        # model_config), so this plain model validates the file's content a second time.
+        content = TomlConfigSettingsSource(ProjectConfigFile, toml_file=root / cls.CONFIG_FILE)()
+        return cls.model_validate(content, extra="ignore")
 
     def is_code_dir(self, directory: str) -> bool:
         """Return whether a directory is one of the ``code_dirs`` attribute's directories (``.`` matches only the root).
@@ -252,7 +315,7 @@ class ProjectConfig:
         for prefix in self.code_components:
             if (dotted_path == prefix or dotted_path.startswith(prefix + ".")) and len(prefix) > len(longest_prefix):
                 longest_prefix = prefix
-        return self.code_components[longest_prefix] if longest_prefix else ()
+        return tuple(self.code_components[longest_prefix]) if longest_prefix else ()
 
     def make_sort_key(self, path: str) -> tuple[str, int, str]:
         """Return the key that sorts doc paths alphabetically, except that ADRs are ordered by prefix first.
@@ -282,384 +345,74 @@ class ProjectConfig:
         return (ADR_DIR, prefix_rank, name)
 
 
-class ProjectConfigParser:
-    """The parser of the settings read from ``docspecsite.toml``, holding the unknown settings and invalid values."""
+class ProjectConfigFile(ProjectConfig, BaseSettings):
+    """The project settings as read from ``docspecsite.toml``: the root model, which pydantic-settings fills.
 
-    # Setting names
-    KNOWN_SETTING_NAMES: ClassVar[tuple[str, ...]] = (
-        "adr_prefix",
-        "external_adr_prefixes",
-        "source_url",
-        "code_dirs",
-        "code_components",
-        "toc_min_headings",
-        "status_notes",
-        "site",
-        "code_reference",
-        "check",
-    )
-    """Names of the settings docspecsite knows; any other key is an unknown setting."""
+    Its values come from the arguments it is made with, then from the file, and from no other place.
 
-    CODE_REFERENCE_SETTING_NAMES: ClassVar[tuple[str, ...]] = ("inherited_members",)
-    """Names of the settings of the ``[code_reference]`` section; any other key there is an unknown setting."""
+    Docs: architecture/decisions/DSS-0011-pydantic-settings-for-settings.md
+    """
 
-    SITE_SETTING_NAMES: ClassVar[tuple[str, ...]] = ("renderer",)
-    """Names of the settings of the ``[site]`` section; any other key there is an unknown setting."""
+    # Defaults are not validated, as in the other settings models: the default adr_prefix, "", means unset.
+    model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(validate_default=False)
 
-    WARNINGS_KEY_PATH: ClassVar[str] = "check.warnings"
-    """The dotted path of the table that holds the tables of the kinds of warnings."""
-
-    # Value patterns
-    ADR_PREFIX_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"[A-Z]+")
-    """Pattern of a valid ADR prefix: capital letters only."""
-
-    # Found by the last parse
-    check_problems: list[str]
-    """Messages about unknown settings and invalid values in ``[check]`` found by the last parse."""
-
-    invalid_values: list[str]
-    """Messages about invalid values found by the last parse, in the order they were found."""
-
-    unknown_settings: list[str]
-    """Messages about unknown settings found by the last parse."""
-
-    # Arguments of __init__
-    settings: Mapping[str, object]
-    """See :meth:`__init__`."""
-
-    def __init__(self, settings: Mapping[str, object]) -> None:
-        """Prepare a parse of the settings.
+    @override
+    @classmethod
+    def settings_customise_sources(
+        cls,
+        settings_cls: type[BaseSettings],
+        init_settings: PydanticBaseSettingsSource,
+        env_settings: PydanticBaseSettingsSource,
+        dotenv_settings: PydanticBaseSettingsSource,
+        file_secret_settings: PydanticBaseSettingsSource,
+    ) -> tuple[PydanticBaseSettingsSource, ...]:
+        """Return the sources of the settings: the model's arguments, then the TOML file of ``toml_file``.
 
         Args:
-            settings: The parsed TOML table of ``docspecsite.toml``, by setting name; empty when the file is missing.
+            settings_cls: The model the sources fill.
+            init_settings: The source of the model's arguments.
+            env_settings: The source of environment variables, left out.
+            dotenv_settings: The source of a dotenv file, left out.
+            file_secret_settings: The source of a secrets directory, left out.
         """
-        self.settings = settings
-        self.check_problems = []
-        self.unknown_settings = []
-        self.invalid_values = []
+        return (init_settings, TomlConfigSettingsSource(settings_cls))
 
-    def parse(self) -> ProjectConfig:
-        """Return the project settings, recording each unknown setting and each invalid value.
+    @classmethod
+    def from_root(cls, root: Path) -> Self:
+        """Read the settings from the ``docspecsite.toml`` of a working tree.
 
-        A missing setting takes its default, and so does one with an invalid value (an invalid ``code_dirs`` or
-        ``external_adr_prefixes`` entry is left out). Each parse starts with no recorded messages.
+        Without the file every setting takes its default.
+
+        Args:
+            root: Root of the working tree.
+
+        Raises:
+            ConfigError: The file cannot be read or is not valid TOML, or a setting is invalid or unknown.
         """
-        settings = self.settings
-        self.unknown_settings = [f'unknown setting "{key}"' for key in settings if key not in self.KNOWN_SETTING_NAMES]
-        self.invalid_values = []
-        self.check_problems = []
-        source_url = settings.get("source_url", "")
-        if not isinstance(source_url, str):
-            self.invalid_values.append('"source_url" must be a string')
-            source_url = ""
-        adr_prefix = settings.get("adr_prefix", "")
-        if (
-            not (isinstance(adr_prefix, str) and self.ADR_PREFIX_PATTERN.fullmatch(adr_prefix))
-            and "adr_prefix" in settings
-        ):
-            self.invalid_values.append('"adr_prefix" must be capital letters only, e.g. "APP"')
-            adr_prefix = ""
-        prefix_entries = settings.get("external_adr_prefixes", [])
-        if isinstance(prefix_entries, list):
-            external_adr_prefixes = self.parse_external_adr_prefixes(prefix_entries, str(adr_prefix))
-        else:
-            self.invalid_values.append('"external_adr_prefixes" must be a list of capital-letter prefixes')
-            external_adr_prefixes = ()
-        toc_min_headings = settings.get("toc_min_headings", ProjectConfig.DEFAULT_TOC_MIN)
-        if not (isinstance(toc_min_headings, int) and not isinstance(toc_min_headings, bool) and toc_min_headings >= 0):
-            self.invalid_values.append('"toc_min_headings" must be a whole number of 0 or more')
-            toc_min_headings = ProjectConfig.DEFAULT_TOC_MIN
-        code_dirs = self.parse_code_dirs(self.parse_string_list("code_dirs"))
-        code_components = (
-            self.parse_code_components(settings["code_components"]) if "code_components" in settings else {}
+        # pydantic-settings takes the TOML file from the model's configuration only, so each root gets a subclass.
+        model_at_root = cast(
+            type[Self],
+            type(
+                cls.__name__,
+                (cls,),
+                {"__module__": cls.__module__, "model_config": SettingsConfigDict(toml_file=root / cls.CONFIG_FILE)},
+            ),
         )
-        status_notes = self.parse_status_notes(settings["status_notes"]) if "status_notes" in settings else STATUS_NOTES
-        renderer = self.parse_site(settings["site"]) if "site" in settings else ProjectConfig.DEFAULT_RENDERER
-        inherited_members = (
-            self.parse_code_reference(settings["code_reference"])
-            if "code_reference" in settings
-            else ProjectConfig.DEFAULT_INHERITED_MEMBERS
-        )
-        check_settings = self._parse_check(settings["check"]) if "check" in settings else CheckSettings.from_registry()
-        return ProjectConfig(
-            code_dirs=code_dirs,
-            source_url=source_url.rstrip("/"),
-            code_components=code_components,
-            adr_prefix=str(adr_prefix),
-            external_adr_prefixes=external_adr_prefixes,
-            toc_min_headings=toc_min_headings,
-            status_notes=status_notes,
-            renderer=renderer,
-            inherited_members=inherited_members,
-            check_settings=check_settings,
-            unknown_settings=tuple(self.unknown_settings),
-            invalid_values=tuple(self.invalid_values),
-            check_problems=tuple(self.check_problems),
-        )
+        try:
+            return model_at_root()
+        except ValidationError as error:
+            raise ConfigError(describe_validation_error(error)) from error
+        except (tomllib.TOMLDecodeError, UnicodeDecodeError) as error:
+            raise ConfigError((f"not valid TOML: {error}",)) from error
+        except OSError as error:
+            raise ConfigError((f"cannot be read: {error}",)) from error
 
-    def parse_site(self, value: object) -> SiteRendererName:
-        """Return the renderer the ``[site]`` section chooses, recording its unknown keys and invalid values.
 
-        Docs: behavior/configuration.md#site
+class CheckProjectConfigFile(ProjectConfigFile):
+    """The project settings as the check reads them, with the ``[check]`` table.
 
-        Args:
-            value: The ``site`` value from the parsed TOML, of any type; valid when it is a table whose ``renderer``,
-                when given, names a site renderer. Otherwise the renderer is the default.
-        """
-        if not isinstance(value, dict):
-            self.invalid_values.append('"site" must be a table')
-            return ProjectConfig.DEFAULT_RENDERER
-        self.unknown_settings.extend(
-            f'unknown setting "site.{key}"' for key in value if key not in self.SITE_SETTING_NAMES
-        )
-        renderer = value.get("renderer", ProjectConfig.DEFAULT_RENDERER)
-        if renderer not in SiteRendererName:
-            names = " or ".join(f'"{name}"' for name in SiteRendererName)
-            self.invalid_values.append(f'"site.renderer" must be {names}')
-            return ProjectConfig.DEFAULT_RENDERER
-        return SiteRendererName(renderer)
+    Docs: architecture/check-warnings.md#settings
+    """
 
-    def parse_code_reference(self, value: object) -> InheritedMembers:
-        """Return the ``[code_reference]`` section's inherited members, recording its unknown keys and invalid values.
-
-        Docs: behavior/configuration.md#code-reference
-
-        Args:
-            value: The ``code_reference`` value from the parsed TOML, of any type; valid when it is a table whose
-                ``inherited_members``, when given, is one of :class:`InheritedMembers`. Otherwise the choice is the
-                default.
-        """
-        if not isinstance(value, dict):
-            self.invalid_values.append('"code_reference" must be a table')
-            return ProjectConfig.DEFAULT_INHERITED_MEMBERS
-        self.unknown_settings.extend(
-            f'unknown setting "code_reference.{key}"' for key in value if key not in self.CODE_REFERENCE_SETTING_NAMES
-        )
-        inherited_members = value.get("inherited_members", ProjectConfig.DEFAULT_INHERITED_MEMBERS)
-        if inherited_members not in InheritedMembers:
-            names = " or ".join(f'"{name}"' for name in InheritedMembers)
-            self.invalid_values.append(f'"code_reference.inherited_members" must be {names}')
-            return ProjectConfig.DEFAULT_INHERITED_MEMBERS
-        return InheritedMembers(inherited_members)
-
-    def parse_string_list(self, key: str) -> tuple[str, ...]:
-        """Return the strings of a setting that must be a list of strings; empty when it is missing or invalid.
-
-        A value that is not a list of strings is recorded as invalid, so the setting takes its default.
-
-        Args:
-            key: Name of the setting that is looked up, and named in the message when its value is invalid.
-        """
-        if key not in self.settings:
-            return ()
-        value = self.settings[key]
-        if not is_str_list(value):
-            self.invalid_values.append(f'"{key}" must be a list of strings')
-            return ()
-        return make_string_tuple(value)
-
-    def parse_code_dirs(self, entries: tuple[str, ...]) -> tuple[str, ...]:
-        """Return the valid ``code_dirs`` entries, normalized, and record the invalid ones.
-
-        An entry is normalized as a POSIX path, so ``./src`` becomes ``src`` and ``./`` becomes ``.`` (the repo root).
-
-        Args:
-            entries: Strings of the ``code_dirs`` setting; each is normalized or recorded as invalid.
-        """
-        valid_dirs: list[str] = []
-        for entry in entries:
-            path = PurePosixPath(entry)
-            if not entry or path.is_absolute() or ".." in path.parts:
-                self.invalid_values.append(
-                    f'"code_dirs" entries must be paths inside the repo, without ".." or a leading "/": "{entry}"'
-                )
-            else:
-                valid_dirs.append(path.as_posix())
-        return tuple(valid_dirs)
-
-    def parse_external_adr_prefixes(self, entries: list[object], adr_prefix: str) -> tuple[str, ...]:
-        """Return the valid ``external_adr_prefixes`` entries and record the invalid ones.
-
-        An entry is invalid when it is not a string of capital letters only, equals the repository's own prefix, or
-        repeats an earlier entry.
-
-        Args:
-            entries: Entries of the ``external_adr_prefixes`` setting, of any type; each is checked on its own, so a
-                string of capital letters is kept and any other entry, a non-string one included, is recorded as
-                invalid.
-            adr_prefix: The repository's own valid ADR prefix, which no entry may repeat; empty when unset.
-        """
-        prefixes: list[str] = []
-        for entry in entries:
-            if not (isinstance(entry, str) and self.ADR_PREFIX_PATTERN.fullmatch(entry)):
-                self.invalid_values.append(
-                    f'"external_adr_prefixes" entries must be capital letters only, e.g. "BASE": "{entry}"'
-                )
-            elif entry == adr_prefix:
-                self.invalid_values.append(f'"external_adr_prefixes" must not list "adr_prefix": "{entry}"')
-            elif entry in prefixes:
-                self.invalid_values.append(f'"external_adr_prefixes" lists a prefix twice: "{entry}"')
-            else:
-                prefixes.append(entry)
-        return tuple(prefixes)
-
-    def parse_code_components(self, value: object) -> dict[str, tuple[str, ...]]:
-        """Return the ``code_components`` table; an empty one, recorded as invalid, when it is not one of string lists.
-
-        Args:
-            value: The ``code_components`` value from the parsed TOML, of any type; kept when it is a table of string
-                lists by dotted-name prefix, otherwise recorded as invalid and replaced by an empty table.
-        """
-        if isinstance(value, dict) and all(is_str_list(components) for components in value.values()):
-            return {str(prefix): tuple(components) for prefix, components in value.items()}
-        self.invalid_values.append('"code_components" must be a table of lists of strings')
-        return {}
-
-    def parse_status_notes(self, value: object) -> Mapping[str, str]:
-        """Return the effective status notes, or the defaults, recording every problem, when an entry is invalid.
-
-        The effective notes are the default ones with the texts of the statuses the table sets in place of theirs.
-
-        Docs: behavior/configuration.md
-
-        Args:
-            value: The ``status_notes`` value from the parsed TOML, of any type; valid when it is a table of texts by
-                status, each text non-empty without leading or trailing whitespace, and no two statuses share a text.
-        """
-        if not isinstance(value, dict):
-            self.invalid_values.append('"status_notes" must be a table of status note texts by status')
-            return STATUS_NOTES
-        problems_before = len(self.invalid_values)
-        texts_by_status = {status: label for label, status in STATUS_NOTES.items()}
-        for status, text in value.items():
-            if status not in BUILD_STATUSES:
-                self.invalid_values.append(f'"status_notes" has an unknown status: "{status}"')
-            elif not (isinstance(text, str) and text and text == text.strip()):
-                self.invalid_values.append(
-                    f'"status_notes" text of "{status}" must be non-empty text without leading or trailing spaces'
-                )
-            else:
-                texts_by_status[status] = text
-        if len(self.invalid_values) > problems_before:
-            return STATUS_NOTES
-        statuses_by_text: dict[str, str] = {}
-        for status in BUILD_STATUSES:
-            text = texts_by_status[status]
-            if text in statuses_by_text:
-                self.invalid_values.append(
-                    f'"status_notes" gives "{statuses_by_text[text]}" and "{status}" the same text: "{text}"'
-                )
-            else:
-                statuses_by_text[text] = status
-        if len(self.invalid_values) > problems_before:
-            return STATUS_NOTES
-        return {text: status for status, text in texts_by_status.items()}
-
-    def _parse_check(self, value: object) -> CheckSettings:
-        """Return the settings of the check's warnings, recording each problem in the ``check_problems`` attribute.
-
-        Each kind of the registry takes its defaults, with the values its table sets in their place; a setting with an
-        invalid value keeps its default, and an unknown key is ignored.
-
-        Docs: architecture/check-warnings.md#settings
-
-        Args:
-            value: The ``check`` value from the parsed TOML, of any type; a table that may hold ``fail_on`` and
-                ``warnings``.
-        """
-        if not isinstance(value, dict):
-            self.check_problems.append('"check" must be a table')
-            return CheckSettings.from_registry()
-        fail_on = None
-        tables_by_kind: dict[WarningKindName, Mapping[str, object]] = {}
-        for key, entry in value.items():
-            if key == "fail_on":
-                fail_on = self._parse_whole_number("check.fail_on", entry, minimum=0, default=None)
-            elif key != "warnings":
-                self.check_problems.append(f'unknown setting "check.{key}"')
-            elif isinstance(entry, dict):
-                self._collect_kind_tables(entry, "", tables_by_kind)
-            else:
-                self.check_problems.append(f'"{self.WARNINGS_KEY_PATH}" must be a table')
-        settings_by_kind: dict[WarningKindName, KindSettings] = {}
-        limits_by_kind: dict[WarningKindName, int] = {}
-        for name, kind in WARNING_KINDS.items():
-            # A kind without a table of its own takes its defaults, as from an empty table.
-            settings_by_kind[name], limit = self._parse_kind_settings(kind, tables_by_kind.get(name, {}))
-            if limit is not None:
-                limits_by_kind[name] = limit
-        return CheckSettings(fail_on=fail_on, settings_by_kind=settings_by_kind, limits_by_kind=limits_by_kind)
-
-    def _collect_kind_tables(
-        self, table: Mapping[str, object], key_path: str, tables_by_kind: dict[WarningKindName, Mapping[str, object]]
-    ) -> None:
-        """Add the kinds' tables found in a table under ``check.warnings`` to the ``tables_by_kind`` argument.
-
-        The unquoted keys of a path, joined with ``.``, give a kind's name; a key that holds a ``.`` (a quoted key)
-        names no kind and is recorded as an unknown setting, named with its quotes. A table whose joined name starts
-        a kind's name is walked further, and any other key is recorded as an unknown setting.
-
-        Args:
-            table: The table to walk.
-            key_path: The table's path below ``check.warnings``, its keys joined with ``.``; empty for
-                ``check.warnings``.
-            tables_by_kind: The kinds' tables found so far, by kind name; the ones found here are added.
-        """
-        for key, entry in table.items():
-            joined_name = f"{key_path}.{key}" if key_path else key
-            if "." in key:
-                quoted_name = f'{key_path}."{key}"' if key_path else f'"{key}"'
-                self.check_problems.append(f'unknown setting "{self.WARNINGS_KEY_PATH}.{quoted_name}"')
-            elif joined_name in WARNING_KINDS:
-                if isinstance(entry, dict):
-                    tables_by_kind[WarningKindName(joined_name)] = entry
-                else:
-                    self.check_problems.append(f'"{self.WARNINGS_KEY_PATH}.{joined_name}" must be a table')
-            elif isinstance(entry, dict) and any(name.startswith(f"{joined_name}.") for name in WARNING_KINDS):
-                self._collect_kind_tables(entry, joined_name, tables_by_kind)
-            else:
-                self.check_problems.append(f'unknown setting "{self.WARNINGS_KEY_PATH}.{joined_name}"')
-
-    def _parse_kind_settings(self, kind: WarningKind, table: Mapping[str, object]) -> tuple[KindSettings, int | None]:
-        """Return a kind's effective settings besides its limit, and its effective limit, recording each problem.
-
-        Args:
-            kind: The kind whose table it is.
-            table: The kind's table: ``level``, ``limit`` for a kind with a limit, and the kind's extra settings;
-                empty when the file gives none.
-
-        Returns:
-            The settings besides the limit, and the limit; None for a kind without a limit.
-        """
-        key_path = f"{self.WARNINGS_KEY_PATH}.{kind.name}"
-        level = kind.default_level
-        limit = kind.default_limit
-        extra_values = dict(kind.default_settings.extra_values)
-        extra_settings_by_name = {setting.name: setting for setting in kind.extra_settings}
-        for key, entry in table.items():
-            if key == "level":
-                level = self._parse_whole_number(f"{key_path}.level", entry, minimum=0, default=level)
-            elif key == "limit" and kind.has_limit:
-                limit = self._parse_whole_number(f"{key_path}.limit", entry, minimum=1, default=limit)
-            elif key in extra_settings_by_name:
-                try:
-                    extra_values[key] = extra_settings_by_name[key].parse(entry)
-                except ValueError as error:
-                    self.check_problems.append(f'"{key_path}.{key}" {error}')
-            else:
-                self.check_problems.append(f'unknown setting "{key_path}.{key}"')
-        return KindSettings(level, extra_values), limit
-
-    def _parse_whole_number[D](self, key_path: str, value: object, *, minimum: int, default: D) -> int | D:
-        """Return a ``[check]`` value that must be a whole number; the default, recorded as invalid, when it is not.
-
-        Args:
-            key_path: The key's dotted path, named in the message when the value is invalid.
-            value: The value from the parsed TOML, of any type; ``bool`` is not a whole number.
-            minimum: The smallest valid value.
-            default: The value returned when the value is invalid.
-        """
-        if isinstance(value, int) and not isinstance(value, bool) and value >= minimum:
-            return value
-        self.check_problems.append(f'"{key_path}" must be a whole number of {minimum} or more')
-        return default
+    check: CheckSettings = CheckSettings()
+    """The settings of the check's warnings (``[check]``)."""

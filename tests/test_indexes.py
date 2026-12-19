@@ -9,7 +9,7 @@ from docspecsite.indexes import IndexEntry, IndexGroup, SiteIndex
 from docspecsite.pages import Page
 from docspecsite.vocabulary import Vocabulary
 
-_NO_CONFIG = ProjectConfig((), "", {})
+_NO_CONFIG = ProjectConfig()
 _NO_VOCABULARY = Vocabulary(frozenset(), ())
 
 
@@ -239,7 +239,7 @@ def test_llms_txt() -> None:
 
 
 def test_listings_order_adrs_by_prefix() -> None:
-    config = ProjectConfig((), "", {}, adr_prefix="APP", external_adr_prefixes=("BASE", "PYRF"))
+    config = ProjectConfig(adr_prefix="APP", external_adr_prefixes=["BASE", "PYRF"])
     entries = [
         _make_entry("architecture/decisions/APP-0001-x.md", tags=["adr"], layer="architecture"),
         _make_entry("architecture/decisions/PYRF-0001-x.md", tags=["adr"], layer="architecture"),

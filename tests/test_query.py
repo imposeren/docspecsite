@@ -17,7 +17,7 @@ from docspecsite.query import (
 )
 from docspecsite.statuses import Status
 
-_NO_CONFIG = ProjectConfig((), "", {})
+_NO_CONFIG = ProjectConfig()
 
 DOCS = [
     make_doc("meta/b.md", status="implemented", components=["docs-system"], tags=["rules"]),
@@ -268,15 +268,15 @@ def test_resolve_doc_path_in_directory_whose_name_starts_with_two_dots(tmp_path:
     ("config", "expected_adrs"),
     [
         (
-            ProjectConfig((), "", {}, adr_prefix="APP", external_adr_prefixes=("BASE", "PYRF")),
+            ProjectConfig(adr_prefix="APP", external_adr_prefixes=["BASE", "PYRF"]),
             ["BASE-0001-x.md", "BASE-0002-x.md", "PYRF-0001-x.md", "XYZ-0001-x.md", "APP-0001-x.md"],
         ),
         (
-            ProjectConfig((), "", {}, adr_prefix="APP", external_adr_prefixes=("PYRF", "BASE")),
+            ProjectConfig(adr_prefix="APP", external_adr_prefixes=["PYRF", "BASE"]),
             ["PYRF-0001-x.md", "BASE-0001-x.md", "BASE-0002-x.md", "XYZ-0001-x.md", "APP-0001-x.md"],
         ),
         (
-            ProjectConfig((), "", {}, adr_prefix="APP"),
+            ProjectConfig(adr_prefix="APP"),
             ["BASE-0001-x.md", "BASE-0002-x.md", "PYRF-0001-x.md", "XYZ-0001-x.md", "APP-0001-x.md"],
         ),
     ],

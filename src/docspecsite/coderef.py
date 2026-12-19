@@ -19,7 +19,7 @@ from typing import ClassVar, Self, assert_never
 import griffe
 
 from .codeindex import CodeIndex, CodeKind, CodeTarget
-from .config import InheritedMembers, ProjectConfig
+from .config import CodeReferenceSettings, InheritedMembers, ProjectConfig
 from .errors import DocspecsiteError
 from .links import parse_code_target
 from .markdown import Link, MarkdownText
@@ -450,7 +450,7 @@ class Codebase:
         modules: list[griffe.Module],
         packages: Sequence[Package],
         left_out: Sequence[UnusableInput] = (),
-        inherited_members: InheritedMembers = ProjectConfig.DEFAULT_INHERITED_MEMBERS,
+        inherited_members: InheritedMembers = CodeReferenceSettings.DEFAULT_INHERITED_MEMBERS,
     ) -> None:
         """Index the loaded modules.
 
@@ -539,7 +539,7 @@ class Codebase:
                 raise CodeError("cannot load the code of package %s: %s", package.name, error) from error
             if isinstance(loaded, griffe.Module):
                 modules.extend(cls.iter_modules(loaded))
-        return cls(modules, found.packages, found.left_out, config.inherited_members)
+        return cls(modules, found.packages, found.left_out, config.code_reference.inherited_members)
 
     @classmethod
     def find_packages(cls, root: Path, config: ProjectConfig) -> FoundPackages:

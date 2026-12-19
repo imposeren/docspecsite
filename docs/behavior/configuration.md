@@ -2,10 +2,10 @@
 title: Configuration — docspecsite.toml
 summary: The optional `docspecsite.toml` file at the root of a checked repo — the repo's ADR prefix, its web URL, where its Python code is and which components it belongs to, the Contents-list threshold, which renderer draws the site, which inherited members the code reference lists, where versions come from, and the warning levels and limits of `check`.
 layer: behavior
-status: [specified, changed]
+status: [implemented, changed]
 milestone: first-release
 priority: must
-code: [docspecsite.config]
+code: [docspecsite.config, docspecsite.settings]
 components: [cli]
 tags: [configuration]
 related:
@@ -56,7 +56,6 @@ This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering lis
 ## Settings
 
 > **Changed, not built yet.** The `[versioning]` table in the example and the link patterns of `source_url` do not exist yet.
-> What an invalid setting does, in the commands and in the problems, is the target state too: the code still gives such a setting its default.
 
 ### Key names and where settings come from
 
@@ -158,8 +157,6 @@ The problem `check` reports for an unknown component in `code_components` names 
 
 ## Check
 
-> **Changed, not built yet.** A wrong key or value in the table still takes its default.
-
 The `[check]` table holds the settings of the check's warnings: the threshold that makes a warning fail the check, and each warning kind's level and limit ([check-warnings.md](check-warnings.md)).
 Only `check` reads it.
 `list`, `build` and `backlinks` skip the whole table, as they skip the section of a backend not in use ([Versioning](#versioning)), so nothing in it stops them or gets a warning from them.
@@ -200,9 +197,6 @@ When `docspecsite.toml` cannot be read or is not valid TOML, `check` reports it 
 
 ## Site
 
-> **Changed, not built yet.** What an invalid value does follows [Settings](#what-an-invalid-setting-does).
-> The code still gives it the default.
-
 The `[site]` section holds the settings of the site that `build` draws.
 It is optional, and so is each key in it; an unknown key and a value of the wrong kind are treated like those at the top level.
 
@@ -222,8 +216,6 @@ The problems for the `[site]` section, as `check` reports them and as `list`, `b
 - a `site` key with a value that is not a table: the problem says that `site` must be a table.
 
 ## Code reference
-
-> **Changed, not built yet.** An invalid value still takes its default.
 
 The `[code_reference]` section holds the newer settings of the [code reference](code-reference.md), the pages generated from the project's Python code.
 `code_dirs` and `[code_components]` keep their place at the top level ([Settings](#settings)), and `inherited_members` has no effect without `code_dirs`.

@@ -2,7 +2,7 @@
 title: "DSS-0011: pydantic-settings reads the settings of docspecsite.toml into models"
 summary: docspecsite reads the settings of `docspecsite.toml` into typed models through pydantic-settings, in place of its hand-written parser.
 layer: architecture
-status: specified
+status: implemented
 decision: proposed
 date: 2026-12-17
 milestone: hardening

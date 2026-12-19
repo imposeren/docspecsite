@@ -5,12 +5,17 @@ Docs: behavior/check-warnings.md
 """
 
 import re
-from collections.abc import Callable, Mapping
+from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
-from typing import cast
+from typing import Annotated, Any, cast
 
-from .docs import is_str_list
+from pydantic import AfterValidator, Field, create_model
+
+from .settings import SettingsModel
+
+# An entry of a table under [check.warnings]: the kind whose table it is, or the entries of a deeper table by key.
+type _KindTableTree = WarningKind | dict[str, _KindTableTree]
 
 # The regular expression of where a sentence ends, when the sentence_end setting gives none: a character that is not a
 # space, an end mark, one or more spaces, and, not taken into the match, what starts the next sentence: a letter, the
@@ -48,46 +53,47 @@ class ExtraSetting[T]:
     """The setting's key in a kind's table of ``docspecsite.toml``."""
 
     default: T
-    """The value when the settings give none, or give an invalid one."""
+    """The value when the settings give none."""
 
-    parse: Callable[[object], T]
-    """The function that checks and normalizes a value read from the settings file; it raises ``ValueError`` with the
-    end of the problem message, such as ``must be a list of strings``, when the value is invalid."""
+    type_: object
+    """The pydantic type that the kind's settings model declares for the setting: it checks a value read from the
+    settings file and normalizes it into a ``T``. A ``ValueError`` of its validator gives the problem's text, such as
+    ``must not match the empty string``."""
 
 
-def _parse_extra_abbreviations(value: object) -> tuple[str, ...]:
-    """Return the abbreviations of an ``extra_abbreviations`` value, each with a final period.
+def _add_final_period(abbreviation: str) -> str:
+    """Return an ``extra_abbreviations`` entry with a final period.
 
     Args:
-        value: The value read from the settings file; valid when it is a list of strings, none empty or only spaces.
+        abbreviation: The entry as the settings file gives it.
 
     Raises:
-        ValueError: The value is not a list of strings, or one of them is empty or only spaces.
+        ValueError: The entry is empty or only spaces.
     """
-    if not is_str_list(value) or any(not entry.strip() for entry in value):
-        raise ValueError("must be a list of strings, none empty or only spaces")
-    return tuple(entry if entry.endswith(".") else f"{entry}." for entry in value)
+    if not abbreviation.strip():
+        raise ValueError("must not be empty or only spaces")
+    return abbreviation if abbreviation.endswith(".") else f"{abbreviation}."
 
 
 EXTRA_ABBREVIATIONS_SETTING: ExtraSetting[tuple[str, ...]] = ExtraSetting(
-    "extra_abbreviations", default=(), parse=_parse_extra_abbreviations
+    "extra_abbreviations",
+    default=(),
+    type_=Annotated[list[Annotated[str, AfterValidator(_add_final_period)]], AfterValidator(tuple)],
 )
 """The abbreviations a project adds to the built-in ones of ``text.sentences_per_line``."""
 
 
-def _parse_sentence_end(value: object) -> re.Pattern[str]:
+def _compile_sentence_end(value: str) -> re.Pattern[str]:
     """Return the compiled regular expression of a ``sentence_end`` value.
 
     Args:
-        value: The value read from the settings file; valid when it is a string that compiles to an expression that
-            does not match the empty string.
+        value: The value read from the settings file, valid when it compiles to an expression that does not match
+            the empty string.
 
     Raises:
-        ValueError: The value is not a string, not a valid regular expression, or matches the empty string, on its own
-            or inside a sample line.
+        ValueError: The value is not a valid regular expression, or matches the empty string, on its own or inside a
+            sample line.
     """
-    if not isinstance(value, str):
-        raise ValueError("must be a string")  # noqa: TRY004 -- an invalid setting value, as ExtraSetting.parse says
     try:
         sentence_end = re.compile(value)
     except re.error as error:
@@ -102,24 +108,22 @@ def _parse_sentence_end(value: object) -> re.Pattern[str]:
 
 
 SENTENCE_END_SETTING: ExtraSetting[re.Pattern[str]] = ExtraSetting(
-    "sentence_end", default=re.compile(_DEFAULT_SENTENCE_END_REGEX), parse=_parse_sentence_end
+    "sentence_end",
+    default=re.compile(_DEFAULT_SENTENCE_END_REGEX),
+    type_=Annotated[str, AfterValidator(_compile_sentence_end)],
 )
 """The regular expression of where a sentence ends, for ``text.sentences_per_line``."""
 
 
-@dataclass(frozen=True)
-class KindSettings:
-    """The effective settings of one kind of warning besides its limit.
+class KindSettings(SettingsModel):
+    """The settings of one kind of warning besides its limit, from its table under ``[check.warnings]``.
 
-    They are the registry's defaults with the file's values in their place; the limits are in
-    :attr:`CheckSettings.limits_by_kind`.
+    Each kind has a model of its own, made by :meth:`WarningKind.make_settings_model`, which adds the kind's default
+    level, its limit and its extra settings. This class is their base.
     """
 
-    level: int
+    level: int = Field(ge=0)
     """The level of the kind's warnings; :data:`OFF_LEVEL` turns the kind off."""
-
-    extra_values: Mapping[str, object]
-    """The values of the kind's extra settings, by setting name; read them with the ``get_extra`` method."""
 
     def get_extra[T](self, setting: ExtraSetting[T]) -> T:
         """Return the value of one of the kind's extra settings.
@@ -127,8 +131,8 @@ class KindSettings:
         Args:
             setting: The extra setting, one of those the kind has.
         """
-        # The parser stores each value under its setting's name, from that setting's default or parse.
-        return cast(T, self.extra_values[setting.name])
+        # The kind's model declares each extra setting as a field of the setting's name and type.
+        return cast(T, getattr(self, setting.name))
 
     @property
     def is_off(self) -> bool:
@@ -138,6 +142,13 @@ class KindSettings:
         built for it.
         """
         return self.level == OFF_LEVEL
+
+
+class LimitedKindSettings(KindSettings):
+    """The settings of a kind of warning whose check measures against a limit, with that limit."""
+
+    limit: int = Field(ge=1)
+    """The limit the kind's check measures against."""
 
 
 @dataclass(frozen=True)
@@ -156,15 +167,20 @@ class WarningKind:
     extra_settings: tuple[ExtraSetting[object], ...] = ()
     """The settings the kind has besides ``level`` and ``limit``."""
 
-    @property
-    def has_limit(self) -> bool:
-        """Whether the kind's check measures against a limit."""
-        return self.default_limit is not None
+    def make_settings_model(self) -> type[KindSettings]:
+        """Return the model of the kind's table: its level, its limit when it has one, and its extra settings.
 
-    @property
-    def default_settings(self) -> KindSettings:
-        """The kind's settings besides its limit when the settings file gives none."""
-        return KindSettings(self.default_level, {setting.name: setting.default for setting in self.extra_settings})
+        Each field defaults to the kind's default.
+        """
+        # The field definitions of create_model: each field's type, then its default.
+        fields: dict[str, Any] = {"level": (int, Field(default=self.default_level, ge=0))}
+        base: type[KindSettings] = KindSettings
+        if self.default_limit is not None:
+            fields["limit"] = (int, Field(default=self.default_limit, ge=1))
+            base = LimitedKindSettings
+        for setting in self.extra_settings:
+            fields[setting.name] = (setting.type_, setting.default)
+        return create_model(self.name, __base__=base, **fields)
 
 
 WARNING_KINDS: Mapping[WarningKindName, WarningKind] = {
@@ -187,32 +203,93 @@ WARNING_KINDS: Mapping[WarningKindName, WarningKind] = {
 """Every kind of warning, by its name."""
 
 
-@dataclass(frozen=True)
-class CheckSettings:
+def _make_table_model(key_path: str, entries_by_key: Mapping[str, _KindTableTree]) -> type[SettingsModel]:
+    """Return the model of a table under ``[check.warnings]``, with a field per key, each defaulting to its defaults.
+
+    Args:
+        key_path: The table's dotted path, the model's name.
+        entries_by_key: The table's keys, each with the kind whose table it is or with the keys of a deeper table.
+    """
+    # The field definitions of create_model: each field's type, then its default.
+    fields: dict[str, Any] = {}
+    for key, entry in entries_by_key.items():
+        model: type[SettingsModel] = (
+            entry.make_settings_model()
+            if isinstance(entry, WarningKind)
+            else _make_table_model(f"{key_path}.{key}", entry)
+        )
+        fields[key] = (model, Field(default_factory=model))
+    return create_model(key_path, __base__=SettingsModel, **fields)
+
+
+def _make_warnings_model(kinds_by_name: Mapping[WarningKindName, WarningKind]) -> type[SettingsModel]:
+    """Return the model of ``[check.warnings]``, nested by the segments of the kinds' names.
+
+    ``[check.warnings.text.line_length]`` holds the settings of ``text.line_length``, so the model has a field per
+    first segment, such as ``text``, whose model has a field per next segment, down to the kind's own model.
+
+    Args:
+        kinds_by_name: The kinds of warnings, by their names.
+
+    Raises:
+        TypeError: The name of one kind starts with the name of another, so one key would hold both a kind's table
+            and a deeper table.
+    """
+    tree: dict[str, _KindTableTree] = {}
+    for kind in kinds_by_name.values():
+        *table_keys, last_key = kind.name.split(".")
+        table = tree
+        for key in table_keys:
+            entry = table.setdefault(key, {})
+            if isinstance(entry, WarningKind):
+                raise TypeError(f"the name of {kind.name} starts with the name of {entry.name}")
+            table = entry
+        # A kind of the same name is ruled out by the mapping's keys, so a key already here holds a deeper table.
+        if last_key in table:
+            raise TypeError(f"the name of another kind starts with the name of {kind.name}")
+        table[last_key] = kind
+    return _make_table_model("check.warnings", tree)
+
+
+_WarningsSettings = _make_warnings_model(WARNING_KINDS)
+
+
+class CheckSettings(SettingsModel):
     """The settings of the check's warnings, from the ``[check]`` table of ``docspecsite.toml``.
+
+    Each kind of the registry has a table under ``warnings``, and a setting the file does not give takes the kind's
+    default.
 
     Docs: architecture/check-warnings.md#settings
     """
 
-    fail_on: int | None
+    fail_on: int | None = Field(default=None, ge=0)
     """The level from which a warning fails the check; None when the settings file does not set it."""
 
-    settings_by_kind: Mapping[WarningKindName, KindSettings]
-    """The effective settings of every kind of the registry besides its limit, by the kind's name."""
+    warnings: _WarningsSettings = Field(default_factory=_WarningsSettings)
+    """The tables of the kinds of warnings, nested by the segments of the kinds' names."""
 
-    limits_by_kind: Mapping[WarningKindName, int]
-    """The effective limit of each kind that has one, by the kind's name; a kind without a limit has no entry."""
+    def get_kind_settings(self, kind_name: WarningKindName) -> KindSettings:
+        """Return the effective settings of a kind of warning besides its limit.
 
-    @classmethod
-    def from_registry(cls) -> CheckSettings:
-        """Return the settings when the file gives none: each kind's defaults, and no fail-on."""
-        settings_by_kind: dict[WarningKindName, KindSettings] = {}
-        limits_by_kind: dict[WarningKindName, int] = {}
-        for name, kind in WARNING_KINDS.items():
-            settings_by_kind[name] = kind.default_settings
-            if kind.default_limit is not None:
-                limits_by_kind[name] = kind.default_limit
-        return cls(fail_on=None, settings_by_kind=settings_by_kind, limits_by_kind=limits_by_kind)
+        Args:
+            kind_name: The name of the kind, one of the registry's.
+        """
+        settings: object = self.warnings
+        for key in kind_name.split("."):
+            settings = getattr(settings, key)
+        return cast(KindSettings, settings)
+
+    def get_limit(self, kind_name: WarningKindName) -> int:
+        """Return the effective limit of a kind of warning.
+
+        Args:
+            kind_name: The name of the kind, one of the registry's that has a limit.
+        """
+        kind_settings = self.get_kind_settings(kind_name)
+        if not isinstance(kind_settings, LimitedKindSettings):
+            raise TypeError(f"{kind_name} has no limit")
+        return kind_settings.limit
 
     def is_kind_off(self, kind_name: WarningKindName) -> bool:
         """Return whether a kind of warning is turned off.
@@ -222,4 +299,4 @@ class CheckSettings:
         Args:
             kind_name: The name of the kind, one of the registry's.
         """
-        return self.settings_by_kind[kind_name].is_off
+        return self.get_kind_settings(kind_name).is_off

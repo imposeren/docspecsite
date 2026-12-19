@@ -3,7 +3,7 @@ title: How docspecsite works
 summary: Overview of docspecsite's design — a Python package that checks docs, reads per-doc history through a versioning backend, renders every version to a static site through a site renderer (Sphinx by default) and generates the code reference — with its repository layout, dependencies, modules, configuration and error reporting, and links to the docs of each part.
 layer: architecture
 status: [changed, implemented]
-code: [docspecsite.cli, docspecsite.config, docspecsite.check, docspecsite.schema, docspecsite.query, docspecsite.docset, docspecsite.build, docspecsite.history, docspecsite.symlinks, docspecsite.coderef, docspecsite.code_pages, docspecsite.pages, docspecsite.indexes, docspecsite.index_pages, docspecsite.cache, docspecsite.diskcache, docspecsite.site_renderers, docspecsite.sphinx.renderer, docspecsite.sitedocs, docspecsite.internal_renderer, docspecsite.links, docspecsite.urls, docspecsite.codeindex, docspecsite.errors, docspecsite.choices, docspecsite.docs, docspecsite.problems, docspecsite.markdown]
+code: [docspecsite.cli, docspecsite.config, docspecsite.settings, docspecsite.check, docspecsite.schema, docspecsite.query, docspecsite.docset, docspecsite.build, docspecsite.history, docspecsite.symlinks, docspecsite.coderef, docspecsite.code_pages, docspecsite.pages, docspecsite.indexes, docspecsite.index_pages, docspecsite.cache, docspecsite.diskcache, docspecsite.site_renderers, docspecsite.sphinx.renderer, docspecsite.sitedocs, docspecsite.internal_renderer, docspecsite.links, docspecsite.urls, docspecsite.codeindex, docspecsite.errors, docspecsite.choices, docspecsite.docs, docspecsite.problems, docspecsite.markdown]
 milestone: first-release
 priority: must
 components: [docs-system, cli, checks, queries, site, code-reference, distribution]
@@ -124,7 +124,7 @@ Every runtime dependency is listed here with its reason, and a new one needs an 
 The package has one module per concern: the config file, the checks, the query commands, the versioning backends (with git and `none`), the history core works on, the site build and the code reference.
 State that several functions share lives on classes instead of being passed from function to function:
 
-- the project's settings: `ProjectConfig`, built from the settings models that pydantic-settings reads from the file;
+- the project's settings: `ProjectConfig`, built from the settings models that pydantic-settings reads from the file; the settings base model, the machinery that turns validation errors into problems with a key path and the `RelativeGlob` type live in `docspecsite.settings`;
 - the loaded docs with their backlinks: `DocSet`;
 - one check run: `Checker`;
 - front-matter validation: `FrontMatterValidator`, with a `FrontMatterCheck` per doc;
@@ -161,7 +161,7 @@ What the seam and each renderer may import is in [site/index.md](site/index.md#t
 Every command reads `docspecsite.toml` at the root of the checked repo ([DSR-32](../behavior/configuration.md#requirements)) from the working tree on disk, never through the version control: reading the settings stays a light step that needs no history, the versioning backend is chosen from it before any history is read ([versioning-backends.md](versioning-backends.md#start-of-every-command)), and an old ref is built with today's settings.
 The settings say where the repo's code is (`code_dirs`), so docspecsite does not depend on how a project lays out or builds its code.
 One matcher in `ProjectConfig` decides which directories are code directories, both for the working tree and for the files of a ref, so `check` and `build` find the same packages; `.` (the repo root) makes `build` extract the whole tree.
-The settings are fields of pydantic models, and the root model, a pydantic-settings `BaseSettings`, reads `docspecsite.toml` through the library's TOML source and from no other place ([DSS-0011](decisions/DSS-0011-pydantic-settings-for-settings.md)).
+The settings are fields of pydantic models, and the root model, `ProjectConfigFile` (a pydantic-settings `BaseSettings` that extends `ProjectConfig`), reads `docspecsite.toml` through the library's TOML source and from no other place ([DSS-0011](decisions/DSS-0011-pydantic-settings-for-settings.md)).
 A key is its field's name, in snake_case, with no alias.
 Every model validates strictly and refuses unknown keys.
 Only the enum settings, declared with `Field(strict=False)` on their `StrEnum` type, accept their text values, since TOML can only give text.
@@ -169,7 +169,7 @@ The models of `[check.warnings]` are built from the registry of warning kinds ([
 Where the root model is made, three errors that are not errors of the models are caught: a file that is not valid TOML, one that is not UTF-8 and one that cannot be read.
 Each becomes one problem with no key path (a file that is not UTF-8 becomes the not-valid-TOML problem), and the errors of the models become problems with a dotted path.
 Each command then treats them as [behavior/configuration.md](../behavior/configuration.md#what-an-invalid-setting-does) says: `check` stops after the problems, and the other commands stop on an invalid setting and warn about an unknown one.
-`list`, `build` and `backlinks` use no `[check]` table, so they validate the file without it, and a bad value there does not stop them.
+`check` reads the file as `CheckProjectConfigFile`, which adds the `[check]` table (`CheckSettings`); `list`, `build` and `backlinks` use no `[check]` table, so they validate it as `ProjectConfigFile`, and a bad value there does not stop them.
 When that validation fails only on unknown keys, they validate the file a second time with unknown keys ignored, warn about each unknown key and go on with the other settings.
 `ProjectConfig` is the one owner of whether an id in the `code_components` setting is known: its check takes the component vocabulary and returns the known components of each key together with the unknown entries.
 `check` reports the unknown entries on `docspecsite.toml`, `SiteBuilder` warns about them when it builds the `code` part, and `ProjectConfig`'s lookup of a module's components reads only the checked mapping, so no code page gets an unknown component (the problem: [behavior/configuration.md](../behavior/configuration.md#settings); the warning: [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does)).

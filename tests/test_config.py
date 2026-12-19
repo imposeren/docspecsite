@@ -1,332 +1,260 @@
 import os
 from pathlib import Path
+from typing import cast
 
 import pytest
+from conftest import write_config
 
-from docspecsite.config import ConfigError, InheritedMembers, ProjectConfig, ProjectConfigParser, SiteRendererName
+from docspecsite.config import CheckProjectConfigFile, ConfigError, ProjectConfig
 from docspecsite.errors import DocspecsiteWarning
-from docspecsite.schema import STATUS_NOTES
+from docspecsite.warning_kinds import CheckSettings, WarningKind, WarningKindName, _make_warnings_model
 
-_STATUS_NOTE_TEXT_MESSAGE = (
-    '"status_notes" text of "specified" must be non-empty text without leading or trailing spaces'
-)
+_TRIMMED_TEXT_PROBLEM = "status_notes.specified: must be non-empty text without spaces at its ends"
 
 
-def test_from_bytes_reads_every_setting() -> None:
-    text = """
-adr_prefix = "DSS"
-external_adr_prefixes = ["BASE", "PYRF"]
-source_url = "https://example.org/r"
-code_dirs = ["src", "services/*/src"]
-toc_min_headings = 3
-
-[code_components]
-docspecsite = ["docs-system"]
-
-[status_notes]
-specified = "Ще не зроблено."
-
-[site]
-renderer = "sphinx"
-"""
-    assert ProjectConfig.from_bytes(text.encode()) == ProjectConfig(
-        code_dirs=("src", "services/*/src"),
-        source_url="https://example.org/r",
-        code_components={"docspecsite": ("docs-system",)},
-        adr_prefix="DSS",
-        external_adr_prefixes=("BASE", "PYRF"),
-        toc_min_headings=3,
-        status_notes={"Ще не зроблено.": "specified", "Changed, not built yet.": "changed", "Built.": "implemented"},
-        renderer=SiteRendererName.SPHINX,
+def test_the_template_settings_load_without_problems(tmp_path: Path):
+    write_config(
+        tmp_path,
+        'adr_prefix = "SMP"\nexternal_adr_prefixes = ["BASE"]\n'
+        'source_url = "https://github.com/example/sample"\n\n[check]\nfail_on = 3\n',
     )
+    config = CheckProjectConfigFile.from_root(tmp_path)
+    assert (config.adr_prefix, config.external_adr_prefixes, config.check.fail_on) == ("SMP", ["BASE"], 3)
 
 
-def test_status_notes_replace_defaults_they_set() -> None:
-    config = ProjectConfig.from_bytes('[status_notes]\nspecified = "Ще не зроблено."\n'.encode())
-    assert config.status_notes == {
+def test_status_notes_replace_defaults_they_set(tmp_path: Path):
+    write_config(tmp_path, '[status_notes]\nspecified = "Ще не зроблено."\n')
+    assert ProjectConfig.load(tmp_path).status_notes.labels == {
         "Ще не зроблено.": "specified",
         "Changed, not built yet.": "changed",
         "Built.": "implemented",
     }
-    assert ProjectConfig.from_bytes(None).status_notes == STATUS_NOTES
 
 
 @pytest.mark.parametrize(
-    ("text", "expected"),
+    ("table", "problem"),
     [
-        ('status_notes = "x"', '"status_notes" must be a table of status note texts by status'),
-        ('[status_notes]\ndone = "X."', '"status_notes" has an unknown status: "done"'),
-        ('[status_notes]\nspecified = ""', _STATUS_NOTE_TEXT_MESSAGE),
-        ('[status_notes]\nspecified = " X."', _STATUS_NOTE_TEXT_MESSAGE),
-        ("[status_notes]\nspecified = 5", _STATUS_NOTE_TEXT_MESSAGE),
+        ('specified = ""', _TRIMMED_TEXT_PROBLEM),
+        ('specified = " Not built."', _TRIMMED_TEXT_PROBLEM),
+        ('changed = "Built."', 'status_notes.implemented: gives "changed" and "implemented" the same text: "Built."'),
+    ],
+)
+def test_status_note_texts_must_be_distinct_and_trimmed(tmp_path: Path, table: str, problem: str):
+    write_config(tmp_path, f"[status_notes]\n{table}\n")
+    with pytest.raises(ConfigError) as raised:
+        ProjectConfig.load(tmp_path)
+    assert raised.value.problems == (problem,)
+
+
+def test_adr_prefixes():
+    assert ProjectConfig(adr_prefix="APP", external_adr_prefixes=["BASE", "PYRF"]).adr_prefixes == (
+        "BASE",
+        "PYRF",
+        "APP",
+    )
+    assert ProjectConfig().adr_prefixes == ()
+    assert ProjectConfig(adr_prefix="DSS").adr_prefixes == ("DSS",)
+    assert ProjectConfig(external_adr_prefixes=["BASE"]).adr_prefixes == ("BASE",)
+
+
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
         (
-            '[status_notes]\nspecified = "Built."',
-            '"status_notes" gives "implemented" and "specified" the same text: "Built."',
+            'adr_prefix = "APP"\nexternal_adr_prefixes = ["BASE", "APP"]\n',
+            "external_adr_prefixes[1]: must not equal adr_prefix",
         ),
+        ('external_adr_prefixes = ["BASE", "PYRF", "BASE"]\n', "external_adr_prefixes[2]: repeats an earlier entry"),
     ],
 )
-def test_invalid_status_notes_keep_defaults(text: str, expected: str) -> None:
-    config = ProjectConfig.from_bytes(text.encode())
-    assert config.invalid_values == (expected,)
-    assert config.status_notes == STATUS_NOTES
+def test_external_adr_prefixes_must_not_repeat_a_prefix(tmp_path: Path, text: str, problem: str):
+    write_config(tmp_path, text)
+    with pytest.raises(ConfigError) as raised:
+        ProjectConfig.load(tmp_path)
+    assert raised.value.problems == (problem,)
 
 
-def test_every_invalid_status_note_is_reported_and_valid_texts_next_to_them_are_discarded() -> None:
-    config = ProjectConfig.from_bytes(b'[status_notes]\nspecified = ""\nchanged = "Redo."\ndone = "X."\n')
-    assert config.invalid_values == (
-        _STATUS_NOTE_TEXT_MESSAGE,
-        '"status_notes" has an unknown status: "done"',
-    )
-    assert config.status_notes == STATUS_NOTES
+def test_unknown_setting_is_reported(tmp_path: Path):
+    write_config(tmp_path, 'adr-prefix = "DSS"\n')
+    with pytest.raises(ConfigError) as raised:
+        CheckProjectConfigFile.from_root(tmp_path)
+    assert raised.value.problems == ("adr-prefix: unknown setting",)
 
 
-def test_from_bytes_defaults():
-    expected = ProjectConfig((), "", {})
-    assert ProjectConfig.from_bytes(None) == expected
-    assert ProjectConfig.from_bytes(b"# no settings\n") == expected
-    assert ProjectConfig.from_bytes(None).renderer is SiteRendererName.SPHINX
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        pytest.param('[site]\nrenderer = "mkdocs"\n', id="unknown-renderer"),
-        pytest.param("[site]\nrenderer = 1\n", id="renderer-not-a-string"),
-        pytest.param('site = "internal"\n', id="site-not-a-table"),
-    ],
-)
-def test_wrong_site_setting_takes_sphinx_renderer(text: str):
-    assert ProjectConfig.from_bytes(text.encode()).renderer is SiteRendererName.SPHINX
-
-
-def test_adr_prefixes() -> None:
-    config = ProjectConfig.from_bytes(b'adr_prefix = "APP"\nexternal_adr_prefixes = ["BASE", "PYRF"]\n')
-    assert config.adr_prefixes == ("BASE", "PYRF", "APP")
-    assert ProjectConfig((), "", {}).adr_prefixes == ()
-    assert ProjectConfig((), "", {}, adr_prefix="DSS").adr_prefixes == ("DSS",)
-    assert ProjectConfig((), "", {}, external_adr_prefixes=("BASE",)).adr_prefixes == ("BASE",)
-
-
-@pytest.mark.parametrize("value", ['"BASE"', "{ BASE = 1 }", "3"])
-def test_external_adr_prefixes_must_be_list(value: str) -> None:
-    config = ProjectConfig.from_bytes(f"external_adr_prefixes = {value}\n".encode())
-    assert config.external_adr_prefixes == ()
-    assert config.problems == ('"external_adr_prefixes" must be a list of capital-letter prefixes',)
-
-
-def test_invalid_external_adr_prefixes_are_reported_and_left_out() -> None:
-    config = ProjectConfig.from_bytes(
-        b'adr_prefix = "APP"\nexternal_adr_prefixes = ["BASE", "pyrf", "APP", 3, "PYRF", "BASE"]\n'
-    )
-    assert config.external_adr_prefixes == ("BASE", "PYRF")
-    assert config.problems == (
-        '"external_adr_prefixes" entries must be capital letters only, e.g. "BASE": "pyrf"',
-        '"external_adr_prefixes" must not list "adr_prefix": "APP"',
-        '"external_adr_prefixes" entries must be capital letters only, e.g. "BASE": "3"',
-        '"external_adr_prefixes" lists a prefix twice: "BASE"',
-    )
-
-
-@pytest.mark.parametrize("value", ['"dss"', '"D-S"', '""', "3", '"BASE1"', '"DSS\\n"'])
-def test_invalid_adr_prefix_is_reported(value: str) -> None:
-    config = ProjectConfig.from_bytes(f"adr_prefix = {value}\n".encode())
-    assert config.adr_prefix == ""
-    assert config.problems == ('"adr_prefix" must be capital letters only, e.g. "APP"',)
-
-
-def test_unknown_setting_is_reported() -> None:
-    config = ProjectConfig.from_bytes(b'adr-prefix = "DSS"\n')
-    assert config.adr_prefix == ""
-    assert config.problems == ('unknown setting "adr-prefix"',)
-    assert config.unknown_settings == ('unknown setting "adr-prefix"',)
-    assert config.invalid_values == ()
-
-
-def test_unknown_site_setting_is_reported_with_its_section() -> None:
-    config = ProjectConfig.from_bytes(b'[site]\ntheme = "furo"\nrenderer = "sphinx"\n')
-    assert config.unknown_settings == ('unknown setting "site.theme"',)
-    assert config.renderer is SiteRendererName.SPHINX
-
-
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        ("", InheritedMembers.PROJECT),
-        ('[code_reference]\ninherited_members = "project"\n', InheritedMembers.PROJECT),
-        ('[code_reference]\ninherited_members = "none"\n', InheritedMembers.NONE),
-    ],
-    ids=["default", "project", "none"],
-)
-def test_inherited_members_setting_is_read(text: str, expected: InheritedMembers) -> None:
-    config = ProjectConfig.from_bytes(text.encode())
-    assert config.inherited_members is expected
-    assert config.problems == ()
-
-
-def test_unknown_code_reference_setting_is_reported_with_its_section() -> None:
-    config = ProjectConfig.from_bytes(b'[code_reference]\nprivate_members = true\ninherited_members = "none"\n')
-    assert config.unknown_settings == ('unknown setting "code_reference.private_members"',)
-    assert config.inherited_members is InheritedMembers.NONE
-
-
-def test_problems_list_unknown_settings_before_invalid_values() -> None:
-    config = ProjectConfig.from_bytes(b'source_url = 3\nadr-prefix = "DSS"\n')
-    assert config.unknown_settings == ('unknown setting "adr-prefix"',)
-    assert config.invalid_values == ('"source_url" must be a string',)
-    assert config.problems == ('unknown setting "adr-prefix"', '"source_url" must be a string')
-
-
-def test_parser_reports_problems_once_per_parse() -> None:
-    parser = ProjectConfigParser({"adr-prefix": "DSS", "source_url": 3})
-    parser.parse()
-    config = parser.parse()
-    assert config.unknown_settings == ('unknown setting "adr-prefix"',)
-    assert config.invalid_values == ('"source_url" must be a string',)
-
-
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        ('code_dirs = "src"', '"code_dirs" must be a list of strings'),
-        ("code_dirs = [1]", '"code_dirs" must be a list of strings'),
-        ('code_components = ["x"]', '"code_components" must be a table of lists of strings'),
-        ('[code_components]\nx = "core"', '"code_components" must be a table of lists of strings'),
-        ("[code_components]\nx = [1]", '"code_components" must be a table of lists of strings'),
-        ("source_url = 3", '"source_url" must be a string'),
-        ("toc_min_headings = -1", '"toc_min_headings" must be a whole number of 0 or more'),
-        ('toc_min_headings = "x"', '"toc_min_headings" must be a whole number of 0 or more'),
-        ("toc_min_headings = true", '"toc_min_headings" must be a whole number of 0 or more'),
-        ('[site]\nrenderer = "mkdocs"', '"site.renderer" must be "sphinx" or "internal"'),
-        ("[site]\nrenderer = 1", '"site.renderer" must be "sphinx" or "internal"'),
-        ('site = "sphinx"', '"site" must be a table'),
-        (
-            '[code_reference]\ninherited_members = "all"',
-            '"code_reference.inherited_members" must be "none" or "project"',
-        ),
-        ('code_reference = "project"', '"code_reference" must be a table'),
-    ],
-)
-def test_wrong_value_types_are_reported(text: str, expected: str) -> None:
-    config = ProjectConfig.from_bytes(f"{text}\n".encode())
-    assert config.problems == (expected,)
-    assert config == ProjectConfig((), "", {}, invalid_values=(expected,))
+def test_unknown_site_setting_is_reported_with_its_section(tmp_path: Path):
+    write_config(tmp_path, '[site]\ntheme = "furo"\nrenderer = "sphinx"\n')
+    with pytest.raises(ConfigError) as raised:
+        CheckProjectConfigFile.from_root(tmp_path)
+    assert raised.value.problems == ("site.theme: unknown setting",)
 
 
 @pytest.mark.parametrize("entry", ["/abs/src", "../src", "a/../src", ""])
-def test_code_dirs_outside_repo_are_reported(entry: str) -> None:
-    config = ProjectConfig.from_bytes(f'code_dirs = ["src", "{entry}"]\n'.encode())
-    assert config.code_dirs == ("src",)
-    assert config.problems == (
-        f'"code_dirs" entries must be paths inside the repo, without ".." or a leading "/": "{entry}"',
-    )
+def test_code_dirs_outside_repo_are_reported(tmp_path: Path, entry: str):
+    write_config(tmp_path, f'code_dirs = ["src", "{entry}"]\n')
+    with pytest.raises(ConfigError) as raised:
+        ProjectConfig.load(tmp_path)
+    assert raised.value.problems == ('code_dirs[1]: must be a non-empty relative path without ".."',)
 
 
-def test_code_dirs_are_normalized() -> None:
-    assert ProjectConfig.from_bytes(b'code_dirs = ["./src", "./", ".", "a/*/src/"]\n').code_dirs == (
-        "src",
-        ".",
-        ".",
-        "a/*/src",
-    )
+def test_code_dirs_are_normalized(tmp_path: Path):
+    write_config(tmp_path, 'code_dirs = ["./src", "./", ".", "a/*/src/"]\n')
+    assert ProjectConfig.load(tmp_path).code_dirs == ["src", ".", ".", "a/*/src"]
 
 
 @pytest.mark.parametrize(
     ("directory", "expected"),
     [(".", True), ("src", False), ("a/src", False)],
 )
-def test_is_code_dir_root(directory: str, expected: bool) -> None:
-    assert ProjectConfig((".",), "", {}).is_code_dir(directory) is expected
+def test_is_code_dir_root(directory: str, expected: bool):
+    assert ProjectConfig(code_dirs=["."]).is_code_dir(directory) is expected
 
 
 @pytest.mark.parametrize(
     ("directory", "expected"),
     [(".", False), ("src", False), ("tools/a/src", True), ("tools/a/b/src", False)],
 )
-def test_is_code_dir_glob(directory: str, expected: bool) -> None:
-    assert ProjectConfig(("tools/*/src",), "", {}).is_code_dir(directory) is expected
+def test_is_code_dir_glob(directory: str, expected: bool):
+    assert ProjectConfig(code_dirs=["tools/*/src"]).is_code_dir(directory) is expected
 
 
-def test_find_components() -> None:
-    config = ProjectConfig((), "", {"docspecsite": ("docs-system",), "docspecsite.cli": ("x",)})
+def test_find_components():
+    config = ProjectConfig(code_components={"docspecsite": ["docs-system"], "docspecsite.cli": ["x"]})
     assert config.find_components("docspecsite.cli.main") == ("x",)
     assert config.find_components("docspecsite.check") == ("docs-system",)
     assert config.find_components("docspecsite") == ("docs-system",)
     assert config.find_components("docspecsitex") == ()
 
 
-def test_toc_min_headings_values() -> None:
-    def parse_toc_min(toc_min_headings: str) -> int:
-        return ProjectConfig.from_bytes(f"toc_min_headings = {toc_min_headings}\n".encode()).toc_min_headings
-
-    assert parse_toc_min("0") == 0
-    assert parse_toc_min("7") == 7
-    assert parse_toc_min("-1") == 5
-    assert parse_toc_min('"x"') == 5
-    assert parse_toc_min("true") == 5
-    assert parse_toc_min("2.5") == 5
-    assert ProjectConfig.from_bytes(None).toc_min_headings == 5
-
-
-@pytest.mark.parametrize("newline", [b"\r\n", b"\r"])
-def test_from_bytes_accepts_any_line_ending(newline: bytes) -> None:
-    data = newline.join([b'adr_prefix = "APP"', b'source_url = "https://example.org/r"', b""])
-    config = ProjectConfig.from_bytes(data)
-    assert (config.adr_prefix, config.source_url) == ("APP", "https://example.org/r")
-
-
-@pytest.mark.parametrize(("data", "detail"), [(b'source_url = "\xff"\n', "utf-8"), (b"[code_components\n", "")])
-def test_from_bytes_records_invalid_toml(data: bytes, detail: str) -> None:
-    config = ProjectConfig.from_bytes(data)
-    assert config.read_error.startswith("not valid TOML: ")
-    assert detail in config.read_error
-    assert config.problems == (config.read_error,)
-    assert config == ProjectConfig((), "", {}, read_error=config.read_error)
-
-
 @pytest.mark.parametrize(
-    ("data", "expected"),
+    "data",
     [
-        (b"[code_components\n", r"^docspecsite\.toml: not valid TOML: "),
-        (b"source_url = 3\n", r'^docspecsite\.toml: "source_url" must be a string$'),
+        pytest.param(b'source_url = "\xff"\n', id="not-utf8"),
+        pytest.param(b"[code_components\n", id="not-toml"),
+        pytest.param(b'\xef\xbb\xbfadr_prefix = "APP"\n', id="byte-order-mark"),
     ],
 )
-def test_require_valid_rejects_bad_file(data: bytes, expected: str) -> None:
-    with pytest.raises(ConfigError, match=expected):
-        ProjectConfig.from_bytes(data).require_valid()
-
-
-def test_require_valid_warns_about_unknown_settings() -> None:
-    config = ProjectConfig.from_bytes(b'adr-prefix = "DSS"\n')
-    with pytest.warns(DocspecsiteWarning, match=r"^docspecsite\.toml: "):
-        assert config.require_valid() is config
+def test_a_file_that_is_not_utf8_toml_is_one_problem_without_a_path(tmp_path: Path, data: bytes):
+    (tmp_path / ProjectConfig.CONFIG_FILE).write_bytes(data)
+    with pytest.raises(ConfigError) as raised:
+        ProjectConfig.load(tmp_path)
+    # the rest of the problem is the decoder's or the TOML parser's own text
+    assert len(raised.value.problems) == 1
+    assert raised.value.problems[0].startswith("not valid TOML: ")
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root reads any file")
-def test_load_records_unreadable_file(tmp_path: Path) -> None:
-    config_file = tmp_path / ProjectConfig.CONFIG_FILE
-    config_file.write_text('adr_prefix = "APP"\n', encoding="utf-8")
-    config_file.chmod(0)
-    config = ProjectConfig.load(tmp_path)
-    assert config.read_error.startswith("cannot be read: ")
-    assert config.adr_prefix == ""
-    with pytest.raises(ConfigError, match=r"^docspecsite\.toml: cannot be read: "):
-        config.require_valid()
+def test_an_unreadable_file_is_one_problem_without_a_path(tmp_path: Path):
+    write_config(tmp_path, 'adr_prefix = "APP"\n')
+    (tmp_path / ProjectConfig.CONFIG_FILE).chmod(0)
+    with pytest.raises(ConfigError) as raised:
+        ProjectConfig.load(tmp_path)
+    # the rest of the problem is the operating system's own text
+    assert len(raised.value.problems) == 1
+    assert raised.value.problems[0].startswith("cannot be read: ")
 
 
-def test_source_url_without_trailing_slash() -> None:
-    assert ProjectConfig.from_bytes(b'source_url = "https://example.org/r/"\n').source_url == "https://example.org/r"
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        pytest.param("[code_components\n", r"^docspecsite\.toml: not valid TOML: ", id="not-toml"),
+        pytest.param("source_url = 3\n", r"^docspecsite\.toml: source_url: Input should be a valid string$", id="type"),
+        pytest.param(
+            'adr-prefix = "DSS"\nsource_url = 3\n',
+            r"^docspecsite\.toml: source_url: Input should be a valid string; adr-prefix: unknown setting$",
+            id="unknown-and-invalid",
+        ),
+    ],
+)
+def test_load_rejects_a_bad_file(tmp_path: Path, text: str, message: str):
+    write_config(tmp_path, text)
+    with pytest.raises(ConfigError, match=message):
+        ProjectConfig.load(tmp_path)
 
 
-def test_check_code_components_splits_known_and_unknown() -> None:
-    config = ProjectConfig((), "", {"a": ("core", "nope"), "b": ("core",), "c": ("gone", "nope")})
+def test_load_warns_about_unknown_settings_and_ignores_them(tmp_path: Path):
+    write_config(tmp_path, 'adr-prefix = "DSS"\nsource_url = "https://example.org/r"\n\n[site]\ntheme = "furo"\n')
+    with pytest.warns(DocspecsiteWarning) as warned:
+        config = ProjectConfig.load(tmp_path)
+    assert [str(warning.message) for warning in warned] == [
+        "docspecsite.toml: site.theme: unknown setting",
+        "docspecsite.toml: adr-prefix: unknown setting",
+    ]
+    assert config.source_url == "https://example.org/r"
+
+
+def test_source_url_without_trailing_slash(tmp_path: Path):
+    write_config(tmp_path, 'source_url = "https://example.org/r/"\n')
+    assert ProjectConfig.load(tmp_path).source_url == "https://example.org/r"
+
+
+def test_check_code_components_splits_known_and_unknown():
+    config = ProjectConfig(code_components={"a": ["core", "nope"], "b": ["core"], "c": ["gone", "nope"]})
     checked = config.check_code_components({"core"})
     assert checked.known == {"a": ("core",), "b": ("core",), "c": ()}
     assert checked.unknown == (("a", "nope"), ("c", "gone"), ("c", "nope"))
 
 
 @pytest.mark.parametrize("sentence_end", ["\\\\b", "$", "x*", "(?=[.])"])
-def test_sentence_end_that_matches_empty_string_inside_line_is_invalid(sentence_end: str):
-    config = ProjectConfig.from_bytes(
-        f'[check.warnings.text.sentences_per_line]\nsentence_end = "{sentence_end}"\n'.encode()
+def test_sentence_end_that_matches_empty_string_inside_line_is_invalid(tmp_path: Path, sentence_end: str):
+    write_config(tmp_path, f'[check.warnings.text.sentences_per_line]\nsentence_end = "{sentence_end}"\n')
+    with pytest.raises(ConfigError) as raised:
+        CheckProjectConfigFile.from_root(tmp_path)
+    assert raised.value.problems == (
+        "check.warnings.text.sentences_per_line.sentence_end: must not match the empty string",
     )
-    assert config.problems == ('"check.warnings.text.sentences_per_line.sentence_end" must not match the empty string',)
+
+
+def test_a_value_of_the_wrong_type_is_named_and_never_converted(tmp_path: Path):
+    write_config(tmp_path, "toc_min_headings = true\n")
+    with pytest.raises(ConfigError) as raised:
+        ProjectConfig.load(tmp_path)
+    assert raised.value.problems == ("toc_min_headings: Input should be a valid integer",)
+
+
+def test_a_list_item_is_named_by_its_index(tmp_path: Path):
+    write_config(tmp_path, 'external_adr_prefixes = ["BASE", "pyrf"]\n')
+    with pytest.raises(ConfigError) as raised:
+        ProjectConfig.load(tmp_path)
+    assert raised.value.problems == ("external_adr_prefixes[1]: String should match pattern '^[A-Z]+$'",)
+
+
+def test_a_quoted_key_holding_a_dot_is_an_unknown_setting_named_with_its_quotes(tmp_path: Path):
+    write_config(tmp_path, '[check.warnings."text.line_length"]\nlevel = 1\n')
+    with pytest.raises(ConfigError) as raised:
+        CheckProjectConfigFile.from_root(tmp_path)
+    assert raised.value.problems == ('check.warnings."text.line_length": unknown setting',)
+
+
+def test_an_environment_variable_named_like_a_setting_changes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("ADR_PREFIX", "ENV")
+    write_config(tmp_path, "")
+    assert ProjectConfig.load(tmp_path).adr_prefix == ""
+
+
+def test_get_limit_of_a_kind_without_a_limit_raises():
+    with pytest.raises(TypeError) as raised:
+        CheckSettings().get_limit(WarningKindName.NESTED_PARENTHESES)
+    assert str(raised.value) == "text.nested_parentheses has no limit"
+
+
+@pytest.mark.parametrize(
+    ("kind_names", "message"),
+    [
+        pytest.param(
+            ("text", "text.line_length"),
+            "the name of text.line_length starts with the name of text",
+            id="shorter-first",
+        ),
+        pytest.param(
+            ("text.line_length", "text"), "the name of another kind starts with the name of text", id="longer-first"
+        ),
+    ],
+)
+def test_a_kind_whose_name_starts_with_another_kinds_name_is_refused(kind_names: tuple[str, ...], message: str):
+    # No two kinds of the registry clash, so the test builds a registry with a name outside WarningKindName.
+    kinds_by_name = {
+        cast(WarningKindName, name): WarningKind(cast(WarningKindName, name), default_level=1) for name in kind_names
+    }
+    with pytest.raises(TypeError) as raised:
+        _make_warnings_model(kinds_by_name)
+    assert str(raised.value) == message

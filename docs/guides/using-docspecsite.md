@@ -2,7 +2,7 @@
 title: Use docspecsite in a project
 summary: How a project adds docspecsite — the docs-check prek hook and the docs compose services, both pinned to one release tag, and docspecsite.toml — and how it upgrades to a new release.
 layer: guides
-status: [implemented, changed]
+status: implemented
 milestone: first-release
 priority: must
 components: [distribution]
@@ -94,8 +94,6 @@ How it works: [architecture/distribution.md](../architecture/distribution.md#how
 
 ### Renamed keys
 
-> **Changed, not built yet.** `check` still does not stop on a key in the old form: it reports it and goes on to check the docs.
-
 The keys and the warning kinds that had a hyphen are written with an underscore, and a key in the old form is an unknown setting that `check` reports and stops on.
 Rename each one in `docspecsite.toml`.
 The values, the layer names and the command-line options (`--fail-on`) keep their form.
@@ -115,8 +113,6 @@ Run `docspecsite check` afterwards: it names every setting that is still wrong, 
 - `docker compose run --rm docs-build` prints `built N pages` and writes `./site`.
 
 ## If something goes wrong
-
-> **Changed, not built yet.** `check` still goes on to check the docs when a setting is invalid, such as a key in the old form.
 
 - `docs-check` and the compose services disagree: the two tags differ; set both to the same release.
 - The image fails on a repo checked out as a git worktree: the worktree's `.git` file points to the main repo's git directory, which the container does not see.

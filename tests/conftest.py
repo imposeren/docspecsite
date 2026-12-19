@@ -256,6 +256,10 @@ def write_doc(root: Path, path: str, body: str = "", **front_matter: object) -> 
     return file
 
 
+def write_config(root: Path, text: str) -> None:
+    (root / ProjectConfig.CONFIG_FILE).write_text(text, encoding="utf-8")
+
+
 def make_doc(path: str = "meta/x.md", body: str = "", body_line: int = 1, /, **front_matter: object) -> Doc:
     """Build an in-memory ``Doc`` object with valid default front matter.
 

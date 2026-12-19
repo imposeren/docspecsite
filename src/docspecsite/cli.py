@@ -217,11 +217,12 @@ def run_check_command(args: argparse.Namespace) -> int:
         print(f"{problem_count} problem(s)", file=sys.stderr)
     if warning_count:
         print(f"{warning_count} warning(s)", file=sys.stderr)
-    if args.fail_on is not None:
-        fail_on = args.fail_on
-    elif checker.check_settings.fail_on is not None:
-        fail_on = checker.check_settings.fail_on
-    else:
+    if problem_count:
+        # A problem fails the check at any fail-on. Invalid settings always give one, so the settings read below are
+        # valid, and the run has already read them.
+        return 1
+    fail_on = args.fail_on if args.fail_on is not None else checker.check_settings.fail_on
+    if fail_on is None:
         fail_on = FAIL_ON_NO_WARNING
     return 1 if Checker.is_failing_result(problems, fail_on) else 0
 
@@ -237,7 +238,7 @@ def run_list_command(args: argparse.Namespace) -> int:
     """
     try:
         with WarningPrinter.print_warnings():
-            config = ProjectConfig.load(args.repo).require_valid()
+            config = ProjectConfig.load(args.repo)
     except ConfigError as error:
         print(f"docspecsite list: {show_name_bytes(str(error))}", file=sys.stderr)
         return 1
@@ -261,11 +262,22 @@ def run_list_command(args: argparse.Namespace) -> int:
 def run_backlinks_command(args: argparse.Namespace) -> int:
     """Run the ``backlinks`` command and print the result.
 
-    Returns exit status 1 when a doc cannot be read or is not valid UTF-8, 2 when the argument is not a doc, else 0.
+    Returns exit status 1 when ``docspecsite.toml`` cannot be read, is not valid TOML or has an invalid value, or when
+    a doc cannot be read or is not valid UTF-8, 2 when the argument is not a doc, else 0. Unknown settings are printed
+    as warnings.
+
+    Docs: behavior/commands/backlinks.md#options-and-output
 
     Args:
         args: Parsed ``backlinks`` options; ``repo``, ``path`` (the doc to find links to) and ``format`` are used.
     """
+    try:
+        # Read and checked only: no setting changes the backlinks yet.
+        with WarningPrinter.print_warnings():
+            ProjectConfig.load(args.repo)
+    except ConfigError as error:
+        print(f"docspecsite backlinks: {show_name_bytes(str(error))}", file=sys.stderr)
+        return 1
     try:
         doc_set = DocSet.load(args.repo).require_readable()
     except UnreadableTextError as error:

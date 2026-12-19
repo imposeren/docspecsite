@@ -25,8 +25,8 @@ from docspecsite.urls import (
 )
 
 SOURCE = "https://github.com/o/r"
-CONFIG = ProjectConfig((), SOURCE, {})
-NO_SOURCE_CONFIG = ProjectConfig((), "", {})
+CONFIG = ProjectConfig(source_url=SOURCE)
+NO_SOURCE_CONFIG = ProjectConfig()
 CODE = {
     "pkg.mod": CodeTarget("pkg.mod", None),
     "pkg.mod.C": CodeTarget("pkg.mod", "pkg.mod.C"),

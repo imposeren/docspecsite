@@ -85,16 +85,16 @@ class FrontMatterValidator(DocCheck):
     vocab: Vocabulary
     """See :meth:`__init__`."""
 
-    adr_prefixes: tuple[str, ...] | None
+    adr_prefixes: tuple[str, ...]
     """See :meth:`__init__`."""
 
-    def __init__(self, vocab: Vocabulary, adr_prefixes: tuple[str, ...] | None) -> None:
+    def __init__(self, vocab: Vocabulary, adr_prefixes: tuple[str, ...]) -> None:
         """Prepare the validation of the docs of one run.
 
         Args:
             vocab: Components and milestones that ``components`` and ``milestone`` may name.
             adr_prefixes: Prefixes an ADR file name may start with: the external ones and the repository's own one;
-                None skips the file-name rule, for when the repository's settings could not be read.
+                empty when none is configured, which every ADR file name breaks.
         """
         self.vocab = vocab
         self.adr_prefixes = adr_prefixes
@@ -119,20 +119,19 @@ class FrontMatterValidator(DocCheck):
     def describe_adr_name_problem(self, path: str) -> str | None:
         """Return the message for an ADR whose path is not ``architecture/decisions/<PREFIX>-NNNN-<slug>.md``.
 
-        The prefix must be one of the known ADR prefixes. Return None for a valid name, for a doc that is not an ADR,
-        and when the file-name rule is skipped.
+        The prefix must be one of the known ADR prefixes. Return None for a valid name and for a doc that is not an
+        ADR.
 
         Args:
             path: Doc path relative to ``docs/``.
         """
-        adr_prefixes = self.adr_prefixes
-        if adr_prefixes is None or not is_adr(path):
+        if not is_adr(path):
             return None
         name_match = ADR_NAME_PATTERN.match(path.removeprefix(ADR_DIR))
-        if name_match is not None and name_match["prefix"] in adr_prefixes:
+        if name_match is not None and name_match["prefix"] in self.adr_prefixes:
             return None
-        if adr_prefixes:
-            return f"ADR file name must be <PREFIX>-NNNN-<slug>.md with PREFIX one of: {', '.join(adr_prefixes)}"
+        if self.adr_prefixes:
+            return f"ADR file name must be <PREFIX>-NNNN-<slug>.md with PREFIX one of: {', '.join(self.adr_prefixes)}"
         return (
             "ADR file name must be <PREFIX>-NNNN-<slug>.md, and no ADR prefix is configured: "
             "set adr_prefix or external_adr_prefixes in docspecsite.toml"
