@@ -143,7 +143,7 @@ def test_fingerprint_is_stable_hex() -> None:
     assert len(BodyCache.compute_fingerprint()) > 16
 
 
-def test_fingerprint_includes_the_installed_version_of_a_dependency_of_a_dependency(monkeypatch: pytest.MonkeyPatch):
+def test_fingerprint_includes_installed_version_of_dependency_of_dependency(monkeypatch: pytest.MonkeyPatch):
     before = BodyCache.compute_fingerprint()
     read_installed_version = diskcache.version
 
@@ -155,7 +155,7 @@ def test_fingerprint_includes_the_installed_version_of_a_dependency_of_a_depende
     assert BodyCache.compute_fingerprint() != before
 
 
-def test_fingerprint_counts_a_page_library_that_is_not_installed(monkeypatch: pytest.MonkeyPatch):
+def test_fingerprint_counts_page_library_that_is_not_installed(monkeypatch: pytest.MonkeyPatch):
     read_installed_version = diskcache.version
     before = BodyCache.compute_fingerprint()
 
@@ -168,7 +168,7 @@ def test_fingerprint_counts_a_page_library_that_is_not_installed(monkeypatch: py
     assert BodyCache.compute_fingerprint() != before
 
 
-def test_every_direct_runtime_dependency_is_a_page_library_or_listed_as_none():
+def test_every_direct_runtime_dependency_is_page_library_or_listed_as_none():
     requirements = importlib.metadata.requires("docspecsite") or []
     # The name at the start of each requirement (PEP 508), normalized (PEP 503); requirements of extras left out.
     names = {

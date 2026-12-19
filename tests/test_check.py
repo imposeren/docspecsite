@@ -156,7 +156,7 @@ def test_run_clean_tree(docs_tree: Path) -> None:
 
 
 @pytest.mark.parametrize("hints", [("first", "second"), ("second", "first"), (None, "first")])
-def test_run_keeps_the_first_hint_of_a_repeated_problem(docs_tree: Path, hints: tuple[str | None, str]) -> None:
+def test_run_keeps_first_hint_of_repeated_problem(docs_tree: Path, hints: tuple[str | None, str]) -> None:
     checker = Checker(docs_tree)
     checker.loading_problems.extend(Problem("meta/x.md", 1, "same", hint=hint) for hint in hints)
     assert [p.hint for p in checker.run()] == [hints[0]]
@@ -247,7 +247,7 @@ def test_run_reports_code_outside_its_package_dir_as_code_problem(code_tree: Pat
     assert "sample" in bad.message
 
 
-def test_run_reports_undecodable_doc_and_checks_the_others(docs_tree: Path) -> None:
+def test_run_reports_undecodable_doc_and_checks_others(docs_tree: Path) -> None:
     (docs_tree / "docs/meta/latin.md").write_bytes(b"---\ntitle: Caf\xe9\n---\n")
     _list_in_meta_index(docs_tree, "latin")
     write_doc(docs_tree, "meta/a.md", "# A\n\n[x](nope.md)\n")
@@ -291,7 +291,7 @@ def test_check_links_to_undecodable_target_with_anchor(docs_tree: Path, prefix: 
     )
 
 
-def test_run_reports_a_package_in_two_code_dirs(code_tree: Path) -> None:
+def test_run_reports_package_in_two_code_dirs(code_tree: Path) -> None:
     other = code_tree / "tools/other/src/sample"
     other.mkdir(parents=True)
     (other / "__init__.py").write_text('"""Other sample."""\n', encoding="utf-8")
@@ -553,7 +553,7 @@ def test_run_skips_adr_names_when_config_is_invalid(docs_tree: Path) -> None:
     assert not [p for p in Checker(docs_tree).run() if "ADR file name" in p.message]
 
 
-def test_run_finds_code_in_the_repo_root(code_tree: Path) -> None:
+def test_run_finds_code_in_repo_root(code_tree: Path) -> None:
     move_sample_package_to_root(code_tree)
     write_doc(code_tree, "meta/x.md", "# X\n\nSee [t](code:sample.mod.Thing).\n", code=["sample.mod"])
     _list_in_meta_index(code_tree, "x")
@@ -614,7 +614,7 @@ def test_check_symlink_to_docs_outside_docs(
     ) in run_check(docs_tree)
 
 
-def test_check_symlink_hint_to_move_a_doc_adds_md(docs_tree: Path) -> None:
+def test_check_symlink_hint_to_move_doc_adds_md(docs_tree: Path) -> None:
     write_guides(docs_tree)
     (docs_tree / "vendor").mkdir()
     (docs_tree / "vendor" / "shared.md").write_text("x\n")
@@ -635,7 +635,7 @@ def test_check_symlink_to_nothing(docs_tree: Path) -> None:
     ) in run_check(docs_tree)
 
 
-def test_check_symlink_out_of_the_repo_has_no_hint(docs_tree: Path) -> None:
+def test_check_symlink_out_of_repo_has_no_hint(docs_tree: Path) -> None:
     write_guides(docs_tree)
     (docs_tree / "docs" / "guides" / "notes.md").symlink_to("/srv/notes/setup.md")
     assert find_problems_at(docs_tree, "guides/notes.md") == [
@@ -688,7 +688,7 @@ def test_check_symlink_inside_templates_not_reported(docs_tree: Path, name: str,
         ("shared/notes.md", "docs/shared/notes.md is inside a symlinked directory, not a doc"),
     ],
 )
-def test_check_link_to_a_doc_through_a_symlink(docs_tree: Path, link: str, message: str) -> None:
+def test_check_link_to_doc_through_symlink(docs_tree: Path, link: str, message: str) -> None:
     write_guides(docs_tree)
     (docs_tree / "docs" / "guides" / "alias.md").symlink_to("setup.md")
     write_vendor_shared(docs_tree, "notes.md", "diagram.png")
@@ -699,7 +699,7 @@ def test_check_link_to_a_doc_through_a_symlink(docs_tree: Path, link: str, messa
 
 
 @pytest.mark.parametrize("field", ["related", "redirect_to"])
-def test_check_front_matter_link_to_a_symlinked_doc(docs_tree: Path, field: str) -> None:
+def test_check_front_matter_link_to_symlinked_doc(docs_tree: Path, field: str) -> None:
     (docs_tree / "docs" / "meta" / "alias.md").symlink_to("vocabulary.md")
     front_matter: dict[str, object] = {field: ["meta/alias.md"]}
     write_doc(docs_tree, "meta/a.md", "", **front_matter)
@@ -715,7 +715,7 @@ def test_check_front_matter_link_to_a_symlinked_doc(docs_tree: Path, field: str)
         ("img/shared", "docs/img/shared is a symlinked directory of docs"),
     ],
 )
-def test_check_link_to_a_symlink_inside_a_symlinked_directory(docs_tree: Path, link: str, message: str) -> None:
+def test_check_link_to_symlink_inside_symlinked_directory(docs_tree: Path, link: str, message: str) -> None:
     write_vendor_shared(docs_tree, "notes.md")
     (docs_tree / "vendor" / "notes.md").write_text("x\n")
     (docs_tree / "static" / "img").mkdir(parents=True)
@@ -727,14 +727,14 @@ def test_check_link_to_a_symlink_inside_a_symlinked_directory(docs_tree: Path, l
     assert problem.endswith(f": broken link: {message}")
 
 
-def test_check_link_to_another_file_inside_a_symlinked_directory_resolves(docs_tree: Path) -> None:
+def test_check_link_to_another_file_inside_symlinked_directory_resolves(docs_tree: Path) -> None:
     write_vendor_shared(docs_tree, "notes.md", "diagram.png")
     (docs_tree / "docs" / "shared").symlink_to("../vendor/shared")
     write_doc(docs_tree, "meta/a.md", "[d](../shared/diagram.png)\n")
     assert find_link_problems(docs_tree) == []
 
 
-def test_check_link_to_a_symlink_to_nothing_is_broken(docs_tree: Path) -> None:
+def test_check_link_to_symlink_to_nothing_is_broken(docs_tree: Path) -> None:
     write_guides(docs_tree)
     (docs_tree / "docs" / "guides" / "old.png").symlink_to("gone.png")
     write_doc(docs_tree, "meta/a.md", "[o](../guides/old.png)\n")
@@ -750,7 +750,7 @@ def test_check_symlinked_directory_with_docs_is_one_problem(docs_tree: Path) -> 
     assert problem.startswith('docs/shared: symlink to "../vendor/shared" leads to a directory with docs\n')
 
 
-def test_check_symlink_to_a_doc_inside_a_symlinked_directory_counts_as_a_doc(docs_tree: Path) -> None:
+def test_check_symlink_to_doc_inside_symlinked_directory_counts_as_doc(docs_tree: Path) -> None:
     (docs_tree / "vendor").mkdir()
     (docs_tree / "vendor" / "notes.md").write_text("x\n")
     (docs_tree / "static" / "img").mkdir(parents=True)
@@ -761,7 +761,7 @@ def test_check_symlink_to_a_doc_inside_a_symlinked_directory_counts_as_a_doc(doc
     assert problem.startswith('docs/img: symlink to "../static/img" leads to a directory with docs\n')
 
 
-def test_check_symlink_to_an_image_inside_a_symlinked_directory_is_allowed(docs_tree: Path) -> None:
+def test_check_symlink_to_image_inside_symlinked_directory_is_allowed(docs_tree: Path) -> None:
     (docs_tree / "static" / "img").mkdir(parents=True)
     (docs_tree / "static" / "logo.png").write_text("x\n")
     (docs_tree / "static" / "img" / "flow.png").write_text("x\n")
@@ -771,7 +771,7 @@ def test_check_symlink_to_an_image_inside_a_symlinked_directory_is_allowed(docs_
 
 
 @pytest.mark.parametrize(("target", "where"), [("/srv/logo.png", "out of the repo"), ("gone.png", "to nothing")])
-def test_check_symlink_inside_an_allowed_symlinked_directory(docs_tree: Path, target: str, where: str) -> None:
+def test_check_symlink_inside_allowed_symlinked_directory(docs_tree: Path, target: str, where: str) -> None:
     (docs_tree / "static" / "img" / "sub").mkdir(parents=True)
     (docs_tree / "static" / "img" / "flow.png").write_text("x\n")
     (docs_tree / "static" / "img" / "logo.png").symlink_to(target)
@@ -794,7 +794,7 @@ def test_check_symlinked_directory_that_links_back_to_docs(docs_tree: Path) -> N
     ]
 
 
-def test_check_symlink_to_a_directory_it_lies_in(docs_tree: Path) -> None:
+def test_check_symlink_to_directory_it_lies_in(docs_tree: Path) -> None:
     write_guides(docs_tree)
     (docs_tree / "docs" / "guides" / "up").symlink_to("..")
     assert find_problems_at(docs_tree, "guides/up") == [
@@ -864,7 +864,7 @@ def test_directory_link_anchor_checked(docs_tree: Path, link: str) -> None:
     assert find_link_problems(docs_tree) == [f'docs/import.md:{line}: no heading "#x" in docs/guides/index.md']
 
 
-def test_directory_link_anchor_to_the_docs_root(docs_tree: Path) -> None:
+def test_directory_link_anchor_to_docs_root(docs_tree: Path) -> None:
     write_doc(docs_tree, "meta/a.md", "[r](../#docs) [x](../#x)\n")
     [problem] = find_link_problems(docs_tree)
     assert problem.endswith(': no heading "#x" in docs/index.md')
@@ -904,7 +904,7 @@ def find_scenario_problems(root: Path) -> list[str]:
         ["behavior/draft.md"],
     ],
 )
-def test_a_current_behavior_or_ui_doc_in_related_passes(docs_tree: Path, related: list[str]) -> None:
+def test_current_behavior_or_ui_doc_in_related_passes(docs_tree: Path, related: list[str]) -> None:
     write_scenario_docs(docs_tree, related=related)
     write_doc(docs_tree, "ui/import.md", "# Import\n")
     write_doc(docs_tree, "behavior/draft.md", "# Draft\n", status="draft")
@@ -912,26 +912,26 @@ def test_a_current_behavior_or_ui_doc_in_related_passes(docs_tree: Path, related
 
 
 @pytest.mark.parametrize("status", ["draft", "parked-draft"])
-def test_an_empty_related_list(docs_tree: Path, status: str):
+def test_empty_related_list(docs_tree: Path, status: str):
     write_scenario_docs(docs_tree, status=status, related=[])
     assert find_scenario_problems(docs_tree) == [f"{RELATED_PROBLEM}\n{RELATED_HINT}"]
 
 
-def test_a_related_list_with_docs_of_other_layers_only(docs_tree: Path) -> None:
+def test_related_list_with_docs_of_other_layers_only(docs_tree: Path) -> None:
     write_scenario_docs(docs_tree, related=["architecture/components.md", "scenarios/export.md"])
     write_doc(docs_tree, "scenarios/export.md", "# Export\n", status=None, related=["behavior/import.md"])
     assert [p.splitlines()[0] for p in find_scenario_problems(docs_tree)] == [RELATED_PROBLEM]
 
 
 @pytest.mark.parametrize("glossary_status", [pytest.param(None, id="current"), "deprecated"])
-def test_a_related_list_with_a_glossary_only(docs_tree: Path, glossary_status: str | None) -> None:
+def test_related_list_with_glossary_only(docs_tree: Path, glossary_status: str | None) -> None:
     write_scenario_docs(docs_tree, related=["behavior/glossary.md"])
     write_doc(docs_tree, "behavior/glossary.md", "# Glossary\n", status=glossary_status)
     problems = find_scenario_problems(docs_tree)
     assert problems == [f"{RELATED_PROBLEM}\n{RELATED_HINT}"]
 
 
-def test_a_related_list_with_a_deprecated_behavior_doc_only(docs_tree: Path) -> None:
+def test_related_list_with_deprecated_behavior_doc_only(docs_tree: Path) -> None:
     write_scenario_docs(docs_tree, related=["behavior/old.md"])
     write_doc(docs_tree, "behavior/old.md", "# Old\n", status="deprecated")
     assert find_scenario_problems(docs_tree) == [
@@ -939,31 +939,31 @@ def test_a_related_list_with_a_deprecated_behavior_doc_only(docs_tree: Path) -> 
     ]
 
 
-def test_a_related_list_with_a_redirect_behavior_doc_only(docs_tree: Path) -> None:
+def test_related_list_with_redirect_behavior_doc_only(docs_tree: Path) -> None:
     write_scenario_docs(docs_tree, related=["behavior/old.md"])
     write_doc(docs_tree, "behavior/old.md", "# Old\n", status="redirect", redirect_kind="removed", reason="Gone.")
     assert find_scenario_problems(docs_tree) == [f"{RELATED_PROBLEM}\n{RELATED_HINT}"]
 
 
-def test_a_related_entry_that_is_not_a_doc_does_not_count(docs_tree: Path) -> None:
+def test_related_entry_that_is_not_doc_does_not_count(docs_tree: Path) -> None:
     write_scenario_docs(docs_tree, related=["behavior/gone.md"])
     problems = [p.splitlines()[0] for p in find_scenario_problems(docs_tree)]
     assert RELATED_PROBLEM in problems
     assert any("behavior/gone.md does not exist" in p for p in problems)
 
 
-def test_a_missing_related_list_is_a_missing_field(docs_tree: Path) -> None:
+def test_missing_related_list_is_missing_field(docs_tree: Path) -> None:
     write_scenario_docs(docs_tree, related=None)
     assert find_scenario_problems(docs_tree) == ['docs/scenarios/import.md:1: missing required field "related"']
 
 
-def test_a_related_field_that_is_not_a_list(docs_tree: Path) -> None:
+def test_related_field_that_is_not_list(docs_tree: Path) -> None:
     write_scenario_docs(docs_tree, related="behavior/import.md")
     assert find_scenario_problems(docs_tree) == ['docs/scenarios/import.md:1: "related" must be a list of strings']
 
 
 @pytest.mark.parametrize("case", ["deprecated", "redirect", "index", "behavior", "rejected status"])
-def test_docs_the_rule_does_not_apply_to(docs_tree: Path, case: str) -> None:
+def test_docs_rule_does_not_apply_to(docs_tree: Path, case: str) -> None:
     write_scenario_docs(docs_tree)
     path = {"index": "scenarios/index.md", "behavior": "behavior/import.md"}.get(case, "scenarios/import.md")
     front_matter_by_case = {
@@ -979,7 +979,7 @@ def test_docs_the_rule_does_not_apply_to(docs_tree: Path, case: str) -> None:
 
 
 @pytest.mark.parametrize("related", [["behavior/"], ["../README.md"]])
-def test_a_related_entry_naming_a_directory_or_a_path_outside_docs_does_not_count(
+def test_related_entry_naming_directory_or_path_outside_docs_does_not_count(
     docs_tree: Path, related: list[str]
 ) -> None:
     write_scenario_docs(docs_tree, related=related)
@@ -987,7 +987,7 @@ def test_a_related_entry_naming_a_directory_or_a_path_outside_docs_does_not_coun
     assert RELATED_PROBLEM in [p.splitlines()[0] for p in find_scenario_problems(docs_tree)]
 
 
-def test_a_glossary_in_the_scenarios_directory_is_read_as_a_glossary(docs_tree: Path):
+def test_glossary_in_scenarios_directory_is_read_as_glossary(docs_tree: Path):
     write_scenario_docs(docs_tree)
     write_doc(docs_tree, "scenarios/glossary.md", "# Glossary\n", status="implemented", related=[])
     problems = find_problems_at(docs_tree, "scenarios/glossary.md")
@@ -998,14 +998,14 @@ def test_a_glossary_in_the_scenarios_directory_is_read_as_a_glossary(docs_tree: 
 
 
 @pytest.mark.parametrize("related", [[], ["architecture/components.md"]])
-def test_a_glossary_below_scenarios_need_not_name_the_docs_it_gives_cases_for(docs_tree: Path, related: list[str]):
+def test_glossary_below_scenarios_need_not_name_docs_it_gives_cases_for(docs_tree: Path, related: list[str]):
     write_scenario_docs(docs_tree)
     write_doc(docs_tree, "scenarios/glossary/terms.md", "# Terms\n", status=None, related=related)
     problems = find_problems_at(docs_tree, "scenarios/glossary/terms.md")
     assert problems == []
 
 
-def test_a_scenario_doc_whose_front_matter_does_not_load_gets_only_its_loading_problem(docs_tree: Path) -> None:
+def test_scenario_doc_whose_front_matter_does_not_load_gets_only_its_loading_problem(docs_tree: Path) -> None:
     write_scenario_docs(docs_tree)
     (docs_tree / "docs/scenarios/import.md").write_text("---\nstatus: [\n---\n\n# Import\n", encoding="utf-8")
     problems = find_scenario_problems(docs_tree)
@@ -1013,7 +1013,7 @@ def test_a_scenario_doc_whose_front_matter_does_not_load_gets_only_its_loading_p
     assert "front matter is not valid YAML" in problems[0]
 
 
-def test_is_failing_result_refuses_a_warning_whose_level_is_not_resolved():
+def test_is_failing_result_refuses_warning_whose_level_is_not_resolved():
     warning = Problem("meta/x.md", 1, "line too long", kind_name=WarningKindName.LINE_LENGTH)
     with pytest.raises(ValueError, match="the level of a text.line_length warning is not resolved"):
         Checker.is_failing_result([warning], 2)

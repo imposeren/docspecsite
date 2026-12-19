@@ -279,7 +279,7 @@ def test_old_link_to_contemporary_that_is_latest(history_repo: HistoryRepo) -> N
     assert rewritten_link == ResolvedLink(DocTarget("meta/b.md", latest_b))
 
 
-def test_repo_links_use_the_version_commit(history_repo: HistoryRepo) -> None:
+def test_repo_links_use_version_commit(history_repo: HistoryRepo) -> None:
     root, commits = history_repo
     (root / "compose.yaml").write_text("services: {}\n", encoding="utf-8")
     head = make_commit(root, "add compose", "2026-11-06T12:00:00+00:00")
@@ -350,7 +350,7 @@ def test_find_reserved_owner(path: str, expected: str | None) -> None:
         ("guides/search.md", None),
     ],
 )
-def test_find_reserved_owner_of_the_sphinx_renderer(path: str, expected: str | None) -> None:
+def test_find_reserved_owner_of_sphinx_renderer(path: str, expected: str | None) -> None:
     assert find_reserved_owner(path, {path}, {SiteRendererName.SPHINX}) == expected
     assert find_reserved_owner(path, {path}, set(SiteRendererName)) == expected
     assert find_reserved_owner(path, {path}, {SiteRendererName.INTERNAL}) is None

@@ -339,7 +339,7 @@ def test_build_page_without_usable_status(repo: HistoryRepo, tmp_path: Path, ren
     assert 'class="status status-' not in read_site_file(tmp_path / "site", "meta/n.html")
 
 
-def test_an_older_version_is_read_the_same_way(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
+def test_older_version_is_read_same_way(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
     root, _ = repo
     write_doc(root, "scenarios/import.md", "# Import\n", status=["implemented", "specified"])
     old_sha = make_commit(root, "add import", "2026-11-07T12:00:00+00:00")
@@ -542,7 +542,7 @@ def test_build_invalid_config_fails(repo: HistoryRepo, tmp_path: Path, text: str
     assert str(raised.value).startswith(expected)
 
 
-def test_build_code_error_is_a_warning(repo: HistoryRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_build_code_error_is_warning(repo: HistoryRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root, _ = repo
 
     def raise_in_load(root: object, config: object) -> None:
@@ -589,7 +589,7 @@ def test_docs_only_build_does_not_warn_about_unknown_code_component(repo: Histor
     assert _UNKNOWN_COMPONENT_WARNING not in _get_messages(recorded)
 
 
-def test_build_package_in_two_code_dirs_is_a_warning(repo: HistoryRepo, tmp_path: Path) -> None:
+def test_build_package_in_two_code_dirs_is_warning(repo: HistoryRepo, tmp_path: Path) -> None:
     root, _ = repo
     other = root / "tools/other/src/sample"
     other.mkdir(parents=True)
@@ -897,7 +897,7 @@ def test_build_page_error_is_local(repo: HistoryRepo, tmp_path: Path, monkeypatc
     assert build_result.page_count == len(list(site_dir.rglob("*.html")))
 
 
-def test_build_keyboard_interrupt_is_not_a_page_error(
+def test_build_keyboard_interrupt_is_not_page_error(
     repo: HistoryRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     root, _ = repo
@@ -1169,7 +1169,7 @@ def test_build_warns_about_config_problems(repo: HistoryRepo, tmp_path: Path) ->
 
 
 @pytest.mark.parametrize("include_worktree", [False, True])
-def test_build_accepts_a_byte_order_mark_in_the_config(
+def test_build_accepts_byte_order_mark_in_config(
     repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName, *, include_worktree: bool
 ):
     root, _ = repo
@@ -1184,7 +1184,7 @@ def test_build_accepts_a_byte_order_mark_in_the_config(
 
 
 @pytest.mark.parametrize("include_worktree", [False, True])
-def test_build_reads_the_worktree_config(
+def test_build_reads_worktree_config(
     repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName, *, include_worktree: bool
 ):
     root, _ = repo
@@ -1215,7 +1215,7 @@ def test_build_orders_adrs_by_configured_prefixes(repo: HistoryRepo, tmp_path: P
     assert llms.index("PYRF-0001-b") < llms.index("APP-0001-a")
 
 
-def test_build_from_ref_finds_code_in_the_repo_root(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
+def test_build_from_ref_finds_code_in_repo_root(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
     root, _ = repo
     move_sample_package_to_root(root)
     sha = make_commit(root, "move code to the root", "2026-11-07T12:00:00+00:00")
@@ -1608,7 +1608,7 @@ def test_build_docs_line_that_leads_to_no_doc_is_its_path_as_text(
     assert "marker" not in docs_links
 
 
-def test_build_doc_with_a_byte_order_mark(repo: HistoryRepo, tmp_path: Path) -> None:
+def test_build_doc_with_byte_order_mark(repo: HistoryRepo, tmp_path: Path) -> None:
     root, _ = repo
     file = write_doc(root, "meta/a.md", "Saved with a BOM.\n", title="Doc with a BOM")
     edit_text(file, lambda text: f"\ufeff{text}")
@@ -1672,7 +1672,7 @@ def test_build_reads_tree_once(
     assert sorted(calls) == ["list_worktree_files", "read_tree"]
 
 
-def test_build_worktree_reads_a_symlinked_image_through_the_link(
+def test_build_worktree_reads_symlinked_image_through_link(
     repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName
 ):
     root, _ = repo
@@ -1739,7 +1739,7 @@ def _list_version_ids(site_dir: Path, path: str) -> set[str]:
     ],
 )
 @pytest.mark.parametrize("include_worktree", [False, True])
-def test_build_leaves_out_symlinks_out_of_the_repo_or_to_nothing(
+def test_build_leaves_out_symlinks_out_of_repo_or_to_nothing(
     git_repo: Path, tmp_path: Path, symlink_path: str, files: Mapping[str, str], *, include_worktree: bool
 ) -> None:
     add_files(git_repo, files)
@@ -1814,7 +1814,7 @@ def test_build_gives_symlinks_to_docs_no_pages(
         ("img", {"docs/img": "../static/img", "static/img/flow.png": b"img"}, "img/flow.png", "static/img/flow.png"),
     ],
 )
-def test_build_copies_what_an_allowed_symlink_leads_to(
+def test_build_copies_what_allowed_symlink_leads_to(
     git_repo: Path,
     tmp_path: Path,
     symlink_path: str,
@@ -1831,7 +1831,7 @@ def test_build_copies_what_an_allowed_symlink_leads_to(
     assert not [m for m in messages if f"docs/{symlink_path}" in m]
 
 
-def test_build_leaves_out_docs_inside_a_symlinked_directory(git_repo: Path, tmp_path: Path) -> None:
+def test_build_leaves_out_docs_inside_symlinked_directory(git_repo: Path, tmp_path: Path) -> None:
     add_files(
         git_repo,
         {
@@ -1850,7 +1850,7 @@ def test_build_leaves_out_docs_inside_a_symlinked_directory(git_repo: Path, tmp_
     assert not [m for m in messages if "docs/shared" in m]
 
 
-def test_build_leaves_out_a_symlink_to_a_doc_inside_a_symlinked_directory(git_repo: Path, tmp_path: Path) -> None:
+def test_build_leaves_out_symlink_to_doc_inside_symlinked_directory(git_repo: Path, tmp_path: Path) -> None:
     add_files(
         git_repo,
         {
@@ -1868,7 +1868,7 @@ def test_build_leaves_out_a_symlink_to_a_doc_inside_a_symlinked_directory(git_re
     assert not [m for m in messages if "docs/img" in m]
 
 
-def test_build_follows_a_symlink_inside_a_symlinked_directory(git_repo: Path, tmp_path: Path) -> None:
+def test_build_follows_symlink_inside_symlinked_directory(git_repo: Path, tmp_path: Path) -> None:
     add_files(
         git_repo,
         {
@@ -1887,7 +1887,7 @@ def test_build_follows_a_symlink_inside_a_symlinked_directory(git_repo: Path, tm
 
 
 @pytest.mark.parametrize("target", ["/srv/logo.png", "gone.png"])
-def test_build_leaves_out_a_broken_symlink_inside_a_symlinked_directory(
+def test_build_leaves_out_broken_symlink_inside_symlinked_directory(
     git_repo: Path, tmp_path: Path, target: str
 ) -> None:
     add_files(git_repo, {"static/img/flow.png": b"flow", "static/img/logo.png": target, "docs/img": "../static/img"})
@@ -1899,9 +1899,7 @@ def test_build_leaves_out_a_broken_symlink_inside_a_symlinked_directory(
     assert [m for m in messages if "docs/img" in m] == [_LEFT_OUT_SYMLINK.format("docs/img/logo.png")]
 
 
-def test_build_keeps_the_versions_in_which_a_doc_was_a_file(
-    git_repo: Path, tmp_path: Path, renderer_name: SiteRendererName
-):
+def test_build_keeps_versions_in_which_doc_was_file(git_repo: Path, tmp_path: Path, renderer_name: SiteRendererName):
     write_doc(git_repo, "guides/install.md", "# Install\n")
     add_files(git_repo, {"docs/guides/setup.md": "install.md"})
     symlink_sha = make_commit(git_repo, "add a symlink", "2026-11-02T12:00:00+00:00")
@@ -1916,9 +1914,7 @@ def test_build_keeps_the_versions_in_which_a_doc_was_a_file(
     assert shorten_sha(symlink_sha) not in read_site_file(site_dir, "guides/setup.html")
 
 
-def test_build_gives_a_doc_replaced_by_a_symlink_no_pages(
-    git_repo: Path, tmp_path: Path, renderer_name: SiteRendererName
-):
+def test_build_gives_doc_replaced_by_symlink_no_pages(git_repo: Path, tmp_path: Path, renderer_name: SiteRendererName):
     write_doc(git_repo, "guides/install.md", "# Install\n")
     write_doc(git_repo, "guides/setup.md", "# Setup\n")
     make_commit(git_repo, "add setup", "2026-11-02T12:00:00+00:00")
@@ -1932,7 +1928,7 @@ def test_build_gives_a_doc_replaced_by_a_symlink_no_pages(
     assert _find_site_files(site_dir, "guides/setup.md") == []
 
 
-def test_build_worktree_shows_a_symlink_replaced_by_a_file_as_a_new_doc(
+def test_build_worktree_shows_symlink_replaced_by_file_as_new_doc(
     git_repo: Path, tmp_path: Path, renderer_name: SiteRendererName
 ):
     write_doc(git_repo, "guides/setup.md", "# Setup\n")
@@ -1945,7 +1941,7 @@ def test_build_worktree_shows_a_symlink_replaced_by_a_file_as_a_new_doc(
     assert _list_version_ids(site_dir, "guides/alias") == {"worktree"}
 
 
-def test_build_worktree_has_no_working_copy_of_a_doc_replaced_by_a_symlink(
+def test_build_worktree_has_no_working_copy_of_doc_replaced_by_symlink(
     git_repo: Path, tmp_path: Path, renderer_name: SiteRendererName
 ):
     write_doc(git_repo, "guides/install.md", "# Install\n")
@@ -1967,7 +1963,7 @@ def test_build_worktree_has_no_working_copy_of_a_doc_replaced_by_a_symlink(
         ("img", "../static/img", "static/img/flow.png"),
     ],
 )
-def test_build_leaves_out_a_symlink_whose_target_the_revision_lacks(
+def test_build_leaves_out_symlink_whose_target_revision_lacks(
     git_repo: Path, tmp_path: Path, symlink_path: str, target: str, missing_path: str
 ) -> None:
     add_files(git_repo, {f"docs/{symlink_path}": target})
@@ -1979,7 +1975,7 @@ def test_build_leaves_out_a_symlink_whose_target_the_revision_lacks(
     assert _LEFT_OUT_SYMLINK.format(f"docs/{symlink_path}") in messages
 
 
-def test_build_worktree_leaves_out_a_symlinked_image_whose_target_git_ignores(git_repo: Path, tmp_path: Path) -> None:
+def test_build_worktree_leaves_out_symlinked_image_whose_target_git_ignores(git_repo: Path, tmp_path: Path) -> None:
     add_files(git_repo, {".gitignore": b"build/\n", "docs/guides/flow.png": "../../build/flow.png"})
     make_commit(git_repo, "add a symlink", "2026-11-02T12:00:00+00:00")
     add_files(git_repo, {"build/flow.png": b"ignored"})
@@ -1989,7 +1985,7 @@ def test_build_worktree_leaves_out_a_symlinked_image_whose_target_git_ignores(gi
     assert _LEFT_OUT_SYMLINK.format("docs/guides/flow.png") in messages
 
 
-def test_build_shows_a_link_to_a_left_out_symlink_as_not_found(git_repo: Path, tmp_path: Path) -> None:
+def test_build_shows_link_to_left_out_symlink_as_not_found(git_repo: Path, tmp_path: Path) -> None:
     add_files(git_repo, {"docs/guides/flow.png": "/srv/img/flow.png"})
     write_doc(git_repo, "guides/setup.md", "See [the flow](flow.png).\n")
     make_commit(git_repo, "add a symlink", "2026-11-02T12:00:00+00:00")
@@ -2000,7 +1996,7 @@ def test_build_shows_a_link_to_a_left_out_symlink_as_not_found(git_repo: Path, t
     assert 'href="flow.png"' not in page
 
 
-def test_build_stops_at_a_symlink_back_to_docs(git_repo: Path, tmp_path: Path) -> None:
+def test_build_stops_at_symlink_back_to_docs(git_repo: Path, tmp_path: Path) -> None:
     add_files(
         git_repo,
         {"vendor/shared/logo.png": b"logo", "vendor/shared/back": "../../docs", "docs/shared": "../vendor/shared"},
@@ -2013,7 +2009,7 @@ def test_build_stops_at_a_symlink_back_to_docs(git_repo: Path, tmp_path: Path) -
 
 
 @pytest.mark.parametrize("target", ["img/flow.png", "missing.md", "../../src/pkg/gone.py"])
-def test_build_marks_a_link_to_a_missing_target_as_not_found(git_repo: Path, tmp_path: Path, target: str) -> None:
+def test_build_marks_link_to_missing_target_as_not_found(git_repo: Path, tmp_path: Path, target: str) -> None:
     write_doc(git_repo, "meta/x.md", f"See [the target]({target}).\n")
     sha = make_commit(git_repo, "add x", "2026-11-02T12:00:00+00:00")
     site_dir = tmp_path / "site"
@@ -2024,7 +2020,7 @@ def test_build_marks_a_link_to_a_missing_target_as_not_found(git_repo: Path, tmp
     assert f"docs/meta/x.md@{shorten_sha(sha)}: unresolvable link: {target}" in messages
 
 
-def test_build_marks_an_old_link_to_a_renamed_file_as_not_found(git_repo: Path, tmp_path: Path) -> None:
+def test_build_marks_old_link_to_renamed_file_as_not_found(git_repo: Path, tmp_path: Path) -> None:
     add_files(git_repo, {"src/pkg/old.py": b"OLD = 1\n"})
     write_doc(git_repo, "meta/x.md", "See [old](../../src/pkg/old.py).\n")
     old_sha = make_commit(git_repo, "add x", "2026-11-02T12:00:00+00:00")
@@ -2036,7 +2032,7 @@ def test_build_marks_an_old_link_to_a_renamed_file_as_not_found(git_repo: Path, 
     assert f"old{_NOT_FOUND_MARKER}" in read_site_file(site_dir, f"meta/x/v/{shorten_sha(old_sha)}.html")
 
 
-def test_build_marks_a_link_to_a_symlinked_doc_as_not_found(git_repo: Path, tmp_path: Path) -> None:
+def test_build_marks_link_to_symlinked_doc_as_not_found(git_repo: Path, tmp_path: Path) -> None:
     write_doc(git_repo, "guides/setup.md", "Setup.\n")
     add_files(git_repo, {"docs/guides/alias.md": "setup.md"})
     write_doc(git_repo, "guides/usage.md", "See [the alias](alias.md).\n")
@@ -2048,7 +2044,7 @@ def test_build_marks_a_link_to_a_symlinked_doc_as_not_found(git_repo: Path, tmp_
     assert f"docs/guides/usage.md@{shorten_sha(sha)}: unresolvable link: alias.md" in messages
 
 
-def test_build_worktree_does_not_find_an_uncommitted_doc_template(git_repo: Path, tmp_path: Path) -> None:
+def test_build_worktree_does_not_find_uncommitted_doc_template(git_repo: Path, tmp_path: Path) -> None:
     write_doc(git_repo, "meta/templates/note.md", "Template.\n")
     edit_text(git_repo / "docs/meta/index.md", lambda text: text + "\nSee [the note](templates/note.md).\n")
     site_dir = tmp_path / "site"
@@ -2147,7 +2143,7 @@ def test_symlinked_code_dir_whose_link_text_passes_another_symlink_is_followed_q
 
 
 @pytest.mark.parametrize("include_worktree", [False, True])
-def test_symlinked_code_dir_to_a_file_left_out_with_warning(
+def test_symlinked_code_dir_to_file_left_out_with_warning(
     repo: HistoryRepo, tmp_path: Path, *, include_worktree: bool
 ) -> None:
     root, _ = repo
@@ -2176,7 +2172,7 @@ def test_symlinked_code_dir_out_of_repo_left_out_with_warning(
     assert (site_dir / _make_code_page_path(renderer_name, "sample.mod")).is_file()
 
 
-def test_build_leaves_out_a_non_utf8_name_inside_a_symlinked_directory(git_repo: Path, tmp_path: Path) -> None:
+def test_build_leaves_out_non_utf8_name_inside_symlinked_directory(git_repo: Path, tmp_path: Path) -> None:
     add_files(
         git_repo,
         {"static/img/flow.png": b"flow", os.fsdecode(b"static/img/caf\xe9.png"): b"cafe", "docs/img": "../static/img"},

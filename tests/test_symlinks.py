@@ -74,7 +74,7 @@ def test_doc_inside_docs(load_files: LoadFiles) -> None:
     )
 
 
-def test_doc_outside_docs_adds_md_to_the_new_place(load_files: LoadFiles) -> None:
+def test_doc_outside_docs_adds_md_to_new_place(load_files: LoadFiles) -> None:
     follower = load_files(
         {"vendor/shared.md": ""},
         {"docs/reference/shared.md": "../../vendor/shared.md", "docs/guides/setup-copy": "../../vendor/shared.md"},
@@ -88,7 +88,7 @@ def test_doc_outside_docs_adds_md_to_the_new_place(load_files: LoadFiles) -> Non
     )
 
 
-def test_directory_with_a_doc_inside(load_files: LoadFiles) -> None:
+def test_directory_with_doc_inside(load_files: LoadFiles) -> None:
     follower = load_files(
         {"vendor/shared/a/page.md": "", "docs/parts/b/page.md": ""},
         {"docs/shared": "../vendor/shared", "docs/guides/parts": "../parts"},
@@ -116,7 +116,7 @@ def test_other_file(load_files: LoadFiles) -> None:
     assert follower.make_hint("docs/logo.png") is None
 
 
-def test_kind_comes_from_the_target_not_the_name(load_files: LoadFiles) -> None:
+def test_kind_comes_from_target_not_name(load_files: LoadFiles) -> None:
     follower = load_files(
         {"assets/notes.txt": "", "vendor/notes.md": ""},
         {"docs/a.md": "../assets/notes.txt", "docs/b.txt": "../vendor/notes.md"},
@@ -125,7 +125,7 @@ def test_kind_comes_from_the_target_not_the_name(load_files: LoadFiles) -> None:
     assert follower.follow("docs/b.txt").kind is SymlinkKind.DOC
 
 
-def test_chain_inside_the_repo(load_files: LoadFiles) -> None:
+def test_chain_inside_repo(load_files: LoadFiles) -> None:
     follower = load_files(
         {"vendor/real/shared.md": ""},
         {"docs/alias.md": "../vendor/link.md", "vendor/link.md": "dir/shared.md", "vendor/dir": "real"},
@@ -133,12 +133,12 @@ def test_chain_inside_the_repo(load_files: LoadFiles) -> None:
     assert follower.follow("docs/alias.md") == SymlinkTarget(SymlinkKind.DOC, "vendor/real/shared.md")
 
 
-def test_chain_that_leaves_the_repo(load_files: LoadFiles) -> None:
+def test_chain_that_leaves_repo(load_files: LoadFiles) -> None:
     follower = load_files({}, {"docs/alias.md": "../vendor/link.md", "vendor/link.md": "../../srv/setup.md"})
     assert follower.follow("docs/alias.md") == SymlinkTarget(SymlinkKind.OUT_OF_REPO, None)
 
 
-def test_chain_to_an_absolute_target(load_files: LoadFiles) -> None:
+def test_chain_to_absolute_target(load_files: LoadFiles) -> None:
     follower = load_files({}, {"docs/alias.md": "../vendor/link.md", "vendor/link.md": "/srv/setup.md"})
     assert follower.follow("docs/alias.md") == SymlinkTarget(SymlinkKind.OUT_OF_REPO, None)
 
@@ -159,7 +159,7 @@ def test_loop_leads_to_nothing(load_files: LoadFiles, links: Mapping[str, str], 
     assert follower.follow(path) == SymlinkTarget(SymlinkKind.NOTHING, None)
 
 
-def test_has_doc_inside_through_a_nested_symlink(load_files: LoadFiles) -> None:
+def test_has_doc_inside_through_nested_symlink(load_files: LoadFiles) -> None:
     follower = load_files(
         {"vendor/shared/img/logo.png": "", "vendor/notes/setup.md": "", "vendor/pics/a.png": ""},
         {
@@ -187,13 +187,13 @@ def test_has_doc_inside_skips_loops(load_files: LoadFiles) -> None:
     assert not follower.has_doc_inside("docs/shared")
 
 
-def test_follow_reads_below_a_symlinked_directory(load_files: LoadFiles) -> None:
+def test_follow_reads_below_symlinked_directory(load_files: LoadFiles) -> None:
     follower = load_files({"assets/img/logo.png": ""}, {"docs/img": "../assets/img", "assets/img/old.png": "gone.png"})
     assert follower.follow("docs/img/logo.png") == SymlinkTarget(SymlinkKind.OTHER_FILE, "assets/img/logo.png")
     assert follower.follow("docs/img/old.png") == SymlinkTarget(SymlinkKind.NOTHING, None)
 
 
-def test_git_seen_files_count_an_ignored_target_as_missing(tmp_path: Path) -> None:
+def test_git_seen_files_count_ignored_target_as_missing(tmp_path: Path) -> None:
     add_files(
         tmp_path,
         {

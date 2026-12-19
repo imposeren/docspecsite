@@ -186,7 +186,7 @@ def test_index_links_only_to_produced_indexes() -> None:
     assert 'href="../components/core.html"' in linked
 
 
-def test_page_shows_a_badge_per_status() -> None:
+def test_page_shows_badge_per_status() -> None:
     html = _render(replace(_PAGE, statuses=("implemented", "changed")))
     implemented_index = html.index('<span class="status status-implemented">implemented</span>')
     assert implemented_index < html.index('<span class="status status-changed">changed</span>')
@@ -194,7 +194,7 @@ def test_page_shows_a_badge_per_status() -> None:
 
 
 @pytest.mark.parametrize("status", ["draft", "parked-draft"])
-def test_a_draft_page_shows_a_badge_of_its_status(status: str):
+def test_draft_page_shows_badge_of_its_status(status: str):
     html = _render(replace(_PAGE, statuses=(status,)))
     assert f'<span class="status status-{status}">{status}</span>' in html
 

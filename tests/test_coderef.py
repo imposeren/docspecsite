@@ -86,7 +86,7 @@ def test_find_packages_leaves_out_names_python_cannot_import(code_tree: Path) ->
     )
 
 
-def test_find_packages_follows_a_symlinked_code_dir_to_its_target(code_tree: Path) -> None:
+def test_find_packages_follows_symlinked_code_dir_to_its_target(code_tree: Path) -> None:
     target = code_tree / "lib/python/other"
     target.mkdir(parents=True)
     (target / "__init__.py").write_text("", encoding="utf-8")
@@ -108,7 +108,7 @@ def test_codebase_without_valid_packages_has_no_modules(code_tree: Path) -> None
     assert [left_out.path for left_out in codebase.left_out] == ["tools/sample/src/a.b"]
 
 
-def test_find_packages_rejects_a_name_in_two_code_dirs(code_tree: Path) -> None:
+def test_find_packages_rejects_name_in_two_code_dirs(code_tree: Path) -> None:
     other = code_tree / "tools/other/src/sample"
     other.mkdir(parents=True)
     (other / "__init__.py").write_text('"""Other sample."""\n', encoding="utf-8")
@@ -226,7 +226,7 @@ def test_implementation_docstring_wins_over_overload_docstring(code_tree: Path) 
     assert [d for d in codebase.collect_docs_lines() if d.file.endswith("roles.py")] == []
 
 
-def test_code_links_in_a_docstring_are_findings_and_shown_as_written(code_tree: Path) -> None:
+def test_code_links_in_docstring_are_findings_and_shown_as_written(code_tree: Path) -> None:
     write_roles_module(
         code_tree,
         'def f() -> None:\n    """Go.\n\n'
@@ -250,7 +250,7 @@ def test_code_links_in_a_docstring_are_findings_and_shown_as_written(code_tree: 
     assert "no longer exists" not in body
 
 
-def test_unlocatable_broken_reference_still_renders_the_page(code_tree: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unlocatable_broken_reference_still_renders_page(code_tree: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     write_roles_module(code_tree, 'def f() -> None:\n    """Go to [this](code:).\n    """\n')
     codebase = load_sample_code(code_tree)
     original_iter_texts = ParsedDocstring.iter_texts
@@ -270,7 +270,7 @@ def test_unlocatable_broken_reference_still_renders_the_page(code_tree: Path, mo
     assert "Go to [this](code:)" in body
 
 
-def test_unreadable_docstring_source_still_renders_the_page(code_tree: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_unreadable_docstring_source_still_renders_page(code_tree: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     write_roles_module(code_tree, 'def f() -> None:\n    """Go to [this](code:).\n    """\n')
     codebase = load_sample_code(code_tree)
 
@@ -598,7 +598,7 @@ def test_cached_property_shown_as_cached_property(code_tree: Path) -> None:
     assert body.count('<span class="decorator">@property</span>') == 1
 
 
-def test_inherited_member_from_private_mixin_is_credited_to_the_mixin(code_tree: Path) -> None:
+def test_inherited_member_from_private_mixin_is_credited_to_mixin(code_tree: Path) -> None:
     write_roles_module(
         code_tree,
         "class _Mixin:\n    def run(self) -> None: ...\n\n    def only_mixin(self) -> None: ...\n\n\n"

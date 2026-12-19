@@ -188,7 +188,7 @@ def _make_scenario_entry(**front_matter: object) -> IndexEntry:
     return _make_entry("scenarios/import.md", **fields)
 
 
-def test_the_machine_listing_leaves_out_the_status_of_a_doc_without_one() -> None:
+def test_machine_listing_leaves_out_status_of_doc_without_one() -> None:
     llms = SiteIndex([_make_scenario_entry()], [], _NO_CONFIG, "Docs", _NO_VOCABULARY).make_llms_txt("All.")
     assert (
         "- [Import — scenarios](scenarios/import.html): S (components: checks; source: docs/scenarios/import.md)\n"
@@ -197,7 +197,7 @@ def test_the_machine_listing_leaves_out_the_status_of_a_doc_without_one() -> Non
     assert "status:" not in llms
 
 
-def test_a_doc_without_a_status_is_not_on_the_status_board() -> None:
+def test_doc_without_status_is_not_on_status_board() -> None:
     pages = {p.url: p for p in _build_index_pages([_make_scenario_entry()], [], ("later",), site_title="Docs")}
     assert "scenarios/import.html" not in pages["status.html"].body_html
     component_html = pages["components/checks.html"].body_html
@@ -206,7 +206,7 @@ def test_a_doc_without_a_status_is_not_on_the_status_board() -> None:
 
 
 @pytest.mark.parametrize("status", ["draft", "parked-draft"])
-def test_a_draft_scenario_doc_is_on_the_status_board(status: str):
+def test_draft_scenario_doc_is_on_status_board(status: str):
     entries = [_make_scenario_entry(status=[status, "implemented"])]
     page = next(p for p in _build_index_pages(entries, [], ("later",), site_title="Docs") if p.url == "status.html")
     assert re.findall(r"<h[234]>(.*?)</h[234]>", page.body_html) == [status, "no milestone", "none"]

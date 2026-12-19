@@ -109,7 +109,7 @@ def _make_scenario_doc(**front_matter: object) -> Doc:
     return make_doc("scenarios/import.md", **fields)
 
 
-def test_list_reads_the_doc_as_one_without_a_status() -> None:
+def test_list_reads_doc_as_one_without_status() -> None:
     docs = DocSet([_make_scenario_doc(), make_doc("behavior/import.md", status="implemented")])
     for status in Status:
         assert "scenarios/import.md" not in [d.path for d in docs.select(Filters(status=status), _NO_CONFIG)]
@@ -120,7 +120,7 @@ def test_list_reads_the_doc_as_one_without_a_status() -> None:
     assert json.loads(format_list([scenario_doc], "json"))[0]["status"] is None
 
 
-def test_list_reads_the_doc_as_one_without_a_milestone_or_a_priority() -> None:
+def test_list_reads_doc_as_one_without_milestone_or_priority() -> None:
     docs = DocSet([_make_scenario_doc()])
     assert docs.select(Filters(milestone="later"), _NO_CONFIG) == []
     assert docs.select(Filters(priority="must"), _NO_CONFIG) == []
@@ -130,14 +130,14 @@ def test_list_reads_the_doc_as_one_without_a_milestone_or_a_priority() -> None:
 
 @pytest.mark.parametrize("status", ["draft", "parked-draft"])
 @pytest.mark.parametrize("path", ["scenarios/import.md", "glossary.md"])
-def test_a_draft_doc_without_a_build_status_is_listed_under_its_status(path: str, status: str):
+def test_draft_doc_without_build_status_is_listed_under_its_status(path: str, status: str):
     docs = DocSet([make_doc(path, status=[status, "specified"])])
     selected = docs.select(Filters(status=status), _NO_CONFIG)
     assert [d.path for d in selected] == [path]
     assert format_list(selected, "text").split("\t")[1] == status
 
 
-def test_list_reads_a_glossary_as_one_without_a_status():
+def test_list_reads_glossary_as_one_without_status():
     docs = DocSet([make_doc("architecture/glossary.md", status="implemented"), make_doc("glossary.md", status=None)])
     for status in Status:
         selected = docs.select(Filters(status=status), _NO_CONFIG)
@@ -319,7 +319,7 @@ def test_resolve_doc_path_does_not_follow_links(tmp_path: Path) -> None:
     assert resolve_doc_path(tmp_path, str(tmp_path / "docs" / "alias.md")) is None
 
 
-def test_resolve_doc_path_absolute_through_a_symlinked_parent_of_the_repo(tmp_path: Path) -> None:
+def test_resolve_doc_path_absolute_through_symlinked_parent_of_repo(tmp_path: Path) -> None:
     repo = tmp_path / "real" / "repo"
     (repo / "docs" / "meta").mkdir(parents=True)
     (repo / "docs" / "meta" / "x.md").write_text("x")

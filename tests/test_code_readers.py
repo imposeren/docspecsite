@@ -144,7 +144,7 @@ imported from another module."""
 
 @pytest.mark.parametrize("inherited_members", ["project", "none"])
 @pytest.mark.parametrize("role", _EXAMPLE_ROLES)
-def test_the_readers_agree_on_the_example_package(
+def test_readers_agree_on_example_package(
     example_tree: Path, monkeypatch: pytest.MonkeyPatch, tmp_path: Path, role: str, inherited_members: str
 ) -> None:
     set_inherited_members(example_tree, inherited_members)

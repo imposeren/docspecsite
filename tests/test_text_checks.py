@@ -68,12 +68,12 @@ def write_settings(root: Path, text: str) -> None:
     (root / ProjectConfig.CONFIG_FILE).write_text(text, encoding="utf-8")
 
 
-def test_a_line_at_the_limit_passes(tmp_path: Path):
+def test_line_at_limit_passes(tmp_path: Path):
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(800)})
     assert find_warnings(tmp_path) == []
 
 
-def test_a_line_over_the_limit_warns_with_the_share_over_the_limit(tmp_path: Path):
+def test_line_over_limit_warns_with_share_over_limit(tmp_path: Path):
     write_doc_at_lines(tmp_path, "behavior/commands/check.md", {39: make_line(1674)})
     assert find_warnings(tmp_path) == [
         (
@@ -87,7 +87,7 @@ def test_a_line_over_the_limit_warns_with_the_share_over_the_limit(tmp_path: Pat
     ("length", "share"),
     [(1599, "99% over the limit of 800"), (805, "just over the limit of 800")],
 )
-def test_the_share_is_rounded_down_and_under_one_percent_is_just_over(tmp_path: Path, length: int, share: str):
+def test_share_is_rounded_down_and_under_one_percent_is_just_over(tmp_path: Path, length: int, share: str):
     write_doc_at_lines(
         tmp_path, "guides/setup.md", {SHORT_FIRST_BODY_LINE_NUMBER: make_line(length)}, **SHORT_FRONT_MATTER
     )
@@ -99,7 +99,7 @@ def test_the_share_is_rounded_down_and_under_one_percent_is_just_over(tmp_path: 
     ]
 
 
-def test_a_limit_setting_changes_the_limit(tmp_path: Path):
+def test_limit_setting_changes_limit(tmp_path: Path):
     write_settings(tmp_path, "[check.warnings.text.line_length]\nlimit = 100\n")
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(101)})
     assert find_warnings(tmp_path) == [
@@ -114,7 +114,7 @@ def test_a_limit_setting_changes_the_limit(tmp_path: Path):
     "prefix",
     [pytest.param("# ", id="heading"), pytest.param("- ", id="list item"), pytest.param("> ", id="block quote")],
 )
-def test_a_heading_list_item_and_block_quote_line_are_measured_without_their_marks(tmp_path: Path, prefix: str):
+def test_heading_list_item_and_block_quote_line_are_measured_without_their_marks(tmp_path: Path, prefix: str):
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: prefix + make_line(900)})
     assert find_warnings(tmp_path) == [
         (
@@ -124,7 +124,7 @@ def test_a_heading_list_item_and_block_quote_line_are_measured_without_their_mar
     ]
 
 
-def test_every_line_of_a_paragraph_is_measured_on_its_own(tmp_path: Path):
+def test_every_line_of_paragraph_is_measured_on_its_own(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -138,7 +138,7 @@ def test_every_line_of_a_paragraph_is_measured_on_its_own(tmp_path: Path):
 
 
 @pytest.mark.parametrize("line_break", [pytest.param("\\", id="backslash"), pytest.param("  ", id="two spaces")])
-def test_a_hard_line_break_ends_a_measured_line(tmp_path: Path, line_break: str):
+def test_hard_line_break_ends_measured_line(tmp_path: Path, line_break: str):
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -147,13 +147,13 @@ def test_a_hard_line_break_ends_a_measured_line(tmp_path: Path, line_break: str)
     assert find_warnings(tmp_path) == []
 
 
-def test_a_link_target_does_not_count(tmp_path: Path):
+def test_link_target_does_not_count(tmp_path: Path):
     link = "[here](https://example.com/" + "t" * 580 + ")"  # 4 characters of text, a target of 600
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(496 + len(link), link)})
     assert find_warnings(tmp_path) == []
 
 
-def test_a_code_span_counts(tmp_path: Path):
+def test_code_span_counts(tmp_path: Path):
     code_span = "`" + "c" * 600 + "`"
     write_doc_at_lines(
         tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(300 + len(code_span), code_span)}
@@ -186,7 +186,7 @@ def test_image_alt_text_counts_without_its_marks_and_link_targets(tmp_path: Path
     assert find_warnings(tmp_path) == []
 
 
-def test_the_address_of_an_autolink_counts(tmp_path: Path):
+def test_address_of_autolink_counts(tmp_path: Path):
     autolink = "<https://example.com/" + "t" * 480 + ">"  # an address of 500 characters
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(400 + len(autolink), autolink)})
     assert find_warnings(tmp_path) == [
@@ -211,7 +211,7 @@ def test_inline_html_counts_as_written_on_each_of_its_lines(tmp_path: Path):
     ]
 
 
-def test_a_code_span_over_a_line_break_counts_on_the_line_it_starts_on_and_the_text_after_it_on_the_next(
+def test_code_span_over_line_break_counts_on_line_it_starts_on_and_text_after_it_on_next(
     tmp_path: Path,
 ):
     write_doc_at_lines(
@@ -236,7 +236,7 @@ def test_a_code_span_over_a_line_break_counts_on_the_line_it_starts_on_and_the_t
     ]
 
 
-def test_a_table_row_is_not_measured_as_a_line(tmp_path: Path):
+def test_table_row_is_not_measured_as_line(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -260,7 +260,7 @@ def test_a_table_row_is_not_measured_as_a_line(tmp_path: Path):
         ),
     ],
 )
-def test_parts_a_reader_does_not_see_as_lines_are_not_measured(tmp_path: Path, file_text: str):
+def test_parts_reader_does_not_see_as_lines_are_not_measured(tmp_path: Path, file_text: str):
     add_files(tmp_path, {"docs/guides/setup.md": file_text.encode()})
     assert find_warnings(tmp_path) == []
 
@@ -279,7 +279,7 @@ def test_length_counts_characters_not_bytes(tmp_path: Path):
     ("start_text", "line_number"),
     [pytest.param("", 3, id="no front matter"), pytest.param("---\ntitle: [\n---\n\n", 7, id="invalid YAML")],
 )
-def test_a_doc_whose_front_matter_does_not_load_is_measured_on_its_file_lines(
+def test_doc_whose_front_matter_does_not_load_is_measured_on_its_file_lines(
     tmp_path: Path, start_text: str, line_number: int
 ):
     add_files(tmp_path, {"docs/guides/setup.md": f"{start_text}# Setup\n\n{make_line(900)}\n".encode()})
@@ -291,7 +291,7 @@ def test_a_doc_whose_front_matter_does_not_load_is_measured_on_its_file_lines(
     ]
 
 
-def test_a_cell_at_the_limit_passes(tmp_path: Path):
+def test_cell_at_limit_passes(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -304,7 +304,7 @@ def test_a_cell_at_the_limit_passes(tmp_path: Path):
     assert find_warnings(tmp_path) == []
 
 
-def test_a_cell_over_the_limit_warns_on_the_line_of_its_row(tmp_path: Path):
+def test_cell_over_limit_warns_on_line_of_its_row(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "architecture/statuses.md",
@@ -318,7 +318,7 @@ def test_a_cell_over_the_limit_warns_on_the_line_of_its_row(tmp_path: Path):
     ]
 
 
-def test_a_cell_one_character_over_the_limit_warns_just_over(tmp_path: Path):
+def test_cell_one_character_over_limit_warns_just_over(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -337,7 +337,7 @@ def test_a_cell_one_character_over_the_limit_warns_just_over(tmp_path: Path):
     ]
 
 
-def test_a_row_with_two_cells_over_the_limit_gets_a_warning_for_each_on_its_line(tmp_path: Path):
+def test_row_with_two_cells_over_limit_gets_warning_for_each_on_its_line(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -356,7 +356,7 @@ def test_a_row_with_two_cells_over_the_limit_gets_a_warning_for_each_on_its_line
     ]
 
 
-def test_spaces_around_a_cell_do_not_count(tmp_path: Path):
+def test_spaces_around_cell_do_not_count(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -369,7 +369,7 @@ def test_spaces_around_a_cell_do_not_count(tmp_path: Path):
     assert find_warnings(tmp_path) == []
 
 
-def test_a_header_cell_is_measured(tmp_path: Path):
+def test_header_cell_is_measured(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -387,7 +387,7 @@ def test_a_header_cell_is_measured(tmp_path: Path):
     ]
 
 
-def test_an_empty_cell_keeps_the_column_numbers(tmp_path: Path):
+def test_empty_cell_keeps_column_numbers(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -405,7 +405,7 @@ def test_an_empty_cell_keeps_the_column_numbers(tmp_path: Path):
     ]
 
 
-def test_a_link_target_in_a_cell_does_not_count(tmp_path: Path):
+def test_link_target_in_cell_does_not_count(tmp_path: Path):
     link = "[here](https://example.com/" + "t" * 280 + ")"  # 4 characters of text, a target of 300
     write_doc_at_lines(
         tmp_path,
@@ -419,7 +419,7 @@ def test_a_link_target_in_a_cell_does_not_count(tmp_path: Path):
     assert find_warnings(tmp_path) == []
 
 
-def test_a_doc_at_the_size_limit_passes(tmp_path: Path):
+def test_doc_at_size_limit_passes(tmp_path: Path):
     write_doc_of_size(tmp_path, "guides/big.md", 30000)
     assert find_warnings(tmp_path) == []
 
@@ -431,14 +431,14 @@ def test_a_doc_at_the_size_limit_passes(tmp_path: Path):
         ("guides/big.md", 30100, "just over the limit of 30000"),
     ],
 )
-def test_a_doc_over_the_size_limit_warns_without_a_line_number(tmp_path: Path, path: str, size_chars: int, share: str):
+def test_doc_over_size_limit_warns_without_line_number(tmp_path: Path, path: str, size_chars: int, share: str):
     write_doc_of_size(tmp_path, path, size_chars)
     assert find_warnings(tmp_path) == [
         f"warning(level=2): doc.size: docs/{path}: doc of {size_chars} characters, {share}"
     ]
 
 
-def test_front_matter_and_code_blocks_count_toward_the_size(tmp_path: Path):
+def test_front_matter_and_code_blocks_count_toward_size(tmp_path: Path):
     front_matter_text = "---\nsummary: " + make_line(4982) + "\n---\n"  # 5000 characters
     code_block_text = "```\n" + "code line\n" * 599 + "```\n"  # about 6000 characters
     write_doc_of_size(tmp_path, "guides/big.md", 31000, front_matter_text + code_block_text)  # and 20000 of text
@@ -447,7 +447,7 @@ def test_front_matter_and_code_blocks_count_toward_the_size(tmp_path: Path):
     ]
 
 
-def test_the_size_warning_comes_before_the_line_warnings_of_its_doc(tmp_path: Path):
+def test_size_warning_comes_before_line_warnings_of_its_doc(tmp_path: Path):
     write_doc_of_size(tmp_path, "guides/big.md", 31000, "# Big\n\n" + make_line(900) + "\n\n")
     assert find_warnings(tmp_path) == [
         "warning(level=2): doc.size: docs/guides/big.md: doc of 31000 characters, 3% over the limit of 30000",
@@ -455,17 +455,17 @@ def test_the_size_warning_comes_before_the_line_warnings_of_its_doc(tmp_path: Pa
     ]
 
 
-def test_a_long_line_with_one_sentence_passes(tmp_path: Path):
+def test_long_line_with_one_sentence_passes(tmp_path: Path):
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(399) + "."})
     assert find_warnings(tmp_path) == []
 
 
-def test_two_sentences_on_a_line_at_the_limit_pass(tmp_path: Path):
+def test_two_sentences_on_line_at_limit_pass(tmp_path: Path):
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(120, " It ends here. Then ")})
     assert find_warnings(tmp_path) == []
 
 
-def test_two_sentences_on_a_line_one_character_over_the_limit_warn(tmp_path: Path):
+def test_two_sentences_on_line_one_character_over_limit_warn(tmp_path: Path):
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(121, " It ends here. Then ")})
     assert find_warnings(tmp_path) == [
         (
@@ -475,7 +475,7 @@ def test_two_sentences_on_a_line_one_character_over_the_limit_warn(tmp_path: Pat
     ]
 
 
-def test_a_long_line_with_three_sentences_warns(tmp_path: Path):
+def test_long_line_with_three_sentences_warns(tmp_path: Path):
     write_doc_at_lines(tmp_path, "behavior/site.md", {55: make_line(412, " It ends here. Then it ends again. Then ")})
     assert find_warnings(tmp_path) == [
         (
@@ -496,7 +496,7 @@ def test_a_long_line_with_three_sentences_warns(tmp_path: Path):
         pytest.param("It ends here. [a link](x.md)", 8, id="link"),  # the brackets and "(x.md)"
     ],
 )
-def test_a_sentence_end_is_found(tmp_path: Path, middle: str, hidden_length: int):
+def test_sentence_end_is_found(tmp_path: Path, middle: str, hidden_length: int):
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -536,7 +536,7 @@ def test_no_sentence_end_is_counted(tmp_path: Path, middle: str):
 
 
 @pytest.mark.parametrize("end", [".", ".)", "._"])
-def test_the_end_of_the_last_sentence_is_not_counted(tmp_path: Path, end: str):
+def test_end_of_last_sentence_is_not_counted(tmp_path: Path, end: str):
     # without the default's spaces after the end mark, the line's final period matches too; no letter, digit or code
     # span follows it
     write_settings(tmp_path, '[check.warnings.text.sentences_per_line]\nsentence_end = "\\\\S[.?!]"\n')
@@ -559,7 +559,7 @@ def test_the_end_of_the_last_sentence_is_not_counted(tmp_path: Path, end: str):
         ),
     ],
 )
-def test_a_bold_label_at_the_start_of_the_line_is_not_a_sentence(tmp_path: Path, start: str, settings_text: str):
+def test_bold_label_at_start_of_line_is_not_sentence(tmp_path: Path, start: str, settings_text: str):
     write_settings(tmp_path, settings_text)
     visible_start_length = len(start.replace("**", ""))
     write_doc_at_lines(
@@ -570,7 +570,7 @@ def test_a_bold_label_at_the_start_of_the_line_is_not_a_sentence(tmp_path: Path,
     assert find_warnings(tmp_path) == []
 
 
-def test_the_sentence_ends_in_a_bold_run_in_the_middle_of_a_line_are_counted(tmp_path: Path):
+def test_sentence_ends_in_bold_run_in_middle_of_line_are_counted(tmp_path: Path):
     # the two pairs of asterisks make the source 4 characters longer than the visible text
     write_doc_at_lines(
         tmp_path,
@@ -587,7 +587,7 @@ def test_the_sentence_ends_in_a_bold_run_in_the_middle_of_a_line_are_counted(tmp
 
 
 @pytest.mark.parametrize("entry", ["approx.", "approx"])
-def test_a_project_adds_an_abbreviation(tmp_path: Path, entry: str):
+def test_project_adds_abbreviation(tmp_path: Path, entry: str):
     write_settings(tmp_path, f'[check.warnings.text.sentences_per_line]\nextra_abbreviations = ["{entry}"]\n')
     write_doc_at_lines(
         tmp_path,
@@ -597,7 +597,7 @@ def test_a_project_adds_an_abbreviation(tmp_path: Path, entry: str):
     assert find_warnings(tmp_path) == []
 
 
-def test_without_the_setting_the_abbreviation_ends_a_sentence(tmp_path: Path):
+def test_without_setting_abbreviation_ends_sentence(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -612,7 +612,7 @@ def test_without_the_setting_the_abbreviation_ends_a_sentence(tmp_path: Path):
     ]
 
 
-def test_a_project_replaces_the_sentence_end(tmp_path: Path):
+def test_project_replaces_sentence_end(tmp_path: Path):
     write_settings(tmp_path, '[check.warnings.text.sentences_per_line]\nsentence_end = "\\\\S;\\\\s+"\n')
     write_doc_at_lines(
         tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(SENTENCE_CHECK_LINE_LENGTH, " one; two ")}
@@ -633,7 +633,7 @@ def test_a_project_replaces_the_sentence_end(tmp_path: Path):
         pytest.param("\\\\S[.?!]\\\\s+\\\\w", " e.g. a list ", id="sentence end that takes the next letter"),
     ],
 )
-def test_abbreviations_apply_to_a_replaced_sentence_end(tmp_path: Path, sentence_end: str, middle: str):
+def test_abbreviations_apply_to_replaced_sentence_end(tmp_path: Path, sentence_end: str, middle: str):
     write_settings(tmp_path, f'[check.warnings.text.sentences_per_line]\nsentence_end = "{sentence_end}"\n')
     write_doc_at_lines(
         tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(SENTENCE_CHECK_LINE_LENGTH, middle)}
@@ -641,7 +641,7 @@ def test_abbreviations_apply_to_a_replaced_sentence_end(tmp_path: Path, sentence
     assert find_warnings(tmp_path) == []
 
 
-def test_sentence_ends_that_share_a_letter_of_a_replaced_sentence_end_are_all_counted(tmp_path: Path):
+def test_sentence_ends_that_share_letter_of_replaced_sentence_end_are_all_counted(tmp_path: Path):
     write_settings(tmp_path, '[check.warnings.text.sentences_per_line]\nsentence_end = "\\\\w[.?!]\\\\s+\\\\w"\n')
     write_doc_at_lines(
         tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(SENTENCE_CHECK_LINE_LENGTH, " x. y. z ")}
@@ -655,7 +655,7 @@ def test_sentence_ends_that_share_a_letter_of_a_replaced_sentence_end_are_all_co
     ]
 
 
-def test_sentences_in_a_table_cell_are_not_counted(tmp_path: Path):
+def test_sentences_in_table_cell_are_not_counted(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "guides/setup.md",
@@ -670,7 +670,7 @@ def test_sentences_in_a_table_cell_are_not_counted(tmp_path: Path):
     assert find_warnings(tmp_path) == []
 
 
-def test_strict_fails_on_a_table_cell_warning_of_level_1(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+def test_strict_fails_on_table_cell_warning_of_level_1(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
     write_guides(docs_tree)
     write_doc_at_lines(
         docs_tree,
@@ -692,7 +692,7 @@ def test_strict_fails_on_a_table_cell_warning_of_level_1(docs_tree: Path, capsys
     )
 
 
-def test_a_big_doc_does_not_fail_with_fail_on_3(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+def test_big_doc_does_not_fail_with_fail_on_3(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
     write_guides(docs_tree)
     write_settings(docs_tree, "[check]\nfail_on = 3\n")
     write_doc_of_size(
@@ -705,7 +705,7 @@ def test_a_big_doc_does_not_fail_with_fail_on_3(docs_tree: Path, capsys: pytest.
     )
 
 
-def test_a_pair_inside_a_pair_warns(tmp_path: Path):
+def test_pair_inside_pair_warns(tmp_path: Path):
     write_doc_at_lines(tmp_path, "x.md", {20: "A sentence (with an aside (and a second one) in it) ends here"})
     assert find_warnings(tmp_path) == [
         (
@@ -733,7 +733,7 @@ def test_no_nested_parenthesis_is_found(tmp_path: Path, line: str):
     assert find_warnings(tmp_path) == []
 
 
-def test_a_pair_inside_a_table_cell_warns(tmp_path: Path):
+def test_pair_inside_table_cell_warns(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "x.md",
@@ -748,7 +748,7 @@ def test_a_pair_inside_a_table_cell_warns(tmp_path: Path):
     ]
 
 
-def test_a_table_row_gets_one_warning_however_many_cells_hold_inner_pairs(tmp_path: Path):
+def test_table_row_gets_one_warning_however_many_cells_hold_inner_pairs(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "x.md",
@@ -767,7 +767,7 @@ def test_a_table_row_gets_one_warning_however_many_cells_hold_inner_pairs(tmp_pa
     ]
 
 
-def test_a_line_gets_one_warning_however_many_inner_pairs(tmp_path: Path):
+def test_line_gets_one_warning_however_many_inner_pairs(tmp_path: Path):
     write_doc_at_lines(tmp_path, "x.md", {7: "A (b (c) and (d) and (e)) f"}, **SHORT_FRONT_MATTER)
     assert find_warnings(tmp_path) == [
         (
@@ -807,12 +807,12 @@ def test_a_line_gets_one_warning_however_many_inner_pairs(tmp_path: Path):
         ),
     ],
 )
-def test_a_line_over_a_limit_with_a_nested_pair_gets_both_warnings(tmp_path: Path, line: str, warnings: list[str]):
+def test_line_over_limit_with_nested_pair_gets_both_warnings(tmp_path: Path, line: str, warnings: list[str]):
     write_doc_at_lines(tmp_path, "x.md", {7: line}, **SHORT_FRONT_MATTER)
     assert find_warnings(tmp_path) == warnings
 
 
-def test_a_cell_over_the_limit_with_a_nested_pair_gets_both_warnings(tmp_path: Path):
+def test_cell_over_limit_with_nested_pair_gets_both_warnings(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "x.md",
@@ -831,7 +831,7 @@ def test_a_cell_over_the_limit_with_a_nested_pair_gets_both_warnings(tmp_path: P
     ]
 
 
-def test_an_outer_pair_closed_on_a_later_line_is_named_by_its_lines(tmp_path: Path):
+def test_outer_pair_closed_on_later_line_is_named_by_its_lines(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "x.md",
@@ -845,7 +845,7 @@ def test_an_outer_pair_closed_on_a_later_line_is_named_by_its_lines(tmp_path: Pa
     ]
 
 
-def test_an_unclosed_outer_parenthesis_runs_to_the_end_of_its_text_block(tmp_path: Path):
+def test_unclosed_outer_parenthesis_runs_to_end_of_its_text_block(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "x.md",
@@ -885,12 +885,12 @@ def test_an_unclosed_outer_parenthesis_runs_to_the_end_of_its_text_block(tmp_pat
         ),
     ],
 )
-def test_an_unclosed_parenthesis_ends_with_its_paragraph_or_heading(tmp_path: Path, lines: list[str]):
+def test_unclosed_parenthesis_ends_with_its_paragraph_or_heading(tmp_path: Path, lines: list[str]):
     write_doc_at_lines(tmp_path, "x.md", {FIRST_BODY_LINE_NUMBER + offset: line for offset, line in enumerate(lines)})
     assert find_warnings(tmp_path) == []
 
 
-def test_three_levels_name_the_outermost_parenthesis(tmp_path: Path):
+def test_three_levels_name_outermost_parenthesis(tmp_path: Path):
     write_doc_at_lines(
         tmp_path,
         "x.md",
@@ -920,7 +920,7 @@ def test_parentheses_in_link_text_are_looked_at(tmp_path: Path):
     ]
 
 
-def test_a_nested_parenthesis_fails_with_fail_on_3(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+def test_nested_parenthesis_fails_with_fail_on_3(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
     write_guides(docs_tree)
     write_settings(docs_tree, "[check]\nfail_on = 3\n")
     write_doc_at_lines(
@@ -947,7 +947,7 @@ def test_a_nested_parenthesis_fails_with_fail_on_3(docs_tree: Path, capsys: pyte
         ("text.nested_parentheses", NestedParenthesesCheck),
     ],
 )
-def test_a_text_kind_at_level_0_has_no_part_in_the_text_block_checks(
+def test_text_kind_at_level_0_has_no_part_in_text_block_checks(
     tmp_path: Path, kind_name: str, part_type: type[TextBlockCheck]
 ):
     write_settings(tmp_path, f"[check.warnings.{kind_name}]\nlevel = 0\n")

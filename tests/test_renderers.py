@@ -13,7 +13,7 @@ _RENDERER_CLASSES: dict[SiteRendererName, type[SiteRenderer]] = {
 }
 
 
-def test_stage_file_keeps_each_file_apart_inside_the_staging_dir(tmp_path: Path) -> None:
+def test_stage_file_keeps_each_file_apart_inside_staging_dir(tmp_path: Path) -> None:
     first = stage_file(tmp_path, b"one")
     second = stage_file(tmp_path, b"two")
     assert first != second
@@ -26,7 +26,7 @@ def test_every_renderer_name_loads_its_site_renderer(name: SiteRendererName):
     assert type(SiteRenderer.load(name)) is _RENDERER_CLASSES[name]
 
 
-def test_a_path_that_names_no_site_renderer_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_path_that_names_no_site_renderer_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         SiteRenderer, "IMPORT_PATHS", {SiteRendererName.INTERNAL: "docspecsite.site_renderers:PageCount"}
     )

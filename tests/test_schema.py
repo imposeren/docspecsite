@@ -43,7 +43,7 @@ def test_valid_doc_has_no_problems() -> None:
     assert collect_messages(make_doc("index.md")) == []
 
 
-def test_doc_with_load_error_reports_only_the_error() -> None:
+def test_doc_with_load_error_reports_only_error() -> None:
     broken = Doc("x.md", None, "", 1, "no front matter", 0)
     assert FrontMatterValidator(VOCAB, ADR_PREFIXES).check(broken) == [Problem("x.md", None, "no front matter")]
 
@@ -117,7 +117,7 @@ def test_milestone_and_priority() -> None:
     assert_one(make_doc(milestone="later"), 'unknown milestone "later"')
 
 
-def test_a_null_milestone_or_priority_is_still_a_problem() -> None:
+def test_null_milestone_or_priority_is_still_problem() -> None:
     fields = make_doc().front_matter or {}
     assert_one(Doc("meta/x.md", {**fields, "milestone": None}, "", 1, None, 0), 'unknown milestone "None"')
     assert_one(Doc("meta/x.md", {**fields, "priority": None}, "", 1, None, 0), '"priority" must be one of')
@@ -208,7 +208,7 @@ def test_adr_names_with_known_prefixes(path: str) -> None:
         "notes.md",
     ],
 )
-def test_adr_names_need_a_known_prefix(name: str) -> None:
+def test_adr_names_need_known_prefix(name: str) -> None:
     assert_one(
         make_doc(f"architecture/decisions/{name}", decision="accepted", date="2026-11-18"),
         "ADR file name must be <PREFIX>-NNNN-<slug>.md with PREFIX one of: BASE, DSS",
@@ -275,7 +275,7 @@ def test_status_values_are_valid() -> None:
 
 
 @pytest.mark.parametrize("status", ["draft", "parked-draft"])
-def test_single_only_status_in_a_list(status: str):
+def test_single_only_status_in_list(status: str):
     checked = make_doc(status=[status, "specified"])
     assert collect_messages(checked) == [f'"{status}" is combined with other statuses in "status"']
     assert collect_hints(checked) == [
@@ -334,16 +334,16 @@ def make_scenario_doc(**front_matter: object) -> Doc:
     return make_doc("scenarios/import.md", **fields)
 
 
-def test_an_agreed_scenario_doc_without_a_status_passes() -> None:
+def test_agreed_scenario_doc_without_status_passes() -> None:
     assert collect_problems(make_scenario_doc()) == []
 
 
 @pytest.mark.parametrize("status", ["draft", ["draft"], "parked-draft", ["parked-draft"], "deprecated"])
-def test_a_scenario_doc_may_be_a_draft_deprecated_or_a_redirect(status: object):
+def test_scenario_doc_may_be_draft_deprecated_or_redirect(status: object):
     assert collect_problems(make_scenario_doc(status=status)) == []
 
 
-def test_a_redirect_scenario_doc_passes() -> None:
+def test_redirect_scenario_doc_passes() -> None:
     redirect = make_scenario_doc(status="redirect", redirect_kind="removed", reason="Gone.")
     assert collect_problems(redirect) == []
 
@@ -370,12 +370,12 @@ def test_a_redirect_scenario_doc_passes() -> None:
         ),
     ],
 )
-def test_a_status_hint_in_a_scenario_doc_keeps_the_ignored_values(status: list[str], hints: list[str]) -> None:
+def test_status_hint_in_scenario_doc_keeps_ignored_values(status: list[str], hints: list[str]) -> None:
     problems = collect_problems(make_scenario_doc(status=status))
     assert [p.hint for p in problems if not p.is_warning] == hints
 
 
-def test_an_implemented_status_gives_one_warning() -> None:
+def test_implemented_status_gives_one_warning() -> None:
     problems = collect_problems(make_scenario_doc(status="implemented"))
     assert [(p.path, p.line_number, p.kind_name, p.level, p.message) for p in problems] == [
         ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, None, IGNORED_IMPLEMENTED_MESSAGE)
@@ -385,7 +385,7 @@ def test_an_implemented_status_gives_one_warning() -> None:
 @pytest.mark.parametrize(
     "status", [["implemented"], ["implemented", "changed"], ["draft", "implemented"], ["implemented", "implemented"]]
 )
-def test_an_implemented_status_in_a_list_gives_one_warning(status: list[str]) -> None:
+def test_implemented_status_in_list_gives_one_warning(status: list[str]) -> None:
     problems = collect_problems(make_scenario_doc(status=status))
     assert [(p.path, p.line_number, p.kind_name, p.level, p.message) for p in problems] == [
         ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, None, IGNORED_IMPLEMENTED_MESSAGE)
@@ -393,12 +393,12 @@ def test_an_implemented_status_in_a_list_gives_one_warning(status: list[str]) ->
 
 
 @pytest.mark.parametrize("status", ["specified", "changed", ["specified", "changed"]])
-def test_other_build_statuses_are_ignored_without_a_warning(status: object) -> None:
+def test_other_build_statuses_are_ignored_without_warning(status: object) -> None:
     assert collect_problems(make_scenario_doc(status=status)) == []
 
 
 @pytest.mark.parametrize("raw_status", [None, []])
-def test_a_status_written_with_no_value_is_still_a_problem(raw_status: object) -> None:
+def test_status_written_with_no_value_is_still_problem(raw_status: object) -> None:
     def collect_written_messages(path: str) -> list[str]:
         fields = make_doc(path, related=["behavior/import.md"]).front_matter or {}
         return collect_messages(Doc(path, {**fields, "status": raw_status}, "", 1, None, 0))
@@ -408,11 +408,11 @@ def test_a_status_written_with_no_value_is_still_a_problem(raw_status: object) -
     assert collect_written_messages("scenarios/import.md") == expected
 
 
-def test_a_milestone_and_a_priority_in_a_scenario_doc_are_ignored() -> None:
+def test_milestone_and_priority_in_scenario_doc_are_ignored() -> None:
     assert collect_problems(make_scenario_doc(milestone="someday", priority="high")) == []
 
 
-def test_the_directory_decides_the_layer_of_a_scenario_doc() -> None:
+def test_directory_decides_layer_of_scenario_doc() -> None:
     problems = collect_problems(make_scenario_doc(status="implemented", layer="behavior"))
     assert [(p.path, p.line_number, p.kind_name, p.message) for p in problems] == [
         ("scenarios/import.md", 1, None, 'layer "behavior" does not match the directory (expected "scenarios")'),
@@ -420,29 +420,29 @@ def test_the_directory_decides_the_layer_of_a_scenario_doc() -> None:
     ]
 
 
-def test_docs_of_other_layers_still_need_a_status() -> None:
+def test_docs_of_other_layers_still_need_status() -> None:
     assert_one(make_doc("behavior/import.md", status=None), 'missing required field "status"')
 
 
 @pytest.mark.parametrize("path", ["behavior/glossary.md", "scenarios/glossary.md"])
-def test_an_implemented_status_in_a_glossary_gives_one_warning(path: str):
+def test_implemented_status_in_glossary_gives_one_warning(path: str):
     problems = collect_problems(make_doc(path, status="implemented"))
     assert [(p.path, p.line_number, p.kind_name, p.level, p.message) for p in problems] == [
         (path, 1, WarningKindName.IGNORED_BUILD_STATUS, None, IGNORED_IMPLEMENTED_MESSAGE)
     ]
 
 
-def test_other_values_in_a_glossary_are_ignored_without_a_warning():
+def test_other_values_in_glossary_are_ignored_without_warning():
     glossary = make_doc("behavior/glossary.md", status="specified", milestone="someday", priority="high")
     problems = collect_problems(glossary)
     assert problems == []
 
 
 @pytest.mark.parametrize("path", ["architecture/glossary.md", "behavior/glossary/sub/terms.md"])
-def test_an_agreed_glossary_without_a_status_passes(path: str):
+def test_agreed_glossary_without_status_passes(path: str):
     problems = collect_problems(make_doc(path, status=None))
     assert problems == []
 
 
-def test_a_doc_whose_name_only_starts_with_glossary_still_needs_a_status():
+def test_doc_whose_name_only_starts_with_glossary_still_needs_status():
     assert_one(make_doc("behavior/glossary-old.md", status=None), 'missing required field "status"')

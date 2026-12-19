@@ -93,12 +93,12 @@ def test_section_note_does_not_cover_subsections() -> None:
     ]
 
 
-def test_later_level_one_heading_is_a_section() -> None:
+def test_later_level_one_heading_is_section() -> None:
     body = "# Import\n\nText.\n\n# Export\n\n> **Not built yet.**\n"
     assert check_doc(body, ["implemented", "specified"]) == []
 
 
-def test_heading_before_title_is_a_section() -> None:
+def test_heading_before_title_is_section() -> None:
     body = "## Intro\n\n> **Not built yet.**\n\n# Import\n\nText.\n"
     assert check_doc(body, ["implemented", "specified"]) == []
 
@@ -137,7 +137,7 @@ def test_status_note_under_title_gives_one_problem() -> None:
     ]
 
 
-def test_title_note_does_not_give_a_status() -> None:
+def test_title_note_does_not_give_status() -> None:
     assert check_doc("# Import\n\n> **Not built yet.**\n", ["implemented", "specified"]) == [
         (
             12,
@@ -162,7 +162,7 @@ def test_rejected_status_is_skipped(status: object) -> None:
     assert check_doc("# I\n\n## A\n\n> **Not built yet.**\n", status) == []
 
 
-def test_note_further_down_a_section_is_ordinary_text() -> None:
+def test_note_further_down_section_is_ordinary_text() -> None:
     assert check_doc("# I\n\n## A\n\nText.\n\n> **Not built yet.**\n", "implemented") == []
 
 
@@ -175,7 +175,7 @@ def test_status_note_after_other_note_counts() -> None:
     assert check_doc(body, ["implemented", "specified"]) == []
 
 
-def test_note_after_paragraph_is_not_a_status_note() -> None:
+def test_note_after_paragraph_is_not_status_note() -> None:
     [(line, message, hint)] = check_doc(
         "# I\n\n## Import\n\nText.\n\n> **Not built yet.**\n", ["implemented", "specified"]
     )
@@ -206,13 +206,13 @@ def test_unknown_label_passes() -> None:
 
 
 @pytest.mark.parametrize(("path", "status"), [("scenarios/import.md", "draft"), ("behavior/glossary.md", "specified")])
-def test_status_notes_in_a_doc_without_a_build_status_are_ordinary_notes(path: str, status: str):
+def test_status_notes_in_doc_without_build_status_are_ordinary_notes(path: str, status: str):
     doc = make_doc(path, "# Import\n\n> **Built.**\n\n## Export\n\n> **Not built yet.**\n", 10, status=status)
     problems = StatusNoteCheck(STATUS_NOTES).check(doc)
     assert problems == []
 
 
-def test_a_status_note_in_a_scenario_doc_with_ignored_statuses_is_ordinary() -> None:
+def test_status_note_in_scenario_doc_with_ignored_statuses_is_ordinary() -> None:
     body = "# Import\n\n## Export\n\n> **Changed, not built yet.**\n"
     doc = make_doc("scenarios/import.md", body, 10, status=["implemented", "changed"])
     assert StatusNoteCheck(STATUS_NOTES).check(doc) == []

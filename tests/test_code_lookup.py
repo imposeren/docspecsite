@@ -152,7 +152,7 @@ def _look_up(root: Path, owner_path: str, name: RoleName, content: str) -> RoleL
         ("example.ui", RoleName.DATA, ".Shape", _WIDGETS_SHAPE, _NOT_FOUND),
     ],
 )
-def test_a_role_finds_its_target_as_sphinx_does(
+def test_role_finds_its_target_as_sphinx_does(
     example_tree: Path, owner_path: str, name: RoleName, content: str, widgets_source: str | None, expected: RoleLookup
 ) -> None:
     write_example_ui(example_tree, "", widgets_source)
@@ -166,9 +166,7 @@ def test_a_role_finds_its_target_as_sphinx_does(
         (RoleName.ATTR, ".attempt", RoleLookup(("example.build.SiteBuilder.attempt",))),
     ],
 )
-def test_a_role_finds_a_kind_after_or_else(
-    example_tree: Path, name: RoleName, content: str, expected: RoleLookup
-) -> None:
+def test_role_finds_kind_after_or_else(example_tree: Path, name: RoleName, content: str, expected: RoleLookup) -> None:
     remove_fast_builder(example_tree)  # the examples of "The kinds after "or else"" have no subclass
     assert _look_up(example_tree, "example.ui", name, content) == expected
 
@@ -181,7 +179,7 @@ def test_a_role_finds_a_kind_after_or_else(
         ("example.build.FastBuilder.__init__", RoleLookup(("example.build.FastBuilder",))),
     ],
 )
-def test_without_inherited_members_a_member_is_found_only_where_it_is_defined(
+def test_without_inherited_members_member_is_found_only_where_it_is_defined(
     example_tree: Path, content: str, expected: RoleLookup
 ) -> None:
     set_inherited_members(example_tree, "none")
@@ -204,7 +202,7 @@ def _check_role(root: Path, role: str, widgets_source: str | None = None) -> lis
         ":meth:`example.build.FastBuilder.attempt`",
     ],
 )
-def test_the_code_check_passes_a_role_the_site_finds(example_tree: Path, role: str) -> None:
+def test_code_check_passes_role_site_finds(example_tree: Path, role: str) -> None:
     assert _check_role(example_tree, role) == []
 
 
@@ -217,13 +215,13 @@ def test_the_code_check_passes_a_role_the_site_finds(example_tree: Path, role: s
         ":meth:`example.build.BuildError.add_note`",
     ],
 )
-def test_the_code_check_reports_a_target_the_site_does_not_find(example_tree: Path, role: str):
+def test_code_check_reports_target_site_does_not_find(example_tree: Path, role: str):
     assert _check_role(example_tree, role) == [
         f'src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: unknown code element: "{role}"'
     ]
 
 
-def test_the_code_check_warns_about_several_matching_elements(example_tree: Path) -> None:
+def test_code_check_warns_about_several_matching_elements(example_tree: Path) -> None:
     expected = (
         f"warning(level=1): code.ambiguous_role: src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: "
         'more than one code element for ".SiteBuilder": '
@@ -232,7 +230,7 @@ def test_the_code_check_warns_about_several_matching_elements(example_tree: Path
     assert _check_role(example_tree, ":class:`.SiteBuilder`", EXAMPLE_WIDGETS_SITE_BUILDER) == [expected]
 
 
-def test_the_code_check_warns_about_an_inherited_member_among_several_matches(example_tree: Path) -> None:
+def test_code_check_warns_about_inherited_member_among_several_matches(example_tree: Path) -> None:
     expected = (
         f"warning(level=1): code.ambiguous_role: src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: "
         'more than one code element for ".attempt": '
@@ -241,7 +239,7 @@ def test_the_code_check_warns_about_an_inherited_member_among_several_matches(ex
     assert _check_role(example_tree, ":meth:`.attempt`") == [expected]
 
 
-def test_without_inherited_members_one_at_the_inheriting_class_is_a_problem_in_the_code_check(
+def test_without_inherited_members_one_at_inheriting_class_is_problem_in_code_check(
     example_tree: Path,
 ) -> None:
     set_inherited_members(example_tree, "none")
@@ -253,13 +251,13 @@ def test_without_inherited_members_one_at_the_inheriting_class_is_a_problem_in_t
     ]
 
 
-def test_the_check_finds_an_inherited_member_for_a_code_link(example_tree: Path):
+def test_check_finds_inherited_member_for_code_link(example_tree: Path):
     write_doc(example_tree, "architecture/build.md", "# Build\n\n[attempt](code:example.build.FastBuilder.attempt)\n")
     problems = Checker(example_tree).run()
     assert [p for p in problems if isinstance(p, Problem) and p.path == "architecture/build.md"] == []
 
 
-def test_without_inherited_members_the_check_reports_a_code_link_to_one_at_the_inheriting_class(
+def test_without_inherited_members_check_reports_code_link_to_one_at_inheriting_class(
     example_tree: Path,
 ):
     set_inherited_members(example_tree, "none")
@@ -286,17 +284,17 @@ def test_without_inherited_members_the_check_reports_a_code_link_to_one_at_the_i
         ("[see](code:)", "write a role that names the code element, or remove the link"),
     ],
 )
-def test_a_code_link_in_a_docstring_is_a_problem_in_the_code_check(example_tree: Path, link: str, hint: str) -> None:
+def test_code_link_in_docstring_is_problem_in_code_check(example_tree: Path, link: str, hint: str) -> None:
     assert _check_role(example_tree, link) == [
         (f"src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: {_CODE_LINK_PROBLEM}\n  hint: {hint}")
     ]
 
 
-def test_the_check_without_the_code_check_does_not_look_at_docstrings(example_tree: Path) -> None:
+def test_check_without_code_check_does_not_look_at_docstrings(example_tree: Path) -> None:
     write_example_ui(example_tree, "[the builder](code:example.build.SiteBuilder)")
     problems = Checker(example_tree).run()
     assert [p for p in problems if isinstance(p, Problem) and p.path == "src/example/ui.py"] == []
 
 
-def test_a_link_written_with_the_role_scheme_is_no_role_in_the_code_check(example_tree: Path) -> None:
+def test_link_written_with_role_scheme_is_no_role_in_code_check(example_tree: Path) -> None:
     assert _check_role(example_tree, "[x](role:foo)") == []

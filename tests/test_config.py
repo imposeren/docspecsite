@@ -41,7 +41,7 @@ renderer = "sphinx"
     )
 
 
-def test_status_notes_replace_the_defaults_they_set() -> None:
+def test_status_notes_replace_defaults_they_set() -> None:
     config = ProjectConfig.from_bytes('[status_notes]\nspecified = "Ще не зроблено."\n'.encode())
     assert config.status_notes == {
         "Ще не зроблено.": "specified",
@@ -65,7 +65,7 @@ def test_status_notes_replace_the_defaults_they_set() -> None:
         ),
     ],
 )
-def test_invalid_status_notes_keep_the_defaults(text: str, expected: str) -> None:
+def test_invalid_status_notes_keep_defaults(text: str, expected: str) -> None:
     config = ProjectConfig.from_bytes(text.encode())
     assert config.invalid_values == (expected,)
     assert config.status_notes == STATUS_NOTES
@@ -95,7 +95,7 @@ def test_from_bytes_defaults():
         pytest.param('site = "internal"\n', id="site-not-a-table"),
     ],
 )
-def test_wrong_site_setting_takes_the_sphinx_renderer(text: str):
+def test_wrong_site_setting_takes_sphinx_renderer(text: str):
     assert ProjectConfig.from_bytes(text.encode()).renderer is SiteRendererName.SPHINX
 
 
@@ -108,7 +108,7 @@ def test_adr_prefixes() -> None:
 
 
 @pytest.mark.parametrize("value", ['"BASE"', "{ BASE = 1 }", "3"])
-def test_external_adr_prefixes_must_be_a_list(value: str) -> None:
+def test_external_adr_prefixes_must_be_list(value: str) -> None:
     config = ProjectConfig.from_bytes(f"external_adr_prefixes = {value}\n".encode())
     assert config.external_adr_prefixes == ()
     assert config.problems == ('"external_adr_prefixes" must be a list of capital-letter prefixes',)
@@ -213,7 +213,7 @@ def test_wrong_value_types_are_reported(text: str, expected: str) -> None:
 
 
 @pytest.mark.parametrize("entry", ["/abs/src", "../src", "a/../src", ""])
-def test_code_dirs_outside_the_repo_are_reported(entry: str) -> None:
+def test_code_dirs_outside_repo_are_reported(entry: str) -> None:
     config = ProjectConfig.from_bytes(f'code_dirs = ["src", "{entry}"]\n'.encode())
     assert config.code_dirs == ("src",)
     assert config.problems == (
@@ -290,7 +290,7 @@ def test_from_bytes_records_invalid_toml(data: bytes, detail: str) -> None:
         (b"source_url = 3\n", r'^docspecsite\.toml: "source_url" must be a string$'),
     ],
 )
-def test_require_valid_rejects_a_bad_file(data: bytes, expected: str) -> None:
+def test_require_valid_rejects_bad_file(data: bytes, expected: str) -> None:
     with pytest.raises(ConfigError, match=expected):
         ProjectConfig.from_bytes(data).require_valid()
 
@@ -302,7 +302,7 @@ def test_require_valid_warns_about_unknown_settings() -> None:
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root reads any file")
-def test_load_records_an_unreadable_file(tmp_path: Path) -> None:
+def test_load_records_unreadable_file(tmp_path: Path) -> None:
     config_file = tmp_path / ProjectConfig.CONFIG_FILE
     config_file.write_text('adr_prefix = "APP"\n', encoding="utf-8")
     config_file.chmod(0)
@@ -325,7 +325,7 @@ def test_check_code_components_splits_known_and_unknown() -> None:
 
 
 @pytest.mark.parametrize("sentence_end", ["\\\\b", "$", "x*", "(?=[.])"])
-def test_a_sentence_end_that_matches_the_empty_string_inside_a_line_is_invalid(sentence_end: str):
+def test_sentence_end_that_matches_empty_string_inside_line_is_invalid(sentence_end: str):
     config = ProjectConfig.from_bytes(
         f'[check.warnings.text.sentences_per_line]\nsentence_end = "{sentence_end}"\n'.encode()
     )

@@ -276,13 +276,13 @@ def _commit_two_build_versions(root: Path, old_body: str) -> str:
     return shorten_sha(old_sha)
 
 
-def test_myst_parse_is_the_body_the_parser_copies() -> None:
+def test_myst_parse_is_body_parser_copies() -> None:
     # Pins upstream code DocspecsiteMystParser.parse copies (DSS-0009): on a change, copy the new body and update.
     source = inspect.getsource(MystParser.parse)
     assert hashlib.sha256(source.encode()).hexdigest() == _MYST_PARSE_SHA256
 
 
-def test_the_upstream_code_the_code_reference_copies_is_unchanged() -> None:
+def test_upstream_code_code_reference_copies_is_unchanged() -> None:
     template = Path(autoapi.__file__).parent / "templates/python/class.rst"
     assert hashlib.sha256(template.read_bytes()).hexdigest() == _AUTOAPI_CLASS_TEMPLATE_SHA256
     link_objs = inspect.getsource(autoapi_mapper._link_objs)
@@ -313,21 +313,21 @@ def _list_changed_files(directory: Path, hashes: Mapping[str, str]) -> list[str]
     ]
 
 
-def test_the_upstream_code_markdown_docstrings_rely_on_is_unchanged() -> None:
+def test_upstream_code_markdown_docstrings_rely_on_is_unchanged() -> None:
     assert _list_changed_upstream(_MARKDOWN_DOCSTRING_UPSTREAM_SHA256) == []
 
 
-def test_the_upstream_code_the_code_reference_relies_on_is_unchanged() -> None:
+def test_upstream_code_code_reference_relies_on_is_unchanged() -> None:
     assert _list_changed_upstream(_CODE_REFERENCE_UPSTREAM_SHA256) == []
     assert _list_changed_files(Path(autoapi.__file__).parent / "templates/python", _AUTOAPI_TEMPLATES_SHA256) == []
 
 
-def test_the_upstream_code_the_site_relies_on_is_unchanged() -> None:
+def test_upstream_code_site_relies_on_is_unchanged() -> None:
     assert _list_changed_upstream(_SITE_UPSTREAM_SHA256) == []
     assert _list_changed_files(Path(furo.__file__).parent / "theme/furo", _FURO_TEMPLATES_SHA256) == []
 
 
-def test_sphinx_build_writes_the_latest_doc_pages_with_furo(git_repo: Path, site_dir: Path) -> None:
+def test_sphinx_build_writes_latest_doc_pages_with_furo(git_repo: Path, site_dir: Path) -> None:
     result, messages = _build(git_repo, site_dir)
     assert result.page_count == len(_GIT_REPO_PAGES) + _GIT_REPO_VERSION_PAGE_COUNT
     assert [(count.label, count.count) for count in result.counts] == [
@@ -348,7 +348,7 @@ def test_sphinx_build_writes_the_latest_doc_pages_with_furo(git_repo: Path, site
     assert messages == []
 
 
-def test_each_sphinx_build_works_in_a_new_system_temporary_dir_removed_afterwards(
+def test_each_sphinx_build_works_in_new_system_temporary_dir_removed_afterwards(
     git_repo: Path, site_dir: Path, system_temp_dir: Path, monkeypatch: pytest.MonkeyPatch
 ):
     add_chrome = SphinxSite.add_chrome
@@ -367,7 +367,7 @@ def test_each_sphinx_build_works_in_a_new_system_temporary_dir_removed_afterward
     assert not (git_repo / ".docspecsite-cache/sphinx").exists()
 
 
-def test_a_cache_dir_that_cannot_be_written_only_disables_caching(git_repo: Path, site_dir: Path):
+def test_cache_dir_that_cannot_be_written_only_disables_caching(git_repo: Path, site_dir: Path):
     (git_repo / ".docspecsite-cache").write_text("not a directory", encoding="utf-8")
     result, _ = _build(git_repo, site_dir)
     assert result.page_count == len(_GIT_REPO_PAGES) + _GIT_REPO_VERSION_PAGE_COUNT
@@ -377,7 +377,7 @@ def test_a_cache_dir_that_cannot_be_written_only_disables_caching(git_repo: Path
     assert find_page_count(second_result, PageCountLabel.FROM_CACHE) == 0
 
 
-def test_two_sphinx_builds_of_one_repo_at_the_same_time(git_repo: Path, tmp_path: Path) -> None:
+def test_two_sphinx_builds_of_one_repo_at_same_time(git_repo: Path, tmp_path: Path) -> None:
     # Older versions and a diff, so both builds write and read the same cache entries.
     _commit_two_usage_versions(git_repo, "# Usage\n\nThe old text.\n")
     command = [sys.executable, "-m", "docspecsite.cli", "--repo", str(git_repo), "build", "--renderer", "sphinx"]
@@ -424,7 +424,7 @@ def test_heading_link_uses_both_ids(git_repo: Path, site_dir: Path) -> None:
     assert messages == []
 
 
-def test_a_link_to_a_missing_target_shows_the_marker_and_warns(git_repo: Path, site_dir: Path) -> None:
+def test_link_to_missing_target_shows_marker_and_warns(git_repo: Path, site_dir: Path) -> None:
     _commit_doc(git_repo, "meta/x.md", "# X\n\nSee [gone](missing.md) and [flow](img/flow.png).\n")
     _, messages = _build(git_repo, site_dir)
     page = read_site_file(site_dir, "meta/x.html")
@@ -434,7 +434,7 @@ def test_a_link_to_a_missing_target_shows_the_marker_and_warns(git_repo: Path, s
     assert len([m for m in messages if m.startswith("docs/meta/x.md") and "missing.md" in m]) == 1
 
 
-def test_a_link_to_a_redirect_doc_is_marked_moved(git_repo: Path, site_dir: Path) -> None:
+def test_link_to_redirect_doc_is_marked_moved(git_repo: Path, site_dir: Path) -> None:
     write_doc(git_repo, "meta/new.md", "# New\n")
     write_doc(
         git_repo,
@@ -456,7 +456,7 @@ def test_a_link_to_a_redirect_doc_is_marked_moved(git_repo: Path, site_dir: Path
     assert '<p class="reason">A better name.</p>' in notice
 
 
-def test_an_embedded_image_points_at_the_copied_file(git_repo: Path, site_dir: Path) -> None:
+def test_embedded_image_points_at_copied_file(git_repo: Path, site_dir: Path) -> None:
     (git_repo / "docs/meta/img").mkdir()
     (git_repo / "docs/meta/img/flow.png").write_bytes(b"png")
     _commit_doc(git_repo, "meta/x.md", "# X\n\n![The flow](img/flow.png)\n")
@@ -467,7 +467,7 @@ def test_an_embedded_image_points_at_the_copied_file(git_repo: Path, site_dir: P
     assert messages == []
 
 
-def test_an_embedded_image_address_is_percent_encoded(git_repo: Path, site_dir: Path) -> None:
+def test_embedded_image_address_is_percent_encoded(git_repo: Path, site_dir: Path) -> None:
     (git_repo / "docs/meta/my pic.png").write_bytes(b"png")
     _commit_doc(git_repo, "meta/x.md", "# X\n\n![A pic](my%20pic.png)\n")
     _build(git_repo, site_dir)
@@ -480,7 +480,7 @@ def _find_line_number(root: Path, path: str, start: str) -> int:
     return next(number for number, line in enumerate(lines, 1) if line.startswith(start))
 
 
-def test_a_warning_of_the_documentation_tool_names_the_doc_and_line(git_repo: Path, site_dir: Path) -> None:
+def test_warning_of_documentation_tool_names_doc_and_line(git_repo: Path, site_dir: Path) -> None:
     _commit_doc(git_repo, "meta/x.md", "# X\n\nText.\n\nSee [vocabulary](vocabulary.md#no-such-heading).\n")
     _, messages = _build(git_repo, site_dir)
     line_number = _find_line_number(git_repo, "meta/x.md", "See [vocabulary]")
@@ -489,7 +489,7 @@ def test_a_warning_of_the_documentation_tool_names_the_doc_and_line(git_repo: Pa
     assert not [m for m in messages if ".docspecsite-cache" in m]
 
 
-def test_a_removed_heading_warns_on_the_next_build(git_repo: Path, site_dir: Path) -> None:
+def test_removed_heading_warns_on_next_build(git_repo: Path, site_dir: Path) -> None:
     write_doc(git_repo, "meta/setup.md", "# Setup\n\n## Install\n")
     _commit_doc(git_repo, "meta/x.md", "# X\n\nSee [install](setup.md#install).\n")
     _, first_messages = _build(git_repo, site_dir)
@@ -501,7 +501,7 @@ def test_a_removed_heading_warns_on_the_next_build(git_repo: Path, site_dir: Pat
     assert [m for m in messages if m.startswith("docs/meta/x.md:")] == [f"docs/meta/x.md:{line_number}: {message}"]
 
 
-def test_strict_stops_on_a_warning_of_the_documentation_tool(git_repo: Path, site_dir: Path) -> None:
+def test_strict_stops_on_warning_of_documentation_tool(git_repo: Path, site_dir: Path) -> None:
     _commit_doc(git_repo, "meta/x.md", "# X\n\nSee [vocabulary](vocabulary.md#no-such-heading).\n")
     with pytest.raises(BuildError, match=r"^strict: docs/meta/x\.md:\d+: local id not found"):
         run_build(git_repo, "main", site_dir, renderer=SiteRendererName.SPHINX, is_strict=True)
@@ -524,7 +524,7 @@ def failing_sphinx(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 # before it prints.
 @pytest.mark.filterwarnings("default::docspecsite.errors.InternalErrorWarning")
 @pytest.mark.parametrize("strict_option", [pytest.param([], id="default"), pytest.param(["--strict"], id="strict")])
-def test_a_failure_inside_sphinx_stops_the_build_and_keeps_the_earlier_site(
+def test_failure_inside_sphinx_stops_build_and_keeps_earlier_site(
     git_repo: Path,
     site_dir: Path,
     system_temp_dir: Path,
@@ -547,7 +547,7 @@ def test_a_failure_inside_sphinx_stops_the_build_and_keeps_the_earlier_site(
 
 
 @pytest.mark.usefixtures("failing_sphinx")
-def test_a_failure_inside_sphinx_is_an_internal_error_of_the_build_module(git_repo: Path, site_dir: Path) -> None:
+def test_failure_inside_sphinx_is_internal_error_of_build_module(git_repo: Path, site_dir: Path) -> None:
     with warnings.catch_warnings():
         warnings.simplefilter("default")
         # What PYTHONWARNINGS=error::RuntimeWarning:docspecsite.build sets.
@@ -558,7 +558,7 @@ def test_a_failure_inside_sphinx_is_an_internal_error_of_the_build_module(git_re
 
 
 @pytest.mark.usefixtures("failing_sphinx")
-def test_a_failure_inside_sphinx_names_no_build_directory(git_repo: Path, site_dir: Path) -> None:
+def test_failure_inside_sphinx_names_no_build_directory(git_repo: Path, site_dir: Path) -> None:
     with pytest.warns(InternalErrorWarning) as recorded, pytest.raises(RendererError) as raised:
         run_build(git_repo, "main", site_dir, renderer=SiteRendererName.SPHINX)
     texts = [str(w.message) for w in recorded] + [str(raised.value)]
@@ -567,7 +567,7 @@ def test_a_failure_inside_sphinx_names_no_build_directory(git_repo: Path, site_d
     assert "boom at docs/" in str(recorded[0].message)
 
 
-def test_the_warnings_before_a_failure_inside_sphinx_are_issued(
+def test_warnings_before_failure_inside_sphinx_are_issued(
     git_repo: Path, site_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     add_chrome = SphinxSite.add_chrome
@@ -588,7 +588,7 @@ def test_the_warnings_before_a_failure_inside_sphinx_are_issued(
         run_build(git_repo, "main", site_dir, renderer=SiteRendererName.SPHINX)
 
 
-def test_strict_reports_a_failure_inside_sphinx_after_a_warning_by_its_error_line_alone(
+def test_strict_reports_failure_inside_sphinx_after_warning_by_its_error_line_alone(
     git_repo: Path, site_dir: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ):
     add_chrome = SphinxSite.add_chrome
@@ -609,7 +609,7 @@ def test_strict_reports_a_failure_inside_sphinx_after_a_warning_by_its_error_lin
     assert not site_dir.exists()
 
 
-def test_a_warning_through_a_symlinked_repo_path_names_the_doc(git_repo: Path, tmp_path: Path, site_dir: Path) -> None:
+def test_warning_through_symlinked_repo_path_names_doc(git_repo: Path, tmp_path: Path, site_dir: Path) -> None:
     _commit_doc(git_repo, "meta/x.md", "# X\n\nSee [vocabulary](vocabulary.md#no-such-heading).\n")
     repo_link = tmp_path / "repo-link"
     repo_link.symlink_to(git_repo)
@@ -619,7 +619,7 @@ def test_a_warning_through_a_symlinked_repo_path_names_the_doc(git_repo: Path, t
     assert [m for m in messages if "no-such-heading" in m] == [f"docs/meta/x.md:{line_number}: {message}"]
 
 
-def test_a_repo_without_a_home_doc_is_built_without_a_root_page(git_repo: Path, site_dir: Path) -> None:
+def test_repo_without_home_doc_is_built_without_root_page(git_repo: Path, site_dir: Path) -> None:
     (git_repo / "docs/index.md").unlink()
     make_commit(git_repo, "remove the home doc", "2026-11-03T12:00:00+00:00")
     result, messages = _build(git_repo, site_dir)
@@ -636,7 +636,7 @@ def test_a_repo_without_a_home_doc_is_built_without_a_root_page(git_repo: Path, 
     assert messages == []
 
 
-def test_a_page_that_fails_gets_no_page_and_no_navigation_entry(
+def test_page_that_fails_gets_no_page_and_no_navigation_entry(
     git_repo: Path, site_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _commit_doc(git_repo, "meta/a.md", "# A\n")
@@ -655,7 +655,7 @@ def test_a_page_that_fails_gets_no_page_and_no_navigation_entry(
     assert messages == []
 
 
-def test_a_doc_at_a_reserved_path_of_the_sphinx_renderer_fails(git_repo: Path, site_dir: Path) -> None:
+def test_doc_at_reserved_path_of_sphinx_renderer_fails(git_repo: Path, site_dir: Path) -> None:
     _commit_doc(git_repo, "search.md", "# Search\n")
     result, _ = _build(git_repo, site_dir)
     assert result.errors == (
@@ -665,7 +665,7 @@ def test_a_doc_at_a_reserved_path_of_the_sphinx_renderer_fails(git_repo: Path, s
     assert "<h1>Search" not in read_site_file(site_dir, "search.html")
 
 
-def test_a_copied_file_at_a_generated_path_is_left_out(git_repo: Path, site_dir: Path) -> None:
+def test_copied_file_at_generated_path_is_left_out(git_repo: Path, site_dir: Path) -> None:
     (git_repo / "docs/searchindex.js").write_text("mine", encoding="utf-8")
     (git_repo / "docs/_static").mkdir()
     (git_repo / "docs/_static/extra.css").write_text("mine", encoding="utf-8")
@@ -677,7 +677,7 @@ def test_a_copied_file_at_a_generated_path_is_left_out(git_repo: Path, site_dir:
     assert not (site_dir / "_static/extra.css").exists()
 
 
-def test_the_page_shows_every_status_and_its_chrome(git_repo: Path, site_dir: Path):
+def test_page_shows_every_status_and_its_chrome(git_repo: Path, site_dir: Path):
     _commit_doc(
         git_repo,
         "meta/x.md",
@@ -708,7 +708,7 @@ def test_the_page_shows_every_status_and_its_chrome(git_repo: Path, site_dir: Pa
     )
 
 
-def test_the_navigation_follows_the_directory_indexes(git_repo: Path, site_dir: Path) -> None:
+def test_navigation_follows_directory_indexes(git_repo: Path, site_dir: Path) -> None:
     _commit_doc(git_repo, "meta/a.md", "# A\n")
     _, messages = _build(git_repo, site_dir)
     sidebar = read_site_file(site_dir, "meta/index.html").split('class="sidebar-tree"')[1].split("</div>")[0]
@@ -725,7 +725,7 @@ def test_the_navigation_follows_the_directory_indexes(git_repo: Path, site_dir: 
     assert not [m for m in messages if "toctree" in m]
 
 
-def test_mermaid_diagrams_load_the_vendored_bundle(git_repo: Path, site_dir: Path, tmp_path: Path) -> None:
+def test_mermaid_diagrams_load_vendored_bundle(git_repo: Path, site_dir: Path, tmp_path: Path) -> None:
     vendor_dir = tmp_path / "vendor"
     (vendor_dir / "mermaid").mkdir(parents=True)
     (vendor_dir / "mermaid/mermaid.min.js").write_text("// mermaid", encoding="utf-8")
@@ -739,7 +739,7 @@ def test_mermaid_diagrams_load_the_vendored_bundle(git_repo: Path, site_dir: Pat
     assert messages == []
 
 
-def test_without_the_bundle_diagrams_are_shown_as_source(
+def test_without_bundle_diagrams_are_shown_as_source(
     git_repo: Path, site_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.delenv("DOCSPECSITE_VENDOR_DIR", raising=False)
@@ -749,7 +749,7 @@ def test_without_the_bundle_diagrams_are_shown_as_source(
     assert "mermaid.min.js" not in read_site_file(site_dir, "meta/x.html")
 
 
-def test_an_older_version_is_shown_on_an_archive_page(git_repo: Path, site_dir: Path):
+def test_older_version_is_shown_on_archive_page(git_repo: Path, site_dir: Path):
     old_id, latest_id = _commit_two_usage_versions(
         git_repo,
         "# Usage\n\nThe old text.\n",
@@ -792,7 +792,7 @@ def test_an_older_version_is_shown_on_an_archive_page(git_repo: Path, site_dir: 
     assert messages == []
 
 
-def test_an_older_version_that_redirects_shows_the_redirect_notice(git_repo: Path, site_dir: Path):
+def test_older_version_that_redirects_shows_redirect_notice(git_repo: Path, site_dir: Path):
     old_id, _ = _commit_two_usage_versions(
         git_repo,
         "# Usage\n\nGone to the vocabulary.\n",
@@ -812,7 +812,7 @@ def test_an_older_version_that_redirects_shows_the_redirect_notice(git_repo: Pat
     )
 
 
-def test_an_archive_page_has_no_ways_through_the_whole_site(git_repo: Path, site_dir: Path):
+def test_archive_page_has_no_ways_through_whole_site(git_repo: Path, site_dir: Path):
     old_id, _ = _commit_two_usage_versions(git_repo, "# Usage\n\nThe old text.\n")
     _build(git_repo, site_dir)
     page = _read_version_page(site_dir, old_id)
@@ -828,7 +828,7 @@ def test_an_archive_page_has_no_ways_through_the_whole_site(git_repo: Path, site
     assert "<script" not in page
 
 
-def test_an_archive_page_lists_the_headings_of_its_version_above_the_text(git_repo: Path, site_dir: Path):
+def test_archive_page_lists_headings_of_its_version_above_text(git_repo: Path, site_dir: Path):
     old_id, _ = _commit_two_usage_versions(git_repo, "# Usage\n\nThe old text.\n\n## Install\n\n## Run\n")
     _build(git_repo, site_dir)
     page = _read_version_page(site_dir, old_id)
@@ -846,7 +846,7 @@ def test_an_archive_page_lists_the_headings_of_its_version_above_the_text(git_re
     assert page.index(contents) < page.index("The old text.")
 
 
-def test_the_contents_of_a_version_with_several_top_level_headings_leave_out_the_title(git_repo: Path, site_dir: Path):
+def test_contents_of_version_with_several_top_level_headings_leave_out_title(git_repo: Path, site_dir: Path):
     old_id, _ = _commit_two_usage_versions(git_repo, "## A\n\n### A1\n\n## B\n")
     _build(git_repo, site_dir)
     page = _read_version_page(site_dir, old_id)
@@ -860,7 +860,7 @@ def test_the_contents_of_a_version_with_several_top_level_headings_leave_out_the
     ) in page
 
 
-def test_a_version_without_headings_below_its_title_has_no_contents(git_repo: Path, site_dir: Path):
+def test_version_without_headings_below_its_title_has_no_contents(git_repo: Path, site_dir: Path):
     old_id, _ = _commit_two_usage_versions(git_repo, "The old text, without a heading.\n")
     _build(git_repo, site_dir)
     page = _read_version_page(site_dir, old_id)
@@ -869,7 +869,7 @@ def test_a_version_without_headings_below_its_title_has_no_contents(git_repo: Pa
     assert f"<h1>{_USAGE_TITLE}</h1>" in page
 
 
-def test_the_text_of_an_older_version_shows_its_diagram(git_repo: Path, site_dir: Path, tmp_path: Path):
+def test_text_of_older_version_shows_its_diagram(git_repo: Path, site_dir: Path, tmp_path: Path):
     vendor_dir = tmp_path / "vendor"
     (vendor_dir / "mermaid").mkdir(parents=True)
     (vendor_dir / "mermaid/mermaid.min.js").write_text("// mermaid", encoding="utf-8")
@@ -888,7 +888,7 @@ def test_the_text_of_an_older_version_shows_its_diagram(git_repo: Path, site_dir
     assert read_site_file(rebuilt_dir, "_static/mermaid.min.js") == "// mermaid"
 
 
-def test_the_latest_version_keeps_the_full_page_with_the_version_picker(git_repo: Path, site_dir: Path):
+def test_latest_version_keeps_full_page_with_version_picker(git_repo: Path, site_dir: Path):
     old_id, latest_id = _commit_two_usage_versions(git_repo, "# Usage\n\nThe old text.\n")
     _build(git_repo, site_dir)
     page = read_site_file(site_dir, "meta/usage.html")
@@ -907,9 +907,7 @@ def test_the_latest_version_keeps_the_full_page_with_the_version_picker(git_repo
     assert page.index('<div class="doc-info">') < page.index("version-picker") < page.index(_USAGE_LATEST_TEXT)
 
 
-def test_the_latest_versions_page_at_its_own_address_is_an_archive_page_without_the_warning(
-    git_repo: Path, site_dir: Path
-):
+def test_latest_versions_page_at_its_own_address_is_archive_page_without_warning(git_repo: Path, site_dir: Path):
     _, latest_id = _commit_two_usage_versions(git_repo, "# Usage\n\nThe old text.\n")
     _build(git_repo, site_dir)
     page = _read_version_page(site_dir, latest_id)
@@ -923,7 +921,7 @@ def test_the_latest_versions_page_at_its_own_address_is_an_archive_page_without_
     assert _USAGE_LATEST_TEXT in page
 
 
-def test_the_page_of_an_older_version_lists_a_version_added_since(git_repo: Path, site_dir: Path):
+def test_page_of_older_version_lists_version_added_since(git_repo: Path, site_dir: Path):
     old_id, _ = _commit_two_usage_versions(git_repo, "# Usage\n\nThe old text.\n")
     _build(git_repo, site_dir)
     write_doc(git_repo, _USAGE_DOC_PATH, "# Usage\n\nThe newest text.\n", title="Usage")
@@ -934,7 +932,7 @@ def test_the_page_of_an_older_version_lists_a_version_added_since(git_repo: Path
     )
 
 
-def test_links_in_a_version_lead_from_its_page_with_the_slug(git_repo: Path, site_dir: Path):
+def test_links_in_version_lead_from_its_page_with_slug(git_repo: Path, site_dir: Path):
     (git_repo / "docs/meta/img").mkdir()
     (git_repo / "docs/meta/img/flow.png").write_bytes(b"png")
     old_id, _ = _commit_two_usage_versions(
@@ -952,9 +950,7 @@ def test_links_in_a_version_lead_from_its_page_with_the_slug(git_repo: Path, sit
     assert messages == []
 
 
-def test_an_old_versions_link_to_a_file_that_no_longer_exists_is_not_found_without_a_warning(
-    git_repo: Path, site_dir: Path
-):
+def test_old_versions_link_to_file_that_no_longer_exists_is_not_found_without_warning(git_repo: Path, site_dir: Path):
     add_files(git_repo, {"src/pkg/old.py": b"x = 1\n"})
     write_doc(git_repo, _USAGE_DOC_PATH, "# Usage\n\nSee [the old module](../../src/pkg/old.py).\n")
     old_id = shorten_sha(make_commit(git_repo, "spec: write usage", "2026-11-03T12:00:00+00:00"))
@@ -968,7 +964,7 @@ def test_an_old_versions_link_to_a_file_that_no_longer_exists_is_not_found_witho
     assert messages == []
 
 
-def test_older_versions_give_no_warning_of_the_documentation_tool(git_repo: Path, site_dir: Path):
+def test_older_versions_give_no_warning_of_documentation_tool(git_repo: Path, site_dir: Path):
     # Each line of the older version makes MyST or Sphinx warn: a skipped heading level, an unknown lexer, and a
     # heading the linked doc does not have.
     _commit_two_usage_versions(
@@ -981,7 +977,7 @@ def test_older_versions_give_no_warning_of_the_documentation_tool(git_repo: Path
     assert messages == []
 
 
-def test_a_version_that_is_not_valid_utf8_fails_only_its_page(git_repo: Path, site_dir: Path):
+def test_version_that_is_not_valid_utf8_fails_only_its_page(git_repo: Path, site_dir: Path):
     write_doc(git_repo, _USAGE_DOC_PATH, "# Usage\n\nThe first text.\n")
     first_id = shorten_sha(make_commit(git_repo, "spec: write usage", "2026-11-03T12:00:00+00:00"))
     (git_repo / "docs" / _USAGE_DOC_PATH).write_bytes(b"---\ntitle: \xff\n---\n")
@@ -1000,7 +996,7 @@ def test_a_version_that_is_not_valid_utf8_fails_only_its_page(git_repo: Path, si
     assert bad_id not in latest
 
 
-def test_a_failed_latest_version_keeps_the_older_versions_pages_without_a_root_page(tmp_path: Path, site_dir: Path):
+def test_failed_latest_version_keeps_older_versions_pages_without_root_page(tmp_path: Path, site_dir: Path):
     # The repo's only doc, without a home doc: its latest version fails, so no doc page is a source for Sphinx.
     write_doc(tmp_path, "usage.md", "# Usage\n\nThe first text.\n", title="Usage")
     init_git_repo(tmp_path)
@@ -1016,7 +1012,7 @@ def test_a_failed_latest_version_keeps_the_older_versions_pages_without_a_root_p
     assert not (site_dir / "index.html").exists()
 
 
-def test_a_build_without_a_doc_page_still_writes_the_status_board(tmp_path: Path, site_dir: Path):
+def test_build_without_doc_page_still_writes_status_board(tmp_path: Path, site_dir: Path):
     # The repo's only doc is at the status board's address: no doc page and no version is a source for Sphinx.
     write_doc(tmp_path, "status.md", "# Mine\n", title="Mine")
     init_git_repo(tmp_path)
@@ -1031,7 +1027,7 @@ def test_a_build_without_a_doc_page_still_writes_the_status_board(tmp_path: Path
     assert messages == []
 
 
-def test_versions_are_not_in_the_search_index(git_repo: Path, site_dir: Path):
+def test_versions_are_not_in_search_index(git_repo: Path, site_dir: Path):
     _commit_two_usage_versions(git_repo, "# Zebra\n\nQuokka.\n")
     _build(git_repo, site_dir)
     search_index = read_site_file(site_dir, "searchindex.js")
@@ -1041,7 +1037,7 @@ def test_versions_are_not_in_the_search_index(git_repo: Path, site_dir: Path):
     assert "quokka" not in search_index.lower()
 
 
-def test_a_diff_is_shown_on_an_archive_page(git_repo: Path, site_dir: Path):
+def test_diff_is_shown_on_archive_page(git_repo: Path, site_dir: Path):
     old_id, latest_id = _commit_two_usage_versions(git_repo, "# Usage\n\nThe old text.\n")
     _, messages = _build(git_repo, site_dir)
     page = read_site_file(site_dir, f"meta/usage/v/{latest_id}.diff.html")
@@ -1083,7 +1079,7 @@ def test_a_diff_is_shown_on_an_archive_page(git_repo: Path, site_dir: Path):
     assert f'to <a href="{latest_id}.html">{_USAGE_LATEST_DATE} · {latest_id} · {_USAGE_LATEST_SUBJECT}</a>' in page
 
 
-def test_an_archive_page_is_titled_by_the_first_heading_else_by_the_front_matter(git_repo: Path, site_dir: Path):
+def test_archive_page_is_titled_by_first_heading_else_by_front_matter(git_repo: Path, site_dir: Path):
     write_doc(git_repo, "meta/usage.md", "The old text, without a heading.\n", title="Usage")
     old_id = shorten_sha(make_commit(git_repo, "spec: write usage", "2026-11-03T12:00:00+00:00"))
     # The heading's markup is left out of the title's text.
@@ -1098,7 +1094,7 @@ def test_an_archive_page_is_titled_by_the_first_heading_else_by_the_front_matter
     assert "<title>Using the tool - index</title>" in read_site_file(site_dir, "meta/usage.html")
 
 
-def test_a_warm_rebuild_parses_no_older_version_with_markdown_it(
+def test_warm_rebuild_parses_no_older_version_with_markdown_it(
     git_repo: Path, site_dir: Path, monkeypatch: pytest.MonkeyPatch
 ):
     _commit_two_usage_versions(git_repo, "# Usage\n\nThe old text.\n")
@@ -1118,7 +1114,7 @@ def test_a_warm_rebuild_parses_no_older_version_with_markdown_it(
     assert [text for text in parsed_texts if "The old text." in text] == []
 
 
-def test_a_new_version_of_a_linked_doc_reaches_the_versions_that_link_to_it(git_repo: Path, site_dir: Path):
+def test_new_version_of_linked_doc_reaches_versions_that_link_to_it(git_repo: Path, site_dir: Path):
     write_doc(git_repo, "meta/setup.md", "# Setup\n\nSee [usage](usage.md).\n")
     write_doc(git_repo, _USAGE_DOC_PATH, "# Usage\n\nThe first text.\n")
     first_id = shorten_sha(make_commit(git_repo, "spec: write setup and usage", "2026-11-03T12:00:00+00:00"))
@@ -1134,7 +1130,7 @@ def test_a_new_version_of_a_linked_doc_reaches_the_versions_that_link_to_it(git_
     assert f"{link_html}." in read_site_file(site_dir, f"meta/setup/v/{first_id}.html")
 
 
-def test_a_changed_setting_reaches_the_older_versions(git_repo: Path, site_dir: Path):
+def test_changed_setting_reaches_older_versions(git_repo: Path, site_dir: Path):
     config_path = git_repo / "docspecsite.toml"
     config_path.write_text('source_url = "https://github.com/o/r"\n', encoding="utf-8")
     (git_repo / "compose.yaml").write_text("services: {}\n", encoding="utf-8")
@@ -1148,7 +1144,7 @@ def test_a_changed_setting_reaches_the_older_versions(git_repo: Path, site_dir: 
     assert "https://github.com/o/r" not in page
 
 
-def test_an_unreadable_or_malformed_cache_entry_is_made_again(git_repo: Path, tmp_path: Path):
+def test_unreadable_or_malformed_cache_entry_is_made_again(git_repo: Path, tmp_path: Path):
     _commit_two_usage_versions(git_repo, "# Usage\n\nThe old text.\n\n## Install\n")
     _build(git_repo, tmp_path / "first")
     version_entries = _list_archive_cache_entries(git_repo, "versions")
@@ -1166,7 +1162,7 @@ def test_an_unreadable_or_malformed_cache_entry_is_made_again(git_repo: Path, tm
     assert _read_site_bytes(tmp_path / "second") == _read_site_bytes(tmp_path / "first")
 
 
-def test_the_cache_holds_only_utf8_text(git_repo: Path, site_dir: Path):
+def test_cache_holds_only_utf8_text(git_repo: Path, site_dir: Path):
     _commit_two_usage_versions(git_repo, "# Usage\n\nThe old text.\n\n## Install\n")
     _build(git_repo, site_dir)
     cache_file_paths = [path for path in (git_repo / ".docspecsite-cache").rglob("*") if path.is_file()]
@@ -1188,7 +1184,7 @@ class _Sources:
     made_page_paths: frozenset[str]
 
 
-def test_a_warning_sphinx_writes_on_several_lines_is_one_warning(tmp_path: Path) -> None:
+def test_warning_sphinx_writes_on_several_lines_is_one_warning(tmp_path: Path) -> None:
     sphinx_warnings = SphinxWarnings(_Sources(tmp_path / "source", frozenset()), tmp_path)
     sphinx_warnings.add_init_text("WARNING: first line\n  second line\nWARNING: other\n")
     assert sphinx_warnings.warning_list == [(None, "first line second line"), (None, "other")]
@@ -1207,7 +1203,7 @@ def _list_board_entries(page: str) -> list[str]:
     ]
 
 
-def test_the_status_board_lists_the_doc_under_each_status(git_repo: Path, site_dir: Path) -> None:
+def test_status_board_lists_doc_under_each_status(git_repo: Path, site_dir: Path) -> None:
     _commit_doc(
         git_repo, "meta/x.md", "# X\n", status=["implemented", "changed"], milestone="first-release", priority="should"
     )
@@ -1239,7 +1235,7 @@ def test_the_status_board_lists_the_doc_under_each_status(git_repo: Path, site_d
     assert messages == []
 
 
-def test_a_doc_without_a_status_is_not_on_the_status_board(git_repo: Path, site_dir: Path) -> None:
+def test_doc_without_status_is_not_on_status_board(git_repo: Path, site_dir: Path) -> None:
     write_scenario_docs(git_repo, components=["core"])
     write_doc(git_repo, "scenarios/drafted.md", "# Drafted\n", status="draft", related=["behavior/import.md"])
     make_commit(git_repo, "add scenario docs", "2026-11-03T12:00:00+00:00")
@@ -1294,7 +1290,7 @@ def test_index_page_links_are_percent_encoded(git_repo: Path, site_dir: Path) ->
     assert (site_dir / "meta/a b#c.html").is_file()
 
 
-def test_an_index_page_title_shows_its_text_as_written(git_repo: Path, site_dir: Path) -> None:
+def test_index_page_title_shows_its_text_as_written(git_repo: Path, site_dir: Path) -> None:
     _commit_doc(git_repo, "meta/x.md", "# X\n", components=["a<b>"])
     _build(git_repo, site_dir)
     page = read_site_file(site_dir, "components/a<b>.html")
@@ -1302,7 +1298,7 @@ def test_an_index_page_title_shows_its_text_as_written(git_repo: Path, site_dir:
     assert re.search(r"<title>Component: a&lt;b&gt; - ", page)
 
 
-def test_llms_txt_is_the_internal_renderers(git_repo: Path, tmp_path: Path) -> None:
+def test_llms_txt_is_internal_renderers(git_repo: Path, tmp_path: Path) -> None:
     write_scenario_docs(git_repo)
     write_doc(git_repo, "meta/[x] é.md", "# X\n", title="A [b]", status=["implemented", "changed"])
     make_commit(git_repo, "add docs", "2026-11-03T12:00:00+00:00")
@@ -1313,7 +1309,7 @@ def test_llms_txt_is_the_internal_renderers(git_repo: Path, tmp_path: Path) -> N
     assert "(components: none; source: docs/scenarios/import.md)" in llms
 
 
-def test_index_pages_are_not_in_the_search_index(git_repo: Path, site_dir: Path) -> None:
+def test_index_pages_are_not_in_search_index(git_repo: Path, site_dir: Path) -> None:
     _commit_doc(git_repo, "meta/x.md", "# X\n", tags=["rendering"], components=["core"])
     _build(git_repo, site_dir)
     search_index = read_site_file(site_dir, "searchindex.js")
@@ -1322,7 +1318,7 @@ def test_index_pages_are_not_in_the_search_index(git_repo: Path, site_dir: Path)
         assert f'"{pagename}"' not in search_index, pagename
 
 
-def test_a_doc_at_the_status_board_url_fails_and_the_board_is_kept(git_repo: Path, site_dir: Path) -> None:
+def test_doc_at_status_board_url_fails_and_board_is_kept(git_repo: Path, site_dir: Path) -> None:
     _commit_doc(git_repo, "status.md", "# Mine\n")
     result, _ = _build(git_repo, site_dir)
     assert [error.partition(":")[0] for error in result.errors] == ["docs/status.md"]
@@ -1354,7 +1350,7 @@ def _read_ui_docstring(site_dir: Path) -> str:
     return page.split("<h1>example.ui", 1)[1].split("</article>", 1)[0]
 
 
-def test_code_pages_show_the_code_reference(example_tree: Path, site_dir: Path) -> None:
+def test_code_pages_show_code_reference(example_tree: Path, site_dir: Path) -> None:
     _commit_example(example_tree)
     result, messages = _build(example_tree, site_dir)
     assert result.failed_count == 0
@@ -1373,7 +1369,7 @@ def test_code_pages_show_the_code_reference(example_tree: Path, site_dir: Path) 
     assert 'href="example/index.html"' in entry
 
 
-def test_code_pages_without_an_entry_page_are_drawn_without_a_warning(example_tree: Path, site_dir: Path):
+def test_code_pages_without_entry_page_are_drawn_without_warning(example_tree: Path, site_dir: Path):
     write_example_ui(example_tree, "", None)
     init_git_repo(example_tree)
     make_commit(example_tree, "write the example without an entry page", "2026-11-05T12:00:00+00:00")
@@ -1389,7 +1385,7 @@ def _extract_entry(page: str, dotted_path: str) -> str:
     return page.split(f'id="{dotted_path}"', 1)[1].split("</dd></dl>", 1)[0]
 
 
-def test_inherited_members_are_entries_of_the_inheriting_class(example_tree: Path, site_dir: Path) -> None:
+def test_inherited_members_are_entries_of_inheriting_class(example_tree: Path, site_dir: Path) -> None:
     _commit_example(example_tree)
     _, messages = _build(example_tree, site_dir)
     page = read_site_file(site_dir, _BUILD_PAGE_PATH)
@@ -1436,7 +1432,7 @@ def test_without_inherited_members_none_is_listed(example_tree: Path, site_dir: 
     assert "Inherited from" not in page
 
 
-def test_a_member_inherited_over_two_levels_names_the_class_that_defines_it(example_tree: Path, site_dir: Path):
+def test_member_inherited_over_two_levels_names_class_that_defines_it(example_tree: Path, site_dir: Path):
     add_turbo_builder(example_tree)
     _commit_example(example_tree)
     _, messages = _build(example_tree, site_dir)
@@ -1447,7 +1443,7 @@ def test_a_member_inherited_over_two_levels_names_the_class_that_defines_it(exam
     assert messages == []
 
 
-def test_a_member_of_a_project_class_behind_another_packages_class_is_not_listed(
+def test_member_of_project_class_behind_another_packages_class_is_not_listed(
     example_tree: Path, site_dir: Path, tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
 ):
     plugins_dir = tmp_path_factory.mktemp("plugins")
@@ -1535,7 +1531,7 @@ def test_names_in_signatures_link_when_shown(example_tree: Path, site_dir: Path)
         (":mod:`.build`", "build", "../build/index.html#module-example.build"),
     ],
 )
-def test_a_role_in_a_docstring_leads_to_its_element(
+def test_role_in_docstring_leads_to_its_element(
     example_tree: Path, site_dir: Path, role: str, text: str, href: str
 ) -> None:
     _commit_example(example_tree, role)
@@ -1552,7 +1548,7 @@ def test_a_role_in_a_docstring_leads_to_its_element(
         (":meth:`~pathlib.Path.exists`", "exists()"),
     ],
 )
-def test_another_packages_name_or_a_builtin_in_a_role_is_plain_text(
+def test_another_packages_name_or_builtin_in_role_is_plain_text(
     example_tree: Path, site_dir: Path, role: str, text: str
 ) -> None:
     _commit_example(example_tree, role)
@@ -1577,7 +1573,7 @@ def test_another_packages_name_or_a_builtin_in_a_role_is_plain_text(
         (":mod:`build`", "build"),
     ],
 )
-def test_a_role_that_is_not_found_shows_the_marker_and_warns_at_its_line(
+def test_role_that_is_not_found_shows_marker_and_warns_at_its_line(
     example_tree: Path, site_dir: Path, role: str, text: str
 ):
     _commit_example(example_tree, role)
@@ -1604,7 +1600,7 @@ def test_a_role_that_is_not_found_shows_the_marker_and_warns_at_its_line(
         ),
     ],
 )
-def test_without_inherited_members_a_role_finds_a_member_where_it_is_defined(
+def test_without_inherited_members_role_finds_member_where_it_is_defined(
     example_tree: Path, site_dir: Path, role: str, text: str, href: str
 ) -> None:
     set_inherited_members(example_tree, "none")
@@ -1614,7 +1610,7 @@ def test_without_inherited_members_a_role_finds_a_member_where_it_is_defined(
     assert messages == []
 
 
-def test_without_inherited_members_one_at_the_inheriting_class_is_not_found(example_tree: Path, site_dir: Path) -> None:
+def test_without_inherited_members_one_at_inheriting_class_is_not_found(example_tree: Path, site_dir: Path) -> None:
     set_inherited_members(example_tree, "none")
     _commit_example(example_tree, ":meth:`example.build.FastBuilder.attempt`")
     _, messages = _build(example_tree, site_dir)
@@ -1627,7 +1623,7 @@ def test_without_inherited_members_one_at_the_inheriting_class_is_not_found(exam
     ]
 
 
-def test_an_inherited_member_is_among_several_matches(example_tree: Path, site_dir: Path) -> None:
+def test_inherited_member_is_among_several_matches(example_tree: Path, site_dir: Path) -> None:
     _commit_example(example_tree, ":meth:`.attempt`")
     _, messages = _build(example_tree, site_dir)
     links = _extract_role_links(_read_ui_docstring(site_dir))
@@ -1647,7 +1643,7 @@ def test_an_inherited_member_is_among_several_matches(example_tree: Path, site_d
 @pytest.mark.parametrize(
     "link", ["[the builder](code:example.build.SiteBuilder)", "[gone](code:example.build.Gone)", "[see](code:)"]
 )
-def test_a_code_link_in_a_docstring_is_shown_as_written(example_tree: Path, site_dir: Path, link: str) -> None:
+def test_code_link_in_docstring_is_shown_as_written(example_tree: Path, site_dir: Path, link: str) -> None:
     _commit_example(example_tree, link)
     _, messages = _build(example_tree, site_dir)
     docstring = _read_ui_docstring(site_dir)
@@ -1656,7 +1652,7 @@ def test_a_code_link_in_a_docstring_is_shown_as_written(example_tree: Path, site
     assert messages == []
 
 
-def test_a_constructor_role_with_several_matching_classes_leads_to_one(example_tree: Path, site_dir: Path) -> None:
+def test_constructor_role_with_several_matching_classes_leads_to_one(example_tree: Path, site_dir: Path) -> None:
     _commit_example(
         example_tree, ":meth:`.Report.__init__`", '"""Widgets."""\n\n\nclass Report:\n    """Another report."""\n'
     )
@@ -1674,7 +1670,7 @@ def test_a_constructor_role_with_several_matching_classes_leads_to_one(example_t
     ]
 
 
-def test_several_matching_elements_warn_at_the_role_line(example_tree: Path, site_dir: Path) -> None:
+def test_several_matching_elements_warn_at_role_line(example_tree: Path, site_dir: Path) -> None:
     _commit_example(example_tree, ":class:`.SiteBuilder`", EXAMPLE_WIDGETS_SITE_BUILDER)
     _, messages = _build(example_tree, site_dir)
     links = _extract_role_links(_read_ui_docstring(site_dir))
@@ -1701,7 +1697,7 @@ def test_several_matching_elements_warn_at_the_role_line(example_tree: Path, sit
         ),
     ],
 )
-def test_a_warning_about_a_docstring_names_the_code_file_and_line(
+def test_warning_about_docstring_names_code_file_and_line(
     example_tree: Path, site_dir: Path, text: str, message: str
 ) -> None:
     edit_text(
@@ -1743,7 +1739,7 @@ def _strip_tags(html: str) -> str:
     return " ".join(unescape(re.sub(r"<[^>]+>", "", html)).split())
 
 
-def test_markdown_in_a_docstring_is_shown_as_on_a_doc_page(example_tree: Path, site_dir: Path) -> None:
+def test_markdown_in_docstring_is_shown_as_on_doc_page(example_tree: Path, site_dir: Path) -> None:
     write_run_docstring(
         example_tree,
         '"""Build the site into `out`.\n\n'
@@ -1766,7 +1762,7 @@ def test_markdown_in_a_docstring_is_shown_as_on_a_doc_page(example_tree: Path, s
     assert messages == []
 
 
-def test_a_heading_in_a_docstring_is_a_rubric_of_the_entry(example_tree: Path, site_dir: Path) -> None:
+def test_heading_in_docstring_is_rubric_of_entry(example_tree: Path, site_dir: Path) -> None:
     write_run_docstring(example_tree, '"""Build the site.\n\n# Usage\n\nCall it once.')
     _commit_example(example_tree)
     _, messages = _build(example_tree, site_dir)
@@ -1778,7 +1774,7 @@ def test_a_heading_in_a_docstring_is_a_rubric_of_the_entry(example_tree: Path, s
     assert messages == []
 
 
-def test_a_reference_link_is_read_across_the_docstrings_sections(example_tree: Path, site_dir: Path) -> None:
+def test_reference_link_is_read_across_docstrings_sections(example_tree: Path, site_dir: Path) -> None:
     write_run_docstring(
         example_tree,
         '"""Build the site as [the guide] says.\n\n'
@@ -1794,7 +1790,7 @@ def test_a_reference_link_is_read_across_the_docstrings_sections(example_tree: P
     assert messages == []
 
 
-def test_args_and_returns_sections_are_lists_for_the_signatures_parameters(example_tree: Path, site_dir: Path) -> None:
+def test_args_and_returns_sections_are_lists_for_signatures_parameters(example_tree: Path, site_dir: Path) -> None:
     write_run_docstring(
         example_tree,
         '"""Build the site.\n\n'
@@ -1822,7 +1818,7 @@ def test_args_and_returns_sections_are_lists_for_the_signatures_parameters(examp
     assert messages == []
 
 
-def test_an_args_entry_that_names_no_parameter_is_listed_as_written(example_tree: Path, site_dir: Path):
+def test_args_entry_that_names_no_parameter_is_listed_as_written(example_tree: Path, site_dir: Path):
     write_run_docstring(
         example_tree,
         '"""Build the site.\n\nArgs:\n    out: Where the site is written.\n    verbose: Print every page.',
@@ -1836,7 +1832,7 @@ def test_an_args_entry_that_names_no_parameter_is_listed_as_written(example_tree
     assert messages == []
 
 
-def test_a_parameter_without_an_entry_is_only_in_the_signature(example_tree: Path, site_dir: Path):
+def test_parameter_without_entry_is_only_in_signature(example_tree: Path, site_dir: Path):
     write_run_docstring(
         example_tree,
         '"""Build the site.\n\nArgs:\n    out: Where the site is written.',
@@ -1851,7 +1847,7 @@ def test_a_parameter_without_an_entry_is_only_in_the_signature(example_tree: Pat
     assert messages == []
 
 
-def test_a_singular_section_name_is_read_as_the_section(example_tree: Path, site_dir: Path):
+def test_singular_section_name_is_read_as_section(example_tree: Path, site_dir: Path):
     write_run_docstring(
         example_tree, '"""Build the site.\n\nReturn:\n    The number of pages written.', signature="run() -> int"
     )
@@ -1862,7 +1858,7 @@ def test_a_singular_section_name_is_read_as_the_section(example_tree: Path, site
     assert messages == []
 
 
-def test_every_supported_section_is_a_field_list_of_the_entry(example_tree: Path, site_dir: Path) -> None:
+def test_every_supported_section_is_field_list_of_entry(example_tree: Path, site_dir: Path) -> None:
     write_run_docstring(
         example_tree,
         '"""Build the site.\n\n'
@@ -1902,7 +1898,7 @@ def test_every_supported_section_is_a_field_list_of_the_entry(example_tree: Path
 
 
 @pytest.mark.parametrize("section", ["Note", "Example", "See Also", "Warning"])
-def test_a_section_that_is_not_supported_is_a_definition_list_item(
+def test_section_that_is_not_supported_is_definition_list_item(
     example_tree: Path, site_dir: Path, section: str
 ) -> None:
     write_run_docstring(example_tree, f'"""Build the site.\n\n{section}:\n    Slow on a repo with a `long` history.')
@@ -1919,7 +1915,7 @@ def test_a_section_that_is_not_supported_is_a_definition_list_item(
     assert messages == []
 
 
-def test_a_section_that_is_not_supported_keeps_its_place(example_tree: Path, site_dir: Path) -> None:
+def test_section_that_is_not_supported_keeps_its_place(example_tree: Path, site_dir: Path) -> None:
     write_run_docstring(
         example_tree,
         '"""Build the site.\n\nNote:\n    Slow.\n\nThe pages go to `out`.\n\nArgs:\n    path: Where to build.\n\n'
@@ -1939,7 +1935,7 @@ def test_a_section_that_is_not_supported_keeps_its_place(example_tree: Path, sit
 @pytest.mark.parametrize(
     "parts", [pytest.param(None, id="whole site"), pytest.param(frozenset({Part.CODE}), id="code only")]
 )
-def test_a_docs_line_that_does_not_lead_to_a_doc_is_its_path_as_text(
+def test_docs_line_that_does_not_lead_to_doc_is_its_path_as_text(
     example_tree: Path, site_dir: Path, parts: frozenset[Part] | None
 ):
     write_doc(example_tree, "architecture/build.md", "# Build\n\n## Steps\n\nText.\n")
@@ -1963,7 +1959,7 @@ def test_a_docs_line_that_does_not_lead_to_a_doc_is_its_path_as_text(
     assert [str(w.message) for w in recorded] == []
 
 
-def test_napoleon_knows_the_sections_the_code_reference_sorts() -> None:
+def test_napoleon_knows_sections_code_reference_sorts() -> None:
     # Every section napoleon reads is supported, taken out of its conversion, or a singular form it reads as the
     # plural; a section a napoleon update adds would reach a page as a directive.
     known_sections = set(GoogleDocstring([], NapoleonConfig())._sections)
@@ -1987,7 +1983,7 @@ def test_napoleon_knows_the_sections_the_code_reference_sorts() -> None:
     assert not supported_sections & unsupported_sections
 
 
-def test_the_module_summary_shows_the_first_docstring_line_as_markdown(example_tree: Path, site_dir: Path) -> None:
+def test_module_summary_shows_first_docstring_line_as_markdown(example_tree: Path, site_dir: Path) -> None:
     write_run_docstring(
         example_tree, '"""Docs: behavior/build.md\nBuild the site into `out`.\n\nArgs:\n    path: Where to build.'
     )
@@ -2006,7 +2002,7 @@ def test_the_module_summary_shows_the_first_docstring_line_as_markdown(example_t
     assert messages == []
 
 
-def test_a_summary_line_warns_only_at_its_docstring(example_tree: Path, site_dir: Path) -> None:
+def test_summary_line_warns_only_at_its_docstring(example_tree: Path, site_dir: Path) -> None:
     write_run_docstring(example_tree, '"""Build the :class:`Nothing` and [the guide](gone.md).')
     _commit_example(example_tree)
     _, messages = _build(example_tree, site_dir)
@@ -2071,7 +2067,7 @@ def test_docs_lines_described_in_and_code_links(example_tree: Path, site_dir: Pa
     assert all(m.startswith("docs/architecture/build.md@") for m in messages if "code:" in m)
 
 
-def test_without_inherited_members_a_code_link_to_one_at_the_inheriting_class_is_not_found(
+def test_without_inherited_members_code_link_to_one_at_inheriting_class_is_not_found(
     example_tree: Path, site_dir: Path
 ) -> None:
     set_inherited_members(example_tree, "none")
@@ -2082,7 +2078,7 @@ def test_without_inherited_members_a_code_link_to_one_at_the_inheriting_class_is
     assert any(m.endswith("unknown code element: code:example.build.FastBuilder.attempt") for m in messages)
 
 
-def test_a_code_link_in_an_old_version_leads_to_the_latest_code(example_tree: Path, site_dir: Path):
+def test_code_link_in_old_version_leads_to_latest_code(example_tree: Path, site_dir: Path):
     old_id = _commit_two_build_versions(example_tree, "# Build\n\nSee [the builder](code:example.build.SiteBuilder).\n")
     _, messages = _build(example_tree, site_dir)
     page = read_site_file(site_dir, f"architecture/build/v/{old_id}.html")
@@ -2095,9 +2091,7 @@ def test_a_code_link_in_an_old_version_leads_to_the_latest_code(example_tree: Pa
     assert messages == []
 
 
-def test_an_old_versions_code_link_to_an_element_that_no_longer_exists_gives_no_warning(
-    example_tree: Path, site_dir: Path
-):
+def test_old_versions_code_link_to_element_that_no_longer_exists_gives_no_warning(example_tree: Path, site_dir: Path):
     old_id = _commit_two_build_versions(example_tree, "# Build\n\nSee [gone](code:example.build.Gone).\n")
     _, messages = _build(example_tree, site_dir)
     page = read_site_file(site_dir, f"architecture/build/v/{old_id}.html")
@@ -2105,7 +2099,7 @@ def test_an_old_versions_code_link_to_an_element_that_no_longer_exists_gives_no_
     assert messages == []
 
 
-def test_changed_code_reaches_the_older_versions(example_tree: Path, site_dir: Path):
+def test_changed_code_reaches_older_versions(example_tree: Path, site_dir: Path):
     old_id = _commit_two_build_versions(example_tree, "# Build\n\nSee [the builder](code:example.build.SiteBuilder).\n")
     _build(example_tree, site_dir)
     assert f"the builder{_CODE_GONE_MARKER_HTML}" not in read_site_file(site_dir, f"architecture/build/v/{old_id}.html")
@@ -2115,7 +2109,7 @@ def test_changed_code_reaches_the_older_versions(example_tree: Path, site_dir: P
     assert f"the builder{_CODE_GONE_MARKER_HTML}" in read_site_file(site_dir, f"architecture/build/v/{old_id}.html")
 
 
-def test_the_cache_changes_no_page(example_tree: Path, tmp_path: Path):
+def test_cache_changes_no_page(example_tree: Path, tmp_path: Path):
     _commit_example(example_tree)
     # One text with a code link at two folder depths: Sphinx draws the link relative to each page. Its raw Mermaid
     # element is no diagram for the renderer, which looks for a fenced block: from the cache too, the build neither
@@ -2169,7 +2163,7 @@ def test_code_pages_show_their_chrome_and_source_links(example_tree: Path, site_
     assert 'href="../reference/code/index.html"' in component_page
 
 
-def test_a_changed_code_file_has_no_source_links_in_a_preview(example_tree: Path, site_dir: Path) -> None:
+def test_changed_code_file_has_no_source_links_in_preview(example_tree: Path, site_dir: Path) -> None:
     head_sha = _commit_example(example_tree)
     edit_text(example_tree / "src/example/build.py", lambda text: text + "\nCHANGED = 1\n")
     build_and_record(example_tree, site_dir, include_worktree=True, renderer=SiteRendererName.SPHINX)
@@ -2177,7 +2171,7 @@ def test_a_changed_code_file_has_no_source_links_in_a_preview(example_tree: Path
     assert f"{_EXAMPLE_BLOB_URL}/{head_sha}/src/example/ui.py" in read_site_file(site_dir, _UI_PAGE_PATH)
 
 
-def test_source_links_of_a_symlinked_code_dir_use_the_path_it_leads_to(example_tree: Path, site_dir: Path) -> None:
+def test_source_links_of_symlinked_code_dir_use_path_it_leads_to(example_tree: Path, site_dir: Path) -> None:
     _commit_example(example_tree)
     add_files(
         example_tree,
@@ -2195,7 +2189,7 @@ def test_source_links_of_a_symlinked_code_dir_use_the_path_it_leads_to(example_t
     assert "tools/linked/src/other" not in other_page
 
 
-def test_a_code_file_that_cannot_be_parsed_is_a_warning(example_tree: Path, site_dir: Path) -> None:
+def test_code_file_that_cannot_be_parsed_is_warning(example_tree: Path, site_dir: Path) -> None:
     (example_tree / "src/example/broken.py").write_text("def f(:\n", encoding="utf-8")
     _commit_example(example_tree)
     result, messages = _build(example_tree, site_dir)
@@ -2205,7 +2199,7 @@ def test_a_code_file_that_cannot_be_parsed_is_a_warning(example_tree: Path, site
     assert (site_dir / _BUILD_PAGE_PATH).is_file()
 
 
-def test_a_docs_only_build_draws_no_code_pages(example_tree: Path, site_dir: Path) -> None:
+def test_docs_only_build_draws_no_code_pages(example_tree: Path, site_dir: Path) -> None:
     _write_example_docs(example_tree)
     _commit_example(example_tree)
     run_build(example_tree, "main", site_dir, renderer=SiteRendererName.SPHINX, parts=frozenset({Part.DOCS}))
@@ -2218,7 +2212,7 @@ def test_a_docs_only_build_draws_no_code_pages(example_tree: Path, site_dir: Pat
     assert "components/core.html" not in read_site_file(site_dir, "status.html")
 
 
-def test_a_code_only_build_writes_the_entry_page_as_the_root_page(example_tree: Path, site_dir: Path) -> None:
+def test_code_only_build_writes_entry_page_as_root_page(example_tree: Path, site_dir: Path) -> None:
     _write_example_docs(example_tree)
     head_sha = _commit_example(example_tree)
     run_build(example_tree, "main", site_dir, renderer=SiteRendererName.SPHINX, parts=frozenset({Part.CODE}))
@@ -2232,7 +2226,7 @@ def test_a_code_only_build_writes_the_entry_page_as_the_root_page(example_tree: 
     assert not (site_dir / "status.html").exists()
 
 
-def test_a_code_only_build_warns_once_about_a_code_link_of_the_entry_page(example_tree: Path, site_dir: Path) -> None:
+def test_code_only_build_warns_once_about_code_link_of_entry_page(example_tree: Path, site_dir: Path) -> None:
     write_example_ui(example_tree, "")
     write_doc(example_tree, "reference/code/index.md", "# Code\n\nSee [gone](code:example.build.Gone).\n")
     init_git_repo(example_tree)
@@ -2246,7 +2240,7 @@ def test_a_code_only_build_warns_once_about_a_code_link_of_the_entry_page(exampl
     assert messages[0].endswith(": unknown code element: code:example.build.Gone")
 
 
-def test_code_that_cannot_be_loaded_gives_the_entry_page_only(
+def test_code_that_cannot_be_loaded_gives_entry_page_only(
     example_tree: Path, site_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _write_example_docs(example_tree)

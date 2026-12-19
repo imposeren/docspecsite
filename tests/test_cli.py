@@ -81,7 +81,7 @@ def test_cli_check_exit_codes(docs_tree: Path, capsys: pytest.CaptureFixture[str
     assert "problem" in captured.err
 
 
-def test_a_warning_alone_does_not_fail_the_check(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_warning_alone_does_not_fail_check(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
     write_scenario_docs(docs_tree, status="implemented")
     assert main(["--repo", str(docs_tree), "check"]) == 0
     out, err = capsys.readouterr()
@@ -98,7 +98,7 @@ def _write_meta_doc(root: Path, body: str, **front_matter: object) -> None:
     write_doc(root, "meta/a.md", body, **front_matter)
 
 
-def test_warnings_come_after_the_problems(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_warnings_come_after_problems(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
     write_scenario_docs(docs_tree, status="implemented")
     _write_meta_doc(docs_tree, "# A\n\n[x](nope.md)\n")
     # a fail-on of 0 fails on no warning, so the exit code 1 comes from the problem alone
@@ -112,7 +112,7 @@ def test_warnings_come_after_the_problems(docs_tree: Path, capsys: pytest.Captur
     assert err == "1 problem(s)\n1 warning(s)\n"
 
 
-def test_strict_makes_a_warning_fail_the_check(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_strict_makes_warning_fail_check(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
     write_scenario_docs(docs_tree, status="implemented")
     assert main(["--repo", str(docs_tree), "check", "--strict"]) == 1
     out, err = capsys.readouterr()
@@ -143,7 +143,7 @@ def test_strict_with_problems_and_warnings_prints_both_counts(
     assert err == "1 problem(s)\n1 warning(s)\n"
 
 
-def test_a_level_setting_changes_the_printed_level(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+def test_level_setting_changes_printed_level(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
     write_scenario_docs(docs_tree, status="implemented")
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
         "[check.warnings.front_matter.ignored_build_status]\nlevel = 3\n"
@@ -152,7 +152,7 @@ def test_a_level_setting_changes_the_printed_level(docs_tree: Path, capsys: pyte
     assert capsys.readouterr().out.splitlines() == [SCENARIO_IMPLEMENTED_WARNING.replace("level=2", "level=3")]
 
 
-def test_a_kind_at_level_0_prints_nothing_and_is_not_counted(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+def test_kind_at_level_0_prints_nothing_and_is_not_counted(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
     write_scenario_docs(docs_tree, status="implemented")
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
         "[check.warnings.front_matter.ignored_build_status]\nlevel = 0\n"
@@ -174,7 +174,7 @@ def test_a_kind_at_level_0_prints_nothing_and_is_not_counted(docs_tree: Path, ca
         pytest.param("3", ["--strict"], 1, id="strict over a setting above the level"),
     ],
 )
-def test_a_warning_fails_the_check_only_at_or_above_the_fail_on_of_the_option_else_the_setting(
+def test_warning_fails_check_only_at_or_above_fail_on_of_option_else_setting(
     docs_tree: Path, capsys: pytest.CaptureFixture[str], setting: str | None, option: list[str], exit_code: int
 ):
     write_scenario_docs(docs_tree, status="implemented")
@@ -196,7 +196,7 @@ def test_a_warning_fails_the_check_only_at_or_above_the_fail_on_of_the_option_el
         pytest.param(["build", "--out", "<tmp>/site"], id="build"),
     ],
 )
-def test_other_commands_skip_the_check_table(
+def test_other_commands_skip_check_table(
     git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], command: list[str]
 ):
     (git_repo / ProjectConfig.CONFIG_FILE).write_text("[check]\nfail_on = -1\n")
@@ -301,7 +301,7 @@ def test_cli_list_warns_about_unknown_settings(docs_tree: Path, capsys: pytest.C
     assert adr_paths[:2] == ["architecture/decisions/PYRF-0001-b.md", "architecture/decisions/APP-0001-a.md"]
 
 
-def test_cli_list_accepts_a_byte_order_mark(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_list_accepts_byte_order_mark(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
     (docs_tree / ProjectConfig.CONFIG_FILE).write_bytes(b'\xef\xbb\xbfexternal_adr_prefixes = ["PYRF"]\n')
     for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
         write_doc(docs_tree, f"architecture/decisions/{name}", decision="accepted", date="2026-11-18")
@@ -355,7 +355,7 @@ def test_cli_build_unknown_ref_exit_2(git_repo: Path, tmp_path: Path, capsys: py
     assert capsys.readouterr().err.strip() == "docspecsite build: unknown ref: nope"
 
 
-def test_cli_build_not_a_git_repo_exit_1(docs_tree: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_cli_build_not_git_repo_exit_1(docs_tree: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--repo", str(docs_tree), "build", "--out", str(tmp_path / "site")]) == 1
     assert capsys.readouterr().err.startswith("docspecsite build: ")
 
@@ -478,7 +478,7 @@ def test_cli_build_pythonwarnings_error_shows_internal_error_traceback(git_repo:
     assert not (tmp_path / "site").exists()
 
 
-def test_cli_build_value_error_inside_build_is_not_a_build_error(
+def test_cli_build_value_error_inside_build_is_not_build_error(
     git_repo: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def raise_value_error(*args: object, **kwargs: object) -> BuildResult:
@@ -506,7 +506,7 @@ def test_cli_check_optional_checks_code(code_tree: Path, capsys: pytest.CaptureF
     ],
     ids=["unknown-check", "no-checks", "unknown-part", "no-parts"],
 )
-def test_cli_bad_option_list_is_a_usage_error(
+def test_cli_bad_option_list_is_usage_error(
     git_repo: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -533,7 +533,7 @@ def test_cli_check_has_no_code_flag(docs_tree: Path) -> None:
 @pytest.mark.parametrize(
     "command", [["check"], ["list"], ["backlinks", "index.md"], ["build", "--out", "site"]], ids=lambda c: c[0]
 )
-def test_cli_stops_at_a_subdirectory_of_a_git_repo(
+def test_cli_stops_at_subdirectory_of_git_repo(
     git_repo: Path, capsys: pytest.CaptureFixture[str], command: list[str]
 ) -> None:
     subdirectory = git_repo / "docs"
@@ -543,7 +543,7 @@ def test_cli_stops_at_a_subdirectory_of_a_git_repo(
     )
 
 
-def test_cli_stops_in_a_subdirectory_of_a_git_repo_by_default(
+def test_cli_stops_in_subdirectory_of_git_repo_by_default(
     git_repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.chdir(git_repo / "docs")
@@ -560,7 +560,7 @@ def test_cli_list_without_git(
 
 
 @pytest.mark.parametrize("command", [["check"], ["list"], ["backlinks", "index.md"]], ids=lambda c: c[0])
-def test_cli_runs_when_git_cannot_tell_the_top_level(
+def test_cli_runs_when_git_cannot_tell_top_level(
     docs_tree: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], command: list[str]
 ) -> None:
     def refuse(_git: Git, *args: str, stdin: bytes | None = None) -> bytes:
@@ -694,7 +694,7 @@ def test_cli_build_renderer_setting_and_option(
     assert _find_drawing_renderer(site_dir) == expected
 
 
-def test_cli_build_unknown_renderer_option_is_a_usage_error(
+def test_cli_build_unknown_renderer_option_is_usage_error(
     git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     site_dir = tmp_path / "site"
@@ -718,7 +718,7 @@ def test_cli_build_unknown_renderer_option_is_a_usage_error(
     ],
     ids=["unknown-renderer", "not-a-table", "unknown-inherited-members", "code-reference-not-a-table"],
 )
-def test_cli_build_stops_on_a_wrong_section_setting(
+def test_cli_build_stops_on_wrong_section_setting(
     git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str, message: str
 ) -> None:
     (git_repo / ProjectConfig.CONFIG_FILE).write_text(text, encoding="utf-8")
@@ -729,7 +729,7 @@ def test_cli_build_stops_on_a_wrong_section_setting(
 
 
 @_SHOW_DOCSPECSITE_WARNINGS
-def test_cli_build_warns_about_an_unknown_code_reference_setting_and_goes_on(
+def test_cli_build_warns_about_unknown_code_reference_setting_and_goes_on(
     git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (git_repo / ProjectConfig.CONFIG_FILE).write_text("[code_reference]\nprivate_members = true\n", encoding="utf-8")
@@ -829,7 +829,7 @@ def big_docs_tree(docs_tree: Path) -> Path:
 
 @pytest.mark.parametrize("fmt", ["text", "json"])
 @pytest.mark.parametrize("command", [["list"], ["backlinks", "docs/guides/setup.md"]])
-def test_cli_output_into_a_pipe_that_closes_early(big_docs_tree: Path, command: list[str], fmt: str) -> None:
+def test_cli_output_into_pipe_that_closes_early(big_docs_tree: Path, command: list[str], fmt: str) -> None:
     first_line, stderr, code = _run_into_closed_pipe(big_docs_tree, *command, "--format", fmt)
     assert first_line
     assert "Traceback" not in stderr
@@ -855,21 +855,21 @@ def test_cli_shows_bytes_of_non_utf8_names(docs_tree: Path, command: list[str], 
     assert expected in stdout
 
 
-def test_cli_backlinks_shows_bytes_of_a_non_utf8_argument(docs_tree: Path) -> None:
+def test_cli_backlinks_shows_bytes_of_non_utf8_argument(docs_tree: Path) -> None:
     _, stderr, code = _run_with_strict_utf8_output(docs_tree, "backlinks", os.fsdecode(b"docs/caf\xe9.md"))
     assert code == 2
     assert stderr == "not a doc: docs/caf\\xe9.md\n"
 
 
 @pytest.mark.parametrize("command", [["list"], ["backlinks", "index.md"]], ids=lambda c: c[0])
-def test_cli_read_error_shows_bytes_of_a_non_utf8_name(docs_tree: Path, command: list[str]) -> None:
+def test_cli_read_error_shows_bytes_of_non_utf8_name(docs_tree: Path, command: list[str]) -> None:
     _add_non_utf8_doc(docs_tree, b"caf\xe9\n")
     _, stderr, code = _run_with_strict_utf8_output(docs_tree, *command)
     assert code == 1
     assert stderr.startswith(f"docspecsite {command[0]}: docs/guides/caf\\xe9.md: "), stderr
 
 
-def test_cli_check_shows_bytes_of_a_non_utf8_name(docs_tree: Path):
+def test_cli_check_shows_bytes_of_non_utf8_name(docs_tree: Path):
     _add_non_utf8_doc(docs_tree, b"Text.\n")
     stdout, stderr, code = _run_with_strict_utf8_output(docs_tree, "check", "--no-hints")
     assert code == 1
@@ -888,13 +888,13 @@ def _run_with_reader_gone(repo: Path, *args: str) -> tuple[str, int]:
     return stderr, process.wait(timeout=_SUBPROCESS_TIMEOUT_S)
 
 
-def test_cli_small_output_into_a_closed_pipe_gives_no_flush_error(docs_tree: Path) -> None:
+def test_cli_small_output_into_closed_pipe_gives_no_flush_error(docs_tree: Path) -> None:
     stderr, code = _run_with_reader_gone(docs_tree, "list")
     assert stderr == ""
     assert code == 0
 
 
-def test_cli_check_problems_into_a_closed_pipe_keep_exit_code_1(docs_tree: Path) -> None:
+def test_cli_check_problems_into_closed_pipe_keep_exit_code_1(docs_tree: Path) -> None:
     write_doc(docs_tree, "guides/broken.md", title=None)
     stderr, code = _run_with_reader_gone(docs_tree, "check")
     assert "Traceback" not in stderr
@@ -902,7 +902,7 @@ def test_cli_check_problems_into_a_closed_pipe_keep_exit_code_1(docs_tree: Path)
     assert code == 1
 
 
-def test_cli_build_summary_into_a_closed_pipe(git_repo: Path, tmp_path: Path) -> None:
+def test_cli_build_summary_into_closed_pipe(git_repo: Path, tmp_path: Path) -> None:
     stderr, code = _run_with_reader_gone(git_repo, "build", "--out", str(tmp_path / "site"))
     assert "Traceback" not in stderr
     assert "BrokenPipeError" not in stderr

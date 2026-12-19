@@ -52,7 +52,7 @@ def test_extract_links_inline_reference_and_autolink() -> None:
     ]
 
 
-def test_extract_links_line_after_a_code_span_over_two_lines() -> None:
+def test_extract_links_line_after_code_span_over_two_lines() -> None:
     assert MarkdownText("a `x\ny` b\n[c](d)\n").extract_links() == [Link("d", 3)]
 
 
@@ -201,13 +201,13 @@ def test_get_section_notes_headings_in_quotes_and_lists_are_not_sections() -> No
     assert MarkdownText(text).get_section_notes() == []
 
 
-def test_get_section_notes_only_direct_paragraphs_of_the_quote() -> None:
+def test_get_section_notes_only_direct_paragraphs_of_quote() -> None:
     assert MarkdownText("## A\n\n> - **Built.**\n>\n> > **Built.**\n").get_section_notes() == []
     text = "## A\n\n> **Built.**\n>\n> - x\n>\n> **Changed.**\n"
     assert [n.line_number for n in MarkdownText(text).get_section_notes()] == [3, 7]
 
 
-def test_get_section_notes_lines_after_a_code_span_over_two_lines() -> None:
+def test_get_section_notes_lines_after_code_span_over_two_lines() -> None:
     notes = MarkdownText("## A\n\n> **Built.** a `x\ny` z\n> **Changed.**\n").get_section_notes()
     assert [(n.label, n.line_number) for n in notes] == [("Built.", 3), ("Changed.", 5)]
 
@@ -221,7 +221,7 @@ def test_get_section_notes_skips_lazy_continuation_lines() -> None:
     assert [(n.label, n.line_number) for n in notes] == [("Built.", 5)]
 
 
-def test_text_blocks_keep_link_text_over_a_line_break():
+def test_text_blocks_keep_link_text_over_line_break():
     assert MarkdownText("See [the\nguide](g.md) now.\n").text_blocks == [
         TextBlock(
             (
@@ -238,7 +238,7 @@ def test_text_blocks_keep_link_text_over_a_line_break():
     ]
 
 
-def test_text_blocks_read_bold_inside_emphasis_at_the_line_start_as_a_label():
+def test_text_blocks_read_bold_inside_emphasis_at_line_start_as_label():
     assert MarkdownText("***Built.*** Mostly.\n").text_blocks == [
         TextBlock(
             (
@@ -258,7 +258,7 @@ def test_text_blocks_read_bold_inside_emphasis_at_the_line_start_as_a_label():
         pytest.param("**A <b\nclass=x>b** rest\n", "A <b", "class=x>b", id="inline HTML"),
     ],
 )
-def test_text_blocks_keep_a_label_over_a_line_break_until_its_bold_run_closes(
+def test_text_blocks_keep_label_over_line_break_until_its_bold_run_closes(
     source: str, label_start_text: str, label_end_text: str
 ):
     assert MarkdownText(source).text_blocks == [
@@ -285,9 +285,7 @@ def test_text_blocks_keep_a_label_over_a_line_break_until_its_bold_run_closes(
         pytest.param("a ![b\nc\nd](x.png) e\nf\n", TextSegment(SegmentMark.LINK_TEXT, "b\nc\nd", False), id="image"),
     ],
 )
-def test_text_blocks_put_the_text_after_a_span_over_line_breaks_on_its_last_line(
-    source: str, span_segment: TextSegment
-):
+def test_text_blocks_put_text_after_span_over_line_breaks_on_its_last_line(source: str, span_segment: TextSegment):
     assert MarkdownText(source).text_blocks == [
         TextBlock(
             (

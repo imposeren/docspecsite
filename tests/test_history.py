@@ -235,9 +235,7 @@ def test_write_files_leaves_out_unsafe_symlinks(git_repo: Path, tmp_path: Path) 
     assert (dest / "src/pkg/inner.py").read_text(encoding="utf-8") == "x = 1\n"
 
 
-def test_write_files_with_the_repo_root_as_path_leaves_out_links_out_of_the_repo(
-    git_repo: Path, tmp_path: Path
-) -> None:
+def test_write_files_with_repo_root_as_path_leaves_out_links_out_of_repo(git_repo: Path, tmp_path: Path) -> None:
     (git_repo / "inner").symlink_to("docs")
     (git_repo / "lnk").symlink_to("../outside")
     sha = make_commit(git_repo, "add links")
@@ -248,7 +246,7 @@ def test_write_files_with_the_repo_root_as_path_leaves_out_links_out_of_the_repo
     assert (dest / "inner").is_symlink()
 
 
-def test_worktree_version_of_a_name_with_a_newline(history_repo: HistoryRepo) -> None:
+def test_worktree_version_of_name_with_newline(history_repo: HistoryRepo) -> None:
     root, _ = history_repo
     write_doc(root, "meta/a\nb.md", "Untracked.\n")
     history = History.load(Git(root), "main", worktree_root=root)
@@ -257,7 +255,7 @@ def test_worktree_version_of_a_name_with_a_newline(history_repo: HistoryRepo) ->
     assert history.read_text(working_copy) == (root / "docs/meta/a\nb.md").read_text(encoding="utf-8")
 
 
-def test_worktree_copy_of_an_older_blob_keeps_the_committed_text(history_repo: HistoryRepo) -> None:
+def test_worktree_copy_of_older_blob_keeps_committed_text(history_repo: HistoryRepo) -> None:
     root, _ = history_repo
     run_git(root, "config", "core.autocrlf", "true")
     git = Git(root)
@@ -342,7 +340,7 @@ def test_list_worktree_files_lists_symlinks_unfollowed(git_repo: Path) -> None:
     assert "docs/gone.txt" not in by_path
 
 
-def test_worktree_load_with_an_uncommitted_non_utf8_name(history_repo: HistoryRepo) -> None:
+def test_worktree_load_with_uncommitted_non_utf8_name(history_repo: HistoryRepo) -> None:
     root, _ = history_repo
     (root / os.fsdecode(b"docs/meta/caf\xe9.md")).write_text("Untracked.\n", encoding="utf-8")
     (root / os.fsdecode(b"docs/caf\xe9.png")).write_bytes(b"x")
@@ -350,7 +348,7 @@ def test_worktree_load_with_an_uncommitted_non_utf8_name(history_repo: HistoryRe
     assert os.fsencode("docs/caf\udce9.png") in {os.fsencode(file.path) for file in history.worktree_files}
 
 
-def test_write_files_keeps_the_executable_bit_and_skips_gitlinks(git_repo: Path, tmp_path: Path) -> None:
+def test_write_files_keeps_executable_bit_and_skips_gitlinks(git_repo: Path, tmp_path: Path) -> None:
     (git_repo / "src").mkdir()
     (git_repo / "src/run.sh").write_text("echo\n", encoding="utf-8")
     (git_repo / "src/run.sh").chmod(0o755)
@@ -377,7 +375,7 @@ def test_symlinked_doc_has_no_versions(history_repo: HistoryRepo) -> None:
     assert "meta/a.md" in versions_by_path
 
 
-def test_path_that_was_a_symlink_keeps_regular_versions(history_repo: HistoryRepo) -> None:
+def test_path_that_was_symlink_keeps_regular_versions(history_repo: HistoryRepo) -> None:
     root, _ = history_repo
     write_doc(root, "meta/flip.md", "First.\n")
     first_sha = make_commit(root, "spec: add flip", "2026-11-06T12:00:00+00:00")
@@ -436,7 +434,7 @@ def test_worktree_symlink_over_committed_doc_has_no_working_copy(history_repo: H
     assert len(history.versions_by_path["meta/a.md"]) == 3
 
 
-def test_worktree_doc_in_a_symlinked_dir_is_no_doc(history_repo: HistoryRepo) -> None:
+def test_worktree_doc_in_symlinked_dir_is_no_doc(history_repo: HistoryRepo) -> None:
     root, _ = history_repo
     (root / "docs/linked").symlink_to("meta")
     history = History.load(Git(root), "main", worktree_root=root)

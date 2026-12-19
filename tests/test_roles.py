@@ -30,13 +30,11 @@ def test_role_parse():
         (RoleName.METH, "~pathlib.Path.exists", "exists()"),
     ],
 )
-def test_sphinx_text_of_a_role_drops_the_leading_dot_and_ends_a_call_in_parentheses(
-    name: RoleName, content: str, text: str
-):
+def test_sphinx_text_of_role_drops_leading_dot_and_ends_call_in_parentheses(name: RoleName, content: str, text: str):
     assert RoleRef.parse(name, content).sphinx_text == text
 
 
-def test_role_href_keeps_the_name_and_the_content() -> None:
+def test_role_href_keeps_name_and_content() -> None:
     href = RoleRef.make_href(RoleName.ATTR, "~a <b>")
     assert href == "role:attr:~a%20%3Cb%3E"
     assert RoleRef.parse_href("role:attr:~a <b>") == RoleRef.parse(RoleName.ATTR, "~a <b>")
@@ -49,5 +47,5 @@ def test_role_make_link_text() -> None:
     assert RoleRef.parse(RoleName.CLASS, "the class <~p.m.C>").make_link_text("p.m.C") == "the class"
 
 
-def test_a_link_to_a_role_name_that_is_no_python_role_is_no_role() -> None:
+def test_link_to_role_name_that_is_no_python_role_is_no_role() -> None:
     assert RoleRef.parse_href("role:foo:bar") is None
