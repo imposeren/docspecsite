@@ -33,6 +33,8 @@ related:
   It doesn't touch code.
 - `.claude/agents/task-collector.md`: Subagent for the task brief that starts a plan: the docs and sections to build, acceptance criteria, ADRs, open questions, proposed defaults and a reading list.
   It reads only the docs.
+- `.claude/design-rules/where.md`: The where-to-look note of the `design-review` skill, only in a project that chose it (the Copier answer `has_design_review_note`).
+  The project's own lines go under its heading "This project".
 - `.claude/settings.local.json`: Personal settings (gitignored).
 
 The `spec-writer` agent's model and effort come from the project's Copier answers `spec_writer_model` and `spec_writer_effort` (empty: the session's).
