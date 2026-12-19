@@ -2,8 +2,8 @@
 title: How docspecsite works
 summary: Overview of docspecsite's design — a Python package that checks docs, reads per-doc history through a versioning backend, renders every version to a static site through a site renderer (Sphinx by default) and generates the code reference — with its repository layout, dependencies, modules, configuration and error reporting, and links to the docs of each part.
 layer: architecture
-status: [changed, implemented, specified]
-code: [docspecsite.cli, docspecsite.config, docspecsite.settings, docspecsite.check, docspecsite.schema, docspecsite.query, docspecsite.docset, docspecsite.build, docspecsite.history, docspecsite.symlinks, docspecsite.coderef, docspecsite.code_pages, docspecsite.pages, docspecsite.indexes, docspecsite.index_pages, docspecsite.cache, docspecsite.diskcache, docspecsite.site_renderers, docspecsite.sphinx.renderer, docspecsite.sitedocs, docspecsite.internal_renderer, docspecsite.links, docspecsite.urls, docspecsite.codeindex, docspecsite.errors, docspecsite.choices, docspecsite.docs, docspecsite.problems, docspecsite.markdown]
+status: implemented
+code: [docspecsite]
 milestone: first-release
 priority: must
 components: [docs-system, cli, checks, queries, site, code-reference, distribution]
@@ -76,22 +76,18 @@ The parts with a doc of their own:
 
 ### Problems, errors and output
 
-> **Built.**
-
 - [A problem with its hint, and `--no-hints`](../behavior/commands/check.md#requirements) (DSR-51): [Problems and hints](#problems-and-hints).
 - [An error in `build` stays local to its page](../behavior/commands/build.md#what-the-build-does): [Errors and warnings](#errors-and-warnings).
 - [Output into a pipe that closes early](../behavior/commands/index.md#output-into-a-pipe-that-closes-early): [Closed output pipe](#closed-output-pipe).
 
 ### Layers and doc kinds
 
-> **Not built yet.**
-
-- [A project defines layers and doc kinds in tables (DSR-56)](../behavior/layers-and-doc-kinds.md#requirements): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
-- [The tables](../behavior/layers-and-doc-kinds.md#the-tables): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
+- [Requirements (DSR-56)](../behavior/layers-and-doc-kinds.md#requirements): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
+- [The `[layers.<name>]` and `[doc_kinds.<name>]` tables](../behavior/layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
 - [The rule options](../behavior/layers-and-doc-kinds.md#the-rule-options): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options), the registry and the declared fields.
 - [How a doc's rule set is worked out](../behavior/layers-and-doc-kinds.md#how-a-docs-rule-set-is-worked-out): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options), the resolver.
 - [Kind conflicts](../behavior/layers-and-doc-kinds.md#kind-conflicts): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options), the resolver.
-- [What each problem names](../behavior/layers-and-doc-kinds.md#what-each-problem-names): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options), the table models.
+- [What each problem names](../behavior/layers-and-doc-kinds.md#what-each-problem-names): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options), the models of the `[layers.<name>]` and `[doc_kinds.<name>]` tables.
 - [Built-in definitions](../behavior/layers-and-doc-kinds.md#built-in-definitions): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
 - [Rules that stay fixed](../behavior/layers-and-doc-kinds.md#rules-that-stay-fixed): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
 - [Problems from layers and doc kinds](../behavior/commands/check.md#problems-from-layers-and-doc-kinds): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
@@ -118,7 +114,7 @@ Every runtime dependency is listed here with its reason, and a new one needs an 
   MyST-Parser builds on the same two, and its heading anchors use mdit-py-plugins' own slug function, so `check` and the site agree on anchors.
 - `pyyaml` — front matter.
 - `pydantic-settings` and `pydantic` — the settings of `docspecsite.toml` as typed models that the library reads from the file, with strict validation, unknown keys refused and one error per invalid setting with its path ([DSS-0011](decisions/DSS-0011-pydantic-settings-for-settings.md)).
-  `pydantic-settings` brings `pydantic` v2, and `python-dotenv`, which it requires although docspecsite never reads a dotenv file.
+  `pydantic-settings` brings `pydantic` v2 and `python-dotenv`.
 - `jinja2` — the `internal` renderer's page templates (auto-escaping, loops and template inheritance without hand-written templating).
   Sphinx and furo use it too, and the `sphinx` renderer fills its archive template with it around the body and Contents that Sphinx renders, for the archive pages it writes itself ([site/archive-pages.md](site/archive-pages.md)).
 - `sphinx` — the `sphinx` renderer's engine: pages, cross-references, Sphinx's Python roles in docstrings resolved by its Python domain ([DSR-34](../behavior/code-reference.md#requirements)), full-text search ([site/sphinx.md](site/sphinx.md)) ([DSS-0009](decisions/DSS-0009-sphinx-site-renderer.md)); it brings docutils and its own small dependencies.
@@ -156,8 +152,6 @@ The generated [code reference](../reference/code/index.md) lists every module an
 
 ### Site renderers
 
-> **Built.**
-
 The build is split at a renderer seam ([site/index.md](site/index.md#the-renderer-seam)), and its parts live in these modules:
 
 - The build front is `SiteBuilder` in `docspecsite.build`, writing through `SiteWriter`; its duties are in [site/index.md](site/index.md#build-front).
@@ -177,8 +171,8 @@ What the seam and each renderer may import is in [site/index.md](site/index.md#t
 Every command reads `docspecsite.toml` at the root of the checked repo ([DSR-32](../behavior/configuration.md#requirements)) from the working tree on disk, never through the version control: reading the settings stays a light step that needs no history, the versioning backend is chosen from it before any history is read ([versioning-backends.md](versioning-backends.md#start-of-every-command)), and an old ref is built with today's settings.
 The settings say where the repo's code is (`code_dirs`), so docspecsite does not depend on how a project lays out or builds its code.
 One matcher in `ProjectConfig` decides which directories are code directories, both for the working tree and for the files of a ref, so `check` and `build` find the same packages; `.` (the repo root) makes `build` extract the whole tree.
-The settings are fields of pydantic models, and the root model, `ProjectConfigFile` (a pydantic-settings `BaseSettings` that extends `ProjectConfig`), reads `docspecsite.toml` through the library's TOML source and from no other place ([DSS-0011](decisions/DSS-0011-pydantic-settings-for-settings.md)).
-A key is its field's name, in snake_case, with no alias.
+The settings are fields of pydantic models, and the root model, `ProjectConfigFile` (a pydantic-settings `BaseSettings` that extends `ProjectConfig`), reads `docspecsite.toml` through the library's TOML source, which `settings_customise_sources` makes its only settings source ([DSS-0011](decisions/DSS-0011-pydantic-settings-for-settings.md)).
+A key is its field's name, in snake_case.
 Every model validates strictly and refuses unknown keys.
 Only the enum settings, declared with `Field(strict=False)` on their `StrEnum` type, accept their text values, since TOML can only give text.
 The models of `[check.warnings]` are built from the registry of warning kinds ([check-warnings.md](check-warnings.md#settings)).
@@ -192,40 +186,41 @@ When that validation fails only on unknown keys, they validate the file a second
 
 ### Layers, doc kinds and rule options
 
-> **Not built yet.** No such module exists: the code still hard-wires the layers and the docs without a build status ([statuses.md](statuses.md#statuses-and-status-notes)).
-
-Why the layers and doc kinds are declarative tables and not plugins or presets: [DSS-0012](decisions/DSS-0012-layers-and-doc-kinds-as-tables.md).
-The new module `docspecsite.rules` holds three things, which `ProjectConfig` ties to the settings:
+Every doc is checked and rendered by a rule set: the values of the rule options for that doc, worked out from its layer and the doc kinds its path matches.
+The module `docspecsite.rules` holds the three parts that do this, which `ProjectConfig` ties to the settings.
+The layers and doc kinds are declarative `[layers.<name>]` and `[doc_kinds.<name>]` tables in `docspecsite.toml` ([DSS-0012](decisions/DSS-0012-layers-and-doc-kinds-as-tables.md)).
 
 - **The registry of rule options.**
   Each rule option is one registered object: its key, the pydantic type of its value and its method default, so a reader gets a `bool` or a list of names and not raw TOML.
   It has the same shape as the warning kinds' registry (`WarningKind` and `ExtraSetting` in `docspecsite.warning_kinds`) and the note kinds'.
-  The registry is the one list of the [rule options](../behavior/layers-and-doc-kinds.md#the-rule-options), and an option's key is the name of its field in the table models, in snake_case.
+  The registry is the one list of the [rule options](../behavior/layers-and-doc-kinds.md#the-rule-options), and an option's key is the name of its field in the models of those tables, in snake_case.
   The model of a layer table is built from the registry with pydantic's `create_model`, on the settings base model of `docspecsite.settings`: one optional field per option.
   The model of a doc kind table adds the keys `match` and `priority`.
   So an unknown key, a wrong type and a value outside the allowed ones are errors of the settings models, with no code of their own, and an option a table leaves out is unset, which the models' set of given fields tells apart from any value.
   The rules that span keys or tables are written with the models: a build status in the `statuses` list of a table that is not build-tracked, an unknown layer in `related_owners`, a new kind without `match`, and the rules of a field definition ([what each problem names](../behavior/layers-and-doc-kinds.md#what-each-problem-names)).
   A rule set holds one value per registered option and is read by option.
-- **The resolver.**
+- **The rule resolver (`RuleResolver`).**
+  Given a doc's path relative to `docs/`, it works out the doc's layer, the doc kinds the path matches and the rule set they give.
   It is built once per run from the built-in definitions and the project's tables, both validated by the same models, and `ProjectConfig` holds it.
   It exists only for valid settings, so a command that stops on an invalid setting never reads docs without it.
   Without a file it is built from the built-in definitions alone, which gives the behavior of a project with no tables.
-  Asked with a doc path relative to `docs/`, it gives the layer name, the names of the matching kinds and the rule set, and it keeps its answers by path, since the site asks once per version of a doc.
+  The resolver keeps its answers by the doc's path, since the site asks once per version of a doc.
   It works the rule set out as [the behavior doc](../behavior/layers-and-doc-kinds.md#how-a-docs-rule-set-is-worked-out) says.
   It also gives the defined layers in order, for the `layer` check and `llms.txt`, and the conflicts between kinds it met, for `check` to report as problems on `docspecsite.toml` ([kind conflicts](../behavior/layers-and-doc-kinds.md#kind-conflicts)).
   An old version of a doc is read with the rule set of the path it had in that version and the current definitions.
 - **The built-in definitions.**
   They are the method's layers and the `glossary` kind, as [built-in definitions](../behavior/layers-and-doc-kinds.md#built-in-definitions) gives them.
-  They are data validated by the same table models, so they cannot use anything a project's file cannot say.
+  They are data validated by the same models as a project's tables, so they cannot use anything a project's file cannot say.
   Whether they are Python data or a TOML file in the package is left to the builder.
 
 The declared fields of the `fields` option are a model of their own, the field definition, with the key `type` and the optional `values` list.
 The field model of a doc is built with `create_model` from the field definitions of the doc's rule set, one optional field per declared field: a text field is text, a text field with `values` is a `Literal` of those texts, and a date field accepts what the calendar-date test of `FrontMatterValidator` accepts ([DSS-0012](decisions/DSS-0012-layers-and-doc-kinds-as-tables.md#consequences)).
 It ignores other keys, since the method allows a field nobody declared, and it validates strictly, so a number is not read as text.
+A declared field may be left out but does not take `null`: a `null` value is an error of the field model, which becomes a problem on that field.
 One model is built per distinct set of field definitions and kept for the run, so the docs of one kind share it.
 An error becomes a problem on the doc, named by the field.
 
-Where the rule set is read, and nowhere else:
+Where the rule set is read:
 
 - `DocStatus` and the status checks read `statuses`, `build_tracked`, `required_fields` and `front_matter` ([statuses.md](statuses.md#statuses-and-status-notes));
 - `RelatedOwnersCheck` reads `related_owners`;
@@ -236,13 +231,11 @@ Where the rule set is read, and nowhere else:
 - the `layer` check and the layer order of `llms.txt` read the resolver's layers;
 - both renderers' page steps give a doc without front matter a page, when `front_matter` allows it.
 
-No check tests a layer or a kind by name, and the checks stay `DocCheck`s.
 The one resolver is built from the settings on disk, so a doc's own front matter cannot choose its rules and switch its checks off.
 Adding an option is one registry entry and the code that reads it.
 This is the seam for plugins: a separately installed package could register options and the `DocCheck`s that read them through entry points, as versioning backends are found ([DSS-0005](decisions/DSS-0005-entry-points-for-backends.md)).
-No entry point, no loading of outside code and no public interface are built.
 
-The build fingerprint also holds the resolver's definitions as the build uses them, so a changed table gives both renderers new cache roots ([site/index.md](site/index.md#incremental-builds)).
+The build fingerprint also holds the resolver's definitions as the build uses them, so a changed definition gives both renderers new cache roots ([site/index.md](site/index.md#incremental-builds)).
 
 ## Settings and limits
 
@@ -253,22 +246,16 @@ The build fingerprint also holds the resolver's definitions as the build uses th
 
 ### Warning filters
 
-> **Built.**
-
 - **`PYTHONWARNINGS`**: Python's warning filters, which apply to both categories of build warnings ([Errors and warnings](#errors-and-warnings)).
 
 ## Crosscutting concepts
 
 ### Problems and hints
 
-> **Built.**
-
 `docspecsite.problems.Problem` holds a problem's location, its message and an optional hint, for every check, and prints itself in the forms of [DSR-51](../behavior/commands/check.md#requirements), with or without the hint line.
 The message keeps one form per kind of problem, and how to fix the case goes into the hint.
 
 ### Errors and warnings
-
-> **Built.**
 
 Errors in `docspecsite build` stay local to the page they occur in ([behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does)).
 An expected failure (a doc version that is not valid UTF-8, a doc at a reserved path) is an error line for that page.
@@ -282,13 +269,9 @@ With the `sphinx` renderer, Sphinx's, MyST's and docutils' warnings become `Docs
 
 ### Closed output pipe
 
-> **Built.**
-
 The CLI entry point (`docspecsite.cli`) catches a closed pipe on stdout (`BrokenPipeError`), stops writing, also on the final flush, and exits with the exit code the command computed, so `list` and `backlinks` into `head` print no traceback ([behavior/commands/](../behavior/commands/index.md#output-into-a-pipe-that-closes-early)).
 
 ## See also
-
-> **Built.**
 
 - [meta/versioning.md](../meta/versioning.md) — the rules this tool implements.
 - [dev-environment.md](dev-environment.md) — working on docspecsite itself.

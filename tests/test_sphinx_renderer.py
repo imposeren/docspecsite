@@ -62,7 +62,7 @@ from sphinx.util.docutils import docutils_namespace, patch_docutils
 from docspecsite.build import BuildError, BuildResult, run_build
 from docspecsite.cli import main
 from docspecsite.coderef import CodeError
-from docspecsite.config import SiteRendererName
+from docspecsite.config import ProjectConfig, SiteRendererName
 from docspecsite.errors import DocspecsiteWarning, InternalErrorWarning
 from docspecsite.markdown import MarkdownText
 from docspecsite.parts import Part
@@ -2076,6 +2076,22 @@ def test_without_inherited_members_code_link_to_one_at_inheriting_class_is_not_f
     _, messages = _build(example_tree, site_dir)
     assert f"attempt{_CODE_GONE_MARKER_HTML}" in read_site_file(site_dir, "architecture/build.html")
     assert any(m.endswith("unknown code element: code:example.build.FastBuilder.attempt") for m in messages)
+
+
+def test_unchecked_code_links_give_no_warning_and_keep_marker(example_tree: Path, site_dir: Path):
+    set_inherited_members(example_tree, "none")
+    edit_text(
+        example_tree / ProjectConfig.CONFIG_FILE,
+        lambda text: text + '\n[layers.architecture]\ncode_links = "unchecked"\n',
+    )
+    _write_example_docs(example_tree)
+    _commit_example(example_tree)
+    _, messages = _build(example_tree, site_dir)
+    page = read_site_file(site_dir, "architecture/build.html")
+    # One link names code autoapi leaves out, the other code the project does not have: neither warns.
+    assert f"attempt{_CODE_GONE_MARKER_HTML}" in page
+    assert f"paths{_CODE_GONE_MARKER_HTML}" in page
+    assert [message for message in messages if "unknown code element" in message] == []
 
 
 def test_code_link_in_old_version_leads_to_latest_code(example_tree: Path, site_dir: Path):

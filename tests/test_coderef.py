@@ -64,7 +64,7 @@ class S:
 """
 
 
-def test_find_packages(code_tree: Path, tmp_path_factory: pytest.TempPathFactory) -> None:
+def test_find_packages(code_tree: Path, tmp_path_factory: pytest.TempPathFactory):
     found = Codebase.find_packages(code_tree, ProjectConfig.load(code_tree))
     assert found == FoundPackages((Package("sample", code_tree / "tools/sample/src/sample", "tools/sample/src"),), ())
     empty = Codebase.find_packages(tmp_path_factory.mktemp("empty"), ProjectConfig())

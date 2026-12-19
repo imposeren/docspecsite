@@ -24,6 +24,7 @@ from docspecsite.docs import DOC_SUFFIX, DocStatus, find_redirect_label, is_redi
 from docspecsite.history import History, Version
 from docspecsite.links import FrontMatterPath, list_front_matter_paths
 from docspecsite.markdown import BodyRenderer, MarkdownText, Marker
+from docspecsite.rules import CODE_LINKS_OPTION
 from docspecsite.site_renderers import PreparedSite
 from docspecsite.sitedocs import OldBanner, SiteDocs
 from docspecsite.urls import (
@@ -346,16 +347,17 @@ class SphinxPageMaker:
         docs = sphinx_site.docs
         path = self.version.path
         front_matter = docs.get_front_matter(self.version) or {}
+        rule_set = docs.resolve_rule_set(self.version)
         titles = docs.latest_docs.titles
         redirect = None
-        if is_redirect(front_matter, path):
+        if is_redirect(front_matter, rule_set):
             redirect = RedirectNotice(
                 find_redirect_label(front_matter),
                 self.make_front_matter_links("redirect_to"),
                 str(front_matter.get("reason", "")),
             )
         return PageChrome(
-            statuses=DocStatus.from_front_matter(front_matter, path).values,
+            statuses=DocStatus.from_front_matter(front_matter, rule_set).values,
             components=tuple(
                 sphinx_site.make_component_link(component, self.page_url)
                 for component in make_string_tuple(front_matter.get("components"))
@@ -477,6 +479,10 @@ class SphinxSite:
     ROOT_PLACEHOLDER_TEXT = f"---\n{OUT_OF_SITE_FIELDS_TEXT}---\n"
     """Source written for Sphinx's root document when the root doc has no page, which Sphinx cannot build without;
     out of the navigation and search, and its page is left out of the site."""
+
+    TITLE_PRIORITY: int = 300
+    """Priority of the ``doctree-read`` handler that gives a page without a title heading its title: before the one
+    that adds the navigation, which puts a toctree into the page's first section."""
 
     # Pages
     mermaid_files: Mapping[str, bytes] | None
@@ -631,6 +637,25 @@ class SphinxSite:
         """
         return docname in self.version_pages_by_docname
 
+    def should_warn_on_unknown_code_link(self, docname: str) -> bool:
+        """Return whether a ``code:`` link in a source that names no element of the code reference gets a warning.
+
+        A version source's link gets none, since an old version cannot be fixed, and neither does a latest page's
+        whose doc has ``code_links = "unchecked"`` in its rule set.
+
+        Docs: behavior/code-reference.md#requirements
+
+        Args:
+            docname: Sphinx's name of the source holding the link.
+        """
+        if self.is_version_source(docname):
+            return False
+        page = self.pages_by_docname.get(docname)
+        return (
+            page is None
+            or self.site.docs.resolve_rule_set(page.version).get(CODE_LINKS_OPTION).should_report_unknown_links
+        )
+
     def load_mermaid_bundle(self, archive_pages: Iterable[SphinxPage]) -> None:
         """Load the Mermaid bundle's files when a latest page or an archive page has a diagram.
 
@@ -716,6 +741,7 @@ class SphinxSite:
             app: The application of this build.
         """
         app.connect(PAGE_EVENT, self.find_page)
+        app.connect("doctree-read", self.add_title, priority=self.TITLE_PRIORITY)
         app.connect("doctree-read", self.add_navigation, priority=self.NAVIGATION_PRIORITY)
         app.connect("doctree-resolved", self.draw_diagrams)
         app.connect("html-page-context", self.add_chrome)
@@ -729,6 +755,35 @@ class SphinxSite:
         """
         page = self.pages_by_docname.get(docname)
         return page if page is not None else self.version_pages_by_docname.get(docname)
+
+    def add_title(self, app: Sphinx, doctree: nodes.document) -> None:
+        """Give the page of a doc without front matter or a level-1 heading its title (``doctree-read`` handler).
+
+        The page's whole body goes into one section headed by the doc's title, its file name without ``.md``, so
+        Sphinx titles the page and lists it in the navigation as the `internal` renderer titles it. Sphinx would
+        otherwise take the first heading of any level, or none.
+
+        Docs: behavior/site.md#renderers
+
+        Args:
+            app: The application whose current document is read.
+            doctree: The document just read.
+        """
+        page = self.pages_by_docname.get(app.env.docname)
+        if page is None:
+            return
+        doc = self.docs.parse_doc_version(page.version)
+        if doc.has_front_matter_block or MarkdownText(doc.body).get_title() is not None:
+            return
+        title = doc.title
+        # A section of Sphinx's needs an id. The title's name gives it one, as a heading's text does.
+        section = nodes.section(names=[nodes.fully_normalize_name(title)])
+        doctree.note_implicit_target(section, section)
+        section += nodes.title(title, title)
+        body_nodes = list(doctree.children)
+        doctree.clear()
+        section.extend(body_nodes)
+        doctree.append(section)
 
     def add_navigation(self, app: Sphinx, doctree: nodes.document) -> None:
         """Give a directory index doc a hidden toctree of its children (``doctree-read`` handler).

@@ -13,6 +13,7 @@ from .config import ProjectConfig
 from .docs import DOCS_DIR, Doc, derive_doc_path, is_doc
 from .links import DocLinks
 from .query import Backlink, Filters
+from .rules import RuleResolver
 from .text import UnreadableTextError, read_text
 
 
@@ -54,7 +55,7 @@ class DocSet:
         return MappingProxyType({doc.path: doc.title for doc in self if doc.front_matter is not None})
 
     @classmethod
-    def load(cls, root: Path) -> Self:
+    def load(cls, root: Path, rule_resolver: RuleResolver) -> Self:
         """Return the docs of a repository's working tree, sorted by path.
 
         Every ``docs/**/*.md`` is read except templates, symlinks and what lies in a symlinked directory. A doc that
@@ -62,6 +63,7 @@ class DocSet:
 
         Args:
             root: Repository root; docs are read from its ``docs/`` directory in the working tree, not from git.
+            rule_resolver: The resolver of the project's settings, which gives each doc its rules from its path.
         """
         docs_dir = root / "docs"
         # Path.walk does not enter a symlinked directory, so no file it lists lies under one.
@@ -75,7 +77,7 @@ class DocSet:
         read_errors_by_path: dict[str, UnreadableTextError] = {}
         for path in sorted(files):
             try:
-                docs.append(Doc.parse(path, read_text(files[path])))
+                docs.append(Doc.parse(path, read_text(files[path]), rule_resolver.resolve(path)))
             except UnreadableTextError as error:
                 read_errors_by_path[path] = error
         return cls(docs, read_errors_by_path)

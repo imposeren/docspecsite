@@ -1,8 +1,14 @@
 import pytest
+from conftest import resolve_rules
 
 from docspecsite.docs import Doc, DocStatus, is_doc, is_redirect
 from docspecsite.problems import Problem
+from docspecsite.rules import RuleSet
 from docspecsite.warning_kinds import WarningKindName
+
+
+def _resolve_rule_set(path: str) -> RuleSet:
+    return resolve_rules(path).rule_set
 
 
 def test_problem_str() -> None:
@@ -71,14 +77,16 @@ def test_warning_and_problem_with_one_place_and_message_differ():
         (None, ()),
     ],
 )
-def test_doc_status_from_front_matter(raw: object, values: tuple[str, ...]) -> None:
+def test_doc_status_from_front_matter(raw: object, values: tuple[str, ...]):
     front_matter: dict[str, object] = {} if raw is None else {"status": raw}
-    assert DocStatus.from_front_matter(front_matter, "meta/x.md").values == values
+    assert DocStatus.from_front_matter(front_matter, _resolve_rule_set("meta/x.md")).values == values
 
 
 @pytest.mark.parametrize("path", ["scenarios/import.md", "scenarios/sub/import.md"])
-def test_implemented_status_is_left_out_of_values(path: str) -> None:
-    status = DocStatus.from_front_matter({"status": "implemented", "milestone": "later", "priority": "must"}, path)
+def test_implemented_status_is_left_out_of_values(path: str):
+    status = DocStatus.from_front_matter(
+        {"status": "implemented", "milestone": "later", "priority": "must"}, _resolve_rule_set(path)
+    )
     assert (status.values, status.ignored_values, status.milestone, status.priority) == (
         (),
         ("implemented",),
@@ -100,22 +108,22 @@ def test_implemented_status_is_left_out_of_values(path: str) -> None:
 def test_what_is_left_of_status_is_checked_as_in_any_doc(
     raw: object, values: tuple[str, ...], ignored_values: tuple[str, ...]
 ) -> None:
-    status = DocStatus.from_front_matter({"status": raw}, "scenarios/import.md")
+    status = DocStatus.from_front_matter({"status": raw}, _resolve_rule_set("scenarios/import.md"))
     assert (status.values, status.ignored_values) == (values, ignored_values)
     assert status.is_written is bool(values)
 
 
 @pytest.mark.parametrize("raw", [[], None, 5])
-def test_status_written_with_no_value_counts_as_written(raw: object) -> None:
-    assert DocStatus.from_front_matter({"status": raw}, "scenarios/import.md").is_written is True
+def test_status_written_with_no_value_counts_as_written(raw: object):
+    assert DocStatus.from_front_matter({"status": raw}, _resolve_rule_set("scenarios/import.md")).is_written is True
 
 
-def test_directory_decides_layer() -> None:
+def test_directory_decides_layer():
     front_matter = {"status": "implemented", "layer": "behavior"}
-    assert DocStatus.from_front_matter(front_matter, "scenarios/import.md").values == ()
-    assert DocStatus.from_front_matter({**front_matter, "layer": "scenarios"}, "behavior/import.md").values == (
-        "implemented",
-    )
+    assert DocStatus.from_front_matter(front_matter, _resolve_rule_set("scenarios/import.md")).values == ()
+    assert DocStatus.from_front_matter(
+        {**front_matter, "layer": "scenarios"}, _resolve_rule_set("behavior/import.md")
+    ).values == ("implemented",)
 
 
 @pytest.mark.parametrize(
@@ -130,7 +138,9 @@ def test_directory_decides_layer() -> None:
     ],
 )
 def test_glossary_path_leaves_out_build_status(path: str):
-    status = DocStatus.from_front_matter({"status": "implemented", "milestone": "later", "priority": "must"}, path)
+    status = DocStatus.from_front_matter(
+        {"status": "implemented", "milestone": "later", "priority": "must"}, _resolve_rule_set(path)
+    )
     assert (status.values, status.ignored_values, status.milestone, status.priority) == (
         (),
         ("implemented",),
@@ -144,40 +154,46 @@ def test_glossary_path_leaves_out_build_status(path: str):
     "path", ["behavior/glossary-old.md", "behavior/my-glossary.md", "behavior/glossaries/terms.md", "glossary.txt.md"]
 )
 def test_path_only_resembling_glossary_keeps_build_status(path: str):
-    status = DocStatus.from_front_matter({"status": "implemented"}, path)
+    status = DocStatus.from_front_matter({"status": "implemented"}, _resolve_rule_set(path))
     assert (status.values, status.is_build_tracked) == (("implemented",), True)
 
 
-def test_docs_of_other_layers_keep_milestone_and_priority() -> None:
+def test_docs_of_other_layers_keep_milestone_and_priority():
     status = DocStatus.from_front_matter(
-        {"status": "specified", "milestone": "later", "priority": "must"}, "behavior/x.md"
+        {"status": "specified", "milestone": "later", "priority": "must"}, _resolve_rule_set("behavior/x.md")
     )
     assert (status.milestone, status.priority, status.is_build_tracked) == ("later", "must", True)
 
 
-def test_null_milestone_is_kept_as_written_but_reads_as_none() -> None:
-    status = DocStatus.from_front_matter({"status": "specified", "milestone": None}, "behavior/x.md")
+def test_null_milestone_is_kept_as_written_but_reads_as_none():
+    status = DocStatus.from_front_matter({"status": "specified", "milestone": None}, _resolve_rule_set("behavior/x.md"))
     assert (dict(status.roadmap_front_matter), status.milestone) == ({"status": "specified", "milestone": None}, None)
 
 
-def test_doc_status_is_hashable() -> None:
+def test_doc_status_is_hashable():
     front_matter = {"status": "specified", "milestone": "m"}
-    assert hash(DocStatus.from_front_matter(front_matter, "behavior/x.md")) == hash(
-        DocStatus.from_front_matter(dict(front_matter), "behavior/x.md")
+    assert hash(DocStatus.from_front_matter(front_matter, _resolve_rule_set("behavior/x.md"))) == hash(
+        DocStatus.from_front_matter(dict(front_matter), _resolve_rule_set("behavior/x.md"))
     )
 
 
-def test_doc_status_edits_keep_other_fields() -> None:
-    status = DocStatus.from_front_matter({"status": ["draft", "specified"], "milestone": "m"}, "scenarios/x.md")
+def test_doc_status_edits_keep_other_fields():
+    status = DocStatus.from_front_matter(
+        {"status": ["draft", "specified"], "milestone": "m"}, _resolve_rule_set("scenarios/x.md")
+    )
     assert status.remove_value("draft").ignored_values == ("specified",)
     assert (
-        DocStatus.from_front_matter({"status": "draft", "milestone": "m"}, "meta/x.md").remove_value("draft").milestone
+        DocStatus.from_front_matter({"status": "draft", "milestone": "m"}, _resolve_rule_set("meta/x.md"))
+        .remove_value("draft")
+        .milestone
         == "m"
     )
 
 
-def test_doc_status_edits_keep_ignored_values_in_place() -> None:
-    status = DocStatus.from_front_matter({"status": ["implemented", "draft", "draft", "implemented"]}, "scenarios/x.md")
+def test_doc_status_edits_keep_ignored_values_in_place():
+    status = DocStatus.from_front_matter(
+        {"status": ["implemented", "draft", "draft", "implemented"]}, _resolve_rule_set("scenarios/x.md")
+    )
     assert status.remove_duplicates().format_yaml() == "[implemented, draft, implemented]"
     assert status.remove_value("draft").format_yaml() == "[implemented, implemented]"
 
@@ -189,8 +205,17 @@ def test_doc_status_edits() -> None:
     assert DocStatus(("implemented",)).add_value("changed").values == ("implemented", "changed")
 
 
-def test_doc_without_loaded_front_matter_has_no_status() -> None:
-    status = Doc("x.md", None, "", 1, "no front matter", 0).status
+def test_doc_without_loaded_front_matter_has_no_status():
+    status = Doc(
+        "x.md",
+        None,
+        "",
+        1,
+        Doc.NO_FRONT_MATTER_ERROR,
+        has_front_matter_block=False,
+        file_char_count=0,
+        rules=resolve_rules("x.md"),
+    ).status
     assert (status.values, status.is_written) == ((), False)
 
 
@@ -198,12 +223,12 @@ def test_doc_without_loaded_front_matter_has_no_status() -> None:
     ("raw", "expected"),
     [("redirect", True), (["redirect"], True), (["implemented", "redirect"], False), ("implemented", False)],
 )
-def test_is_redirect_reads_one_value_lists(raw: object, expected: bool) -> None:
-    assert is_redirect({"status": raw}, "meta/x.md") is expected
+def test_is_redirect_reads_one_value_lists(raw: object, expected: bool):
+    assert is_redirect({"status": raw}, _resolve_rule_set("meta/x.md")) is expected
 
 
-def test_redirect_scenario_doc_with_build_status_is_redirect() -> None:
-    assert is_redirect({"status": ["redirect", "implemented"]}, "scenarios/old.md") is True
+def test_redirect_scenario_doc_with_build_status_is_redirect():
+    assert is_redirect({"status": ["redirect", "implemented"]}, _resolve_rule_set("scenarios/old.md")) is True
 
 
 def test_status_yaml_and_json_forms() -> None:

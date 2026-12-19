@@ -406,8 +406,8 @@ class InternalSite:
             old_banner = OldBanner(version, make_doc_url(version.path))
         return Page(
             url=url,
-            title=str(front_matter.get("title", version.path)),
-            statuses=DocStatus.from_front_matter(front_matter, version.path).values,
+            title=docs.find_title(version),
+            statuses=DocStatus.from_front_matter(front_matter, docs.resolve_rule_set(version)).values,
             components=make_string_tuple(front_matter.get("components")),
             tags=make_string_tuple(front_matter.get("tags")),
             body_html="",
@@ -442,7 +442,7 @@ class InternalSite:
         current_url = self.site.docs.make_version_page_url(version)
         picker = tuple(PickerEntry(entry.label, entry.url, entry.url == current_url) for entry in picker_entries)
         redirect = None
-        if is_redirect(front_matter, version.path):
+        if is_redirect(front_matter, self.site.docs.resolve_rule_set(version)):
             redirect = RedirectNotice(
                 find_redirect_label(front_matter),
                 self.build_front_matter_links(root_links, front_matter, "redirect_to"),

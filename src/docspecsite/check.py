@@ -23,13 +23,9 @@ from .docs import (
     DIR_INDEX_NAME,
     DOC_SUFFIX,
     DOCS_DIR,
-    LAYERS_WITHOUT_BUILD_STATUS,
     Doc,
-    Layer,
-    derive_dir_layer,
     derive_doc_path,
     is_dir_index,
-    is_glossary,
     is_in_templates_dir,
     is_str_list,
     is_template,
@@ -39,6 +35,13 @@ from .docset import DocSet
 from .links import DocLinks, Ref
 from .markdown import MarkdownText, SectionNote
 from .problems import DocCheck, Problem
+from .rules import (
+    BODY_CHECKS_OPTION,
+    CODE_LINKS_OPTION,
+    INDEX_ENTRY_OPTION,
+    RELATED_OWNERS_OPTION,
+    IndexEntryRule,
+)
 from .schema import (
     FrontMatterValidator,
     is_valid_status,
@@ -260,11 +263,16 @@ class CodeLinkCheck(DocCheck):
     def check(self, doc: Doc) -> list[Problem]:
         """Check that the code links of a doc name public code elements and return the problems.
 
-        Both ``code:`` links in the body and entries of the ``code`` front-matter field are checked.
+        Both ``code:`` links in the body and entries of the ``code`` front-matter field are checked. A doc whose rule
+        set has ``code_links = "unchecked"`` gets no problem.
+
+        Docs: behavior/layers-and-doc-kinds.md#the-rule-options
 
         Args:
             doc: Working-tree doc whose code links are looked up in :attr:`codebase`.
         """
+        if not doc.get_rule(CODE_LINKS_OPTION).should_report_unknown_links:
+            return []
         problems: list[Problem] = []
         for ref in DocLinks(doc).collect_code_refs():
             if self.codebase.index.get(ref.dotted_path) is not None:
@@ -500,16 +508,17 @@ class TitleCheck(DocCheck):
         matter and the title: any other line before it (also an HTML comment or a link reference definition) is a
         problem on the line where that text starts; a doc without a title is a problem on that line too, or on the
         doc's first line when the body is blank. Each later level-1 heading is a problem on its line. A doc whose
-        front matter is missing or does not load is not checked: it already has a problem. The full rules are the
-        project's requirement DSR-52.
+        front matter is missing or does not load is not checked: it already has a problem. Neither is a doc whose rule
+        set has ``body_checks = false``. The full rules are the project's requirement DSR-52.
 
         Docs: behavior/docs-format.md#requirements
+        Docs: behavior/layers-and-doc-kinds.md#the-rule-options
 
         Args:
             doc: Parsed doc whose body is checked; problems are located in its file, and its front matter's
                 ``title`` is offered as the heading of a doc without one.
         """
-        if doc.front_matter is None:
+        if doc.front_matter is None or not doc.get_rule(BODY_CHECKS_OPTION):
             return []
         text = doc.body_markdown
         title = text.get_title()
@@ -550,13 +559,14 @@ class TitleCheck(DocCheck):
 
 
 class RelatedOwnersCheck(DocCheck):
-    """The check that a doc in a layer without a build status names a current doc whose rules it gives cases for.
+    """The check that a doc whose rule set has ``related_owners`` names a current doc whose rules it gives cases for.
 
-    Such a doc, when it is not a glossary, names that doc in ``related``. A glossary it names may stay there but does
-    not count, since it has no build status.
+    Such a doc names a doc of one of those layers in ``related``. A doc without a build status that it names, such as a
+    glossary, may stay there but does not count.
 
     Docs: behavior/docs-format.md#docs-without-a-build-status
     Docs: behavior/commands/check.md#docs-without-a-build-status
+    Docs: behavior/layers-and-doc-kinds.md#the-rule-options
     Docs: architecture/statuses.md#statuses-and-status-notes
     """
 
@@ -582,18 +592,18 @@ class RelatedOwnersCheck(DocCheck):
     def check(self, doc: Doc) -> list[Problem]:
         """Return the problems of a doc's ``related`` list: one if it names no current doc it gives cases for.
 
-        Only a doc in a layer without a build status is checked, and only when it is current or a draft. A glossary,
-        an ``index.md``, a ``deprecated`` or ``redirect`` doc, a doc whose ``status`` the front-matter check rejects
-        and a doc without a ``related`` list of strings are not. A ``related`` entry counts when it names a doc of the
-        loaded docs in one of those layers that has a build status (a glossary has none) and is neither ``deprecated``
-        nor ``redirect``. The problem is on the doc's first line; its hint offers deprecating the doc when a named doc
-        of those layers is ``deprecated``.
+        Only a doc whose rule set lists layers in ``related_owners`` is checked, and only when it is current or a
+        draft. An ``index.md``, a ``deprecated`` or ``redirect`` doc, a doc whose ``status`` the front-matter check
+        rejects and a doc without a ``related`` list of strings are not. A ``related`` entry counts when it names a
+        doc of the loaded docs in one of those layers that has a build status and is neither ``deprecated`` nor
+        ``redirect``. The problem is on the doc's first line. Its hint offers deprecating the doc when a named doc of
+        those layers is ``deprecated``.
 
         Args:
             doc: Parsed doc whose ``related`` list is checked.
         """
-        owner_layers = LAYERS_WITHOUT_BUILD_STATUS.get(derive_dir_layer(doc.path))
-        if owner_layers is None or is_glossary(doc.path) or is_dir_index(doc.path) or not self._should_check(doc):
+        owner_layers = doc.get_rule(RELATED_OWNERS_OPTION)
+        if not owner_layers or is_dir_index(doc.path) or not self._should_check(doc):
             return []
         owners = self.find_named_owners(doc, owner_layers)
         if any(not owner.status.is_retired for owner in owners):
@@ -609,17 +619,17 @@ class RelatedOwnersCheck(DocCheck):
         """Return whether the rule applies to a doc: it has a ``related`` list of strings and is current or a draft.
 
         Args:
-            doc: Doc in a layer without a build status.
+            doc: Doc whose rule set lists layers in ``related_owners``.
         """
         if doc.front_matter is None or not is_str_list(doc.front_matter.get("related")):
             return False
         return not doc.status.is_written or doc.status.is_draft
 
-    def find_named_owners(self, doc: Doc, owner_layers: tuple[Layer, ...]) -> list[Doc]:
+    def find_named_owners(self, doc: Doc, owner_layers: tuple[str, ...]) -> list[Doc]:
         """Return the docs with a build status of the given layers that a doc's ``related`` list names, in list order.
 
-        An entry is read as the link check reads it; one that names no doc of :attr:`doc_set`, or a glossary, is left
-        out.
+        An entry is read as the link check reads it. One that names no doc of :attr:`doc_set`, or a doc without a build
+        status, is left out.
 
         Args:
             doc: Doc whose ``related`` list is read.
@@ -629,7 +639,7 @@ class RelatedOwnersCheck(DocCheck):
         for ref in DocLinks(doc).build_front_matter_refs():
             path = derive_doc_path(ref.target) if ref.kind == "related" else None
             owner = self.doc_set.by_path.get(path) if path is not None else None
-            if owner is not None and owner.status.is_build_tracked and derive_dir_layer(owner.path) in owner_layers:
+            if owner is not None and owner.status.is_build_tracked and owner.rules.layer in owner_layers:
                 owners.append(owner)
         return owners
 
@@ -663,6 +673,12 @@ class Checker:
 
     # Problem texts
     FORBIDDEN_NAME_MESSAGE = 'name contains "#", "%" or "?", which break links to the rendered page'
+
+    KIND_CONFLICT_HINT: str = "change a match glob or give one kind a higher priority"
+
+    KIND_CONFLICT_MESSAGE: str = (
+        "doc_kinds.{first_kind} and doc_kinds.{second_kind} set {option} to {first_value} and {second_value} for {path}"
+    )
 
     SYMLINK_MESSAGE = 'symlink to "{target}" leads {end}'
 
@@ -712,8 +728,14 @@ class Checker:
 
     @cached_property
     def doc_set(self) -> DocSet:
-        """The working-tree docs; each doc that cannot be read is left out, and recorded as a problem on it."""
-        doc_set = DocSet.load(self.root)
+        """The working-tree docs.
+
+        Each doc that cannot be read is left out, and recorded as a problem on it.
+
+        Raises:
+            ConfigError: The settings are invalid.
+        """
+        doc_set = DocSet.load(self.root, self.config.resolver)
         self.loading_problems.extend(
             Problem(path, None, str(error)) for path, error in doc_set.read_errors_by_path.items()
         )
@@ -773,7 +795,7 @@ class Checker:
         Raises:
             ConfigError: The settings are invalid.
         """
-        return FrontMatterValidator(self.vocabulary, self.config.adr_prefixes)
+        return FrontMatterValidator(self.vocabulary, self.config.adr_prefixes, self.config.resolver.layers)
 
     @cached_property
     def link_check(self) -> LinkCheck:
@@ -787,7 +809,7 @@ class Checker:
         Raises:
             ConfigError: The settings are invalid.
         """
-        return StatusNoteCheck(self.config.status_notes.labels)
+        return StatusNoteCheck(self.config.status_notes.statuses_by_label)
 
     @cached_property
     def codebase(self) -> Codebase | None:
@@ -869,9 +891,11 @@ class Checker:
             check_settings = self.check_settings
         except ConfigError as error:
             # The docs would be checked against settings the project did not write, so none is checked.
-            return [Problem(ProjectConfig.CONFIG_FILE, None, problem, under_docs=False) for problem in error.problems]
-        problems: list[Problem] = []
+            return [Problem(ProjectConfig.CONFIG_FILE, None, message, under_docs=False) for message in error.problems]
         doc_checks = self.make_doc_checks()
+        # Before the index check resolves the paths of index docs that may not exist: a conflict names the first doc
+        # that both kinds match.
+        problems = self.check_kind_conflicts(self.doc_set)
         for doc in self.doc_set:
             if not is_utf8_name(doc.path):
                 continue  # its name is a problem of its own, and no link can name it
@@ -934,6 +958,43 @@ class Checker:
             if fail_on != FAIL_ON_NO_WARNING and problem.level >= fail_on:
                 return True
         return False
+
+    def check_kind_conflicts(self, doc_set: DocSet) -> list[Problem]:
+        """Return a problem on ``docspecsite.toml`` for each conflict between doc kinds in the paths of the docs.
+
+        There is one problem per pair of kinds and option. It names both kinds, the option, the two values and the
+        first path that both kinds match, and its hint says how to fix the conflict. Until the conflict is fixed, the
+        kind defined later gives the value. The resolver keeps the conflicts of every path it has resolved, so a call
+        after other paths were resolved, such as those of index docs that do not exist, reports theirs too.
+
+        Docs: behavior/commands/check.md#problems-from-layers-and-doc-kinds
+        Docs: behavior/layers-and-doc-kinds.md#kind-conflicts
+
+        Args:
+            doc_set: The loaded docs, whose paths are checked.
+        """
+        resolver = self.config.resolver
+        for path in doc_set.by_path:
+            # Resolving a path notes its conflicts. Loading the docs resolved their paths already, so this only reads
+            # the answers the resolver kept, but it makes sure every doc's conflicts are in, whatever ran before.
+            resolver.resolve(path)
+        return [
+            Problem(
+                ProjectConfig.CONFIG_FILE,
+                None,
+                self.KIND_CONFLICT_MESSAGE.format(
+                    first_kind=conflict.kind_names[0],
+                    second_kind=conflict.kind_names[1],
+                    option=conflict.option_key,
+                    first_value=conflict.values[0],
+                    second_value=conflict.values[1],
+                    path=f"{DOCS_DIR}{conflict.first_path}",
+                ),
+                under_docs=False,
+                hint=self.KIND_CONFLICT_HINT,
+            )
+            for conflict in resolver.conflicts
+        ]
 
     def check_code_components(self) -> list[Problem]:
         """Check that every id in the settings' ``code_components`` is in the component vocabulary; return the problems.
@@ -1009,14 +1070,19 @@ class Checker:
         return problems
 
     def check_indexes(self) -> list[Problem]:
-        """Check that every directory under ``docs/`` has an ``index.md`` listing its children; return the problems.
+        """Check that each directory under ``docs/`` has an ``index.md`` listing its children, and return the problems.
 
-        Each child must be listed with a description under the ``## Docs in this folder`` heading.
-        Redirect docs need no entry.
+        A directory needs an ``index.md`` when the rule set of the path ``<directory>/index.md`` has
+        ``index_entry = "folder"``. One that has an ``index.md`` all the same is checked as any directory, and one that
+        needs none and has none is not checked. Each child must be listed with a description under the
+        ``## Docs in this folder`` heading: a directory that needs an index or has one, and a doc whose rule set has
+        ``index_entry = "folder"``. Redirect docs need no entry.
         A symlink is neither a directory that needs an index nor a child. A directory whose index cannot be read is
         not checked, and neither is a directory below ``meta/templates/``, which holds templates and no docs, nor a
         directory or child whose name is not valid UTF-8, which no link can name.
         The directories and child files come from :attr:`docs_tree`, the ``## Docs in this folder`` lists from the docs.
+
+        Docs: behavior/layers-and-doc-kinds.md#the-rule-options
         """
         problems: list[Problem] = []
         for directory in self.docs_tree:
@@ -1027,25 +1093,37 @@ class Checker:
                 continue  # an unreadable doc is a problem of its own
             index_doc = self.doc_set.by_path.get(index_path)
             if index_doc is None:
-                problems.append(Problem(directory.path, None, "directory has no index.md"))
+                if self._needs_index(directory.path):
+                    problems.append(Problem(directory.path, None, "directory has no index.md"))
                 continue
-            listed_children = self._read_listed_children(directory.path, index_doc)
-            children = sorted(
-                [*((name, True) for name in directory.dir_names), *((name, False) for name in directory.file_names)]
-            )
-            for name, is_dir in children:
-                if not is_utf8_name(name):
-                    continue
-                child_path = posixpath.join(directory.path, name)
-                entry_name = self._get_required_entry_name(child_path, is_dir=is_dir)
-                if entry_name is None:
-                    continue
-                if child_path not in listed_children:
-                    problems.append(Problem(index_path, None, f"child {entry_name} is not listed"))
-                elif (bare_line_number := listed_children[child_path]) is not None:
-                    problems.append(
-                        Problem(index_path, bare_line_number, f"child {entry_name} is listed without a description")
-                    )
+            problems.extend(self._check_listed_children(directory, index_doc))
+        return problems
+
+    def _check_listed_children(self, directory: DocsDirectory, index_doc: Doc) -> list[Problem]:
+        """Check that a directory's index lists each child needing an entry with a description, and return the problems.
+
+        Args:
+            directory: Directory whose children are read from disk.
+            index_doc: The directory's ``index.md``, on which the problems are.
+        """
+        problems: list[Problem] = []
+        listed_children = self._read_listed_children(directory.path, index_doc)
+        children = sorted(
+            [*((name, True) for name in directory.dir_names), *((name, False) for name in directory.file_names)]
+        )
+        for name, is_dir in children:
+            if not is_utf8_name(name):
+                continue
+            child_path = posixpath.join(directory.path, name)
+            entry_name = self._get_required_entry_name(child_path, is_dir=is_dir)
+            if entry_name is None:
+                continue
+            if child_path not in listed_children:
+                problems.append(Problem(index_doc.path, None, f"child {entry_name} is not listed"))
+            elif (bare_line_number := listed_children[child_path]) is not None:
+                problems.append(
+                    Problem(index_doc.path, bare_line_number, f"child {entry_name} is listed without a description")
+                )
         return problems
 
     def _read_listed_children(self, directory_path: str, index_doc: Doc) -> dict[str, int | None]:
@@ -1076,8 +1154,8 @@ class Checker:
     def _get_required_entry_name(self, child_path: str, *, is_dir: bool) -> str | None:
         """Return the name a child must be listed under in its directory's index, or None when it needs no entry.
 
-        A directory is listed as ``<name>/`` and a doc by its file name; an ``index.md``, a redirect doc and a file
-        that is not a doc need no entry.
+        A directory is listed as ``<name>/`` when it needs an index or has one, and a doc by its file name when its rule
+        set has ``index_entry = "folder"``. An ``index.md``, a redirect doc and a file that is not a doc need no entry.
 
         Args:
             child_path: Path of the child relative to ``docs/``.
@@ -1085,11 +1163,38 @@ class Checker:
         """
         name = posixpath.basename(child_path)
         if is_dir:
-            return f"{name}/"
+            return f"{name}/" if self._needs_index(child_path) or self._has_index(child_path) else None
         if Path(name).suffix != DOC_SUFFIX or is_dir_index(name):
+            return None
+        if not self._is_listed_in_folder(child_path):
             return None
         child_doc = self.doc_set.by_path.get(child_path)
         return None if child_doc is not None and child_doc.is_redirect else name
+
+    def _needs_index(self, directory_path: str) -> bool:
+        """Return whether a directory needs an ``index.md``: its index's rule set has ``index_entry = "folder"``.
+
+        Args:
+            directory_path: Path of the directory relative to ``docs/``, empty for ``docs/`` itself.
+        """
+        return self._is_listed_in_folder(make_dir_index_path(directory_path))
+
+    def _is_listed_in_folder(self, path: str) -> bool:
+        """Return whether a doc path must be listed in its directory's ``index.md``: ``index_entry = "folder"``.
+
+        Args:
+            path: Path of the doc relative to ``docs/``, which need not exist.
+        """
+        return self.config.resolver.resolve(path).rule_set.get(INDEX_ENTRY_OPTION) is IndexEntryRule.FOLDER
+
+    def _has_index(self, directory_path: str) -> bool:
+        """Return whether a directory has an ``index.md`` among the docs, also one that cannot be read.
+
+        Args:
+            directory_path: Path of the directory relative to ``docs/``.
+        """
+        index_path = make_dir_index_path(directory_path)
+        return index_path in self.doc_set.by_path or index_path in self.doc_set.read_errors_by_path
 
     def check_names(self) -> list[Problem]:
         """Check that no name under ``docs/`` breaks links to the rendered page; return the problems.

@@ -2,9 +2,10 @@
 title: Layers and doc kinds
 summary: How a project chooses which of docspecsite's rules apply to the docs of a folder or of a kind of doc, in `docspecsite.toml`.
 layer: behavior
-status: specified
+status: implemented
 milestone: hardening
 priority: should
+code: [docspecsite.rules, docspecsite.config]
 components: [checks, cli, site]
 tags: [configuration, checks]
 related:
@@ -24,9 +25,9 @@ related:
 # Layers and doc kinds
 
 A project can add its own layers, such as a folder for experiments, and its own kinds of doc, and say which rules apply to them.
-It does this in two groups of tables in `docspecsite.toml`.
+It does this in the `[layers.<name>]` and `[doc_kinds.<name>]` tables of `docspecsite.toml`.
 A definition chooses values for a fixed set of rule options that docspecsite implements: which statuses a doc may have, which front-matter fields it needs, whether its links to code are checked, and so on.
-The method's own layers and its glossaries ship as built-in definitions written the same way, so a project with no such tables is checked and rendered by the rules of [docs-format.md](docs-format.md) and [status-notes.md](status-notes.md), with no new problem or warning.
+The method's own layers and its glossaries ship as built-in definitions written the same way, so a project with no such tables is checked and rendered by the rules of [docs-format.md](docs-format.md) and [status-notes.md](status-notes.md).
 
 ## Requirements
 
@@ -36,10 +37,10 @@ This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering lis
   Each table sets [rule options](glossary.md) from the fixed list below.
   The rules of one doc are worked out from its path alone: the options of its layer, then those of each doc kind that matches its path.
   Two kinds that give one option different values for a doc, with the same priority, are a conflict that `check` reports.
-  The method's layers and glossaries are built-in definitions in the same form, so a project with no such tables is checked and rendered by the rules of [docs-format.md](docs-format.md) and [status-notes.md](status-notes.md), with no new problem or warning.
+  The method's layers and glossaries are built-in definitions in the same form, so a project with no such tables is checked and rendered by the rules of [docs-format.md](docs-format.md) and [status-notes.md](status-notes.md).
   A wrong table is an invalid setting ([configuration.md](configuration.md#what-an-invalid-setting-does)).
 
-## The tables
+## The `[layers.<name>]` and `[doc_kinds.<name>]` tables
 
 ```toml
 [layers.experiments]            # the docs below docs/experiments/
@@ -110,7 +111,7 @@ More on the options:
   The page still shows the link with the marker that the element no longer exists.
   A link that does name an element works as anywhere else, the backlink on the code page included.
 - `front_matter`: with `"optional"`, a doc without a front-matter block is not a problem, and no front-matter field is required of it.
-  Its other options, such as `index_entry` and `body_checks`, still apply.
+  Its other options, such as `index_entry` and `body_checks`, still apply, except the title rules, which need a front-matter block ([DSR-52](docs-format.md#requirements)).
   A block that loads is checked like any other, against `required_fields`.
   A block that does not load, because it is bad YAML or not a mapping, is a problem under either value: the page would show it as text.
   How such a doc is shown and listed is in [site.md](site.md#renderers), [list.md](commands/list.md#options-and-output) and [check.md](commands/check.md#problems-from-layers-and-doc-kinds).
@@ -123,19 +124,18 @@ More on the options:
     So `experiments/<name>/log/`, whose docs are all of a kind with `"none"`, needs neither.
   - A directory that has an `index.md` anyway is listed and checked as any directory.
   - A doc with `"folder"` in a directory that needs no `index.md` and has none needs no entry, since there is no index to list it in.
-  - Neither site renderer changes: the children of a folder's page are still the list of its `index.md`, so a doc with `"none"` shows there only when it is listed by hand.
+  - In both site renderers the children of a folder's page are the list of its `index.md`, so a doc with `"none"` shows there only when it is listed by hand.
 - `fields`: `[<table>.fields.<field>]` has the key `type`, which is `"text"` (the default) or `"date"`, and for a text field an optional `values` list of the allowed texts.
   - The value is checked only when the field is present.
   - A text field takes text. With `values`, it takes one of the listed texts.
   - A date field takes a calendar date, by the same test as an ADR's `date` field.
-  - A field is declared for the docs of the table. In other docs it stays an unknown field, which the method allows.
+  - A field is declared for the docs of the table. In other docs it is an unknown field, which the method allows.
   - The fields the method defines ([meta/front-matter.md](../meta/front-matter.md#fields)) cannot be declared again.
   - The problem for a wrong value is in [check.md](commands/check.md#problems-from-layers-and-doc-kinds).
 
 ## How a doc's rule set is worked out
 
-Only the doc's path, relative to `docs/`, is read.
-Its `layer` field and its tags change nothing.
+Only the doc's path, relative to `docs/`, is read, whatever its `layer` field and tags say.
 
 1. **Layer.** The first path segment, or `root` for a file directly in `docs/`.
    A doc below a directory that no layer definition names gets the method defaults, and its `layer` field gets a problem ([check.md](commands/check.md#problems-from-layers-and-doc-kinds)).
@@ -184,7 +184,6 @@ An old version of a doc is read with the rule set of the path it had in that ver
 - **When it is found.** While the docs are read, since globs cannot be compared without them.
   So it is not an invalid setting: it is found only when the settings are valid, and `check` goes on and checks the docs.
 - **Until it is fixed**, the kind defined later gives the value, in `check`, `list` and `build` alike.
-  `list` and `build` say nothing about it.
 
 ## What each problem names
 
@@ -192,7 +191,7 @@ What an invalid table does in each command, and how a problem gets its dotted pa
 The keys of both table groups are snake_case, as every key is ([configuration.md](configuration.md#key-names-and-where-settings-come-from)).
 
 - **`layers` or `doc_kinds` is not a table, or one of their entries is not**: the path, and that it must be a table.
-- **An unknown rule option**, such as `layers.experiments.code_link` or the hyphen form `layers.experiments.code-links`, or `match` or `priority` in a layer table: an unknown setting, by its dotted path.
+- **An unknown rule option**, such as `layers.experiments.code_link`, or `match` or `priority` in a layer table: an unknown setting, by its dotted path.
 - **A wrong value**, such as `code_links = "off"`, `build_tracked = "no"` or a `match` that is text and not a list: the path and what the key takes.
 - **A layer name or status name of the wrong form**: the path and the form.
 - **An unknown layer in `related_owners`**: the path, the name, and the known layers.
@@ -245,7 +244,7 @@ How they give the method's rules:
 
 The `glossary` kind has the priority -1, below the 0 of a project kind that sets none.
 So a project kind that matches a glossary too wins over the built-in kind without a conflict.
-With only the built-in definitions, no two kinds meet, so the priority changes nothing for an existing project.
+With only the built-in definitions, no two kinds meet.
 A project table with the name of a built-in layer, such as `[layers.scenarios]` with only `build_tracked = true`, changes only the keys it sets.
 Every other key keeps its built-in value, so the `related_owners` rule still applies.
 
@@ -259,8 +258,8 @@ No rule option changes these, each for its reason:
   A kind may still match an `index.md` to give it other options.
 - **The layer is the top-level directory.** The `layer` field must match the directory, and mirrored paths rest on it.
 - **ADRs.** Every doc below `architecture/decisions/` is an ADR, except an `index.md`.
-  The ADR file-name rule, the rules on the `decision`, `date` and `superseded_by` fields, and the order of ADR listings stay as they are.
-  In any other doc, those three fields stay a problem.
+  The ADR file-name rule, the rules on the `decision`, `date` and `superseded_by` fields, and the order of ADR listings are the method's.
+  In any other doc, those three fields are a problem.
 - **Redirects.** `redirect` is allowed in every doc, with `redirect_kind`, `redirect_to` and `reason`, since any doc may be renamed or removed.
 - **What a method status means.** Which values are build statuses, which are drafts, that `deprecated` and `redirect` retire a doc, and that only build statuses combine in a list.
   Options choose which statuses a doc may have, never what one means.
@@ -297,12 +296,9 @@ Each place that reads a status treats such a custom status this way:
 - **The task list of the method.** A custom status matches none of `specified`, `changed` and `draft`, so a doc with one never shows as spec or build work.
 - **Owners in `related_owners`.** A doc that is not build-tracked is never an owner ([DSR-53](docs-format.md#docs-without-a-build-status)).
 
-## What it does not do
+## Limits
 
-- It does not change what a rule does: options choose values for rules that docspecsite implements, and a project cannot add a check of its own.
-- It does not look at a doc's `layer` field or its tags to choose rules.
-- It does not read settings from anywhere but `docspecsite.toml`.
-- It has no option for the file-name pattern of a kind, for conditions between fields, or for a layer outside `docs/<name>/`.
+A need that no rule option covers, such as a file-name pattern for a kind, a condition between fields or a layer outside `docs/<name>/`, is a new rule option in a docspecsite release ([DSS-0012](../architecture/decisions/DSS-0012-layers-and-doc-kinds-as-tables.md#consequences)).
 
 ## See also
 

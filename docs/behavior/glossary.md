@@ -23,9 +23,9 @@ Documentation terms (layer, status, redirect doc, version of a doc…) are in [m
   It is the top level of the project's repo, never a subdirectory of a git repository ([commands/](commands/index.md#running-a-command)).
 - **code reference**: Pages generated from a project's Python code and its docstrings, one per module, for the latest code only.
 - **custom status**: A `status` value that a layer or doc kind allows with its `statuses` option and that the method does not define, such as `running` ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#custom-statuses)).
-- **doc kind**: A named set of docs picked out by path globs, defined in a `[doc_kinds.<name>]` table, that gets rule options of its own on top of its layer's, such as the built-in `glossary` kind ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#the-tables)).
+- **doc kind**: A named set of docs picked out by path globs, defined in a `[doc_kinds.<name>]` table, that gets rule options of its own on top of its layer's, such as the built-in `glossary` kind ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables)).
 - **fail-on**: The threshold of one run of `docspecsite check`: a warning whose level is at or above it fails the check ([check-warnings.md](check-warnings.md#levels-and-fail-on)).
-- **layer definition**: A `[layers.<name>]` table, or a built-in one, that says which rule options apply to the docs below `docs/<name>/` ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#the-tables)).
+- **layer definition**: A `[layers.<name>]` table, or a built-in one, that says which rule options apply to the docs below `docs/<name>/` ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables)).
 - **link pattern**: The address of a file or folder on the repo's web host, with placeholders such as `{path}` that docspecsite fills in for each link; set per backend ([configuration.md](configuration.md#versioning)).
 - **main line of history**: The history that gives the versions, with git: the commits of the built ref's own branch, where a merged branch counts as its one merge commit.
 - **problem**: One thing `docspecsite check` found wrong, printed as `path:line: message`.

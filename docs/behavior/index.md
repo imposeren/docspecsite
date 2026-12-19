@@ -21,8 +21,9 @@ docspecsite is the tool behind the [docs-driven template](https://github.com/imp
 - It **generates a code reference** from a project's Python code and links docs and code both ways.
 
 It implements the rules of the method's `docs/meta/` layer ([meta/](../meta/index.md)) as built-in definitions of layers and doc kinds.
-A project may add or change layers and doc kinds with a fixed set of rule options ([layers-and-doc-kinds.md](layers-and-doc-kinds.md)).
-What a rule does stays docspecsite's.
+A project adds or changes layers and doc kinds in the `[layers.<name>]` and `[doc_kinds.<name>]` tables of `docspecsite.toml`, which set a fixed list of rule options ([layers-and-doc-kinds.md](layers-and-doc-kinds.md)).
+A project chooses which rules apply to which docs and with what values.
+What each rule checks is built into docspecsite.
 Other project settings, such as the repo's ADR prefix, are configuration too.
 
 ## Docs in this folder

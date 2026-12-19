@@ -9,8 +9,10 @@ import pytest
 from conftest import (
     IGNORED_IMPLEMENTED_MESSAGE,
     ROOT_INDEX_WITH_GUIDES,
+    ROOT_INDEX_WITH_LAB,
     edit_text,
     move_sample_package_to_root,
+    write_config,
     write_doc,
     write_guides,
     write_roles_module,
@@ -193,7 +195,7 @@ def test_run_reports_unknown_code_component(docs_tree: Path, optional_checks: fr
     assert not [p for p in problems if "unknown component" in p.message and '"core"' in p.message]
 
 
-def test_run_reports_invalid_config(docs_tree: Path) -> None:
+def test_run_reports_invalid_config(docs_tree: Path):
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text("[code_components\n")
     (docs_tree / "docs" / "meta" / "bad.md").write_text("# Bad\n")
     [problem] = Checker(docs_tree).run()  # the doc's missing front matter is not reported
@@ -343,7 +345,7 @@ def test_run_reports_schema_problems(docs_tree: Path) -> None:
     assert any('unknown component "nope"' in m for m in messages)
 
 
-def test_templates_are_not_docs(docs_tree: Path) -> None:
+def test_templates_are_not_docs(docs_tree: Path):
     write_doc(
         docs_tree,
         "meta/index.md",
@@ -357,8 +359,9 @@ def test_templates_are_not_docs(docs_tree: Path) -> None:
         "---\ntitle: <Name>\nsummary: <One sentence: what.>\nlayer: behavior\n---\n\n[s](<same/path>.md)\n"
     )
     assert Checker(docs_tree).run() == []
-    assert "meta/templates/x.md" not in [d.path for d in DocSet.load(docs_tree)]
-    assert "meta/templates/index.md" in [d.path for d in DocSet.load(docs_tree)]
+    paths = [d.path for d in DocSet.load(docs_tree, ProjectConfig().resolver)]
+    assert "meta/templates/x.md" not in paths
+    assert "meta/templates/index.md" in paths
 
 
 def _list_in_meta_index(root: Path, name: str) -> None:
@@ -521,7 +524,7 @@ def test_run_takes_adr_prefix_from_config(docs_tree: Path) -> None:
         ),
     ],
 )
-def test_run_reports_config_problems(docs_tree: Path, text: str, messages: list[str]) -> None:
+def test_run_reports_config_problems(docs_tree: Path, text: str, messages: list[str]):
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(text)
     (docs_tree / "docs" / "meta" / "bad.md").write_text("# Bad\n")  # a doc that would have a problem if checked
     problems = Checker(docs_tree).run()
@@ -994,3 +997,68 @@ def test_is_failing_result_refuses_warning_whose_level_is_not_resolved():
     warning = Problem("meta/x.md", 1, "line too long", kind_name=WarningKindName.LINE_LENGTH)
     with pytest.raises(ValueError, match="the level of a text.line_length warning is not resolved"):
         Checker.is_failing_result([warning], 2)
+
+
+def test_custom_status_listed_with_build_status_in_untracked_doc_gets_no_problem(docs_tree: Path):
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
+        '[layers.lab]\nstatuses = ["running"]\nbuild_tracked = false\n'
+        'required_fields = ["title", "summary", "layer"]\n',
+        encoding="utf-8",
+    )
+    write_doc(docs_tree, "index.md", ROOT_INDEX_WITH_LAB)
+    write_doc(docs_tree, "lab/index.md", "# Lab\n\n## Docs in this folder\n\n- [a.md](a.md) — A.\n", status="running")
+    write_doc(docs_tree, "lab/a.md", "# A\n", status=["running", "specified"])
+    assert find_problems_at(docs_tree, "lab") == []
+
+
+def test_unchecked_code_links_give_no_problem(code_tree: Path):
+    edit_text(code_tree / ProjectConfig.CONFIG_FILE, lambda text: text + '\n[layers.lab]\ncode_links = "unchecked"\n')
+    write_doc(code_tree, "index.md", ROOT_INDEX_WITH_LAB)
+    write_doc(code_tree, "lab/index.md", "# Lab\n\n## Docs in this folder\n\n- [x.md](x.md) — X.\n")
+    write_doc(code_tree, "lab/x.md", "# X\n\nSee [t](code:sample.gone).\n", code=["sample.gone"])
+    assert [str(p) for p in Checker(code_tree).run()] == []
+
+
+def test_kind_index_entry_none_frees_directory_from_index(docs_tree: Path):
+    write_config(docs_tree, '[layers.lab]\n\n[doc_kinds.log]\nmatch = ["lab/*/log/**"]\nindex_entry = "none"\n')
+    write_doc(docs_tree, "index.md", ROOT_INDEX_WITH_LAB)
+    write_doc(docs_tree, "lab/index.md", "# Lab\n\n## Docs in this folder\n\n- [e/](e/index.md) — E.\n")
+    write_doc(docs_tree, "lab/e/index.md", "# E\n")
+    write_doc(docs_tree, "lab/e/log/2026-01-01-a.md", "# A\n")
+    assert find_index_problems(docs_tree) == []
+
+    write_doc(docs_tree, "lab/e/log/index.md", "# Log\n")
+    assert find_index_problems(docs_tree) == ["docs/lab/e/index.md: child log/ is not listed"]
+
+
+def test_folder_doc_in_directory_that_needs_no_index_needs_no_entry(docs_tree: Path):
+    write_config(
+        docs_tree,
+        '[layers.lab]\n\n[doc_kinds.log]\nmatch = ["lab/*/log/*"]\nindex_entry = "none"\n\n'
+        '[doc_kinds.summary]\nmatch = ["lab/*/log/summary.md"]\nindex_entry = "folder"\npriority = 1\n',
+    )
+    write_doc(docs_tree, "index.md", ROOT_INDEX_WITH_LAB)
+    write_doc(docs_tree, "lab/index.md", "# Lab\n\n## Docs in this folder\n\n- [e/](e/index.md) — E.\n")
+    write_doc(docs_tree, "lab/e/index.md", "# E\n")
+    write_doc(docs_tree, "lab/e/log/summary.md", "# Summary\n")
+    assert find_index_problems(docs_tree) == []
+
+
+def test_kind_conflict_is_reported_once_per_pair_and_option_and_check_goes_on(docs_tree: Path):
+    write_config(
+        docs_tree,
+        '[layers.experiments]\n\n[doc_kinds.log]\nmatch = ["experiments/**"]\nindex_entry = "none"\n\n'
+        '[doc_kinds.entry]\nmatch = ["experiments/*/log/**"]\nindex_entry = "folder"\n',
+    )
+    write_doc(docs_tree, "experiments/a/log/one.md", "# One\n")
+    write_doc(docs_tree, "experiments/a/log/two.md", "# Two\n", summary=None)
+    assert [str(p) for p in Checker(docs_tree).run()] == [
+        (
+            "docspecsite.toml: doc_kinds.log and doc_kinds.entry set index_entry to none and folder for "
+            "docs/experiments/a/log/one.md\n"
+            "  hint: change a match glob or give one kind a higher priority"
+        ),
+        # The kind defined later gives the value: the docs of log/ need an index.
+        "docs/experiments/a/log: directory has no index.md",
+        'docs/experiments/a/log/two.md:1: missing required field "summary"',
+    ]

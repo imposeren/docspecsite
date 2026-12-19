@@ -2,7 +2,7 @@
 title: Architecture
 summary: Technical overview of docspecsite — its solution strategy, how the tool is built and shipped, its development environment, quality gate and releases, and the recorded decisions.
 layer: architecture
-status: [implemented, changed]
+status: implemented
 components: []
 tags: [overview, architecture]
 related:
@@ -16,15 +16,13 @@ docspecsite is one Python package that reads a repo's `docs/` and its history th
 
 ## Solution strategy
 
-> **Changed, not built yet.** The code still hard-wires the method's layers and the docs without a build status.
-> The bullet "The method's rules ship as built-in definitions" describes the target.
-
 - **Documentation first.**
   Docs are the spec; code follows ([meta/](../meta/index.md)).
   docspecsite's own docs follow the same method as the projects it checks.
 - **The method's rules ship as built-in definitions.**
-  A project may add or change layers and doc kinds with a fixed set of rule options, set in `docspecsite.toml`.
-  What a rule does stays docspecsite's ([behavior/layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md), [DSS-0012](decisions/DSS-0012-layers-and-doc-kinds-as-tables.md)).
+  A project adds or changes layers and doc kinds in the `[layers.<name>]` and `[doc_kinds.<name>]` tables of `docspecsite.toml`, which set a fixed list of rule options.
+  A project chooses which rules apply to which docs and with what values.
+  What each rule checks is built into docspecsite ([behavior/layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md), [DSS-0012](decisions/DSS-0012-layers-and-doc-kinds-as-tables.md)).
   The other settings (ADR prefix, source URL, code location) are in [behavior/configuration.md](../behavior/configuration.md).
 - **Established libraries, each for a reason.**
   Reach for an established library before writing docspecsite's own code; every runtime dependency is listed with its reason in [docs-tooling.md](docs-tooling.md#dependencies), and a new one needs an ADR ([DSR-23](../behavior/distribution.md#requirements)).

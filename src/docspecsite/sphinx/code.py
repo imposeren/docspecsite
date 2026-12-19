@@ -927,7 +927,8 @@ class DocstringRoles(SphinxPostTransform):
     def resolve_code_link(self, code: SphinxCode, domain: PythonDomain, node: addnodes.pending_xref) -> None:
         """Give a ``code:`` link that autoapi's objects do not hold the "no longer exists" marker and its warning.
 
-        The warning is given for a latest page's link only, not for a version source's.
+        The warning is given for a latest page's link only, not for a version source's, and only when the page's doc
+        has ``code_links = "checked"`` in its rule set.
 
         Args:
             code: The build's code reference.
@@ -940,7 +941,7 @@ class DocstringRoles(SphinxPostTransform):
         source = node.source or ""
         doc_path = source.removeprefix(f"{code.sphinx_site.source_dir}/")
         # A version source's link is marked too, but only a latest page's warns: an old version cannot be fixed.
-        if not code.sphinx_site.is_version_source(doc_path.removesuffix(DOC_SUFFIX)):
+        if code.sphinx_site.should_warn_on_unknown_code_link(doc_path.removesuffix(DOC_SUFFIX)):
             where = f"{DOCS_DIR}{doc_path}:{node.line}" if node.line else f"{DOCS_DIR}{doc_path}"
             code.warn(where, UNKNOWN_CODE_LINK_WARNING, target)
         self.mark_gone(node, *node.children)

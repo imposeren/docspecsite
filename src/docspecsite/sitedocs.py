@@ -24,6 +24,7 @@ from .links import FrontMatterPath
 from .markdown import MarkdownText
 from .parts import Part
 from .query import Backlink
+from .rules import RuleSet
 from .urls import (
     CODE_INDEX_DOC,
     encode_href_path,
@@ -101,7 +102,8 @@ class SiteDocs:
         Args:
             history: Doc versions at the build ref, without docs whose names are not valid UTF-8.
             parts: The parts of the site this build produces.
-            config: The project settings; their ``source_url`` gives the links to docs whose pages are not built.
+            config: The project settings. Their ``source_url`` gives the links to docs whose pages are not built, and
+                their resolver the rules of each doc version.
             renderer: The site renderer that draws the site; its generated pages decide which doc paths are reserved.
             cache_dir: Directory holding the cache roots; the front matter splits are kept in a root of their own
                 under it, one per set of built parts.
@@ -119,6 +121,8 @@ class SiteDocs:
     def parse_doc_version(self, version: Version) -> Doc:
         """Return the parsed doc of a version; the parse is reused for the same blob.
 
+        The doc gets the rules of the version's own path, by today's settings.
+
         Args:
             version: Decodable version of a doc; its path and blob key the reused parse.
         """
@@ -128,8 +132,18 @@ class SiteDocs:
             split = self.front_matter_cache.load_or_compute_front_matter_split(
                 version.blob_sha, lambda: MarkdownText(text).split_front_matter()
             )
-            self.docs_by_path_and_blob[key] = Doc.parse(version.path, text, split)
+            self.docs_by_path_and_blob[key] = Doc.parse(
+                version.path, text, self.config.resolver.resolve(version.path), split
+            )
         return self.docs_by_path_and_blob[key]
+
+    def resolve_rule_set(self, version: Version) -> RuleSet:
+        """Return the rule set of a version: the one its own path gives by today's settings.
+
+        Args:
+            version: Version of a doc, whose path may be one the doc no longer has.
+        """
+        return self.config.resolver.resolve(version.path).rule_set
 
     def get_front_matter(self, version: Version) -> Mapping[str, object] | None:
         """Return the front matter of a version.
@@ -143,6 +157,9 @@ class SiteDocs:
 
     def find_title(self, version: Version) -> str:
         """Return the title of a version: its front matter's ``title``, else its path.
+
+        A version without a front-matter block has its first level-1 heading as its title, else its file name without
+        ``.md`` (:attr:`~docspecsite.docs.Doc.title`).
 
         Args:
             version: Version of a doc; one that is not valid UTF-8 has its path as its title.

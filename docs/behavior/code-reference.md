@@ -2,9 +2,10 @@
 title: Code reference
 summary: The code reference generated from a project's Python code and docstrings for its latest version only — `code:` links and `Docs:` lines between docs and code, docstrings written in Markdown with Google-style sections, Sphinx roles in docstrings, backlinks to the docs that describe the code, and the code lookup command agents use instead.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: first-release
 priority: must
+code: [docspecsite.sphinx.site.SphinxSite.should_warn_on_unknown_code_link]
 components: [code-reference]
 tags: [requirements, reference, rendering]
 related:
@@ -27,8 +28,6 @@ Unlike the hand-written docs, the code reference shows only the latest version o
 It is one part of the [site](site.md); the code check that validates its references is in [check.md](commands/check.md#requirements).
 
 ## Requirements
-
-> **Changed, not built yet.** DSR-13 gives no build warning for a link in a doc with `code_links = "unchecked"`.
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 

@@ -21,6 +21,7 @@ from conftest import (
     read_site_file,
     run_git,
     shorten_sha,
+    write_config,
     write_doc,
 )
 
@@ -37,6 +38,7 @@ from docspecsite.markdown import FrontMatterSplit, MarkdownText
 from docspecsite.pages import Page, PageLink, Templates
 from docspecsite.parts import Part
 from docspecsite.site_renderers import PageCountLabel
+from docspecsite.statuses import Status
 from docspecsite.urls import make_version_url
 
 _LINK = re.compile(r'(?:href|src)="([^"]*)"')
@@ -77,6 +79,17 @@ def _make_code_page_path(renderer_name: SiteRendererName, module_path: str) -> s
             return f"reference/code/{module_path}.html"
         case SiteRendererName.SPHINX:
             return f"reference/code/{module_path.replace('.', '/')}/index.html"
+        case _:
+            assert_never(renderer_name)
+
+
+def _make_style_sheet_path(renderer_name: SiteRendererName) -> str:
+    """Return the site path of docspecsite's style sheet: in ``assets`` with `internal`, ``_static`` with `sphinx`."""
+    match renderer_name:
+        case SiteRendererName.INTERNAL:
+            return "assets/docspecsite.css"
+        case SiteRendererName.SPHINX:
+            return "_static/docspecsite.css"
         case _:
             assert_never(renderer_name)
 
@@ -481,6 +494,98 @@ def test_build_warns_about_unresolvable_links(repo: HistoryRepo, tmp_path: Path)
     assert f"docs/meta/a.md@{sha[:12]}: unknown code element: code:sample.nope" in messages
 
 
+def test_unchecked_code_links_give_no_build_warning_and_keep_marker(repo: HistoryRepo, tmp_path: Path):
+    root, _ = repo
+    edit_text(root / ProjectConfig.CONFIG_FILE, lambda text: text + '\n[layers.lab]\ncode_links = "unchecked"\n')
+    write_doc(root, "lab/x.md", "See [c](code:sample.gone).\n")
+    write_doc(root, "meta/a.md", "See [c](code:sample.nope).\n")
+    sha = make_commit(root, "spec: link to gone code", "2026-11-07T12:00:00+00:00")
+    site_dir = tmp_path / "site"
+    with warnings.catch_warnings(record=True) as recorded:
+        warnings.simplefilter("always")
+        run_build(root, "main", site_dir, renderer=SiteRendererName.INTERNAL)
+    assert [message for message in _get_messages(recorded) if "unknown code element" in message] == [
+        f"docs/meta/a.md@{sha[:12]}: unknown code element: code:sample.nope"
+    ]
+    assert '<p>See c<span class="marker code-gone">no longer exists</span>' in read_site_file(site_dir, "lab/x.html")
+
+
+def test_old_version_is_read_with_rules_of_its_old_path(
+    git_repo: Path, tmp_path: Path, renderer_name: SiteRendererName
+):
+    write_config(
+        git_repo,
+        '[layers.lab]\nstatuses = ["running"]\nbuild_tracked = false\n'
+        'required_fields = ["title", "summary", "layer"]\n',
+    )
+    write_doc(git_repo, "lab/notes.md", "# Notes\n", status=["running", "specified"])
+    old_sha = make_commit(git_repo, "spec: add notes", "2026-11-02T12:00:00+00:00")
+    write_doc(
+        git_repo,
+        "lab/notes.md",
+        "# Notes\n\nMoved.\n",
+        status="redirect",
+        redirect_kind="moved",
+        redirect_to=["behavior/notes.md"],
+        reason="The notes became behavior.",
+    )
+    write_doc(git_repo, "behavior/notes.md", "# Notes\n", status="specified")
+    make_commit(git_repo, "spec: move notes to behavior", "2026-11-03T12:00:00+00:00")
+    site_dir = tmp_path / "site"
+    run_build(git_repo, "main", site_dir, renderer=renderer_name)
+    old_page_html = read_site_file(site_dir, f"lab/notes/v/{shorten_sha(old_sha)}.html")
+    assert re.findall(r'<span class="status status-([a-z-]+)">', old_page_html) == ["running"]
+    moved_page_html = read_site_file(site_dir, "behavior/notes.html")
+    assert re.findall(r'<span class="status status-([a-z-]+)">', moved_page_html) == ["specified"]
+
+
+def test_doc_without_front_matter_gets_page_titled_by_its_first_heading(
+    repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName
+):
+    root, _ = repo
+    edit_text(
+        root / ProjectConfig.CONFIG_FILE,
+        lambda text: (
+            text + '\n[doc_kinds.thoughts]\nmatch = ["lab/*/thoughts/**"]\nfront_matter = "optional"\n'
+            "required_fields = []\nbody_checks = false\n"
+        ),
+    )
+    thoughts_dir = root / "docs/lab/e/thoughts"
+    thoughts_dir.mkdir(parents=True)
+    (thoughts_dir / "idea.md").write_text("# An idea\n\ntext\n", encoding="utf-8")
+    (thoughts_dir / "idea2.md").write_text("No heading here.\n", encoding="utf-8")
+    make_commit(root, "add thoughts", "2026-11-07T12:00:00+00:00")
+    site_dir = tmp_path / "site"
+    run_build(root, "main", site_dir, renderer=renderer_name)
+    for page_path, title in (("lab/e/thoughts/idea.html", "An idea"), ("lab/e/thoughts/idea2.html", "idea2")):
+        page_html = read_site_file(site_dir, page_path)
+        # The renderers join the title and the site's title with different dashes.
+        assert re.search(f"<title>{title} [—-] index</title>", page_html), page_path
+        assert re.search(f"<h1[^>]*>{title}<", page_html), page_path
+        assert (
+            '<nav class="breadcrumb">\n<a href="../../../index.html">index</a><span class="sep">›</span>\n'
+            f'<span class="current">{title}</span>\n</nav>'
+        ) in page_html
+    assert "lab/e/thoughts/" not in read_site_file(site_dir, "llms.txt")
+
+
+def test_custom_status_badge_has_neutral_colour(git_repo: Path, tmp_path: Path, renderer_name: SiteRendererName):
+    write_config(git_repo, '[layers.lab]\nstatuses = ["running"]\nbuild_tracked = false\n')
+    write_doc(git_repo, "lab/trial.md", "# Trial\n", status="running")
+    make_commit(git_repo, "spec: add trial", "2026-11-02T12:00:00+00:00")
+    site_dir = tmp_path / "site"
+    run_build(git_repo, "main", site_dir, renderer=renderer_name)
+    assert '<span class="status status-running">running</span>' in read_site_file(site_dir, "lab/trial.html")
+    style_sheet_css = read_site_file(site_dir, _make_style_sheet_path(renderer_name))
+    assert ".status-running" not in style_sheet_css
+    # The base rule's colour is the badge's: one that no method status has.
+    base_rule = style_sheet_css.split(".status {", 1)[1].split("}", 1)[0]
+    colours_by_status = dict(re.findall(r"\.status-([a-z-]+) \{ background: (#[0-9a-f]{6}); \}", style_sheet_css))
+    assert set(colours_by_status) == set(Status)
+    [neutral_colour] = re.findall(r"background: (#[0-9a-f]{6});", base_rule)
+    assert neutral_colour not in colours_by_status.values()
+
+
 def test_build_redirect_notice_and_moved_marker(repo: HistoryRepo, tmp_path: Path) -> None:
     root, _ = repo
     write_doc(
@@ -533,7 +638,7 @@ def test_build_escapes_titles_and_subjects(repo: HistoryRepo, tmp_path: Path) ->
         ("source_url = 3\n", "docspecsite.toml: source_url: Input should be a valid string"),
     ],
 )
-def test_build_invalid_config_fails(repo: HistoryRepo, tmp_path: Path, text: str, expected: str) -> None:
+def test_build_invalid_config_fails(repo: HistoryRepo, tmp_path: Path, text: str, expected: str):
     root, _ = repo
     (root / ProjectConfig.CONFIG_FILE).write_text(text, encoding="utf-8")
     make_commit(root, "break the config", "2026-11-07T12:00:00+00:00")
@@ -1159,7 +1264,7 @@ def test_build_children_panel_only_on_code_pages(repo: HistoryRepo, tmp_path: Pa
     assert "<h2>Contents</h2>" not in package
 
 
-def test_build_warns_about_config_problems(repo: HistoryRepo, tmp_path: Path) -> None:
+def test_build_warns_about_config_problems(repo: HistoryRepo, tmp_path: Path):
     root, _ = repo
     edit_text(root / ProjectConfig.CONFIG_FILE, lambda text: f'adr-prefix = "DSS"\n{text}')
     make_commit(root, "misspell a setting", "2026-11-07T12:00:00+00:00")

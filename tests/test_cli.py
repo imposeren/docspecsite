@@ -187,7 +187,7 @@ def test_warning_fails_check_only_at_or_above_fail_on_of_option_else_setting(
     assert capsys.readouterr() == (SCENARIO_IMPLEMENTED_WARNING + "\n", "1 warning(s)\n")
 
 
-def test_check_with_an_invalid_fail_on_fails_on_the_settings_problem_alone(
+def test_check_with_invalid_fail_on_fails_on_settings_problem_alone(
     docs_tree: Path, capsys: pytest.CaptureFixture[str]
 ):
     write_scenario_docs(docs_tree, status="implemented")
@@ -294,7 +294,7 @@ def test_cli_list_orders_adrs_by_configured_prefixes(docs_tree: Path, capsys: py
 )
 def test_cli_list_stops_on_invalid_config(
     docs_tree: Path, capsys: pytest.CaptureFixture[str], text: str, expected: str
-) -> None:
+):
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(text)
     assert main(["--repo", str(docs_tree), "list"]) == 1
     captured = capsys.readouterr()
@@ -312,6 +312,20 @@ def test_cli_list_warns_about_unknown_settings(docs_tree: Path, capsys: pytest.C
     assert captured.err == "warning: docspecsite.toml: adr-prefix: unknown setting\n"
     adr_paths = [item["path"] for item in json.loads(captured.out) if "/decisions/" in item["path"]]
     assert adr_paths[:2] == ["architecture/decisions/PYRF-0001-b.md", "architecture/decisions/APP-0001-a.md"]
+
+
+@_SHOW_DOCSPECSITE_WARNINGS
+def test_cli_list_stops_on_broken_rule_that_comes_with_unknown_setting(
+    docs_tree: Path, capsys: pytest.CaptureFixture[str]
+):
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('foo = 1\nadr_prefix = "X"\nexternal_adr_prefixes = ["X"]\n')
+    assert main(["--repo", str(docs_tree), "list"]) == 1
+    captured = capsys.readouterr()
+    assert captured.err == (
+        "warning: docspecsite.toml: foo: unknown setting\n"
+        "docspecsite list: docspecsite.toml: external_adr_prefixes[0]: must not equal adr_prefix\n"
+    )
+    assert captured.out == ""
 
 
 def test_cli_backlinks_stops_on_invalid_config(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
@@ -726,10 +740,33 @@ def test_cli_build_unknown_renderer_option_is_usage_error(
     assert not site_dir.exists()
 
 
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        pytest.param(
+            '[site]\nrenderer = "mkdocs"\n', "site.renderer: Input should be 'sphinx' or 'internal'", id="renderer"
+        ),
+        pytest.param(
+            '[code_reference]\ninherited_members = "all"\n',
+            "code_reference.inherited_members: Input should be 'none' or 'project'",
+            id="inherited-members",
+        ),
+    ],
+)
+def test_cli_build_stops_on_wrong_section_setting(
+    git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], text: str, problem: str
+):
+    (git_repo / ProjectConfig.CONFIG_FILE).write_text(text, encoding="utf-8")
+    site_dir = tmp_path / "site"
+    assert main(["--repo", str(git_repo), "build", "--out", str(site_dir)]) == 1
+    assert capsys.readouterr().err == f"docspecsite build: docspecsite.toml: {problem}\n"
+    assert not site_dir.exists()
+
+
 @_SHOW_DOCSPECSITE_WARNINGS
 def test_cli_build_warns_about_unknown_code_reference_setting_and_goes_on(
     git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
+):
     (git_repo / ProjectConfig.CONFIG_FILE).write_text("[code_reference]\nprivate_members = true\n", encoding="utf-8")
     site_dir = tmp_path / "site"
     assert main(["--repo", str(git_repo), "build", "--out", str(site_dir)]) == 0

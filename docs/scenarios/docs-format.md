@@ -392,7 +392,7 @@ Feature: Checking the docs a scenario doc gives cases for
 ## Layers and doc kinds
 
 These cases pin down how the rules of one doc follow from its layer and its doc kinds ([DSR-56](../behavior/layers-and-doc-kinds.md#requirements), [DSR-53](../behavior/docs-format.md#docs-without-a-build-status), [DSR-52](../behavior/docs-format.md#requirements)).
-The tables are those of the example in [layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md#the-tables), unless a case says otherwise.
+The tables are those of the example in [layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables), unless a case says otherwise.
 The cases on statuses are in [status-notes.md](status-notes.md#statuses-a-layer-or-doc-kind-allows), and those on invalid tables, kind conflicts and declared fields are in [commands/check.md](commands/check.md#layers-and-doc-kinds-in-the-check).
 
 ```gherkin
@@ -412,7 +412,7 @@ Feature: The rules of a doc follow from its layer and doc kinds
     And a doc "docs/drafts/idea.md" with the "layer" field "drafts"
     When I run the check
     Then the check reports a layer problem that lists the defined layers
-    And the hint says to define the layer in "docspecsite.toml" as "[layers.drafts]"
+    And the hint says to define the layer in docspecsite.toml as "[layers.drafts]"
 
   Scenario: The directory decides the layer, not the field
     Given a doc "docs/experiments/cache-warmup.md" whose "layer" field is "behavior"
@@ -469,10 +469,10 @@ Feature: The rules of a doc follow from its layer and doc kinds
     Then the check reports no problem about "status" and no warning about "specified"
     And the "milestone" is ignored
 
-  Scenario: A project without tables is checked as before
-    Given a "docspecsite.toml" with no "layers" and no "doc_kinds" table
-    When I run the check on docs that passed before the tables existed
-    Then the check reports the same problems and warnings as before, and none new
+  Scenario: A project without tables is checked by the method's rules
+    Given a "docspecsite.toml" with no "[layers.<name>]" and no "[doc_kinds.<name>]" table
+    When I run the check on docs that follow the method
+    Then the check reports no problem or warning about them
 
   Scenario: Code links that are not checked
     Given a layer with code_links = "unchecked"

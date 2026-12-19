@@ -11,8 +11,9 @@ from dataclasses import dataclass
 from typing import Self
 
 from .config import ProjectConfig
-from .docs import DocStatus, Layer, Priority, make_string_tuple
+from .docs import DocStatus, Priority, make_string_tuple
 from .query import format_text_field
+from .rules import RuleSet
 from .statuses import Status
 from .text import collapse_to_one_line
 from .urls import encode_href_path, is_usable_tag, make_component_url, make_doc_url, make_tag_url
@@ -37,8 +38,7 @@ class IndexEntry:
     entry under each of its values from :class:`~docspecsite.statuses.Status` and leaves out other values."""
 
     layer: str
-    """Layer from :class:`~docspecsite.docs.Layer`, or another value ``llms.txt`` leaves out; empty when the doc has
-    none."""
+    """The ``layer`` field: a defined layer, or another value ``llms.txt`` leaves out, empty when the doc has none."""
 
     tags: tuple[str, ...]
     """Tags whose index pages list the entry."""
@@ -50,19 +50,20 @@ class IndexEntry:
     """Whether the entry is a module of the code reference; else it is a doc."""
 
     @classmethod
-    def from_front_matter(cls, path: str, front_matter: Mapping[str, object]) -> Self:
+    def from_front_matter(cls, path: str, front_matter: Mapping[str, object], rule_set: RuleSet) -> Self:
         """Return the entry of a doc, with its fields read from its front matter.
 
         Args:
             path: Doc path relative to ``docs/``; the title when the front matter has none.
             front_matter: Parsed front matter of the doc; values that are not text are converted to text, list
                 fields that are not lists give no values.
+            rule_set: The doc's rule set, by which its status is read.
         """
         return cls(
             path=path,
             title=str(front_matter.get("title", path)),
             summary=str(front_matter.get("summary", "")),
-            status=DocStatus.from_front_matter(front_matter, path),
+            status=DocStatus.from_front_matter(front_matter, rule_set),
             layer=str(front_matter.get("layer", "")),
             tags=make_string_tuple(front_matter.get("tags")),
             components=make_string_tuple(front_matter.get("components")),
@@ -277,7 +278,8 @@ class SiteIndex:
     def make_llms_txt(self, site_summary: str) -> str:
         """Return the text of the site's ``llms.txt``.
 
-        It is a plain-text list of the docs, grouped by layer; a doc whose ``layer`` is not a known layer is left out.
+        It is a plain-text list of the docs, grouped by layer in the order of the layer definitions. A doc whose
+        ``layer`` is not a defined layer is left out.
         Each line stays one valid Markdown link: the URL of the doc's latest page is percent-encoded and ``\\``,
         ``[`` and ``]`` in the title are escaped. A doc without a status has no ``status:`` part.
 
@@ -287,7 +289,7 @@ class SiteIndex:
             site_summary: Summary of the home doc, written as the quote under the heading; may be empty.
         """
         llms_lines = [f"# {collapse_to_one_line(self.site_title)}", "", f"> {collapse_to_one_line(site_summary)}"]
-        for layer in Layer:
+        for layer in self.config.resolver.layers:
             layer_entries = self.sort_entries(e for e in self.entries if e.layer == layer)
             if not layer_entries:
                 continue

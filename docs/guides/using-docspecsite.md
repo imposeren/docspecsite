@@ -2,7 +2,7 @@
 title: Use docspecsite in a project
 summary: How a project adds docspecsite — the docs-check prek hook and the docs compose services, both pinned to one release tag, and docspecsite.toml — and how it upgrades to a new release.
 layer: guides
-status: [implemented, specified]
+status: implemented
 milestone: first-release
 priority: must
 components: [distribution]
@@ -88,9 +88,7 @@ How it works: [architecture/distribution.md](../architecture/distribution.md#how
 
 ## Adding a layer
 
-> **Not built yet.**
-
-A project adds a layer of its own, such as a folder for experiments, with a table in `docspecsite.toml` and a folder below `docs/` ([behavior/layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md)).
+A project adds a layer of its own, such as a folder for experiments, with a `[layers.<name>]` table in `docspecsite.toml` and a folder below `docs/` ([behavior/layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md)).
 
 1. Create `docs/<name>/` with an `index.md`.
    The layer's name is the folder's name: lowercase letters, digits and hyphens.
@@ -115,29 +113,11 @@ A project adds a layer of its own, such as a folder for experiments, with a tabl
 5. Run `docspecsite check`.
    A wrong table is an invalid setting: the problems name the key by its dotted path, and no doc is checked until they are fixed ([what each problem names](../behavior/layers-and-doc-kinds.md#what-each-problem-names)).
 
-A project with no such tables is checked as before.
-
 ## Upgrading
 
 1. Read the changes since the pinned tag; a MAJOR bump (MINOR before `v1.0.0`) can make docs that passed fail ([architecture/versioning.md](../architecture/versioning.md#public-interface)).
 2. Change the tag in both places: `rev` in `.pre-commit-config.yaml`, and the build context and image name in `compose.yaml`.
-3. When the project's `docspecsite.toml` is from an earlier release, rename its keys by hand ([Renamed keys](#renamed-keys)).
-4. Run `docker compose build docs` and `prek run --all-files`, and fix what the new release reports.
-
-### Renamed keys
-
-The keys and the warning kinds that had a hyphen are written with an underscore, and a key in the old form is an unknown setting that `check` reports and stops on.
-Rename each one in `docspecsite.toml`.
-The values, the layer names and the command-line options (`--fail-on`) keep their form.
-
-- Top level: `adr-prefix` to `adr_prefix`, `external-adr-prefixes` to `external_adr_prefixes`, `source-url` to `source_url`, `code-dirs` to `code_dirs`, `code-components` to `code_components` (the table `[code-components]` too), `toc-min-headings` to `toc_min_headings`, and the tables `[status-notes]` to `[status_notes]` and `[code-reference]` to `[code_reference]`.
-- In `[code_reference]`: `inherited-members` to `inherited_members`.
-- In `[check]`: `fail-on` to `fail_on`.
-- In the tables of the warning kinds: `extra-abbreviations` to `extra_abbreviations` and `sentence-end` to `sentence_end`.
-- The warning kinds, which are also the names of the tables below `[check.warnings]`: `text.line-length` to `text.line_length`, `text.nested-parentheses` to `text.nested_parentheses`, `text.sentences-per-line` to `text.sentences_per_line`, `text.table-cell-length` to `text.table_cell_length`, `code.ambiguous-role` to `code.ambiguous_role` and `front-matter.ignored-build-status` to `front_matter.ignored_build_status`.
-  `doc.size` keeps its name.
-
-Run `docspecsite check` afterwards: it names every setting that is still wrong, by its dotted path, and checks no doc until they are fixed.
+3. Run `docker compose build docs` and `prek run --all-files`, and fix what the new release reports.
 
 ## Check that it worked
 
@@ -150,5 +130,5 @@ Run `docspecsite check` afterwards: it names every setting that is still wrong, 
 - The image fails on a repo checked out as a git worktree: the worktree's `.git` file points to the main repo's git directory, which the container does not see.
   Mount that directory too, at the same path as on the host (in `compose.yaml`, a `volumes` entry such as `- /home/me/project/.git:/home/me/project/.git`).
 - Every ADR is reported for its file name: `adr_prefix` is missing or not capital letters only.
-- `check` reports only problems on `docspecsite.toml`: a setting is invalid, such as a key still in its old hyphen form, and no doc is checked until it is fixed ([behavior/configuration.md](../behavior/configuration.md#what-an-invalid-setting-does)).
+- `check` reports only problems on `docspecsite.toml`: a setting is invalid, and no doc is checked until it is fixed ([behavior/configuration.md](../behavior/configuration.md#what-an-invalid-setting-does)).
 - Code reference pages are missing and `code:` links do not resolve: `code_dirs` is missing or does not name the directories that hold the packages.

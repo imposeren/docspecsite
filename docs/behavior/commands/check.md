@@ -2,10 +2,10 @@
 title: The check command
 summary: The `check` command — what it validates (DSR-20), hints under problems (DSR-51), the code check (DSR-36), warnings with their levels, `--fail-on`, `--strict` and exit codes.
 layer: behavior
-status: [implemented, changed, specified]
+status: [implemented, changed]
 milestone: first-release
 priority: must
-code: [docspecsite.cli]
+code: [docspecsite.cli, docspecsite.check.Checker.check_kind_conflicts]
 components: [checks, cli, code-reference, versioning]
 tags: [cli, checks]
 related:
@@ -36,7 +36,6 @@ The exit code says whether there were problems, or warnings at a level that the 
 ## Requirements
 
 > **Changed, not built yet.** Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
-> DSR-20's rules on the front-matter schema, `layer`, indexes and code links are read from each doc's rule set ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md)).
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
 
@@ -200,14 +199,12 @@ The exit code is 0 when there is no problem and no warning at or above the run's
 
 ### Problems from layers and doc kinds
 
-> **Not built yet.**
-
 Each doc is checked against the rule set of its layer and doc kinds ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#how-a-docs-rule-set-is-worked-out)).
 With the built-in definitions, the results are those of the method.
-Where a project's tables or the built-in ones change a rule, these are the cases, in the order of the doc's front matter and then of its text:
+Where a project's `[layers.<name>]` and `[doc_kinds.<name>]` tables or the built-in ones change a rule, these are the cases, in the order of the doc's front matter and then of its text:
 
 - **`layer`.** A doc whose `layer` field does not name a layer that is defined, or does not match its directory, gets a problem that lists the defined layers in order.
-  For a doc below a directory that no layer definition names, the hint says to define the layer in `docspecsite.toml` as `[layers.<directory>]`.
+  For a doc below a directory that no layer definition names, the hint says to define the layer in `docspecsite.toml`, with the text to write in double quotes (`[layers.<directory>]`).
 - **`status`.** A single value that the doc's `statuses` option does not allow and that is not `redirect` is a problem on the doc's first line, which lists the allowed values.
 - **A list item in `status`.** A value in a list that the doc does not allow is a problem that names the value and lists what is allowed.
   In a doc that is not build-tracked, the build statuses are left out first ([DSR-53](../docs-format.md#docs-without-a-build-status)): a custom status next to one is not a list item problem, and what is left that is not exactly one allowed status is a problem on the doc's first line, such as `status: [running, paused]`.
@@ -220,6 +217,7 @@ Where a project's tables or the built-in ones change a rule, these are the cases
 - **Indexes.** A doc must be listed in its directory's `index.md`, unless its rule set has `index_entry = "none"`.
   A directory needs an `index.md` only when the rule set of the path `<directory>/index.md` has `index_entry = "folder"` ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options)).
 - **A declared field.** A value of a field declared under `fields` that is not a date, is not text, or is not one of the declared `values` is a problem on the doc that names the field, the value and what the field takes.
+  A declared field given with no value (`null`) is a problem on that field, which says it has no value.
 - **A kind conflict.** Two doc kinds that give one option different values for a doc, with the same priority, are one problem on `docspecsite.toml` that names both kinds, the option (a field as `fields.<field>`), the two values and the first doc, by path, that both match, and says to change a glob or to give one kind a higher `priority`.
   `check` goes on and checks the docs, with the value of the kind defined later ([Kind conflicts](../layers-and-doc-kinds.md#kind-conflicts)).
 
@@ -227,8 +225,6 @@ A wrong table is an invalid setting: `check` reports its problems and checks no 
 A kind conflict is not an invalid setting, since it is found while the docs are read.
 
 ### Docs without a build status
-
-> **Changed, not built yet.** The check reads which docs these are, and which docs must name owners in `related`, from the doc's rule set.
 
 In a [doc without a build status](../../meta/lifecycle.md#docs-without-a-build-status), the check ignores what [DSR-53](../docs-format.md#docs-without-a-build-status) says it ignores.
 It can report the warning below, and in a doc whose rule set's `related_owners` list is not empty, such as a scenario doc, also the problem below, both on the doc's first line.

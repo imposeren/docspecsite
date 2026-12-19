@@ -26,6 +26,7 @@ from .history import History, Version
 from .links import UNKNOWN_CODE_LINK_WARNING, CodeRef, FrontMatterPath, Ref, parse_body_ref
 from .markdown import Marker
 from .problems import Problem
+from .rules import CODE_LINKS_OPTION, RuleSet
 
 URL_SCHEME_PATTERN = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
 CODE_INDEX_DOC = "reference/code/index.md"
@@ -464,6 +465,16 @@ class Resolver:
         """
         return frozenset(directory for path in paths for directory in list_ancestor_directories(path))
 
+    def resolve_rule_set(self, version: Version) -> RuleSet:
+        """Return the rule set of a version: the one its own path gives by today's settings.
+
+        It says whether a version's front matter marks a redirect doc, and whether its unknown code links are reported.
+
+        Args:
+            version: Version of a doc, whose path may be one the doc no longer has.
+        """
+        return self.config.resolver.resolve(version.path).rule_set
+
     def warn(self, version: Version, message: str, *values: object) -> None:
         """Issue a warning about a version if it is the latest version of its doc.
 
@@ -577,7 +588,10 @@ class PageLinks:
         """Resolve a ``code:`` link to its code element, or to plain text with a marker if unknown.
 
         An older version's link gets the "current code" marker. Without the code part (:attr:`Resolver.code` is None)
-        it is plain text in code style, with no marker and no warning.
+        it is plain text in code style, with no marker and no warning. An unknown element gives no warning in a version
+        whose rule set has ``code_links = "unchecked"``.
+
+        Docs: behavior/code-reference.md#requirements
 
         Args:
             ref: Parsed ``code:`` link whose dotted path is looked up.
@@ -585,7 +599,8 @@ class PageLinks:
         if self.resolver.code is None:
             return ResolvedLink(None, use_code_style=True)
         if ref.dotted_path not in self.resolver.code:
-            self.resolver.warn(self.version, UNKNOWN_CODE_LINK_WARNING, ref.dotted_path)
+            if self.resolver.resolve_rule_set(self.version).get(CODE_LINKS_OPTION).should_report_unknown_links:
+                self.resolver.warn(self.version, UNKNOWN_CODE_LINK_WARNING, ref.dotted_path)
             return ResolvedLink(None, (MARKERS["code-gone"],))
         markers = () if self.resolver.history.is_latest(self.version) else (MARKERS["code-current"],)
         return ResolvedLink(CodeElementTarget(ref.dotted_path), markers)
@@ -662,7 +677,7 @@ class PageLinks:
                 target_version = contemporary
                 target = DocTarget(path, contemporary, suffix)
         front_matter = self.resolver.front_matter_of(target_version) or {}
-        if is_redirect(front_matter, target_version.path):
+        if is_redirect(front_matter, self.resolver.resolve_rule_set(target_version)):
             markers.append(MARKERS["moved"])
         return ResolvedLink(target, tuple(markers))
 

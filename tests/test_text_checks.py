@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 from conftest import add_files, write_config, write_doc, write_guides
 
-from docspecsite.check import Checker
+from docspecsite.check import Checker, TitleCheck
 from docspecsite.cli import main
 from docspecsite.text_checks import (
     DocSizeCheck,
@@ -14,6 +14,7 @@ from docspecsite.text_checks import (
     TableCellLengthCheck,
     TextBlockCheck,
 )
+from docspecsite.warning_kinds import WarningKindName
 
 # write_doc's default front matter ends on line 9, so the body it writes starts on line 11.
 FIRST_BODY_LINE_NUMBER = 11
@@ -970,3 +971,17 @@ def test_with_every_text_kind_and_doc_size_at_level_0_no_text_check_is_made(tmp_
         isinstance(doc_check, (DocumentTextBlockChecks, DocSizeCheck))
         for doc_check in Checker(tmp_path).make_doc_checks()
     )
+
+
+def test_body_checks_off_skips_title_rule_and_text_warnings(tmp_path: Path):
+    write_config(tmp_path, '[doc_kinds.raw]\nmatch = ["guides/raw/*"]\nbody_checks = false\n')
+    untitled_long_body = make_line(900) + "\n\n" + "filler text\n" * 2600  # over 30000 characters
+    write_doc(tmp_path, "guides/log.md", untitled_long_body)
+    write_doc(tmp_path, "guides/raw/log.md", untitled_long_body)
+    problems = Checker(tmp_path).run()
+    assert {problem.kind_name or problem.message for problem in problems if problem.path == "guides/log.md"} == {
+        TitleCheck.NOT_TITLE_MESSAGE,
+        WarningKindName.LINE_LENGTH,
+        WarningKindName.DOC_SIZE,
+    }
+    assert [str(problem) for problem in problems if problem.path == "guides/raw/log.md"] == []

@@ -251,7 +251,7 @@ def run_list_command(args: argparse.Namespace) -> int:
         priority=args.priority,
     )
     try:
-        doc_set = DocSet.load(args.repo).require_readable()
+        doc_set = DocSet.load(args.repo, config.resolver).require_readable()
     except UnreadableTextError as error:
         print(f"docspecsite list: {show_name_bytes(str(error))}", file=sys.stderr)
         return 1
@@ -272,14 +272,13 @@ def run_backlinks_command(args: argparse.Namespace) -> int:
         args: Parsed ``backlinks`` options; ``repo``, ``path`` (the doc to find links to) and ``format`` are used.
     """
     try:
-        # Read and checked only: no setting changes the backlinks yet.
         with WarningPrinter.print_warnings():
-            ProjectConfig.load(args.repo)
+            config = ProjectConfig.load(args.repo)
     except ConfigError as error:
         print(f"docspecsite backlinks: {show_name_bytes(str(error))}", file=sys.stderr)
         return 1
     try:
-        doc_set = DocSet.load(args.repo).require_readable()
+        doc_set = DocSet.load(args.repo, config.resolver).require_readable()
     except UnreadableTextError as error:
         print(f"docspecsite backlinks: {show_name_bytes(str(error))}", file=sys.stderr)
         return 1

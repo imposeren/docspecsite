@@ -2,7 +2,7 @@
 title: Check warnings and their levels — design
 summary: How `docspecsite check` builds its warnings — one registry of warning kinds, the effective `[check]` settings, one level step that resolves levels and the pass-or-fail decision, text checks in a module of their own, and the visible-text segments that `MarkdownText` hands them.
 layer: architecture
-status: [implemented, changed]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -54,11 +54,6 @@ Not here:
 - [Where a run's fail-on comes from](../behavior/check-warnings.md#levels-and-fail-on): [The check command](#the-check-command).
 - [The `[check]` settings and their problems](../behavior/configuration.md#check): [Settings](#settings).
 - [The five text kinds and what they read](../behavior/check-warnings.md#the-warning-kinds) (DSR-55): [The text checks](#the-text-checks).
-
-### Not built yet in full
-
-> **Changed, not built yet.** The text checks do not read a doc's rule set yet.
-
 - [What the text warnings read](../behavior/check-warnings.md#what-the-text-warnings-read): [The text checks](#the-text-checks).
 
 ## Solution strategy
@@ -107,7 +102,7 @@ A problem has no level: no setting can turn a broken rule into a pass.
 ### Settings
 
 `ProjectConfig` holds the `[check]` table as read into the settings models: the fail-on when the file sets it, and each kind's effective level, limit and extra settings.
-The registry of warning kinds gives the models of `[check.warnings]`, so a new kind is still one registry entry ([docs-tooling.md](docs-tooling.md#configuration)).
+The registry of warning kinds gives the models of `[check.warnings]`, so a new kind is one registry entry ([docs-tooling.md](docs-tooling.md#configuration)).
 The models follow the segments of the kinds' names, with one model per segment down to the kind's own settings.
 The effective values are the registry's defaults with the file's values in their place.
 The table path below `check.warnings`, joined with `.`, is a kind's name, as [behavior/configuration.md](../behavior/configuration.md#check) shows, and the models read the keys around it as follows:
@@ -136,8 +131,6 @@ The argument parser rejects a `--fail-on` that is not a whole number of 0 or mor
 The command passes the one fail-on to the check module, prints the result and maps it to the exit code; it reads no level.
 
 ### The text checks
-
-> **Changed, not built yet.** The five text checks run on every doc, with no skip by rule set.
 
 The four checks that read text blocks, `text.line_length`, `text.table_cell_length`, `text.sentences_per_line` and `text.nested_parentheses`, run as one check, `DocumentTextBlockChecks`, in a module of their own, apart from `docspecsite.check`.
 It walks a doc's text blocks once and hands each block to each of its parts, one `TextBlockCheck` for each of the four kinds.

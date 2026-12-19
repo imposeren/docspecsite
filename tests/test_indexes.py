@@ -1,7 +1,9 @@
 import re
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
+from conftest import write_config
 
 from docspecsite.config import ProjectConfig
 from docspecsite.index_pages import IndexRenderer
@@ -15,7 +17,7 @@ _NO_VOCABULARY = Vocabulary(frozenset(), ())
 
 def _make_entry(path: str, **front_matter: object) -> IndexEntry:
     base: dict[str, object] = {"title": path, "summary": "S", "status": "specified", "layer": "meta"}
-    return IndexEntry.from_front_matter(path, {**base, **front_matter})
+    return IndexEntry.from_front_matter(path, {**base, **front_matter}, _NO_CONFIG.resolver.resolve(path).rule_set)
 
 
 def _build_index_pages(
@@ -213,10 +215,11 @@ def test_draft_scenario_doc_is_on_status_board(status: str):
     assert 'href="scenarios/import.html"' in page.body_html
 
 
-def test_llms_txt_escapes_url_and_title() -> None:
+def test_llms_txt_escapes_url_and_title():
     entry = IndexEntry.from_front_matter(
         "meta/a (b)é.md",
         {"title": "T [x] \\ y", "summary": "S", "status": "specified", "layer": "meta"},
+        _NO_CONFIG.resolver.resolve("meta/a (b)é.md").rule_set,
     )
     text = SiteIndex([entry], [], _NO_CONFIG, "Docs", _NO_VOCABULARY).make_llms_txt("All.")
     assert "- [T \\[x\\] \\\\ y](meta/a%20%28b%29%C3%A9.html): S (" in text
@@ -238,7 +241,30 @@ def test_llms_txt() -> None:
     )
 
 
-def test_listings_order_adrs_by_prefix() -> None:
+def test_project_layer_is_listed_in_llms_txt_after_built_in_ones(tmp_path: Path):
+    write_config(tmp_path, "[layers.lab]\n")
+    config = ProjectConfig.load(tmp_path)
+    entries = [
+        IndexEntry.from_front_matter(
+            "lab/a.md",
+            {"title": "A", "summary": "S", "status": "specified", "layer": "lab"},
+            config.resolver.resolve("lab/a.md").rule_set,
+        ),
+        IndexEntry.from_front_matter(
+            "meta/b.md",
+            {"title": "B", "summary": "S", "status": "specified", "layer": "meta"},
+            config.resolver.resolve("meta/b.md").rule_set,
+        ),
+    ]
+    assert SiteIndex(entries, [], config, "Docs", _NO_VOCABULARY).make_llms_txt("All.") == (
+        "# Docs\n\n> All.\n\n## meta\n\n"
+        "- [B](meta/b.html): S (status: specified; components: none; source: docs/meta/b.md)\n\n"
+        "## lab\n\n"
+        "- [A](lab/a.html): S (status: specified; components: none; source: docs/lab/a.md)\n"
+    )
+
+
+def test_listings_order_adrs_by_prefix():
     config = ProjectConfig(adr_prefix="APP", external_adr_prefixes=["BASE", "PYRF"])
     entries = [
         _make_entry("architecture/decisions/APP-0001-x.md", tags=["adr"], layer="architecture"),

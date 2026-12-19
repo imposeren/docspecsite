@@ -73,13 +73,14 @@ h1 { margin: 0.4rem 0; line-height: 1.25; }
   text-decoration: none;
 }
 
-/* Status badges, one color per status. */
+/* Status badges, one color per status. A status without one of its own, such as a project's, has the neutral
+   grey of .status, which no method status uses. */
 .status {
   padding: 0.05rem 0.55rem;
   border-radius: 999px;
   color: #fff;
   font-weight: 600;
-  background: var(--muted);
+  background: #59636e;
 }
 
 .status-draft { background: #6e7781; }

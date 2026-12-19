@@ -1,7 +1,7 @@
 from pathlib import Path
 
 import pytest
-from conftest import make_doc, write_doc
+from conftest import make_doc, resolve_rules, write_doc
 
 from docspecsite.check import Checker, TitleCheck
 from docspecsite.docs import Doc
@@ -89,9 +89,10 @@ def test_first_level_one_heading_is_title_even_after_text() -> None:
     assert [line for line, _, _ in check_doc("Some text\n\n# Import\n\n# Export\n")] == [8, 12]
 
 
-def test_title_is_not_checked_when_front_matter_does_not_load() -> None:
-    assert TitleCheck().check(Doc.parse("import.md", "---\n[\n---\n\nText.\n")) == []
-    assert TitleCheck().check(Doc.parse("import.md", "Text.\n")) == []
+def test_title_is_not_checked_when_front_matter_does_not_load():
+    path_rules = resolve_rules("import.md")
+    assert TitleCheck().check(Doc.parse("import.md", "---\n[\n---\n\nText.\n", path_rules)) == []
+    assert TitleCheck().check(Doc.parse("import.md", "Text.\n", path_rules)) == []
 
 
 def test_run_checks_titles(docs_tree: Path) -> None:

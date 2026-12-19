@@ -174,7 +174,7 @@ class WarningKind:
         """
         # The field definitions of create_model: each field's type, then its default.
         fields: dict[str, Any] = {"level": (int, Field(default=self.default_level, ge=0))}
-        base: type[KindSettings] = KindSettings
+        base = KindSettings
         if self.default_limit is not None:
             fields["limit"] = (int, Field(default=self.default_limit, ge=1))
             base = LimitedKindSettings
@@ -203,55 +203,59 @@ WARNING_KINDS: Mapping[WarningKindName, WarningKind] = {
 """Every kind of warning, by its name."""
 
 
-def _make_table_model(key_path: str, entries_by_key: Mapping[str, _KindTableTree]) -> type[SettingsModel]:
-    """Return the model of a table under ``[check.warnings]``, with a field per key, each defaulting to its defaults.
+class _WarningsModelBuilder:
+    """The builder of the model of ``[check.warnings]`` and of the tables nested in it."""
 
-    Args:
-        key_path: The table's dotted path, the model's name.
-        entries_by_key: The table's keys, each with the kind whose table it is or with the keys of a deeper table.
-    """
-    # The field definitions of create_model: each field's type, then its default.
-    fields: dict[str, Any] = {}
-    for key, entry in entries_by_key.items():
-        model: type[SettingsModel] = (
-            entry.make_settings_model()
-            if isinstance(entry, WarningKind)
-            else _make_table_model(f"{key_path}.{key}", entry)
-        )
-        fields[key] = (model, Field(default_factory=model))
-    return create_model(key_path, __base__=SettingsModel, **fields)
+    @staticmethod
+    def make_warnings_model(kinds_by_name: Mapping[WarningKindName, WarningKind]) -> type[SettingsModel]:
+        """Return the model of ``[check.warnings]``, nested by the segments of the kinds' names.
+
+        ``[check.warnings.text.line_length]`` holds the settings of ``text.line_length``, so the model has a field per
+        first segment, such as ``text``, whose model has a field per next segment, down to the kind's own model.
+
+        Args:
+            kinds_by_name: The kinds of warnings, by their names.
+
+        Raises:
+            TypeError: The name of one kind starts with the name of another, so one key would hold both a kind's
+                table and a deeper table.
+        """
+        tree: dict[str, _KindTableTree] = {}
+        for kind in kinds_by_name.values():
+            *table_keys, last_key = kind.name.split(".")
+            table = tree
+            for key in table_keys:
+                entry = table.setdefault(key, {})
+                if isinstance(entry, WarningKind):
+                    raise TypeError(f"the name of {kind.name} starts with the name of {entry.name}")
+                table = entry
+            # A kind of the same name is ruled out by the mapping's keys, so a key already here holds a deeper table.
+            if last_key in table:
+                raise TypeError(f"the name of another kind starts with the name of {kind.name}")
+            table[last_key] = kind
+        return _WarningsModelBuilder._make_table_model("check.warnings", tree)
+
+    @staticmethod
+    def _make_table_model(dotted_key_path: str, entries_by_key: Mapping[str, _KindTableTree]) -> type[SettingsModel]:
+        """Return the model of a table under ``[check.warnings]``: a field per key, each defaulting to its defaults.
+
+        Args:
+            dotted_key_path: The table's dotted path, the model's name.
+            entries_by_key: The table's keys, each with the kind whose table it is or with the keys of a deeper table.
+        """
+        # The field definitions of create_model: each field's type, then its default.
+        fields: dict[str, Any] = {}
+        for key, entry in entries_by_key.items():
+            model: type[SettingsModel] = (
+                entry.make_settings_model()
+                if isinstance(entry, WarningKind)
+                else _WarningsModelBuilder._make_table_model(f"{dotted_key_path}.{key}", entry)
+            )
+            fields[key] = (model, Field(default_factory=model))
+        return create_model(dotted_key_path, __base__=SettingsModel, **fields)
 
 
-def _make_warnings_model(kinds_by_name: Mapping[WarningKindName, WarningKind]) -> type[SettingsModel]:
-    """Return the model of ``[check.warnings]``, nested by the segments of the kinds' names.
-
-    ``[check.warnings.text.line_length]`` holds the settings of ``text.line_length``, so the model has a field per
-    first segment, such as ``text``, whose model has a field per next segment, down to the kind's own model.
-
-    Args:
-        kinds_by_name: The kinds of warnings, by their names.
-
-    Raises:
-        TypeError: The name of one kind starts with the name of another, so one key would hold both a kind's table
-            and a deeper table.
-    """
-    tree: dict[str, _KindTableTree] = {}
-    for kind in kinds_by_name.values():
-        *table_keys, last_key = kind.name.split(".")
-        table = tree
-        for key in table_keys:
-            entry = table.setdefault(key, {})
-            if isinstance(entry, WarningKind):
-                raise TypeError(f"the name of {kind.name} starts with the name of {entry.name}")
-            table = entry
-        # A kind of the same name is ruled out by the mapping's keys, so a key already here holds a deeper table.
-        if last_key in table:
-            raise TypeError(f"the name of another kind starts with the name of {kind.name}")
-        table[last_key] = kind
-    return _make_table_model("check.warnings", tree)
-
-
-_WarningsSettings = _make_warnings_model(WARNING_KINDS)
+_WarningsSettings = _WarningsModelBuilder.make_warnings_model(WARNING_KINDS)
 
 
 class CheckSettings(SettingsModel):

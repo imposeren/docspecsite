@@ -2,7 +2,7 @@
 title: Configuration — docspecsite.toml
 summary: The optional `docspecsite.toml` at the root of a checked repo, with every setting of docspecsite's commands and the project's own layers and doc kinds.
 layer: behavior
-status: [implemented, changed, specified]
+status: [implemented, changed]
 milestone: first-release
 priority: must
 code: [docspecsite.config, docspecsite.settings]
@@ -33,7 +33,6 @@ Every command reads the file as it is on disk in the checked-out files, never a 
 ## Requirements
 
 > **Changed, not built yet.** There is no `[versioning]` table: where versions come from is not a setting yet.
-> The `[layers]` and `[doc_kinds]` tables of DSR-32 are not built yet.
 
 This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
@@ -47,14 +46,14 @@ This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering lis
   - which inherited members the code reference lists ([code-reference.md](code-reference.md#requirements));
   - where versions come from ([versioning-backends.md](versioning-backends.md));
   - the levels and limits of the check's warnings, with the level that fails the check ([check-warnings.md](check-warnings.md#requirements));
-  - the project's own layers and doc kinds, with the rules that apply to their docs ([layers-and-doc-kinds.md](layers-and-doc-kinds.md)).
+  - the project's own layers and doc kinds, in the `[layers.<name>]` and `[doc_kinds.<name>]` tables, with the rules that apply to their docs ([layers-and-doc-kinds.md](layers-and-doc-kinds.md)).
 
   The file is always read from disk, never through the version control.
   The file is optional; a missing setting takes its default.
-  A key is written in snake_case, and a key in the hyphen form of an earlier release, such as `adr-prefix`, is an unknown setting.
+  A key is written in snake_case.
   An invalid setting, or a file that cannot be read or is not valid TOML, is a problem that makes `check` fail and stop, and an error that stops `list`, `build` and `backlinks`.
   An unknown setting is a problem for `check` and a warning for the other three, which ignore it.
-  Settings come only from this file: no environment variable and no other file, such as `pyproject.toml`, changes one.
+  Settings come from this file only.
 
 ## Settings
 
@@ -63,9 +62,7 @@ This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering lis
 ### Key names and where settings come from
 
 A key is written in snake_case, as in the example below: `adr_prefix`, `[code_reference]`, `fail_on`.
-A key in the hyphen form that earlier releases read, such as `adr-prefix`, is an unknown setting, and no command reads both forms.
-A project that upgrades from a release that read the hyphen form renames its keys by hand ([using-docspecsite.md](../guides/using-docspecsite.md#renamed-keys)).
-The settings come from `docspecsite.toml` only: no environment variable changes one.
+The settings come from `docspecsite.toml` only, not from environment variables or other files, such as `pyproject.toml`.
 The file is read as it is, so it must be valid TOML as it stands on disk:
 
 - A byte-order mark at its start makes it not valid TOML.
@@ -73,8 +70,6 @@ The file is read as it is, so it must be valid TOML as it stands on disk:
 - Windows line endings are fine.
 
 ### Layers and doc kinds
-
-> **Not built yet.**
 
 The `[layers.<name>]` and `[doc_kinds.<name>]` tables say which rules apply to which docs.
 Both are optional, and a project without them gets the built-in definitions of the method's layers and glossaries.
@@ -84,7 +79,7 @@ Their keys, the rule options with their defaults and the problems of a wrong tab
 
 A setting is invalid when the file cannot be read, when it is not valid TOML, when it has a value of the wrong type or outside its limits, when a key breaks a rule of its table (the rules are with the keys below), or when a required key is missing, such as `tag_pattern` with `versions = "tags"`.
 A key that no table has is an unknown setting.
-One invalid setting makes the whole file invalid: no command drops the setting and goes on with its default.
+One invalid setting makes the whole file invalid.
 
 - `check` reports every invalid and unknown setting as a problem on `docspecsite.toml`, fails, and stops: it checks no doc, so its output holds the settings problems and nothing else ([check.md](commands/check.md#what-the-check-reports)).
 - `list`, `build` and `backlinks` stop with an error that lists every invalid setting, with exit code 1.

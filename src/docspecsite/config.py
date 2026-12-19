@@ -11,11 +11,12 @@ import warnings
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from functools import cached_property
 from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import Annotated, ClassVar, Self, cast, override
 
-from pydantic import AfterValidator, Field, StringConstraints, ValidationError, field_validator, model_validator
+from pydantic import Field, StringConstraints, ValidationError, field_validator, model_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -24,6 +25,7 @@ from pydantic_settings import (
 )
 
 from .errors import DocspecsiteError, DocspecsiteWarning
+from .rules import BUILT_IN_KINDS, RELATED_OWNERS_OPTION, KindTable, LayerTable, RuleResolver
 from .schema import ADR_DIR, ADR_NAME_PATTERN, STATUS_NOTES
 from .settings import RelativeGlob, SettingsModel, describe_validation_error, make_rule_error
 from .statuses import Status
@@ -32,8 +34,8 @@ from .warning_kinds import CheckSettings
 type AdrPrefix = Annotated[str, StringConstraints(pattern=r"^[A-Z]+$")]
 """An ADR prefix: capital letters only."""
 
-# The default status note text of each build status.
-_DEFAULT_STATUS_NOTE_TEXTS: Mapping[Status, str] = {status: label for label, status in STATUS_NOTES.items()}
+type LayerName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9-]+$")]
+"""The name of a layer, which is its directory's name: lowercase letters, digits and hyphens."""
 
 
 class SiteRendererName(StrEnum):
@@ -96,39 +98,40 @@ class CodeComponentsCheck:
     """The unknown entries as ``(key, component)``, in the order the settings give them."""
 
 
-def _check_status_note_text(text: str) -> str:
-    """Return a status note text that could match a bold label.
-
-    Args:
-        text: The text as the ``[status_notes]`` table gives it.
-
-    Raises:
-        ValueError: The text is empty or has spaces at its start or end.
-    """
-    if not text or text != text.strip():
-        raise ValueError("must be non-empty text without spaces at its ends")
-    return text
-
-
-type StatusNoteText = Annotated[str, AfterValidator(_check_status_note_text)]
-"""The text of a status note's label, without ``**`` and ``>``."""
-
-
 class StatusNotesSettings(SettingsModel):
     """The status note texts of the ``[status_notes]`` table, one per build status, each with a default.
 
     Docs: behavior/configuration.md#settings
     """
 
-    # In the order of the statuses' fields, which the problem about two statuses with one text follows.
-    specified: StatusNoteText = _DEFAULT_STATUS_NOTE_TEXTS[Status.SPECIFIED]
+    DEFAULT_TEXTS: ClassVar[Mapping[Status, str]] = {status: label for label, status in STATUS_NOTES.items()}
+    """The default status note text of each build status."""
+
+    # Each text is a label without ``**`` and ``>``. In the order of the statuses' fields, which the problem about two
+    # statuses with one text follows.
+    specified: str = DEFAULT_TEXTS[Status.SPECIFIED]
     """The label of a section that is not built yet."""
 
-    changed: StatusNoteText = _DEFAULT_STATUS_NOTE_TEXTS[Status.CHANGED]
+    changed: str = DEFAULT_TEXTS[Status.CHANGED]
     """The label of a section whose change is not built yet."""
 
-    implemented: StatusNoteText = _DEFAULT_STATUS_NOTE_TEXTS[Status.IMPLEMENTED]
+    implemented: str = DEFAULT_TEXTS[Status.IMPLEMENTED]
     """The label of a section that is built."""
+
+    @field_validator("specified", "changed", "implemented")
+    @classmethod
+    def _check_text_is_trimmed(cls, text: str) -> str:
+        """Return a status note text that could match a bold label.
+
+        Args:
+            text: The text as the ``[status_notes]`` table gives it.
+
+        Raises:
+            ValueError: The text is empty or has spaces at its start or end.
+        """
+        if not text or text != text.strip():
+            raise ValueError("must be non-empty text without spaces at its ends")
+        return text
 
     @model_validator(mode="after")
     def _check_distinct_texts(self) -> Self:
@@ -147,7 +150,7 @@ class StatusNotesSettings(SettingsModel):
         return self
 
     @property
-    def labels(self) -> Mapping[str, Status]:
+    def statuses_by_label(self) -> Mapping[str, Status]:
         """The status note labels, each with the status it announces."""
         return MappingProxyType({text: Status(status) for status, text in self.model_dump().items()})
 
@@ -187,8 +190,8 @@ class ProjectConfig(SettingsModel):
     CONFIG_FILE: ClassVar[str] = "docspecsite.toml"
     """Name of the settings file at the repository root."""
 
-    adr_prefix: AdrPrefix = ""
-    """The repository's own ADR prefix, empty when unset, so only external ADRs are valid."""
+    adr_prefix: AdrPrefix | None = None
+    """The repository's own ADR prefix, ``None`` when unset, so only external ADRs are valid."""
 
     external_adr_prefixes: list[AdrPrefix] = Field(default_factory=list)
     """Prefixes of ADRs taken from elsewhere, in the order listings show them."""
@@ -218,6 +221,12 @@ class ProjectConfig(SettingsModel):
     """The ``[check]`` table, not read: only the check reads it, through :class:`CheckProjectConfigFile`, so nothing
     in it stops another command."""
 
+    layers: dict[LayerName, LayerTable] = Field(default_factory=dict)
+    """The project's layer definitions (``[layers.<name>]``), by layer name, in the file's order."""
+
+    doc_kinds: dict[str, KindTable] = Field(default_factory=dict)
+    """The project's doc kind definitions (``[doc_kinds.<name>]``), by kind name, in the file's order."""
+
     @field_validator("source_url")
     @classmethod
     def _strip_trailing_slashes(cls, source_url: str) -> str:
@@ -242,10 +251,48 @@ class ProjectConfig(SettingsModel):
                 raise make_rule_error(("external_adr_prefixes", index), "repeats an earlier entry")
         return self
 
+    @model_validator(mode="after")
+    def _check_new_kinds_have_match(self) -> Self:
+        """Return the settings when each doc kind table without a built-in kind's name has ``match``.
+
+        Raises:
+            PydanticCustomError: The first kind without it, named by its ``match`` key.
+        """
+        for name, table in self.doc_kinds.items():
+            if name not in BUILT_IN_KINDS and table.match is None:
+                raise make_rule_error(
+                    ("doc_kinds", name, "match"), "required for a new kind: a list of globs relative to docs/"
+                )
+        return self
+
+    @model_validator(mode="after")
+    def _check_related_owners_are_layers(self) -> Self:
+        """Return the settings when every layer that a ``related_owners`` option names is defined.
+
+        Raises:
+            PydanticCustomError: The first unknown layer, named by its index, with the known layers.
+        """
+        known_layers = self.resolver.layers
+        for group_key, tables in (("layers", self.layers), ("doc_kinds", self.doc_kinds)):
+            for name, table in tables.items():
+                owners = cast(list[str] | None, getattr(table, RELATED_OWNERS_OPTION.key))
+                for index, owner in enumerate(owners or ()):
+                    if owner not in known_layers:
+                        raise make_rule_error(
+                            (group_key, name, RELATED_OWNERS_OPTION.key, index),
+                            f'unknown layer "{owner}", known layers: {", ".join(known_layers)}',
+                        )
+        return self
+
+    @cached_property
+    def resolver(self) -> RuleResolver:
+        """The resolver of the doc paths, by the built-in definitions and the project's tables."""
+        return RuleResolver.from_tables(self.layers, self.doc_kinds)
+
     @property
     def adr_prefixes(self) -> tuple[str, ...]:
         """The prefixes an ADR file name may start with, in listing order: the external ones, then the repo's own."""
-        if not self.adr_prefix:
+        if self.adr_prefix is None:
             return tuple(self.external_adr_prefixes)
         return (*self.external_adr_prefixes, self.adr_prefix)
 
@@ -279,7 +326,12 @@ class ProjectConfig(SettingsModel):
         # The root model cannot ignore unknown keys for one validation (pydantic-settings applies only its own
         # model_config), so this plain model validates the file's content a second time.
         content = TomlConfigSettingsSource(ProjectConfigFile, toml_file=root / cls.CONFIG_FILE)()
-        return cls.model_validate(content, extra="ignore")
+        try:
+            return cls.model_validate(content, extra="ignore")
+        except ValidationError as error:
+            # The first validation stops at the unknown settings' field errors, so only this one runs the model's
+            # rules that span values.
+            raise ConfigError(describe_validation_error(error)) from error
 
     def is_code_dir(self, directory: str) -> bool:
         """Return whether a directory is one of the ``code_dirs`` attribute's directories (``.`` matches only the root).
@@ -352,9 +404,6 @@ class ProjectConfigFile(ProjectConfig, BaseSettings):
 
     Docs: architecture/decisions/DSS-0011-pydantic-settings-for-settings.md
     """
-
-    # Defaults are not validated, as in the other settings models: the default adr_prefix, "", means unset.
-    model_config: ClassVar[SettingsConfigDict] = SettingsConfigDict(validate_default=False)
 
     @override
     @classmethod

@@ -2,7 +2,7 @@
 title: Statuses, status notes and ADR IDs
 summary: How docspecsite reads a doc's status and status notes into one type, checks them against the method's rules, and names ADR files.
 layer: architecture
-status: [implemented, changed]
+status: implemented
 code: [docspecsite.docs, docspecsite.schema, docspecsite.check, docspecsite.markdown]
 milestone: first-release
 priority: must
@@ -36,14 +36,12 @@ Requirements are cited as `DSR-N` (docs system requirement), defined in [behavio
 - [Docs without a build status](../behavior/docs-format.md#docs-without-a-build-status) (DSR-53): the parsed status, the front-matter check and the related check, in [Statuses and status notes](#statuses-and-status-notes).
 - [The rule options](../behavior/layers-and-doc-kinds.md#the-rule-options): the parsed status, the front-matter check, the related check and the title check, in [Statuses and status notes](#statuses-and-status-notes).
 - [Custom statuses](../behavior/layers-and-doc-kinds.md#custom-statuses): the parsed status, the front-matter check and the rendering, in [Statuses and status notes](#statuses-and-status-notes).
-- [Layers and doc kinds in the project's tables (DSR-56)](../behavior/layers-and-doc-kinds.md#requirements): [Statuses and status notes](#statuses-and-status-notes), and the resolver in [docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options).
+- [Requirements (DSR-56)](../behavior/layers-and-doc-kinds.md#requirements): [Statuses and status notes](#statuses-and-status-notes), and the resolver in [docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options).
 - [ADR file names](../behavior/docs-format.md#requirements) (DSR-33): [ADR IDs](#adr-ids).
 
 ## Building blocks
 
 ### Statuses and status notes
-
-> **Changed, not built yet.** The code still decides from the doc's path whether a doc has a build status, and reads the allowed statuses, the required fields and the related rule from fixed vocabularies and one table: the parts below that name the rule set are the target.
 
 A doc's `status` is one value or, for a partly built doc, a list ([behavior/status-notes.md](../behavior/status-notes.md), DSR-44 to DSR-49).
 In a doc that is not [build-tracked](../behavior/glossary.md), docspecsite ignores the build statuses, the `milestone` and `priority` fields and status notes ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)).
@@ -79,17 +77,17 @@ flowchart TD
 ```
 
 - **Vocabulary.** `docspecsite.docs` holds the closed vocabularies as enums: the statuses (`Status`, in the status board's order, with the build statuses and the draft statuses, `draft` and `parked-draft`, as named subsets), the priorities (`Priority`, also the status board's order) and the roadmap fields (`RoadmapField`).
-  The layers are no enum: they are definitions that the resolver holds, with the method's own as built-in ones ([docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options)).
+  The layers are definitions that the resolver holds, with the method's own as built-in ones ([docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options)).
   A doc's `status` may also hold a custom status that its rule set's `statuses` option allows ([behavior/layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md#custom-statuses)).
-  A custom status is an opaque text, never a member of `Status`.
-  No reader gives it a meaning.
+  A custom status is an opaque text outside `Status`.
   `docspecsite.schema` builds on it and holds the default status note texts by status and the one rule for a valid `status` front-matter field.
   The project's `status_notes` setting, held by `ProjectConfig`, replaces default texts.
 - **Docs without a build status.** The rule set of a doc says whether it is build-tracked, with its `build_tracked` option, and which layers' docs it must name in `related`, with `related_owners`.
-  Neither is a method rule in code: the scenarios layer and the `glossary` kind are built-in definitions that set them ([behavior/layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md#built-in-definitions)), so another layer or kind without a build status is one more table.
-  `DocStatus` and the related check read the rule set, never a layer name or a path.
+  Both come from definitions: the scenarios layer and the `glossary` kind are built-in definitions that set them ([behavior/layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md#built-in-definitions)), so another layer or kind without a build status is one more `[layers.<name>]` or `[doc_kinds.<name>]` table in `docspecsite.toml`.
+  `DocStatus` and the related check read the rule set.
   `DocStatus` decides this once per doc, when it is built from the front matter and the rule set, and keeps the answer as `is_build_tracked`, which every other reader uses.
-  A doc's rule set follows its path alone: a wrong `layer` field gets its own problem, and neither it nor the tags change which rules apply.
+  A doc's rule set follows its path alone, whatever its `layer` field and tags say ([behavior/layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md#how-a-docs-rule-set-is-worked-out)).
+  A wrong `layer` field is a problem of the `layer` check, which reads the resolver's layers ([behavior/commands/check.md](../behavior/commands/check.md#problems-from-layers-and-doc-kinds)).
 - **Parsed status.** `docspecsite.docs.DocStatus` is the parsed `status` with the `milestone` and `priority` fields, built once per doc from its front matter and its rule set (by `Doc`, and once per version for the site's pages), and every reader of them goes through it instead of reading the front matter: the front-matter check, the `list` filters and output, `llms.txt`, index entries, the status board and the page badges (parse, don't validate).
   This is the one place where the ignoring of [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) happens: for a doc that is not build-tracked, `DocStatus` first leaves out the build statuses, the milestone and the priority, so every reader sees the doc as if they were not written, in every version.
   For an old version, the rule set is the one of the path the doc had in that version ([docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options)).
@@ -101,7 +99,7 @@ flowchart TD
   A `status` of the wrong shape gives no values, so the doc is left off the status board like one with an unknown status, and every reader shows it as a doc without a `status` ([DSR-47](../behavior/status-notes.md#requirements), [DSR-49](../behavior/status-notes.md#requirements)).
 - **Front-matter check.** `FrontMatterCheck` reports an invalid `status` (DSR-44), a value in a list that is not a build status (a custom status included), which is single-only, and a value listed twice, with hints (DSR-46), and checks the milestone and the priority, all from the doc's `DocStatus`.
   The allowed values come from the rule set's `statuses` option, `redirect` always among them, and each item of a list must be one of them too.
-  In a doc that is not build-tracked, exactly one allowed value must be left once the build statuses are left out.
+  In a doc that is not build-tracked, exactly one allowed value must be left once the build statuses are left out, unless what is left combines method statuses, which get the DSR-46 problems instead.
   The problem for a wrong value lists the allowed ones, as [behavior/commands/check.md](../behavior/commands/check.md#problems-from-layers-and-doc-kinds) says.
   The required fields come from `required_fields`: a doc without a build status has no `status` there, and a `status` whose values were all left out counts as not written.
   A doc without a front-matter block is a problem or not by the rule set's `front_matter` option.
@@ -119,7 +117,7 @@ flowchart TD
 - **Status note check.** `StatusNoteCheck`, a `DocCheck`, compares a doc's `DocStatus` with its status notes (DSR-46).
   One mistake gives one problem: it skips a doc whose `status` the front-matter check rejects, a status note under the title gives only the title problem, and a second status note in a section gives only its own problem while its status still counts as given.
   Its hints are built from the `DocStatus` with a value added or removed, and offer adding a value only when the result is a valid `status`.
-  It skips a doc that is not build-tracked, so its status notes stay ordinary text (DSR-53).
+  It skips a doc that is not build-tracked, so its status notes are ordinary text (DSR-53).
 - **Related check.** `RelatedOwnersCheck`, a `DocCheck` in `docspecsite.check` built by `Checker` with the loaded `DocSet`, reports a doc whose rule set's `related_owners` is not empty, whose `DocStatus` is neither `deprecated` nor `redirect`, and whose `related` front-matter field names no doc of those layers whose `DocStatus` has a build status and is neither `deprecated` nor `redirect` (DSR-53).
   It reads `is_build_tracked` from the `DocStatus` of each named doc, so a named glossary does not count.
   It reads the other docs' statuses from the `DocSet`, so it needs no second read of any file; an entry that is not a doc of the `DocSet` does not count, and the link check reports it.

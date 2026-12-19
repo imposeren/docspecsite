@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail_on` threshold decide whether a warning fails the check.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -98,8 +98,6 @@ A message of a kind that measures a length gives the measure, the limit and how 
 - Under 1%, the message says that the measure is just over the limit instead.
 
 ## What the text warnings read
-
-> **Changed, not built yet.** A doc with `body_checks = false` is skipped.
 
 The four `text.*` kinds read only the text a reader of the rendered doc sees, part by part, and `doc.size` reads the file:
 

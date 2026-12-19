@@ -2,7 +2,7 @@
 title: Docs system requirements — index
 summary: The index of docspecsite's numbered requirements (DSR-n) — every ID, the doc that holds it, and the rule for numbering new ones.
 layer: behavior
-status: [implemented, changed, specified]
+status: [implemented, changed]
 milestone: first-release
 priority: must
 components: [docs-system]
@@ -73,8 +73,6 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 - **DSR-32** Project settings in `docspecsite.toml`: [configuration.md](configuration.md#requirements).
 
 ## Layers and doc kinds
-
-> **Not built yet.**
 
 - **DSR-56** Layers and doc kinds a project defines in `docspecsite.toml`, the rule options they set, how the rules of one doc are worked out, and the built-in definitions: [layers-and-doc-kinds.md](layers-and-doc-kinds.md#requirements).
 

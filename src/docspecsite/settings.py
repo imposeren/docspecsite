@@ -6,10 +6,13 @@ Docs: behavior/configuration.md#what-an-invalid-setting-does
 
 from collections.abc import Sequence
 from pathlib import PurePosixPath
-from typing import Annotated
+from typing import Annotated, ClassVar
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, ValidationError
 from pydantic_core import PydanticCustomError
+
+_KEY_MARKER = "[key]"
+"""The last item of an error's ``loc`` when the error is about a mapping's key, which the item before it holds."""
 
 _SETTINGS_RULE_ERROR_TYPE = "settings_rule"
 """The error type of a broken rule of a settings model, which :func:`make_rule_error` gives."""
@@ -21,10 +24,11 @@ class SettingsModel(BaseModel):
     Docs: architecture/docs-tooling.md#configuration
     """
 
-    model_config = ConfigDict(extra="forbid", strict=True, frozen=True)
+    model_config: ClassVar[ConfigDict] = ConfigDict(extra="forbid", strict=True, frozen=True)
+    """Refuse unknown keys, never convert a value's type, and freeze the model."""
 
 
-def format_key_path(loc: Sequence[str | int]) -> str:
+def _format_key_path(loc: Sequence[str | int]) -> str:
     """Return the dotted path of a setting, as a problem names it.
 
     A key that holds a ``.`` is written in double quotes, as TOML writes it, and a list index in brackets after its
@@ -60,7 +64,7 @@ def describe_validation_error(error: ValidationError) -> tuple[str, ...]:
 
     Each reads ``<dotted path>: <what is wrong>``: an unknown setting, a required setting, the validator's own text for
     a value it rejects, the reason of a broken rule (whose path is the model's followed by the setting at fault), or
-    else pydantic's message.
+    else pydantic's message. A wrong mapping key is named by the path of its mapping, and the problem gives the key.
 
     Args:
         error: The error of validating the root settings model, so that each path starts at the file's top level.
@@ -81,7 +85,10 @@ def describe_validation_error(error: ValidationError) -> tuple[str, ...]:
             reason = str(details["ctx"]["reason"])
         else:
             reason = details["msg"]
-        problems.append(f"{format_key_path(loc)}: {reason}")
+        if loc and loc[-1] == _KEY_MARKER:
+            *loc, key, _ = loc
+            reason = f'name "{key}": {reason}'
+        problems.append(f"{_format_key_path(loc)}: {reason}")
     return tuple(problems)
 
 

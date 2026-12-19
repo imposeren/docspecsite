@@ -21,7 +21,7 @@ import griffe
 from .coderef import Codebase, CodeError
 from .config import ConfigError, ProjectConfig, SiteRendererName
 from .diskcache import CacheRoot
-from .docs import DOCS_DIR, DocStatus, Layer, derive_doc_path, is_doc, is_template
+from .docs import DOCS_DIR, DocStatus, derive_doc_path, is_doc, is_template
 from .errors import DOCSPECSITE_WARNINGS, DocspecsiteError, DocspecsiteWarning, InternalErrorWarning
 from .git import Git, TreeEntry, WorktreeFile
 from .history import History
@@ -280,6 +280,12 @@ class PageGuard:
 class SiteBuilder:
     """One site build, the build front: what is read from the ref, handed to the site renderer, and written."""
 
+    CODE_REFERENCE_LAYER: str = "reference"
+    """The layer of the generated code reference pages, which no layer definition changes.
+
+    Docs: behavior/layers-and-doc-kinds.md#rules-that-stay-fixed
+    """
+
     # Paths
     CACHE_DIR = ".docspecsite-cache"
     """Directory under the repository root that holds what the build reuses between builds."""
@@ -364,7 +370,7 @@ class SiteBuilder:
         elif not parts <= available_parts:
             raise BuildError("the code part needs code_dirs in %s", ProjectConfig.CONFIG_FILE)
         history = self.leave_out_non_utf8_docs(loaded_history)
-        self.cache_fingerprint = CacheRoot.compute_fingerprint()
+        self.cache_fingerprint = CacheRoot.compute_fingerprint(self.config.resolver.definitions_key)
         self.docs = SiteDocs(
             history,
             parts,
@@ -798,7 +804,7 @@ class SiteBuilder:
                 title=m.path,
                 summary="",
                 status=DocStatus((Status.IMPLEMENTED,)),
-                layer=Layer.REFERENCE,
+                layer=self.CODE_REFERENCE_LAYER,
                 tags=(),
                 components=self.config.find_components(m.path),
                 is_code_module=True,
@@ -809,7 +815,7 @@ class SiteBuilder:
     def collect_index_entries(self) -> list[IndexEntry]:
         """Return the index entries of the built latest docs that have front matter, ordered by doc path."""
         return [
-            IndexEntry.from_front_matter(doc.path, doc.front_matter)
+            IndexEntry.from_front_matter(doc.path, doc.front_matter, doc.rules.rule_set)
             for doc in sorted(self.docs.latest_docs, key=lambda doc: doc.path)
             if doc.front_matter is not None and self.docs.is_built_doc(doc.path)
         ]

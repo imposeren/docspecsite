@@ -59,8 +59,6 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 ### Navigation and indexes
 
-> **Changed, not built yet.** The listing is grouped by layer in the order of the layer definitions, and leaves out a doc without front matter.
-
 - **DSR-14** Each page shows: breadcrumb (up, ending with the page itself), children (down), `related` and computed **backlinks** (across), status (every status of a partly built doc and none for a doc without a status: [DSR-49](status-notes.md#requirements)), components and tags.
   On the page of a folder's `index.md`, the children are the list in the doc's own "Docs in this folder" section.
   A code page also lists its submodules.
@@ -101,8 +99,6 @@ With the `sphinx` renderer, such a heading has only a numbered anchor of the doc
   docspecsite's Docker image has that copy; a build where it is missing shows each diagram as its source text.
 
 ## Renderers
-
-> **Changed, not built yet.** A doc without front matter gets a page in both renderers.
 
 A site renderer, or renderer for short, is the part of docspecsite that draws the site's pages.
 There are two, and a project chooses one with the `renderer` setting ([configuration.md](configuration.md#site)), or for one build with `build --renderer` ([build.md](commands/build.md#what-the-build-does)):

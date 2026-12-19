@@ -2,7 +2,7 @@
 title: Docs format
 summary: What docspecsite takes as a doc — the files and their front matter, where a doc's title is, how ADR files are named, and which docs have no build status.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: first-release
 priority: must
 components: [checks, site]
@@ -29,8 +29,6 @@ The check reports what breaks these rules; its problem lines and hints are in [c
 
 ## Requirements
 
-> **Changed, not built yet.** DSR-52 is not applied to a doc whose layer or doc kind sets `body_checks = false`, and a doc without front matter gets its heading from its text or file name, as DSR-52 says.
-
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
 - **DSR-1** Docs are Markdown files with YAML front matter ([meta/front-matter.md](../meta/front-matter.md)), in `docs/`.
@@ -44,7 +42,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   The title comes right after the front matter: only blank lines may come between them, and any other text there, an HTML comment included, is a problem.
   A doc has exactly one level-1 heading, its title.
   The check reports text between the front matter and the title, a doc without a title, and each level-1 heading after the title; the problems and their hints are in [check.md](commands/check.md#what-the-check-reports).
-  These rules are not checked in a doc whose front matter is missing or does not load: that is already a problem of its own.
+  These rules are not checked in a doc that has no front-matter block, where that is allowed or is a problem of its own, nor in one whose front matter does not load.
   They are not checked either in a doc whose rule set has `body_checks = false` ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#the-rule-options)).
   The site shows the page's heading by the first case that fits:
 
@@ -59,8 +57,6 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   Any other name is a problem, also when the doc's front matter does not load.
 
 ### Docs without a build status
-
-> **Changed, not built yet.** The docs without a build status are the docs of the layers and doc kinds with `build_tracked = false`, not a fixed pair.
 
 A doc's [build status](../meta/glossary.md#build-status) says how far the code has caught up with it: `specified`, `changed` or `implemented`.
 Some docs have none: the method lists them ([meta/lifecycle.md](../meta/lifecycle.md#docs-without-a-build-status)).
@@ -79,6 +75,7 @@ A doc that has none is a [doc that is not build-tracked](glossary.md).
   `draft`, `parked-draft`, `deprecated` and `redirect` work as in any other doc.
   When nothing is left, the doc is read as having no status.
   Otherwise what is left is checked as every doc's `status` is ([DSR-44](status-notes.md#requirements), [DSR-46](status-notes.md#requirements)), and it must be exactly one status that the doc's `statuses` option allows: `status: [draft, specified]` reads as `draft`, `status: [running, specified]` and `status: [running]` read as `running`, `status: [running, paused]` is a problem, and a `status` written with no value, such as `status: []`, gets the same problem as in any other doc.
+  Method statuses that are combined, such as `draft` with `deprecated`, get their per-value problems with hints ([DSR-46](status-notes.md#requirements)) instead of the problem on the doc's first line.
   Status notes read as ordinary notes.
   The check gives one warning for a `status` that holds `implemented`.
   The value is ignored, but nobody keeps it true, so it can mislead a reader: in a scenario doc once the doc that owns its rules changes, and in a glossary once the glossary gains a term for something not built yet ([check.md](commands/check.md#docs-without-a-build-status)).

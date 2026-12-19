@@ -159,7 +159,7 @@ Feature: Invalid settings in the check
 
     Examples:
       | setting                                              | path                              |
-      | a key "adr-prefix" in the hyphen form                | adr-prefix                        |
+      | an unknown key "adr-prefix"                          | adr-prefix                        |
       | "toc_min_headings" set to the text "many"            | toc_min_headings                  |
       | an unknown key "line_lenght" in "check.warnings.text" | check.warnings.text.line_lenght   |
       | "external_adr_prefixes" with a second entry "dss"    | external_adr_prefixes[1]          |
@@ -282,7 +282,7 @@ Feature: Layers and doc kinds in the check
     And a doc "docs/experiments/a/log/one.md" that both match
     When I run the check
     Then the check reports one problem on "docspecsite.toml"
-    And it names "doc_kinds.log" and "doc_kinds.entry", the option "index_entry", the values "none" and "folder", and the doc "experiments/a/log/one.md"
+    And it names "doc_kinds.log" and "doc_kinds.entry", the option "index_entry", the values "none" and "folder", and the doc "docs/experiments/a/log/one.md"
     And it says to change a match glob or to give one kind a higher priority
     And the docs are still checked, with the value of the kind defined later
 
@@ -365,11 +365,11 @@ Feature: Layers and doc kinds in the check
       | "[doc_kinds.log.fields.outcome]" with values = []                | doc_kinds.log.fields.outcome.values |
       | "[doc_kinds.log.fields.started]" with type = "date" and values   | doc_kinds.log.fields.started.values |
 
-  Scenario: A project without tables is unchanged
-    Given a "docspecsite.toml" with no "layers" and no "doc_kinds" table
-    And the docs of a project that passed before the tables existed
+  Scenario: A project without tables gets the built-in definitions
+    Given a "docspecsite.toml" with no "[layers.<name>]" and no "[doc_kinds.<name>]" table
+    And docs that follow the method
     When I run the check
-    Then the check reports the same output as before, with the same exit code
+    Then the check reports no problem about layers or doc kinds, and exits with 0
 
   Scenario: A layer with no directory is not a problem
     Given a "[layers.experiments]" table and no "docs/experiments/" directory

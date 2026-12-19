@@ -10,6 +10,7 @@ import pytest
 
 from docspecsite import diskcache
 from docspecsite.cache import BodyCache
+from docspecsite.config import ProjectConfig
 from docspecsite.diskcache import CacheRoot, FrontMatterCache
 from docspecsite.markdown import FrontMatterSplit, Marker, RenderedLink
 
@@ -17,6 +18,7 @@ from docspecsite.markdown import FrontMatterSplit, Marker, RenderedLink
 # versions: PyYAML loads the front matter, which is read in every build, and pydantic and pydantic-settings only read
 # docspecsite.toml.
 _NON_PAGE_DISTRIBUTIONS = ("pydantic", "pydantic-settings", "pyyaml")
+DEFINITIONS_KEY = "the layer and kind definitions"
 FP = "a" * 64
 
 
@@ -139,13 +141,24 @@ def test_targets_key_order_independent() -> None:
     )
 
 
-def test_fingerprint_is_stable_hex() -> None:
-    assert BodyCache.compute_fingerprint() == BodyCache.compute_fingerprint()
-    assert len(BodyCache.compute_fingerprint()) > 16
+def test_fingerprint_is_stable_hex():
+    assert BodyCache.compute_fingerprint(DEFINITIONS_KEY) == BodyCache.compute_fingerprint(DEFINITIONS_KEY)
+    assert len(BodyCache.compute_fingerprint(DEFINITIONS_KEY)) > 16
+
+
+def test_fingerprint_is_same_for_same_tables_and_changes_with_option(tmp_path: Path):
+    config_path = tmp_path / ProjectConfig.CONFIG_FILE
+    config_path.write_text('[layers.lab]\ncode_links = "unchecked"\n', encoding="utf-8")
+    first_fingerprint = CacheRoot.compute_fingerprint(ProjectConfig.load(tmp_path).resolver.definitions_key)
+    second_fingerprint = CacheRoot.compute_fingerprint(ProjectConfig.load(tmp_path).resolver.definitions_key)
+    config_path.write_text('[layers.lab]\ncode_links = "checked"\n', encoding="utf-8")
+    changed_fingerprint = CacheRoot.compute_fingerprint(ProjectConfig.load(tmp_path).resolver.definitions_key)
+    assert first_fingerprint == second_fingerprint
+    assert changed_fingerprint != first_fingerprint
 
 
 def test_fingerprint_includes_installed_version_of_dependency_of_dependency(monkeypatch: pytest.MonkeyPatch):
-    before = BodyCache.compute_fingerprint()
+    before = BodyCache.compute_fingerprint(DEFINITIONS_KEY)
     read_installed_version = diskcache.version
 
     def read_fake_version(name: str) -> str:
@@ -153,12 +166,12 @@ def test_fingerprint_includes_installed_version_of_dependency_of_dependency(monk
         return "99.0" if name == "docutils" else read_installed_version(name)
 
     monkeypatch.setattr(diskcache, "version", read_fake_version)
-    assert BodyCache.compute_fingerprint() != before
+    assert BodyCache.compute_fingerprint(DEFINITIONS_KEY) != before
 
 
 def test_fingerprint_counts_page_library_that_is_not_installed(monkeypatch: pytest.MonkeyPatch):
     read_installed_version = diskcache.version
-    before = BodyCache.compute_fingerprint()
+    before = BodyCache.compute_fingerprint(DEFINITIONS_KEY)
 
     def read_fake_version(name: str) -> str:
         if name == "griffelib":
@@ -166,7 +179,7 @@ def test_fingerprint_counts_page_library_that_is_not_installed(monkeypatch: pyte
         return read_installed_version(name)
 
     monkeypatch.setattr(diskcache, "version", read_fake_version)
-    assert BodyCache.compute_fingerprint() != before
+    assert BodyCache.compute_fingerprint(DEFINITIONS_KEY) != before
 
 
 def test_every_direct_runtime_dependency_is_page_library_or_listed_as_none():

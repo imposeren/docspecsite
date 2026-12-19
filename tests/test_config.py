@@ -7,12 +7,12 @@ from conftest import write_config
 
 from docspecsite.config import CheckProjectConfigFile, ConfigError, ProjectConfig
 from docspecsite.errors import DocspecsiteWarning
-from docspecsite.warning_kinds import CheckSettings, WarningKind, WarningKindName, _make_warnings_model
+from docspecsite.warning_kinds import CheckSettings, WarningKind, WarningKindName, _WarningsModelBuilder
 
 _TRIMMED_TEXT_PROBLEM = "status_notes.specified: must be non-empty text without spaces at its ends"
 
 
-def test_the_template_settings_load_without_problems(tmp_path: Path):
+def test_template_settings_load_without_problems(tmp_path: Path):
     write_config(
         tmp_path,
         'adr_prefix = "SMP"\nexternal_adr_prefixes = ["BASE"]\n'
@@ -24,7 +24,7 @@ def test_the_template_settings_load_without_problems(tmp_path: Path):
 
 def test_status_notes_replace_defaults_they_set(tmp_path: Path):
     write_config(tmp_path, '[status_notes]\nspecified = "Ще не зроблено."\n')
-    assert ProjectConfig.load(tmp_path).status_notes.labels == {
+    assert ProjectConfig.load(tmp_path).status_notes.statuses_by_label == {
         "Ще не зроблено.": "specified",
         "Changed, not built yet.": "changed",
         "Built.": "implemented",
@@ -32,15 +32,15 @@ def test_status_notes_replace_defaults_they_set(tmp_path: Path):
 
 
 @pytest.mark.parametrize(
-    ("table", "problem"),
+    ("table_text", "problem"),
     [
         ('specified = ""', _TRIMMED_TEXT_PROBLEM),
         ('specified = " Not built."', _TRIMMED_TEXT_PROBLEM),
         ('changed = "Built."', 'status_notes.implemented: gives "changed" and "implemented" the same text: "Built."'),
     ],
 )
-def test_status_note_texts_must_be_distinct_and_trimmed(tmp_path: Path, table: str, problem: str):
-    write_config(tmp_path, f"[status_notes]\n{table}\n")
+def test_status_note_texts_must_be_distinct_and_trimmed(tmp_path: Path, table_text: str, problem: str):
+    write_config(tmp_path, f"[status_notes]\n{table_text}\n")
     with pytest.raises(ConfigError) as raised:
         ProjectConfig.load(tmp_path)
     assert raised.value.problems == (problem,)
@@ -67,18 +67,29 @@ def test_adr_prefixes():
         ('external_adr_prefixes = ["BASE", "PYRF", "BASE"]\n', "external_adr_prefixes[2]: repeats an earlier entry"),
     ],
 )
-def test_external_adr_prefixes_must_not_repeat_a_prefix(tmp_path: Path, text: str, problem: str):
+def test_external_adr_prefixes_must_not_repeat_prefix(tmp_path: Path, text: str, problem: str):
     write_config(tmp_path, text)
     with pytest.raises(ConfigError) as raised:
         ProjectConfig.load(tmp_path)
     assert raised.value.problems == (problem,)
 
 
-def test_unknown_setting_is_reported(tmp_path: Path):
-    write_config(tmp_path, 'adr-prefix = "DSS"\n')
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        pytest.param('adr-prefix = "DSS"\n', "adr-prefix: unknown setting", id="hyphen-form"),
+        pytest.param(
+            '[check.warnings."text.line_length"]\nlevel = 1\n',
+            'check.warnings."text.line_length": unknown setting',
+            id="a-quoted-key-holding-a-dot-is-named-with-its-quotes",
+        ),
+    ],
+)
+def test_unknown_setting_is_reported(tmp_path: Path, text: str, problem: str):
+    write_config(tmp_path, text)
     with pytest.raises(ConfigError) as raised:
         CheckProjectConfigFile.from_root(tmp_path)
-    assert raised.value.problems == ("adr-prefix: unknown setting",)
+    assert raised.value.problems == (problem,)
 
 
 def test_unknown_site_setting_is_reported_with_its_section(tmp_path: Path):
@@ -133,7 +144,7 @@ def test_find_components():
         pytest.param(b'\xef\xbb\xbfadr_prefix = "APP"\n', id="byte-order-mark"),
     ],
 )
-def test_a_file_that_is_not_utf8_toml_is_one_problem_without_a_path(tmp_path: Path, data: bytes):
+def test_file_that_is_not_utf8_toml_is_one_problem_without_path(tmp_path: Path, data: bytes):
     (tmp_path / ProjectConfig.CONFIG_FILE).write_bytes(data)
     with pytest.raises(ConfigError) as raised:
         ProjectConfig.load(tmp_path)
@@ -143,7 +154,7 @@ def test_a_file_that_is_not_utf8_toml_is_one_problem_without_a_path(tmp_path: Pa
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root reads any file")
-def test_an_unreadable_file_is_one_problem_without_a_path(tmp_path: Path):
+def test_unreadable_file_is_one_problem_without_path(tmp_path: Path):
     write_config(tmp_path, 'adr_prefix = "APP"\n')
     (tmp_path / ProjectConfig.CONFIG_FILE).chmod(0)
     with pytest.raises(ConfigError) as raised:
@@ -154,7 +165,7 @@ def test_an_unreadable_file_is_one_problem_without_a_path(tmp_path: Path):
 
 
 @pytest.mark.parametrize(
-    ("text", "message"),
+    ("text", "message_pattern"),
     [
         pytest.param("[code_components\n", r"^docspecsite\.toml: not valid TOML: ", id="not-toml"),
         pytest.param("source_url = 3\n", r"^docspecsite\.toml: source_url: Input should be a valid string$", id="type"),
@@ -165,9 +176,9 @@ def test_an_unreadable_file_is_one_problem_without_a_path(tmp_path: Path):
         ),
     ],
 )
-def test_load_rejects_a_bad_file(tmp_path: Path, text: str, message: str):
+def test_load_rejects_bad_file(tmp_path: Path, text: str, message_pattern: str):
     write_config(tmp_path, text)
-    with pytest.raises(ConfigError, match=message):
+    with pytest.raises(ConfigError, match=message_pattern):
         ProjectConfig.load(tmp_path)
 
 
@@ -180,6 +191,14 @@ def test_load_warns_about_unknown_settings_and_ignores_them(tmp_path: Path):
         "docspecsite.toml: adr-prefix: unknown setting",
     ]
     assert config.source_url == "https://example.org/r"
+
+
+def test_load_stops_on_broken_rule_that_comes_with_unknown_setting(tmp_path: Path):
+    write_config(tmp_path, 'foo = 1\nadr_prefix = "X"\nexternal_adr_prefixes = ["X"]\n')
+    with pytest.warns(DocspecsiteWarning) as warned, pytest.raises(ConfigError) as raised:
+        ProjectConfig.load(tmp_path)
+    assert [str(warning.message) for warning in warned] == ["docspecsite.toml: foo: unknown setting"]
+    assert raised.value.problems == ("external_adr_prefixes[0]: must not equal adr_prefix",)
 
 
 def test_source_url_without_trailing_slash(tmp_path: Path):
@@ -204,34 +223,40 @@ def test_sentence_end_that_matches_empty_string_inside_line_is_invalid(tmp_path:
     )
 
 
-def test_a_value_of_the_wrong_type_is_named_and_never_converted(tmp_path: Path):
-    write_config(tmp_path, "toc_min_headings = true\n")
+@pytest.mark.parametrize(
+    ("text", "problem"),
+    [
+        pytest.param(
+            "toc_min_headings = true\n",
+            "toc_min_headings: Input should be a valid integer",
+            id="a-value-of-the-wrong-type-is-named-and-never-converted",
+        ),
+        pytest.param(
+            'external_adr_prefixes = ["BASE", "pyrf"]\n',
+            "external_adr_prefixes[1]: String should match pattern '^[A-Z]+$'",
+            id="a-list-item-is-named-by-its-index",
+        ),
+        pytest.param(
+            "[layers.Experiments]\n",
+            "layers: name \"Experiments\": String should match pattern '^[a-z0-9-]+$'",
+            id="a-wrong-mapping-key-is-named-up-to-the-key",
+        ),
+    ],
+)
+def test_load_names_wrong_value_by_its_dotted_path(tmp_path: Path, text: str, problem: str):
+    write_config(tmp_path, text)
     with pytest.raises(ConfigError) as raised:
         ProjectConfig.load(tmp_path)
-    assert raised.value.problems == ("toc_min_headings: Input should be a valid integer",)
+    assert raised.value.problems == (problem,)
 
 
-def test_a_list_item_is_named_by_its_index(tmp_path: Path):
-    write_config(tmp_path, 'external_adr_prefixes = ["BASE", "pyrf"]\n')
-    with pytest.raises(ConfigError) as raised:
-        ProjectConfig.load(tmp_path)
-    assert raised.value.problems == ("external_adr_prefixes[1]: String should match pattern '^[A-Z]+$'",)
-
-
-def test_a_quoted_key_holding_a_dot_is_an_unknown_setting_named_with_its_quotes(tmp_path: Path):
-    write_config(tmp_path, '[check.warnings."text.line_length"]\nlevel = 1\n')
-    with pytest.raises(ConfigError) as raised:
-        CheckProjectConfigFile.from_root(tmp_path)
-    assert raised.value.problems == ('check.warnings."text.line_length": unknown setting',)
-
-
-def test_an_environment_variable_named_like_a_setting_changes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+def test_environment_variable_named_like_setting_changes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setenv("ADR_PREFIX", "ENV")
     write_config(tmp_path, "")
-    assert ProjectConfig.load(tmp_path).adr_prefix == ""
+    assert ProjectConfig.load(tmp_path).adr_prefix is None
 
 
-def test_get_limit_of_a_kind_without_a_limit_raises():
+def test_get_limit_of_kind_without_limit_raises():
     with pytest.raises(TypeError) as raised:
         CheckSettings().get_limit(WarningKindName.NESTED_PARENTHESES)
     assert str(raised.value) == "text.nested_parentheses has no limit"
@@ -250,11 +275,11 @@ def test_get_limit_of_a_kind_without_a_limit_raises():
         ),
     ],
 )
-def test_a_kind_whose_name_starts_with_another_kinds_name_is_refused(kind_names: tuple[str, ...], message: str):
+def test_kind_name_starting_with_other_kind_name_is_refused(kind_names: tuple[str, ...], message: str):
     # No two kinds of the registry clash, so the test builds a registry with a name outside WarningKindName.
     kinds_by_name = {
         cast(WarningKindName, name): WarningKind(cast(WarningKindName, name), default_level=1) for name in kind_names
     }
     with pytest.raises(TypeError) as raised:
-        _make_warnings_model(kinds_by_name)
+        _WarningsModelBuilder.make_warnings_model(kinds_by_name)
     assert str(raised.value) == message

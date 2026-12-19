@@ -9,20 +9,32 @@ import datetime
 import re
 from collections.abc import Collection, Mapping
 from types import MappingProxyType
+from typing import Annotated, Any, Literal, NamedTuple
+
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, ValidationError, create_model
 
 from .docs import (
     Doc,
     DocStatus,
-    Layer,
     Priority,
-    derive_dir_layer,
     is_dir_index,
     is_str_list,
 )
 from .problems import DocCheck, Problem
+from .rules import (
+    FIELDS_OPTION,
+    FRONT_MATTER_OPTION,
+    REQUIRED_FIELDS_OPTION,
+    FieldDefinition,
+    FieldType,
+    FrontMatterRule,
+)
 from .statuses import BUILD_STATUSES, Status
 from .vocabulary import Vocabulary
 from .warning_kinds import WarningKindName
+
+type _FieldsKey = tuple[tuple[str, FieldType, tuple[str, ...] | None], ...]
+"""A set of field definitions as a key: each field's name, type and values, sorted by name."""
 
 ADR_DIR = "architecture/decisions/"
 ADR_NAME_PATTERN = re.compile(r"^(?P<prefix>[A-Z]+)-\d{4}-[a-z0-9]+(-[a-z0-9]+)*\.md$")
@@ -37,10 +49,10 @@ Docs: behavior/status-notes.md#requirements
 
 
 def is_valid_status(status: DocStatus) -> bool:
-    """Return whether a status is one known value, or a list of two or more distinct values that may be combined.
+    """Return whether a status is one allowed value, or a list of two or more distinct values that may be combined.
 
-    The known values are :class:`~docspecsite.statuses.Status`, those that may be combined
-    :data:`~docspecsite.statuses.BUILD_STATUSES`.
+    The allowed values are the status's :attr:`~docspecsite.docs.DocStatus.allowed_values`, those that may be combined
+    its :attr:`~docspecsite.docs.DocStatus.allowed_list_values`.
 
     Docs: behavior/status-notes.md#requirements
 
@@ -49,8 +61,12 @@ def is_valid_status(status: DocStatus) -> bool:
     """
     values = status.values
     if status.is_single:
-        return values[0] in Status
-    return bool(values) and len(set(values)) == len(values) and all(value in BUILD_STATUSES for value in values)
+        return values[0] in status.allowed_values
+    return (
+        bool(values)
+        and len(set(values)) == len(values)
+        and all(value in status.allowed_list_values for value in values)
+    )
 
 
 def make_status_edit_hint(edit: str, status: DocStatus) -> str:
@@ -79,8 +95,22 @@ def is_adr(path: str) -> bool:
     return path.startswith(ADR_DIR) and not is_dir_index(path)
 
 
+class _FieldModel(NamedTuple):
+    """The model that checks the declared fields of a doc, with what each field takes as its problems say it."""
+
+    model: type[BaseModel]
+    rule_texts: Mapping[str, str]  # by field name, such as "a date (YYYY-MM-DD)"
+
+
 class FrontMatterValidator(DocCheck):
-    """The validator of docs' front matter and ADR file names, holding what the rules depend on in one run."""
+    """The validator of docs' front matter and ADR file names, holding what the rules depend on in one run.
+
+    Docs: behavior/layers-and-doc-kinds.md#the-rule-options
+    """
+
+    FIELD_MODEL_CONFIG: ConfigDict = ConfigDict(strict=True, extra="ignore")
+    """The configuration of a declared fields' model: strict, so a number is not read as text, and ignoring the
+    fields nobody declared, which the method allows."""
 
     vocab: Vocabulary
     """See :meth:`__init__`."""
@@ -88,33 +118,130 @@ class FrontMatterValidator(DocCheck):
     adr_prefixes: tuple[str, ...]
     """See :meth:`__init__`."""
 
-    def __init__(self, vocab: Vocabulary, adr_prefixes: tuple[str, ...]) -> None:
+    layer_names: tuple[str, ...]
+    """See :meth:`__init__`."""
+
+    def __init__(self, vocab: Vocabulary, adr_prefixes: tuple[str, ...], layer_names: tuple[str, ...]) -> None:
         """Prepare the validation of the docs of one run.
 
         Args:
             vocab: Components and milestones that ``components`` and ``milestone`` may name.
             adr_prefixes: Prefixes an ADR file name may start with: the external ones and the repository's own one;
                 empty when none is configured, which every ADR file name breaks.
+            layer_names: The names of the defined layers, in their order: the values ``layer`` may take.
         """
         self.vocab = vocab
         self.adr_prefixes = adr_prefixes
+        self.layer_names = layer_names
+        # One model per distinct set of field definitions, built on first use and shared for the run.
+        self._field_models: dict[_FieldsKey, _FieldModel] = {}
 
     def check(self, doc: Doc) -> list[Problem]:
         """Check the front matter and, for an ADR, the file name of a doc against the rules and return the problems.
 
-        A doc whose front matter did not load gets its loading error as a problem, first, without a line number; its
-        front matter is not checked, but its file name is. All other problems are reported on line 1.
+        A doc whose front matter did not load gets its loading error as a problem, first, without a line number,
+        unless the doc has no front-matter block and its rule set makes the block optional. Its front matter is not
+        checked, but its file name is. All other problems are reported on line 1: those of the method's fields, then
+        those of the fields the doc's rule set declares.
 
         Args:
-            doc: Doc whose front matter is checked; its path decides the expected layer and whether ADR rules apply.
+            doc: Doc whose front matter is checked. Its rules give the expected layer, the required and declared
+                fields and the allowed statuses. Its path decides whether ADR rules apply.
         """
-        problems = [Problem(doc.path, None, doc.error)] if doc.error else []
+        problems = [Problem(doc.path, None, doc.error)] if doc.error and self._should_report_load_error(doc) else []
         adr_name_message = self.describe_adr_name_problem(doc.path)
         if adr_name_message is not None:
             problems.append(Problem(doc.path, 1, adr_name_message))
         if doc.front_matter is not None:
-            problems.extend(FrontMatterCheck(doc, self.vocab).find_problems())
+            problems.extend(FrontMatterCheck(doc, self.vocab, self.layer_names).find_problems())
+            problems.extend(self._find_declared_field_problems(doc, doc.front_matter))
         return problems
+
+    @staticmethod
+    def _should_report_load_error(doc: Doc) -> bool:
+        """Return whether a doc's front-matter loading error is a problem: always, but for a missing optional block.
+
+        Args:
+            doc: Doc whose front matter did not load.
+        """
+        return doc.has_front_matter_block or doc.get_rule(FRONT_MATTER_OPTION) is FrontMatterRule.REQUIRED
+
+    def _find_declared_field_problems(self, doc: Doc, front_matter: Mapping[str, object]) -> list[Problem]:
+        """Return a problem on line 1 for each field the doc's rule set declares whose value the field does not take.
+
+        A field is checked only when it is present. One written with no value (YAML null) is a problem that says so.
+
+        Args:
+            doc: Doc whose declared fields are checked.
+            front_matter: The doc's loaded front matter.
+        """
+        field_definitions = doc.get_rule(FIELDS_OPTION)
+        if not field_definitions:
+            return []
+        field_model = self._make_field_model(field_definitions)
+        try:
+            field_model.model.model_validate(front_matter)
+        except ValidationError as error:
+            problems: list[Problem] = []
+            for details in error.errors():
+                # loc is (alias,): the model is flat and validates by alias, the field's front-matter name.
+                name = str(details["loc"][0])
+                value = details["input"]
+                value_text = "but has no value" if value is None else f'not "{value}"'
+                problems.append(Problem(doc.path, 1, f'"{name}" must be {field_model.rule_texts[name]}, {value_text}'))
+            return problems
+        return []
+
+    def _make_field_model(self, field_definitions: Mapping[str, FieldDefinition]) -> _FieldModel:
+        """Return the model of a set of declared fields, built once per distinct set in a run and then reused.
+
+        Each field is optional and named by its alias, so any field name works. A text field takes text, one of its
+        ``values`` when it has them, and a date field what the calendar-date test of ADR dates accepts.
+
+        Args:
+            field_definitions: The declared fields, by name.
+        """
+        fields_key = tuple(
+            (name, definition.type, None if definition.values is None else tuple(definition.values))
+            for name, definition in sorted(field_definitions.items(), key=lambda item: item[0])
+        )
+        if fields_key in self._field_models:
+            return self._field_models[fields_key]
+        field_specs: dict[str, Any] = {}
+        rule_texts: dict[str, str] = {}
+        for index, (name, definition) in enumerate(field_definitions.items()):
+            if definition.type is FieldType.DATE:
+                # pydantic's strict date type would refuse the YYYY-MM-DD text that an ADR's date may be.
+                value_type: object = Annotated[Any, AfterValidator(self._require_calendar_date)]
+                rule_texts[name] = "a date (YYYY-MM-DD)"
+            elif definition.values is not None:
+                # A Literal of values known only at run time, which pydantic reads like any other Literal.
+                value_type = Literal[tuple(definition.values)]  # pyrefly: ignore[invalid-literal]
+                rule_texts[name] = f"one of: {', '.join(definition.values)}"
+            else:
+                value_type = str
+                rule_texts[name] = "text"
+            # Named by an alias, since a field's name need not be a valid or free attribute name of a model.
+            field_specs[f"field_{index}"] = (value_type, Field(default=None, alias=name))
+        field_model = _FieldModel(
+            create_model("DeclaredFields", __config__=self.FIELD_MODEL_CONFIG, **field_specs), rule_texts
+        )
+        self._field_models[fields_key] = field_model
+        return field_model
+
+    @staticmethod
+    def _require_calendar_date(value: object) -> object:
+        """Return a declared date field's value when it is a calendar date.
+
+        Args:
+            value: The field's value as YAML loaded it.
+
+        Raises:
+            ValueError: The value is not a calendar date.
+        """
+        if not FrontMatterCheck.is_iso_date(value):
+            raise ValueError("not a calendar date")
+        return value
 
     def describe_adr_name_problem(self, path: str) -> str | None:
         """Return the message for an ADR whose path is not ``architecture/decisions/<PREFIX>-NNNN-<slug>.md``.
@@ -141,15 +268,12 @@ class FrontMatterValidator(DocCheck):
 class FrontMatterCheck:
     """One check of a doc's parsed front matter, holding the problems of the rule violations it found."""
 
-    # Required fields
-    REQUIRED_LISTS = ("components", "tags", "related")
-    """Required fields whose value must be a list of strings."""
+    # Method fields by the type of their value
+    LIST_FIELDS: tuple[str, ...] = ("components", "tags", "related")
+    """Method fields whose value must be a list of strings."""
 
-    REQUIRED_FIELDS = ("title", "summary", "layer", "status", *REQUIRED_LISTS)
-    """Fields every doc's front matter must have, ``status`` only in a doc with a build status."""
-
-    REQUIRED_STRINGS = ("title", "summary")
-    """Required fields whose value must be non-empty text."""
+    TEXT_FIELDS: tuple[str, ...] = ("title", "summary")
+    """Method fields whose value must be non-empty text."""
 
     # Value patterns
     DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -190,16 +314,21 @@ class FrontMatterCheck:
     vocab: Vocabulary
     """See :meth:`__init__`."""
 
-    def __init__(self, doc: Doc, vocab: Vocabulary) -> None:
+    layer_names: tuple[str, ...]
+    """See :meth:`__init__`."""
+
+    def __init__(self, doc: Doc, vocab: Vocabulary, layer_names: tuple[str, ...]) -> None:
         """Prepare the check of a doc's front matter.
 
         Args:
-            doc: Doc whose front matter parsed; its path decides the expected layer and whether ADR rules apply, and
-                is the path the problems are reported on.
+            doc: Doc whose front matter parsed. Its rules give the expected layer, its path decides whether ADR rules
+                apply and is the path the problems are reported on.
             vocab: Components and milestones that ``components`` and ``milestone`` may name.
+            layer_names: The names of the defined layers, in their order: the values ``layer`` may take.
         """
         self.doc = doc
         self.vocab = vocab
+        self.layer_names = layer_names
         self.problems = []
 
     @property
@@ -216,14 +345,15 @@ class FrontMatterCheck:
         """
         return isinstance(value, str) and value.strip() != ""
 
-    def get_required_fields(self) -> tuple[str, ...]:
-        """Return the fields the doc's front matter must have.
+    @property
+    def _layer_hint(self) -> str | None:
+        """The hint of a ``layer`` problem: to define the doc's layer, below a directory no layer definition names.
 
-        They are :attr:`REQUIRED_FIELDS`, without ``status`` in a doc without a build status.
+        None for a doc of a defined layer.
         """
-        if self.doc.status.is_build_tracked:
-            return self.REQUIRED_FIELDS
-        return tuple(field for field in self.REQUIRED_FIELDS if field != "status")
+        if self.doc.rules.is_layer_defined:
+            return None
+        return f'define the layer in docspecsite.toml as "[layers.{self.doc.rules.layer}]"'
 
     def find_problems(self) -> list[Problem]:
         """Return the front matter's rule violations as problems, all on line 1 of the doc.
@@ -231,7 +361,7 @@ class FrontMatterCheck:
         A check covers one doc once: call this a single time per :class:`FrontMatterCheck`.
         """
         self.check_field_types()
-        self.check_enum("layer", Layer, self.front_matter)
+        self.check_enum("layer", self.layer_names, self.front_matter, hint=self._layer_hint)
         self.check_status()
         self.check_enum("priority", Priority, self.doc.status.roadmap_front_matter)
         self.check_layer()
@@ -244,24 +374,27 @@ class FrontMatterCheck:
         return self.problems
 
     def check_field_types(self) -> None:
-        """Record each required field that is missing, and each text or list field whose value has the wrong type."""
+        """Record each required field that is missing, and each text or list field whose value has the wrong type.
+
+        The required fields are those of the doc's rule set. A present field is checked whether or not it is required.
+        """
         front_matter = self.front_matter
-        for field in self.get_required_fields():
+        for field in self.doc.get_rule(REQUIRED_FIELDS_OPTION):
             if field not in front_matter:
                 self.report(f'missing required field "{field}"')
-        for field in self.REQUIRED_STRINGS:
+        for field in self.TEXT_FIELDS:
             if field in front_matter and not self.is_non_blank_str(front_matter[field]):
                 self.report(f'"{field}" must be a non-empty string')
-        for field in (*self.REQUIRED_LISTS, "code"):
+        for field in (*self.LIST_FIELDS, "code"):
             if field in front_matter and not is_str_list(front_matter[field]):
                 self.report(f'"{field}" must be a list of strings')
 
     def check_layer(self) -> None:
         """Record a violation if a valid ``layer`` is not the one the doc's directory decides."""
         layer = self.front_matter.get("layer")
-        expected_layer = derive_dir_layer(self.doc.path)
-        if layer in Layer and layer != expected_layer:
-            self.report(f'layer "{layer}" does not match the directory (expected "{expected_layer}")')
+        expected_layer = self.doc.rules.layer
+        if layer in self.layer_names and layer != expected_layer:
+            self.report(f'layer "{layer}" does not match the directory (expected "{expected_layer}")', self._layer_hint)
 
     def check_components(self) -> None:
         """Record each component in ``components`` that the vocabulary does not know."""
@@ -297,7 +430,9 @@ class FrontMatterCheck:
         """
         self.problems.append(Problem(self.doc.path, 1, message, kind_name=kind_name, hint=hint))
 
-    def check_enum(self, field: str, allowed: Collection[str], fields: Mapping[str, object]) -> None:
+    def check_enum(
+        self, field: str, allowed: Collection[str], fields: Mapping[str, object], *, hint: str | None = None
+    ) -> None:
         """Record a violation if the field is present with a value outside the allowed ones.
 
         Args:
@@ -305,27 +440,34 @@ class FrontMatterCheck:
             allowed: Values the field may take; the message lists them.
             fields: The fields to read it from: the front matter, or the one the doc's status reads the milestone
                 and the priority from.
+            hint: How to fix the violation. None means no hint.
         """
         if field in fields and fields[field] not in allowed:
-            self.report(f'"{field}" must be one of: {", ".join(allowed)}')
+            self.report(f'"{field}" must be one of: {", ".join(allowed)}', hint)
 
     def check_status(self) -> None:
         """Record the violations of the ``status`` rules, with hints that fix them where a fix is clear.
 
-        A missing ``status`` is left to the required-field rule, and one whose values were all left out, in a layer
-        without a build status, counts as not written. A status with no values or a value outside
-        :class:`~docspecsite.statuses.Status` is one violation without a hint. Otherwise each single-only value combined
-        with other values
-        is one violation, then each value listed more than once, in doc order.
+        A missing ``status`` is left to the required-field rule, and one whose values were all left out, in a doc
+        without a build status, counts as not written. A status that is wrong as a whole, such as a single value the
+        doc does not allow, is one violation without a hint, which lists the allowed values. Otherwise each value of a
+        list that the doc does not allow is one violation. When there is none, each value that is not a build status
+        combined with other values is one violation, then each value listed more than once, in doc order.
+
+        Docs: behavior/status-notes.md#requirements
         """
         status = self.doc.status
         if not status.is_written or is_valid_status(status):
             return
-        if not status.values or any(value not in Status for value in status.values):
-            self.report(
-                f'"status" must be one of: {", ".join(Status)}, '
-                f"or a list of distinct values from: {', '.join(BUILD_STATUSES)}"
-            )
+        if self._is_status_wrong_as_a_whole(status):
+            list_values = status.allowed_list_values
+            list_part = f", or a list of distinct values from: {', '.join(list_values)}" if list_values else ""
+            self.report(f'"status" must be one of: {", ".join(status.allowed_values)}{list_part}')
+            return
+        refused_values = [value for value in dict.fromkeys(status.values) if value not in status.allowed_values]
+        for value in refused_values:
+            self.report(f'"{value}" in "status" is not allowed here, allowed: {", ".join(status.allowed_values)}')
+        if refused_values:
             return
         distinct_status = status.remove_duplicates()
         if not distinct_status.is_single:
@@ -342,6 +484,28 @@ class FrontMatterCheck:
                     f'"{value}" is listed twice in "status"',
                     hint=make_status_edit_hint(f'remove the duplicate "{value}" from', distinct_status),
                 )
+
+    @staticmethod
+    def _is_status_wrong_as_a_whole(status: DocStatus) -> bool:
+        """Return whether a status that is not valid gets one violation that lists the allowed values.
+
+        That is a single value, no value, and a value the method does not define that the doc does not allow either.
+        In a doc without a build status, only one value is left to it, so it is also any value the doc does not allow,
+        and several distinct values of which one is not a method status, such as ``[running, paused]``. Method
+        statuses combined there, such as ``[draft, deprecated]``, get one violation each, with a hint, as in any doc.
+
+        Args:
+            status: A written status that is not valid.
+        """
+        if status.is_single or not status.values:
+            return True
+        if not status.is_build_tracked:
+            has_several_values = len(set(status.values)) > 1
+            return any(
+                value not in status.allowed_values or (has_several_values and value not in Status)
+                for value in status.values
+            )
+        return any(value not in status.allowed_values and value not in Status for value in status.values)
 
     def check_ignored_statuses(self) -> None:
         """Record the warning about an ignored ``implemented`` status, once, in a doc without a build status.
@@ -387,7 +551,8 @@ class FrontMatterCheck:
         elif not (self.is_non_blank_str(target) or (is_str_list(target) and target)):
             self.report('"redirect_to" must be a path or a list of paths')
 
-    def is_iso_date(self, value: object) -> bool:
+    @staticmethod
+    def is_iso_date(value: object) -> bool:
         """Return whether a value is a calendar date: a ``date`` (not a ``datetime``) or ``YYYY-MM-DD`` text.
 
         Args:
@@ -397,7 +562,7 @@ class FrontMatterCheck:
             return False
         if isinstance(value, datetime.date):
             return True
-        if not (isinstance(value, str) and self.DATE_PATTERN.match(value)):
+        if not (isinstance(value, str) and FrontMatterCheck.DATE_PATTERN.match(value)):
             return False
         try:
             datetime.date.fromisoformat(value)

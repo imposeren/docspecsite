@@ -16,7 +16,8 @@ Documentation terms (ADR, layer, status…) are in [meta/glossary.md](../meta/gl
 - **archive page**: a version or diff page of the `sphinx` renderer, every page under `/v/`, in a reduced layout ([site/archive-pages.md](site/archive-pages.md)).
 - **astroid**: Python library that parses Python code into a tree without importing it; sphinx-autoapi reads the code with it.
 - **build context**: the files Docker builds an image from; docker compose can take it straight from a git URL and tag, such as `https://github.com/imposeren/docspecsite.git#v0.1.0`.
-- **build fingerprint**: the hash that keys every cache of the build to docspecsite's files, the installed page libraries and the layer and doc kind definitions in use ([site/index.md](site/index.md#incremental-builds)).
+- **build fingerprint**: a hash of what a build's output depends on besides the docs themselves, such as docspecsite's own files and the layer and doc kind definitions, and other facts and settings that affect the build.
+  Every cache of the build is keyed by it ([site/index.md](site/index.md#incremental-builds)).
 - **build front**: the part of `docspecsite build` that prepares the input, hands it to the site renderer and writes its output ([site/index.md](site/index.md#build-front)).
 - **BuildKit**: Docker's default image builder; supports cache mounts that keep package caches between builds.
 - **CI**: Continuous Integration, automatic checks and builds on every push or pull request.

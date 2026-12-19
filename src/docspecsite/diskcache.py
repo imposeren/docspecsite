@@ -99,13 +99,19 @@ class CacheRoot:
         self.used_paths = set()
 
     @staticmethod
-    def compute_fingerprint() -> str:
-        """Return a string identifying this docspecsite version and the page libraries it runs with.
+    def compute_fingerprint(definitions_key: str) -> str:
+        """Return a string identifying this docspecsite version, the page libraries it runs with and the definitions.
 
-        It combines ``__version__``, the installed versions of :attr:`RENDER_DISTRIBUTIONS` and a hash of the package's
-        files, so cache entries made by another version of any of them are not reused.
+        It combines ``__version__``, the layer and kind definitions, the installed versions of
+        :attr:`RENDER_DISTRIBUTIONS` and a hash of the package's files, so cache entries made by another version of any
+        of them, or under other definitions, are not reused.
+
+        Args:
+            definitions_key: Text of the layer and kind definitions the build uses, the same for the same definitions
+                in any run, such as :attr:`docspecsite.rules.RuleResolver.definitions_key`.
         """
         digest = hashlib.sha256(__version__.encode())
+        digest.update(definitions_key.encode() + b"\0")
         for name in CacheRoot.RENDER_DISTRIBUTIONS:
             digest.update(f"{name}={CacheRoot.get_installed_version(name)}\0".encode())
         package_dir = CacheRoot.PACKAGE_DIR

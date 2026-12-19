@@ -12,6 +12,7 @@ from typing import ClassVar, Literal, assert_never
 from .docs import Doc
 from .markdown import SegmentMark, TextBlock, TextLine
 from .problems import DocCheck, Problem
+from .rules import BODY_CHECKS_OPTION
 from .warning_kinds import EXTRA_ABBREVIATIONS_SETTING, SENTENCE_END_SETTING, CheckSettings, WarningKindName
 
 
@@ -133,10 +134,14 @@ class DocSizeCheck(_LengthCheck, DocCheck):
     def check(self, doc: Doc) -> list[Problem]:
         """Return a warning without a line number when the doc's file has more characters than the limit.
 
+        A doc whose rule set has ``body_checks = false`` gets none.
+
+        Docs: behavior/check-warnings.md#what-the-text-warnings-read
+
         Args:
             doc: Parsed doc whose file length is measured.
         """
-        if doc.file_char_count <= self.limit:
+        if not doc.get_rule(BODY_CHECKS_OPTION) or doc.file_char_count <= self.limit:
             return []
         return [
             Problem(
@@ -453,9 +458,15 @@ class DocumentTextBlockChecks(DocCheck):
     def check(self, doc: Doc) -> list[Problem]:
         """Return the warnings of every part for the doc, walking its text blocks once.
 
+        A doc whose rule set has ``body_checks = false`` gets none.
+
+        Docs: behavior/check-warnings.md#what-the-text-warnings-read
+
         Args:
             doc: Parsed doc whose body is read; the warnings are on the lines of its file.
         """
+        if not doc.get_rule(BODY_CHECKS_OPTION):
+            return []
         problems: list[Problem] = []
         # (a part, a file line) that has a warning of a part that warns once per line
         warned_part_line_numbers: set[tuple[TextBlockCheck, int | None]] = set()

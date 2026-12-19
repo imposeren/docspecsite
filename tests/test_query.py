@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
-from conftest import make_doc
+from conftest import make_doc, resolve_rules
 
 from docspecsite.config import ProjectConfig
 from docspecsite.docs import Doc, DocStatus
@@ -25,7 +25,16 @@ DOCS = [
     make_doc("architecture/c.md", tags=["rules", "adr"], milestone="foundation", priority="should"),
     make_doc("guides/p.md", status=["implemented", "specified"]),
     make_doc("guides/q.md", status=["specified"]),
-    Doc("meta/broken.md", None, "", 1, "no front matter", 0),
+    Doc(
+        "meta/broken.md",
+        None,
+        "",
+        1,
+        Doc.NO_FRONT_MATTER_ERROR,
+        has_front_matter_block=False,
+        file_char_count=0,
+        rules=resolve_rules("meta/broken.md"),
+    ),
 ]
 
 
@@ -281,7 +290,7 @@ def test_resolve_doc_path_in_directory_whose_name_starts_with_two_dots(tmp_path:
         ),
     ],
 )
-def test_select_lists_adrs_by_prefix_order(config: ProjectConfig, expected_adrs: list[str]) -> None:
+def test_select_lists_adrs_by_prefix_order(config: ProjectConfig, expected_adrs: list[str]):
     adrs = [
         make_doc("architecture/decisions/index.md"),
         make_doc("architecture/decisions/APP-0001-x.md"),

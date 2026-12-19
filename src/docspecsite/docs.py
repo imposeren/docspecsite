@@ -2,15 +2,16 @@
 
 import posixpath
 from collections.abc import Mapping
-from dataclasses import dataclass, field, replace
+from dataclasses import KW_ONLY, dataclass, field, replace
 from enum import StrEnum
 from functools import cached_property
 from types import MappingProxyType
-from typing import Self, TypeGuard
+from typing import ClassVar, Self, TypeGuard
 
 import yaml
 
 from .markdown import FrontMatterSplit, MarkdownText, split_source_lines
+from .rules import BUILD_TRACKED_OPTION, METHOD_RULE_SET, STATUSES_OPTION, PathRules, RuleOption, RuleSet
 from .statuses import BUILD_STATUSES, DRAFT_STATUSES, Status
 
 DOCS_DIR = "docs/"
@@ -38,52 +39,6 @@ Docs: architecture/site/index.md#page-anatomy
 """
 
 
-class Layer(StrEnum):
-    """A layer of the docs, named after its top-level directory in ``docs/``; ``root`` for a doc directly in it.
-
-    Docs: meta/front-matter.md#fields
-    """
-
-    ROOT = "root"
-    META = "meta"
-    BEHAVIOR = "behavior"
-    SCENARIOS = "scenarios"
-    ARCHITECTURE = "architecture"
-    UI = "ui"
-    GUIDES = "guides"
-    AGENTS = "agents"
-    REFERENCE = "reference"
-
-
-LAYERS_WITHOUT_BUILD_STATUS: Mapping[str, tuple[Layer, ...]] = MappingProxyType(
-    {Layer.SCENARIOS: (Layer.BEHAVIOR, Layer.UI)}
-)
-"""Each layer without a build status, mapped to the layers whose docs its docs must name in ``related``.
-
-A method rule, not a setting.
-
-Docs: behavior/docs-format.md#docs-without-a-build-status
-Docs: architecture/statuses.md#statuses-and-status-notes
-"""
-
-
-def is_glossary(path: str) -> bool:
-    """Return whether a doc path is a glossary's, which has no build status whatever its layer.
-
-    A path is a glossary's when its file is named ``glossary.md`` or one of its directories, at any depth, is named
-    ``glossary``. A name that only starts with it, such as ``glossary-old.md``, does not count. A method rule, not a
-    setting.
-
-    Docs: behavior/docs-format.md#docs-without-a-build-status
-    Docs: architecture/statuses.md#statuses-and-status-notes
-
-    Args:
-        path: Doc path relative to ``docs/``.
-    """
-    *directories, file_name = path.split("/")
-    return file_name == "glossary.md" or "glossary" in directories
-
-
 class Priority(StrEnum):
     """A doc's ``priority`` within its milestone, from the most to the least important.
 
@@ -108,11 +63,12 @@ class RoadmapField(StrEnum):
 class DocStatus:
     """The ``status`` of a doc, one value or a list of them, with the doc's ``milestone`` and ``priority`` fields.
 
-    In a doc without a build status, one in a layer without one or a glossary, the build statuses, the milestone and
-    the priority are left out, so every reader sees the doc as if they were not written.
+    In a doc without a build status, one whose rule set has ``build_tracked = false``, the build statuses, the
+    milestone and the priority are left out, so every reader sees the doc as if they were not written.
 
     Docs: behavior/status-notes.md#requirements
     Docs: behavior/docs-format.md#docs-without-a-build-status
+    Docs: behavior/layers-and-doc-kinds.md#custom-statuses
     Docs: architecture/statuses.md#statuses-and-status-notes
     """
 
@@ -127,22 +83,23 @@ class DocStatus:
     is_written: bool = True
     """Whether the front matter has ``status`` and not all of its values were left out."""
 
-    is_build_tracked: bool = True
-    """Whether the doc has a build status: it is no glossary, and the layer of its directory has one."""
+    rule_set: RuleSet = field(default=METHOD_RULE_SET, hash=False)
+    """The doc's rule set, which says whether the doc has a build status and which statuses it allows; the method
+    defaults when the status was not read from a doc."""
 
     @classmethod
-    def from_front_matter(cls, front_matter: Mapping[str, object], path: str) -> Self:
+    def from_front_matter(cls, front_matter: Mapping[str, object], rule_set: RuleSet) -> Self:
         """Read the status, milestone and priority of a doc's front matter.
 
         A string status is one value and a list of strings is its items; anything else (a missing field, a number, a
-        mapping, a list with a non-string item) gives no values. In a doc without a build status, a glossary or a doc
-        in a layer without one, the build statuses, the milestone and the priority are left out. The path decides
-        this, whatever the ``layer`` field says.
+        mapping, a list with a non-string item) gives no values. In a doc without a build status, the build statuses,
+        the milestone and the priority are left out. The rule set decides this, whatever the ``layer`` field says.
 
         Args:
             front_matter: Parsed front matter of a doc; its ``status``, ``milestone`` and ``priority`` fields are
                 read, the mapping is kept for the last two.
-            path: Doc path relative to ``docs/``, which tells a glossary and whose directory gives the layer.
+            rule_set: The doc's rule set, which tells whether the doc has a build status and which statuses it
+                allows.
         """
         raw = front_matter.get("status")
         if isinstance(raw, str):
@@ -151,13 +108,19 @@ class DocStatus:
             written_values = tuple(raw)
         else:
             written_values = ()
-        status = cls(
-            written_values,
-            front_matter,
-            is_build_tracked=not is_glossary(path) and derive_dir_layer(path) not in LAYERS_WITHOUT_BUILD_STATUS,
-        )
+        status = cls(written_values, front_matter, rule_set=rule_set)
         is_written = "status" in front_matter and not (status.ignored_values and not status.values)
         return replace(status, is_written=is_written)
+
+    @property
+    def is_build_tracked(self) -> bool:
+        """Whether the doc has a build status: the ``build_tracked`` option of its rule set."""
+        return self.rule_set.get(BUILD_TRACKED_OPTION)
+
+    @property
+    def allowed_values(self) -> tuple[str, ...]:
+        """The values the doc's ``status`` may have: the ``statuses`` option of its rule set, then ``redirect``."""
+        return (*self.rule_set.get(STATUSES_OPTION), Status.REDIRECT)
 
     @property
     def values(self) -> tuple[str, ...]:
@@ -166,6 +129,16 @@ class DocStatus:
         In a doc without a build status, the build statuses are left out.
         """
         return tuple(value for value in self.written_values if not self.is_ignored(value))
+
+    @property
+    def allowed_list_values(self) -> tuple[str, ...]:
+        """The values a list of several values may hold: the allowed build statuses, in a build-tracked doc only.
+
+        They are in the order of :data:`~docspecsite.statuses.BUILD_STATUSES`. Empty when no such list is allowed.
+        """
+        if not self.is_build_tracked:
+            return ()
+        return tuple(value for value in BUILD_STATUSES if value in self.allowed_values)
 
     @property
     def ignored_values(self) -> tuple[str, ...]:
@@ -281,6 +254,9 @@ class DocStatus:
 class Doc:
     """A doc read from ``docs/``, with its front matter and body."""
 
+    NO_FRONT_MATTER_ERROR: ClassVar[str] = "no front matter"
+    """The :attr:`error` of a doc whose file has no front-matter block."""
+
     path: str
     """POSIX path of the doc, relative to ``docs/``."""
 
@@ -296,8 +272,16 @@ class Doc:
     error: str | None
     """Why the front matter cannot be read, for the user; None when it is valid."""
 
+    _: KW_ONLY
+
+    has_front_matter_block: bool
+    """Whether the doc's file has a front-matter block, whether or not it loads."""
+
     file_char_count: int
     """Number of characters of the doc's whole file text, front matter included."""
+
+    rules: PathRules
+    """The layer, the doc kinds and the rule set that the doc's path gives it."""
 
     @property
     def front_matter_title(self) -> str | None:
@@ -307,7 +291,18 @@ class Doc:
 
     @property
     def title(self) -> str:
-        """The front matter's ``title``; the path when there is none."""
+        """The doc's title: the front matter's ``title``, else the path.
+
+        A doc without a front-matter block has its first level-1 heading as its title, as
+        :meth:`~docspecsite.markdown.MarkdownText.get_title` finds it, or its file name without ``.md`` when it has
+        none.
+
+        Docs: behavior/site.md#renderers
+        """
+        if not self.has_front_matter_block:
+            # A parse of its own, not body_markdown: old versions have titles too, and their tokens are not kept.
+            heading = MarkdownText(self.body).get_title()
+            return heading.content if heading is not None else posixpath.basename(self.path).removesuffix(DOC_SUFFIX)
         title = self.front_matter_title
         return title if title is not None else self.path
 
@@ -319,6 +314,14 @@ class Doc:
                 :class:`~docspecsite.markdown.MarkdownText` of the body gives.
         """
         return self.body_line + body_line_number - 1
+
+    def get_rule[T](self, option: RuleOption[T]) -> T:
+        """Return the value that the doc's rule set gives a rule option.
+
+        Args:
+            option: The option, one of :data:`~docspecsite.rules.RULE_OPTIONS`.
+        """
+        return self.rules.rule_set.get(option)
 
     @cached_property
     def body_markdown(self) -> MarkdownText:
@@ -334,7 +337,7 @@ class Doc:
 
         Nothing is written when the front matter did not load.
         """
-        return DocStatus.from_front_matter(self.front_matter or {}, self.path)
+        return DocStatus.from_front_matter(self.front_matter or {}, self.rules.rule_set)
 
     @property
     def is_redirect(self) -> bool:
@@ -342,7 +345,7 @@ class Doc:
         return self.status.is_redirect
 
     @classmethod
-    def parse(cls, path: str, text: str, split: FrontMatterSplit | None = None) -> Self:
+    def parse(cls, path: str, text: str, rules: PathRules, split: FrontMatterSplit | None = None) -> Self:
         """Split the text of a doc into front matter and body.
 
         Unreadable front matter is not raised: :attr:`front_matter` is None and :attr:`error` says why.
@@ -351,6 +354,7 @@ class Doc:
             path: Doc path relative to ``docs/``; only stored in :attr:`path`, nothing is read from it.
             text: Whole file text, front matter included; :attr:`body_line` keeps the body's line numbers relative
                 to it, and :attr:`file_char_count` counts its characters.
+            rules: What the resolver works out from the doc's path, kept in :attr:`rules`.
             split: The front matter's YAML and the body's line, as
                 :meth:`docspecsite.markdown.MarkdownText.split_front_matter` gives them, when already known (kept in
                 the body cache); the text is then not parsed as Markdown.
@@ -358,18 +362,54 @@ class Doc:
         source, body_line = split if split is not None else MarkdownText(text).split_front_matter()
         body = "\n".join(split_source_lines(text)[body_line - 1 :])
         if source is None:
-            return cls(path, None, body, body_line, "no front matter", len(text))
+            return cls(
+                path,
+                None,
+                body,
+                body_line,
+                cls.NO_FRONT_MATTER_ERROR,
+                has_front_matter_block=False,
+                file_char_count=len(text),
+                rules=rules,
+            )
         try:
             front_matter = yaml.safe_load(source)
         except (yaml.YAMLError, ValueError) as exc:  # ValueError: impossible dates like 2026-02-31
             message = " ".join(str(exc).split())
-            return cls(path, None, body, body_line, f"front matter is not valid YAML: {message}", len(text))
+            return cls(
+                path,
+                None,
+                body,
+                body_line,
+                f"front matter is not valid YAML: {message}",
+                has_front_matter_block=True,
+                file_char_count=len(text),
+                rules=rules,
+            )
         if not isinstance(front_matter, dict):
-            return cls(path, None, body, body_line, "front matter is not a mapping", len(text))
-        return cls(path, {str(k): v for k, v in front_matter.items()}, body, body_line, None, len(text))
+            return cls(
+                path,
+                None,
+                body,
+                body_line,
+                "front matter is not a mapping",
+                has_front_matter_block=True,
+                file_char_count=len(text),
+                rules=rules,
+            )
+        return cls(
+            path,
+            {str(k): v for k, v in front_matter.items()},
+            body,
+            body_line,
+            None,
+            has_front_matter_block=True,
+            file_char_count=len(text),
+            rules=rules,
+        )
 
 
-def is_redirect(front_matter: Mapping[str, object], path: str) -> bool:
+def is_redirect(front_matter: Mapping[str, object], rule_set: RuleSet) -> bool:
     """Return whether front matter belongs to a redirect doc (``status: redirect`` or ``[redirect]``).
 
     A redirect doc is kept in place of a doc that moved or went away. In a doc without a build status, build
@@ -377,9 +417,9 @@ def is_redirect(front_matter: Mapping[str, object], path: str) -> bool:
 
     Args:
         front_matter: Parsed front matter of a doc; only its ``status`` field is read.
-        path: Doc path relative to ``docs/``, which tells a glossary and whose directory gives the layer.
+        rule_set: The doc's rule set, which tells whether the doc has a build status.
     """
-    return DocStatus.from_front_matter(front_matter, path).is_redirect
+    return DocStatus.from_front_matter(front_matter, rule_set).is_redirect
 
 
 def find_redirect_label(front_matter: Mapping[str, object]) -> str:
@@ -390,15 +430,6 @@ def find_redirect_label(front_matter: Mapping[str, object]) -> str:
     """
     kind = str(front_matter.get("redirect_kind", ""))
     return REDIRECT_LABELS.get(kind, kind)
-
-
-def derive_dir_layer(path: str) -> str:
-    """Return the layer of a doc's directory: its top-level directory, or ``root`` for a file directly in ``docs/``.
-
-    Args:
-        path: Doc path relative to ``docs/``.
-    """
-    return path.split("/")[0] if "/" in path else Layer.ROOT
 
 
 def make_string_tuple(value: object, *, strings_only: bool = False) -> tuple[str, ...]:

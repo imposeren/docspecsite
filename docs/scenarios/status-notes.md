@@ -405,8 +405,8 @@ Feature: Statuses a layer or doc kind allows
     Then it shows a status badge "running" in a neutral colour
     And the page looks the same in both site renderers
 
-  Scenario: A project without tables reads statuses as before
-    Given a docs tree and a "docspecsite.toml" with no "layers" and no "doc_kinds" table
+  Scenario: A project without tables reads the method's statuses
+    Given a docs tree and a "docspecsite.toml" with no "[layers.<name>]" and no "[doc_kinds.<name>]" table
     When I run the check
-    Then the check accepts and rejects the same statuses as it did before the tables existed
+    Then the check accepts the statuses of the method and rejects any other value
 ```

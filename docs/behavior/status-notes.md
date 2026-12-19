@@ -2,7 +2,7 @@
 title: Partly built docs
 summary: A doc that is only partly built lists several statuses and gives the sections that differ a status note; docspecsite checks that the list and the status notes agree, finds such a doc under each of its statuses, and shows all of them on the site.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 code: [docspecsite.docs.DocStatus, docspecsite.check.StatusNoteCheck, docspecsite.markdown.MarkdownText.get_section_notes, docspecsite.problems.Problem]
 milestone: later
 priority: should
@@ -30,8 +30,6 @@ On the site, as on GitHub and in an editor, a status note reads like any other n
 
 ## Statuses
 
-> **Changed, not built yet.** A layer or doc kind may allow other statuses and drop some of these.
-
 A doc's `status` is one of `draft`, `parked-draft`, `specified`, `changed`, `implemented`, `deprecated` and `redirect`, unless its layer or doc kind sets other values with the `statuses` option ([custom statuses](layers-and-doc-kinds.md#custom-statuses)).
 The built-in definitions allow all of these, so a project without such settings reads statuses as listed here.
 A status the method does not define, such as `running`, is a custom status: the check accepts it where the doc's layer or kind allows it ([DSR-44](#requirements)).
@@ -53,8 +51,6 @@ These are the texts docspecsite ships; a project can set its own in its settings
 Text may follow the status note on the same line, such as what still works the old way.
 
 ## Requirements
-
-> **Changed, not built yet.** DSR-44 checks a value against the statuses the doc's layer and kinds allow, DSR-48 lists the method statuses only, and DSR-49 gives a custom status a neutral badge.
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 

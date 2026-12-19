@@ -16,9 +16,13 @@ from docspecsite.coderef import Codebase
 from docspecsite.config import ProjectConfig, SiteRendererName
 from docspecsite.docs import Doc
 from docspecsite.errors import DocspecsiteWarning
+from docspecsite.rules import PathRules
 from docspecsite.site_renderers import PageCountLabel
 
 type WriteDoc = Callable[..., Path]
+
+DEFAULT_CONFIG = ProjectConfig()
+"""The config of a project without a ``docspecsite.toml``: the built-in layers and doc kinds."""
 
 
 @pytest.fixture(autouse=True, scope="session")
@@ -111,6 +115,13 @@ def _helper() -> None:
 '''
 
 GUIDES_INDEX = "# Guides\n\n## Setup\n\n## Docs in this folder\n\n- [setup.md](setup.md) — Setup.\n"
+ROOT_INDEX_WITH_LAB = (
+    "# Docs\n\n## Docs in this folder\n\n"
+    "- [roadmap.md](roadmap.md) — Milestones.\n"
+    "- [meta/index.md](meta/index.md) — Rules.\n"
+    "- [architecture/index.md](architecture/index.md) — How it is built.\n"
+    "- [lab/](lab/index.md) — Experiments.\n"
+)
 ROOT_INDEX_WITH_GUIDES = (
     "## Docs in this folder\n\n- [roadmap.md](roadmap.md) — M.\n- [meta/index.md](meta/index.md) — R.\n"
     "- [architecture/index.md](architecture/index.md) — A.\n- [guides/](guides/index.md) — G.\n"
@@ -260,7 +271,19 @@ def write_config(root: Path, text: str) -> None:
     (root / ProjectConfig.CONFIG_FILE).write_text(text, encoding="utf-8")
 
 
-def make_doc(path: str = "meta/x.md", body: str = "", body_line: int = 1, /, **front_matter: object) -> Doc:
+def resolve_rules(path: str, config: ProjectConfig = DEFAULT_CONFIG) -> PathRules:
+    """Return the layer, the doc kinds and the rule set that a doc path gets from a project config."""
+    return config.resolver.resolve(path)
+
+
+def make_doc(
+    path: str = "meta/x.md",
+    body: str = "",
+    body_line: int = 1,
+    config: ProjectConfig = DEFAULT_CONFIG,
+    /,
+    **front_matter: object,
+) -> Doc:
     """Build an in-memory ``Doc`` object with valid default front matter.
 
     All named parameters are positional-only so a front matter key such as ``path`` cannot bind to them.
@@ -269,6 +292,7 @@ def make_doc(path: str = "meta/x.md", body: str = "", body_line: int = 1, /, **f
         path: Doc path relative to ``docs``; the title, summary and layer defaults derive from it.
         body: Markdown text of the doc body.
         body_line: Line number at which the body starts in the file.
+        config: The project config whose layers and doc kinds give the doc its rules.
         **front_matter: Fields overriding the defaults; ``None`` removes that field.
     """
     defaults: dict[str, object] = {
@@ -281,7 +305,16 @@ def make_doc(path: str = "meta/x.md", body: str = "", body_line: int = 1, /, **f
         "related": [],
     }
     merged = _with_overrides(defaults, front_matter)
-    return Doc(path, merged, body, body_line, None, len(_render_doc_file(merged, body)))
+    return Doc(
+        path,
+        merged,
+        body,
+        body_line,
+        None,
+        has_front_matter_block=True,
+        file_char_count=len(_render_doc_file(merged, body)),
+        rules=resolve_rules(path, config),
+    )
 
 
 @pytest.fixture(params=list(SiteRendererName))
