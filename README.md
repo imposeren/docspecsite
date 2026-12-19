@@ -7,6 +7,8 @@ It is the tool behind the [docs-driven template](https://github.com/imposeren/do
 - `docspecsite list` / `docspecsite backlinks` — find docs by front matter, and the docs that link to a doc, without rendering.
 - `docspecsite build` — a static site with a page, a diff and a version picker for every version of every doc, loud old-version warnings, version-aware links, tag, component and status indexes, and a code reference generated from Python code.
 
+Before its `v1.0.0`, any release of docspecsite can break things without giving upgrade steps.
+
 ## Use it in a project
 
 A project pins one release tag (`vX.Y.Z` below: use the latest [release tag](https://github.com/imposeren/docspecsite/tags)) in two places:

@@ -66,6 +66,7 @@ Work that touches two or more docs of one layer still gets a task brief, also wh
    A scenario doc gets no build status ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)).
 
 5. Write or update the [guides](../guides/index.md) for any new procedure it introduces (setup, migration, release step): whoever builds a thing writes its guide.
+   From `v1.0.0` on, a change that needs an action from users who upgrade is added to its release's entry in the upgrade guide ([meta/versioning.md](../meta/versioning.md#upgrading-between-releases)).
 
 6. Run the checks — stage the change and run `prek run` (the commit hooks, on the staged files only), and the tests — then get the change reviewed before proposing a commit ([quality-gate.md](../architecture/quality-gate.md#review-before-commit)):
 
@@ -118,6 +119,8 @@ In Claude Code this is the superpowers `brainstorming` skill, then `writing-plan
 2. **Specs:** once the user approves the design, the listed docs are written as usual (the [meta rules](../meta/index.md), the agents' own rules), with the note as input, not as the spec.
    They may replace a draft, which then makes its move ([meta/lifecycle.md](../meta/lifecycle.md#drafts)).
    They stand on their own and don't copy the note's structure; technical choices become `proposed` ADRs ([below](#decision-records-adrs)).
+   The note's list of changes ("X becomes Y") describes the change, and no doc carries it as text.
+   Why an option of a technical choice was not taken goes to that choice's ADR.
    The note's open points and likely changes stay in the note, and its weighed approaches go to an architecture doc's "Ways not taken" only as far as [meta/architecture-docs.md](../meta/architecture-docs.md#ways-not-taken) allows.
    Where the note conflicts with existing docs or ADRs, the conflict goes to the user instead of the note winning.
    Then a fresh subagent that has not seen the design or the code reads the behavior, scenario and ui docs the `spec-writer` lists in its report, and rewrites what a non-developer user would not understand.

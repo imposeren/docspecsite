@@ -41,7 +41,7 @@ What any docs tooling must provide is specified in [docspecsite's docs](https://
 - [structure.md](structure.md) — Directory layout, depth, `index.md`, mirrored paths, growing a doc into a folder.
 - [front-matter.md](front-matter.md) — Required and optional fields and their meaning.
 - [linking.md](linking.md) — Link kinds (up/down/across/code), link syntax, backlinks.
-- [versioning.md](versioning.md) — Commits (revisions) as versions, deleting and renaming docs, redirect docs.
+- [versioning.md](versioning.md) — How versions of the docs and upgrades between releases of the system are handled.
 - [lifecycle.md](lifecycle.md) — `status` values and how docs act as a task list.
 - [authoring.md](authoring.md) — Writing style per layer and the doc [templates](templates/index.md).
 - [templates/](templates/index.md) — Copy-and-fill starting points for each kind of doc.

@@ -89,6 +89,7 @@ Wireframes and flows are kept as text-based diagrams (Mermaid) or images committ
 Step-by-step procedures for tasks people and agents perform on the project: "add an API endpoint", "add a database migration", "release and roll back", "rotate a secret".
 A guide describes the **current** way to do something (target state, like every doc), not a one-off change.
 Guides link to the architecture docs that explain *why*; architecture docs link to the guides that say *how to*.
+The upgrade guide is current in the same way: it says how to reach the current release from an earlier one ([versioning.md](versioning.md#upgrading-between-releases)).
 **Not here:** explanations of design (architecture) or one-time instructions.
 
 ## agents

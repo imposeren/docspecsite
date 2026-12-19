@@ -117,6 +117,7 @@ Every ADR has an ID `<PREFIX>-NNNN`, e.g. `BASE-0002`, used in its file name (`a
 ## Outside `docs/`
 
 `README.md` (humans) and `CLAUDE.md` (Claude Code) at the repo root are short entry points that link into `docs/`.
+From `v1.0.0` on, `CHANGELOG.md` is there too ([versioning.md](versioning.md#upgrading-between-releases)).
 Working notes of a branch (its design note, its plan) live in `notes/<topic>/`, where `<topic>` is the branch's name with every `/` replaced by `--` (`spec/login` → `spec--login`).
 They are committed on that branch only and never reach the default branch; they are not part of the spec and do not follow these rules.
 Outside the docs written from an approved design ([Designing before specifying](../agents/working-from-specs.md#designing-before-specifying)), what a note describes becomes a [draft doc](lifecycle.md#drafts) only when the user asks for it.

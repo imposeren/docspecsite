@@ -1,6 +1,6 @@
 ---
 title: Versioning, redirects and history
-summary: Revisions (commits) of the project's version control are doc versions; a doc may be deleted or renamed, or kept as a redirect doc; old versions are always clearly marked and link to their contemporaries.
+summary: How versions work — versions of the docs, docs that move or go away, and upgrades between releases of the system.
 layer: meta
 status: implemented
 components: [docs-system]
@@ -86,3 +86,25 @@ If B is not in the latest docs, because it was deleted, the link shows "not foun
 Links in the latest version of A lead to latest versions.
 
 Those linked older versions are themselves old versions, so they carry the same loud warning.
+
+## Upgrading between releases
+
+A spec describes the target state ([authoring.md](authoring.md#writing-for-agents-as-well-as-humans)).
+How a user gets there from an earlier release, such as a renamed setting or an input that used to be accepted, goes in one guide, `docs/guides/upgrading.md`.
+Every other doc mentions an earlier release in at most one short sentence, which links the guide's entry.
+An [ADR](lifecycle.md#adrs) may describe earlier releases, but does not link an entry, because entries get deleted and an ADR's text stays.
+
+The guide has one entry per release that needs an action from the user, newest first, with the release as its heading.
+An entry says what changed for the user, what to do, and how to check that it worked.
+Steps for a release that is not tagged yet collect under the heading "Unreleased", which becomes the version when the release is made.
+
+The guide keeps the entries needed to upgrade from any release of the previous major version or a later one.
+It has no steps for upgrading from a release before `v1.0.0`.
+The release of a new major version deletes the entries no longer needed, together with the sentences that link them.
+A user on an older release first upgrades to the last release of the next major version, with the guide as it was at that release's tag.
+
+From `v1.0.0` on, a project also keeps a `CHANGELOG.md` at the root of its repo: what changed in each release, newest first, with the same "Unreleased" heading.
+For a release that has upgrade steps it links the guide, and does not repeat them.
+
+Before `v1.0.0`, the docs other than ADRs hold no upgrade steps and no text on earlier releases, and a changelog is optional.
+A release that breaks something says so in its tag's message.

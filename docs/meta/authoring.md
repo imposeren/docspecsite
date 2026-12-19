@@ -69,7 +69,11 @@ The front matter and the title are required, and `docspecsite check` enforces th
   The check reports an oversized doc as the `doc.size` warning kind, at a level below the template's `fail_on`, so a split is advice, decided doc by doc.
 - **Present tense, target state.**
   "The system does X", never "we will add X" or "X was changed".
-  A spec says what the system does.
+  A spec says what the system does, for a reader who knows no earlier version of it.
+  It does not compare the system with an earlier state ("no longer prepared", "is no enum", "stays as it was") or list what the system does not do.
+  A problem or a limit that a user meets stays, such as "the file is not valid TOML".
+  Only the upgrade guide and ADRs describe earlier releases.
+  Any other doc mentions one in at most one short sentence that links to the guide ([versioning.md](versioning.md#upgrading-between-releases)).
   Why another way was not taken goes to the ADR of the decision, or briefly to an architecture doc's "Ways not taken" ([architecture-docs.md](architecture-docs.md#ways-not-taken)), and the spec links the ADR.
   A statement of what is not covered, with where it lives, stays allowed.
   A draft may also hold what [lifecycle.md](lifecycle.md#drafts) lists, such as open questions.
