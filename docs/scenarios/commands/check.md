@@ -1,6 +1,6 @@
 ---
 title: The check command — scenarios
-summary: Exact cases for the characters that file and directory names may not contain, the anchors of links to a directory, warnings in the check, `check --strict` and `check --fail-on`, an unknown component in `code_components`, and docs whose page would take the address of a page either renderer generates.
+summary: Exact cases for what `docspecsite check` reports and how its options and settings change the result.
 layer: scenarios
 components: [checks, code-reference]
 tags: [cli]
@@ -17,7 +17,7 @@ related:
 
 These scenarios pin down parts of `docspecsite check` in [The check command](../../behavior/commands/check.md#what-the-check-reports).
 The first are the check's rules on which characters file and directory names under `docs/` may not contain, and how it takes a link to a directory ([DSR-20](../../behavior/commands/check.md#requirements)).
-Then come the check's warnings and its `--strict` option, an unknown component in the `[code_components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and docs whose page would take the address of a generated page.
+Then come the check's warnings and its `--strict` option, the problems in `docspecsite.toml` that stop the check, an unknown component in the `[code_components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and docs whose page would take the address of a generated page.
 The check's rules on a doc's title and on symlinks have scenarios of their own ([docs-format.md](../docs-format.md), [doc-symlinks.md](../doc-symlinks.md)).
 
 ## File and directory names
@@ -134,6 +134,66 @@ Feature: Warnings in the check
     When I run the check with --strict
     Then nothing is reported
     And the exit code is 0
+```
+
+## Invalid settings
+
+When a setting is invalid, `check` reports only the settings problems and checks no doc ([check.md](../../behavior/commands/check.md#problems-in-the-settings), [configuration.md](../../behavior/configuration.md#what-an-invalid-setting-does)).
+
+```gherkin
+Feature: Invalid settings in the check
+  As a docs author
+  I want a wrong setting reported alone, by its name
+  So that I fix the settings first and never read problems of docs checked against settings I did not write
+
+  Background:
+    Given a docs tree with a doc that has a broken link
+
+  Scenario Outline: A settings problem names the setting and stops the check
+    Given a "docspecsite.toml" with <setting>
+    When I run the check
+    Then the check reports a problem on "docspecsite.toml" that names "<path>"
+    And the broken link is not reported
+    And the exit code is 1
+
+    Examples:
+      | setting                                              | path                              |
+      | a key "adr-prefix" in the hyphen form                | adr-prefix                        |
+      | "toc_min_headings" set to the text "many"            | toc_min_headings                  |
+      | an unknown key "line_lenght" in "check.warnings.text" | check.warnings.text.line_lenght   |
+      | "external_adr_prefixes" with a second entry "dss"    | external_adr_prefixes[1]          |
+      | a quoted key "text.line_length" in "check.warnings"  | check.warnings."text.line_length" |
+
+  Scenario: A rule of a table is broken
+    Given a "docspecsite.toml" whose "external_adr_prefixes" repeats its "adr_prefix"
+    When I run the check
+    Then the check reports a problem on "docspecsite.toml" that names "external_adr_prefixes"
+    And the broken link is not reported
+
+  Scenario: A file that is not valid TOML
+    Given a "docspecsite.toml" that is not valid TOML
+    When I run the check
+    Then the check reports one problem on "docspecsite.toml" without a setting's path, saying that the file is not valid TOML
+    And the broken link is not reported
+    And the exit code is 1
+
+  Scenario: A file with a byte-order mark
+    Given a "docspecsite.toml" that starts with a byte-order mark
+    When I run the check
+    Then the check reports one problem on "docspecsite.toml" saying that the file is not valid TOML
+    And the exit code is 1
+
+  Scenario: A file that cannot be read
+    Given a "docspecsite.toml" that the check has no permission to read
+    When I run the check
+    Then the check reports one problem on "docspecsite.toml" without a setting's path, saying that the file cannot be read
+    And the exit code is 1
+
+  Scenario: Every invalid setting is reported
+    Given a "docspecsite.toml" with an unknown key "theme" and "toc_min_headings" set to the text "many"
+    When I run the check
+    Then the check reports a problem for "theme" and a problem for "toc_min_headings"
+    And no other problem is reported
 ```
 
 ## Unknown components in code_components

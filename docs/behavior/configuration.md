@@ -2,7 +2,7 @@
 title: Configuration — docspecsite.toml
 summary: The optional `docspecsite.toml` file at the root of a checked repo — the repo's ADR prefix, its web URL, where its Python code is and which components it belongs to, the Contents-list threshold, which renderer draws the site, which inherited members the code reference lists, where versions come from, and the warning levels and limits of `check`.
 layer: behavior
-status: [specified, changed, implemented]
+status: [specified, changed]
 milestone: first-release
 priority: must
 code: [docspecsite.config]
@@ -48,15 +48,50 @@ This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering lis
 
   The file is always read from disk, never through the version control.
   The file is optional; a missing setting takes its default.
-  The check reports an unknown setting or an invalid value as a problem, and the setting takes its default; `list` and `build` stop on an invalid value or a file that is not valid TOML, and warn about an unknown setting, which they ignore.
-  Settings anywhere else, such as `pyproject.toml`, are not read.
+  A key is written in snake_case, and a key in the hyphen form of an earlier release, such as `adr-prefix`, is an unknown setting.
+  An invalid setting, or a file that cannot be read or is not valid TOML, is a problem that makes `check` fail and stop, and an error that stops `list`, `build` and `backlinks`.
+  An unknown setting is a problem for `check` and a warning for the other three, which ignore it.
+  Settings come only from this file: no environment variable and no other file, such as `pyproject.toml`, changes one.
 
 ## Settings
 
 > **Changed, not built yet.** The `[versioning]` table in the example and the link patterns of `source_url` do not exist yet.
+> What an invalid setting does, in the commands and in the problems, is the target state too: the code still gives such a setting its default.
 
-`check` reports an unknown key (such as a misspelled `adr-prefix`), a value of the wrong kind and a file that is not valid TOML as problems on `docspecsite.toml`: a setting with a wrong value takes its default, and a file that is not valid TOML makes `check` skip the ADR file-name rule, since the repo's prefix is unknown.
-`list` and `build` stop with an error on a file that is not valid TOML or a value of the wrong kind; they warn about an unknown key and ignore it, so a setting from a newer docspecsite release doesn't stop an older one.
+### Key names and where settings come from
+
+A key is written in snake_case, as in the example below: `adr_prefix`, `[code_reference]`, `fail_on`.
+A key in the hyphen form that earlier releases read, such as `adr-prefix`, is an unknown setting, and no command reads both forms.
+A project that upgrades from a release that read the hyphen form renames its keys by hand ([using-docspecsite.md](../guides/using-docspecsite.md#renamed-keys)).
+The settings come from `docspecsite.toml` only: no environment variable changes one.
+The file is read as it is, so it must be valid TOML as it stands on disk:
+
+- A byte-order mark at its start makes it not valid TOML.
+- Line endings that are lone carriage returns make it not valid TOML.
+- Windows line endings are fine.
+
+### What an invalid setting does
+
+A setting is invalid when the file cannot be read, when it is not valid TOML, when it has a value of the wrong type or outside its limits, when a key breaks a rule of its table (the rules are with the keys below), or when a required key is missing, such as `tag_pattern` with `versions = "tags"`.
+A key that no table has is an unknown setting.
+One invalid setting makes the whole file invalid: no command drops the setting and goes on with its default.
+
+- `check` reports every invalid and unknown setting as a problem on `docspecsite.toml`, fails, and stops: it checks no doc, so its output holds the settings problems and nothing else ([check.md](commands/check.md#what-the-check-reports)).
+- `list`, `build` and `backlinks` stop with an error that lists every invalid setting, with exit code 1.
+- An unknown setting alone is a problem for `check`, as above.
+  For `list`, `build` and `backlinks` it is a warning, and the setting is ignored, so a setting from a newer docspecsite release doesn't stop an older one.
+  When an invalid setting comes with it, they stop.
+- A missing file, or a directory at its path, is not invalid: every setting takes its default.
+
+Each problem names the setting by its dotted path, such as `check.warnings.text.line_length.limit`, and says what is wrong with it:
+
+- A key that holds a `.` is written in double quotes, such as `code_components."example.api"`, or `check.warnings."text.line_length"` for a quoted key that no table declares.
+- A list item is named by its place after its key, such as `external_adr_prefixes[1]`.
+- A key whose name the project chooses, such as a module path in `code_components`, and whose name is itself wrong is named by the path of its table, such as `code_components`, and the problem says that the name is wrong.
+- A file that cannot be read, or is not valid TOML, is one problem with no path, which says which of the two it is.
+  A file that is not UTF-8 is not valid TOML.
+
+An unknown component in `code_components` (in the notes on the keys below) is not an invalid setting, since the component list is needed to find it: `check` reports it, and `build` warns when it builds the code part ([build.md](commands/build.md#what-the-build-does)), only when the settings are valid.
 
 ```toml
 adr_prefix = "APP"
@@ -96,10 +131,10 @@ tag_pattern = "v*"
 More on the keys above:
 
 - `external_adr_prefixes`: A list of capital-letter prefixes, other than `adr_prefix`, in the order listings show them.
-  `check` reports an entry that is not capital letters, equals `adr_prefix` or repeats an earlier one, and leaves it out; `list` and `build` stop on it.
+  An entry that is not capital letters, equals `adr_prefix` or repeats an earlier one is an invalid setting.
 - `source_url`: It is used for the code reference's source links (the links from each code element to its source file) and for body links to repo files outside the site, which go to the file or directory there through the versioning backend's link patterns ([Versioning](#versioning)); with git, under `<source_url>/blob/<commit>/` or `<source_url>/tree/<commit>/`.
   Used by `build`, which also says what happens without it ([build.md](commands/build.md#what-the-build-does)).
-- `code_dirs`: `check` reports an entry that is empty, absolute or contains `..` and leaves it out; `list` and `build` stop on it.
+- `code_dirs`: An entry that is empty, absolute or contains `..` is an invalid setting.
   A package is a directory with an `__init__.py` directly inside one of them.
   Without it, there is no code reference and `code:` links cannot resolve.
   Used by `check --optional-checks code` ([check.md](commands/check.md#what-the-check-reports)) and `build` ([build.md](commands/build.md#what-the-build-does)), which also say which packages they load or report.
@@ -110,12 +145,12 @@ More on the keys above:
   `0` turns the list off.
   Applies to the `internal` [site renderer](site.md#renderers) only, since the `sphinx` renderer shows a page's Contents without it, in its side bar or, on an [archive page](site.md#archive-pages), above the text; it is removed with the `internal` renderer.
 - `status_notes`: A status left out keeps its default text ([status-notes.md](status-notes.md)).
-  `check` reports an unknown status, an empty text or one with spaces at its start or end (it could never match a bold label), and two statuses with the same text, and the setting then keeps its defaults; `list` and `build` stop on them.
+  An unknown status, an empty text or one with spaces at its start or end (it could never match a bold label), and two statuses with the same text are invalid settings.
 
-The problems `check` reports for `status_notes` each name the setting and say what is wrong with it:
+The problems for `status_notes` each name the setting and say what is wrong with it:
 
 - a value that is not a table: the setting must be a table of status note texts by status;
-- an unknown status, such as `done`: the problem names it;
+- an unknown status, such as `done`: an unknown setting, named by its path `status_notes.done`;
 - an empty text, one with spaces at its start or end, or a value that is not text: the problem names the status and says that its text must be non-empty, without spaces at its start or end;
 - two statuses with the same text: the problem names both statuses and the text.
 
@@ -123,7 +158,7 @@ The problem `check` reports for an unknown component in `code_components` names 
 
 ## Check
 
-> **Built.**
+> **Changed, not built yet.** A wrong key or value in the table still takes its default.
 
 The `[check]` table holds the settings of the check's warnings: the threshold that makes a warning fail the check, and each warning kind's level and limit ([check-warnings.md](check-warnings.md)).
 Only `check` reads it.
@@ -159,13 +194,14 @@ The defaults are in [The warning kinds](check-warnings.md#the-warning-kinds).
 | `extra_abbreviations` | none | Only for `text.sentences_per_line`: a list of abbreviations added to the built-in ones ([Where a sentence ends](check-warnings.md#where-a-sentence-ends)). |
 | `sentence_end` | the default expression | Only for `text.sentences_per_line`: a regular expression that replaces the default one for where a sentence ends. |
 
-`check` reports a wrong key or value in `[check]` or in a kind's table as a problem on `docspecsite.toml`, as at the start of [Settings](#settings): an unknown key is ignored, and a setting with a wrong value takes its default.
-A problem about a key inside these tables names the key by its dotted path, such as `check.warnings.text.line-lenght` for an unknown setting.
-When `docspecsite.toml` cannot be read, such as a file that is not valid TOML, every kind takes its default level and limit, and the file gives no fail-on, so it comes from the command line or is 0.
+A wrong key or value in `[check]` or in a kind's table is an invalid setting for `check`, which reports it and stops ([What an invalid setting does](#what-an-invalid-setting-does)).
+A problem about a key inside these tables names the key by its dotted path, such as `check.warnings.text.line_lenght` for an unknown setting.
+When `docspecsite.toml` cannot be read or is not valid TOML, `check` reports it and stops, so no fail-on or level from the file is in force.
 
 ## Site
 
-> **Built.**
+> **Changed, not built yet.** What an invalid value does follows [Settings](#what-an-invalid-setting-does).
+> The code still gives it the default.
 
 The `[site]` section holds the settings of the site that `build` draws.
 It is optional, and so is each key in it; an unknown key and a value of the wrong kind are treated like those at the top level.
@@ -177,18 +213,17 @@ It is optional, and so is each key in it; an unknown key and a value of the wron
 More on the keys above:
 
 - `renderer`: `build --renderer` overrides it for one build ([build.md](commands/build.md#what-the-build-does)).
-  Any other value is a wrong value: `check` reports it and takes `"sphinx"`; `list` and `build` stop on it, as on any wrong value.
+  Any other value is an invalid setting.
 
-The problems for the `[site]` section, as `check` reports them and as `list` and `build` print them:
+The problems for the `[site]` section, as `check` reports them and as `list`, `build` and `backlinks` print them:
 
 - any other value of the `renderer` key: the problem names `site.renderer` and its two allowed values;
 - a key the section does not have, such as `theme`: an unknown setting, named by its dotted path `site.theme`, in the same form as for an unknown key at the top level;
 - a `site` key with a value that is not a table: the problem says that `site` must be a table.
-  For `check` the section's settings then take their defaults, and `list` and `build` stop, as on any wrong value.
 
 ## Code reference
 
-> **Built.**
+> **Changed, not built yet.** An invalid value still takes its default.
 
 The `[code_reference]` section holds the newer settings of the [code reference](code-reference.md), the pages generated from the project's Python code.
 `code_dirs` and `[code_components]` keep their place at the top level ([Settings](#settings)), and `inherited_members` has no effect without `code_dirs`.
@@ -206,21 +241,20 @@ The values of `inherited_members`:
 A listed inherited member is an element of the inheriting class that a `code:` link in a doc or a role in a docstring can lead to; with `"none"` it is found only where it is defined ([DSR-34](code-reference.md#requirements)).
 `"none"` is for a project that wants class entries without inherited members, for example so that a `.member` role matches one element instead of several.
 The setting is used by `build` and `check` ([check.md](commands/check.md#what-the-check-reports)), so they agree.
-Any other value is a wrong value: `check` reports it and takes `"project"`; `list` and `build` stop on it, as on any wrong value.
+Any other value is an invalid setting.
 
-The problems for the `[code_reference]` section, as `check` reports them and as `list` and `build` print them:
+The problems for the `[code_reference]` section, as `check` reports them and as `list`, `build` and `backlinks` print them:
 
 - any other value of the `inherited_members` key: the problem names `code_reference.inherited_members` and its two allowed values;
 - a key the section does not have, such as `private_members`: an unknown setting, named by its dotted path `code_reference.private_members`, in the same form as for an unknown key at the top level;
 - a `code_reference` key with a value that is not a table: the problem says that `code_reference` must be a table.
-  For `check` the section's settings then take their defaults, and `list` and `build` stop, as on any wrong value.
 
 ## Versioning
 
 The `[versioning]` section says which [backend](glossary.md) gives the versions of the docs, that is, which part of docspecsite reads them from the project's version control ([versioning-backends.md](versioning-backends.md)).
 It is optional, and so is each key in it.
 Each backend has a section of its own, `[versioning.<backend>]`, with its own keys; only the section of the backend in use is read, so the section of another backend is ignored without a warning.
-In the section in use, an unknown key and a value of the wrong kind are treated like those at the top level: `check` reports them, and `list` and `build` stop on a wrong value and warn about an unknown key.
+In the section in use, an unknown key and a value of the wrong kind are treated like those at the top level ([What an invalid setting does](#what-an-invalid-setting-does)).
 
 | Key | Default | Meaning |
 | -- | -- | -- |
@@ -234,7 +268,7 @@ The values of `backend`:
 - The name a separately installed package gives its backend, such as `"hg"`.
 - For a backend its package gives no name, its import path, `"<package.module>:<Class>"`, which says where the backend is inside the package and which that package's documentation gives.
 
-A name that no installed backend has, or an import path that cannot be loaded, is a problem for `check`, which then goes on as with `"auto"`; `list`, `build` and `backlinks` stop on it.
+A name that no installed backend has, or an import path that cannot be loaded, is an invalid setting ([What an invalid setting does](#what-an-invalid-setting-does)).
 
 ### `[versioning.git]`
 
@@ -252,7 +286,7 @@ More on the keys above:
 - `file_link`: `{source_url}` is the `source_url` setting, `{revision}` the full commit id, and `{path}` the file's path from the repo root.
   Change it for a host with other addresses, such as GitLab's `"{source_url}/-/blob/{revision}/{path}"`.
 
-A pattern with a placeholder other than these three is a wrong value.
+A pattern with a placeholder other than these three is an invalid setting.
 
 ### `[versioning.none]`
 
@@ -264,6 +298,6 @@ A pattern with a placeholder other than these three is a wrong value.
 More on the keys above:
 
 - `file_link`: Without it, there are no source links.
-  Without version control there is no revision, so a pattern with `{revision}` is a wrong value.
+  Without version control there is no revision, so a pattern with `{revision}` is an invalid setting.
 
 A backend from another package documents its own keys; its section is named after the backend's name, also when `backend` gives its import path.

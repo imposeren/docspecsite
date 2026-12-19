@@ -164,7 +164,18 @@ For a link with nothing after `code:`, such as `[see](code:)`, the hint offers t
 A package name found in more than one code directory is a problem naming the package and its directories, and the code is then not checked.
 Without `code_dirs` the code check adds nothing.
 
-The problems in `docspecsite.toml` are given with each setting in [configuration.md](../configuration.md#settings); an unknown component in `[code_components]` is reported by every `check`, with or without the `code` check.
+The problems in `docspecsite.toml` are given with each setting in [configuration.md](../configuration.md#settings); an unknown component in `[code_components]` is reported by every `check` whose settings are valid, with or without the `code` check.
+
+### Problems in the settings
+
+> **Changed, not built yet.** The code still gives an invalid setting its default and goes on to check the docs.
+
+`check` reads `docspecsite.toml` first.
+When any setting is invalid, `check` reports each invalid setting as a problem on `docspecsite.toml`, fails, and stops: it checks no doc, so its output holds the settings problems and nothing else ([DSS-0011](../../architecture/decisions/DSS-0011-pydantic-settings-for-settings.md#context)).
+The unknown component in `[code_components]` is not one of them, since finding it needs the docs' component list.
+It is reported when the settings are valid.
+
+The cases and the form of each problem are in [configuration.md](../configuration.md#what-an-invalid-setting-does).
 
 ### Warnings
 

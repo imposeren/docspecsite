@@ -2,7 +2,7 @@
 title: Docs format
 summary: What docspecsite takes as a doc — the files and their front matter, where a doc's title is, how ADR files are named, and which docs have no build status.
 layer: behavior
-status: implemented
+status: [implemented, changed]
 milestone: first-release
 priority: must
 components: [checks, site]
@@ -28,6 +28,9 @@ The check reports what breaks these rules; its problem lines and hints are in [c
 
 ## Requirements
 
+> **Changed, not built yet.** When `docspecsite.toml` is not valid TOML, the code still skips the ADR file-name rule.
+> The target is that `check` reports the file and stops.
+
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
 - **DSR-1** Docs are Markdown files with YAML front matter ([meta/front-matter.md](../meta/front-matter.md)), in `docs/`.
@@ -45,7 +48,6 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   An external ADR comes into the repo from somewhere else, such as the template the repo was created from or another project, and keeps the ID it has there.
   `NNNN` is four digits; the slug is lowercase words separated by `-`.
   Any other name is a problem, also when the doc's front matter does not load.
-  When `docspecsite.toml` is not valid TOML, the prefixes are unknown and this rule is skipped.
 
 ### Docs without a build status
 

@@ -89,7 +89,7 @@ Whether it is a protocol or an abstract base class is the builder's call too.
 
 - **name**: the backend's name, which names its settings table.
 - **detection**: class-level, whether it can handle a directory (for `auto`), without settings.
-- **settings**: parses its `[versioning.<name>]` table into its own settings object, returning problems the way `ProjectConfigParser` does.
+- **settings**: parses its `[versioning.<name>]` table into its own settings object, returning settings problems named by their dotted path, in the form of [docs-tooling.md](docs-tooling.md#configuration).
 - **capabilities**: which features it has, as the list below says.
 - **history**: for the built revision (and, when asked, the working tree): each doc's versions, newest first; the doc texts; the set of doc paths at the built revision.
 - **files**: the code directories and the non-Markdown files under `docs/` (assets), as the text below says.
@@ -191,8 +191,9 @@ It reads a symlink's target where it reads the other files: in the tree of the b
 ### Start of every command
 
 1. Stop when the checked repo is a subdirectory of a git work tree: `docspecsite.cli.main` calls `docspecsite.git.Git.require_top_level` before anything else, whatever the settings say ([behavior/commands/](../behavior/commands/index.md#running-a-command)).
-2. Read `docspecsite.toml` from disk (unchanged, by `ProjectConfig`); the `[versioning]` table's `backend` key is parsed with the other top-level keys by `ProjectConfigParser`.
-3. Select the backend ([Finding a backend](#finding-a-backend)) and let it parse its own table, with the existing parser's messages, so its problems join the other settings problems ([behavior/configuration.md](../behavior/configuration.md#versioning)).
+2. Read `docspecsite.toml` from disk through the root settings model ([docs-tooling.md](docs-tooling.md#configuration)).
+   The `[versioning]` table's `backend` key is read there with the other top-level keys.
+3. Select the backend ([Finding a backend](#finding-a-backend)) and let it parse its own table, with problems in that same form, so its problems join the other settings problems ([behavior/configuration.md](../behavior/configuration.md#versioning)).
 4. Validate the options that depend on the backend: `--ref` (rejected when the backend takes no revision) and `--include-worktree` (ignored when the backend has no working-copy version).
    An invalid one is a command-line error, exit code 2, through the argument parser's usage error, as for `--parts`.
 5. Run the command with the selected backend.
@@ -209,13 +210,13 @@ It reads a symlink's target where it reads the other files: in the tree of the b
   A built-in backend whose [Python optional dependencies](#terms) are not installed (its imports fail) is left out of `auto`; when named explicitly, the missing dependencies are its error.
   A subdirectory of a git work tree never reaches `auto`: step 1 of [Start of every command](#start-of-every-command) has stopped the command.
 - **An explicit name or path is strict:** when the selected backend's own check that it can handle the repo fails, every command stops with an error ([DSR-40](../behavior/versioning-backends.md#requirements)).
-- **An unknown name or a path that cannot be loaded** is a settings problem on `backend`, treated as [behavior/configuration.md](../behavior/configuration.md#versioning) says; `check` goes on with `auto`.
+- **An unknown name or a path that cannot be loaded** is a settings problem on `backend`, treated as [behavior/configuration.md](../behavior/configuration.md#versioning) says, so `check` reports it and stops, as for any invalid setting.
 - Each backend class has a fixed **name**, the one it is registered under by its package; its settings table is `[versioning.<name>]`, also when it is loaded by import path.
   The table of another backend is not read, so it raises no warning.
 
 ## Settings and limits
 
-- **`[versioning]` `backend`**: read with the top-level keys by `ProjectConfigParser` ([Start of every command](#start-of-every-command)), resolved in [Finding a backend](#finding-a-backend).
+- **`[versioning]` `backend`**: read with the top-level keys by the root settings model ([Start of every command](#start-of-every-command)), resolved in [Finding a backend](#finding-a-backend).
 - **`[versioning.<name>]`**: parsed by the selected backend itself ([Contract](#contract)); keys and defaults in [behavior/configuration.md](../behavior/configuration.md#versioning).
 - **`[versioning.git]` `versions` and `tag_pattern`**: read by the git history class ([git backend](#git-backend)).
 - **`file_link` and `dir_link`**: defaults per backend ([git backend](#git-backend), [none backend](#none-backend)), filled in by core.

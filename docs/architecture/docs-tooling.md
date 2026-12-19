@@ -23,6 +23,7 @@ related:
   - behavior/configuration.md
   - architecture/decisions/DSS-0001-custom-per-doc-history-renderer.md
   - architecture/decisions/DSS-0009-sphinx-site-renderer.md
+  - architecture/decisions/DSS-0011-pydantic-settings-for-settings.md
   - architecture/site/index.md
   - architecture/history.md
   - architecture/statuses.md
@@ -65,6 +66,9 @@ The parts with a doc of their own:
 ## Requirements fulfilled
 
 - [Settings come only from `docspecsite.toml`](../behavior/configuration.md#requirements) (DSR-32): [Configuration](#configuration).
+- [Key names and where settings come from](../behavior/configuration.md#key-names-and-where-settings-come-from): [Configuration](#configuration).
+- [What an invalid setting does](../behavior/configuration.md#what-an-invalid-setting-does): [Configuration](#configuration).
+- [Problems in the settings](../behavior/commands/check.md#problems-in-the-settings): [Configuration](#configuration).
 - [An unknown component in `code_components`](../behavior/configuration.md#settings): reported and left out in [Configuration](#configuration).
 - [Each runtime dependency has a stated reason, and a new one is a recorded decision](../behavior/distribution.md#requirements) (DSR-23): [Dependencies](#dependencies).
 - [Diagrams are drawn by a copy of the diagram library that the site holds](../behavior/site.md#building) (DSR-25): [Dependencies](#dependencies), Mermaid.
@@ -97,6 +101,8 @@ Every runtime dependency is listed here with its reason, and a new one needs an 
 - `markdown-it-py` + `mdit-py-plugins` (front matter, heading anchors, tables) — the Markdown parser behind `check`'s links, headings and status notes, and the `internal` renderer's Markdown → HTML ([DSR-3](../behavior/docs-format.md#requirements)).
   MyST-Parser builds on the same two, and its heading anchors use mdit-py-plugins' own slug function, so `check` and the site agree on anchors.
 - `pyyaml` — front matter.
+- `pydantic-settings` and `pydantic` — the settings of `docspecsite.toml` as typed models that the library reads from the file, with strict validation, unknown keys refused and one error per invalid setting with its path ([DSS-0011](decisions/DSS-0011-pydantic-settings-for-settings.md)).
+  `pydantic-settings` brings `pydantic` v2, and `python-dotenv`, which it requires although docspecsite never reads a dotenv file.
 - `jinja2` — the `internal` renderer's page templates (auto-escaping, loops and template inheritance without hand-written templating).
   Sphinx and furo use it too, and the `sphinx` renderer fills its archive template with it around the body and Contents that Sphinx renders, for the archive pages it writes itself ([site/archive-pages.md](site/archive-pages.md)).
 - `sphinx` — the `sphinx` renderer's engine: pages, cross-references, Sphinx's Python roles in docstrings resolved by its Python domain ([DSR-34](../behavior/code-reference.md#requirements)), full-text search ([site/sphinx.md](site/sphinx.md)) ([DSS-0009](decisions/DSS-0009-sphinx-site-renderer.md)); it brings docutils and its own small dependencies.
@@ -109,7 +115,7 @@ Every runtime dependency is listed here with its reason, and a new one needs an 
   The directory holding it is named by `DOCSPECSITE_VENDOR_DIR` ([Settings and limits](#settings-and-limits)).
   A static asset, not a Python dependency.
 - `griffe` (the library-only `griffelib` distribution) — the code that `check --optional-checks code` looks up ([DSR-36](../behavior/commands/check.md#requirements)) and the `internal` renderer's code reference pages ([DSR-18](../behavior/code-reference.md#requirements)).
-- stdlib `tomllib` for `docspecsite.toml`, `difflib` for diffs, `importlib.metadata` entry points for finding versioning backends, `subprocess` + the `git` CLI for the git backend ([DSS-0007](decisions/DSS-0007-git-command-line.md)).
+- stdlib `tomllib`, whose `TOMLDecodeError` is caught where the settings are read, `difflib` for diffs, `importlib.metadata` entry points for finding versioning backends, `subprocess` + the `git` CLI for the git backend ([DSS-0007](decisions/DSS-0007-git-command-line.md)).
   The Sphinx packages are always installed, also where only `check` runs (the prek hook's environment), although `check`, `list` and `backlinks` never import them ([DSS-0009](decisions/DSS-0009-sphinx-site-renderer.md)).
 - Development only: pytest, Ruff and Pyrefly ([quality-gate.md](quality-gate.md)).
 
@@ -118,7 +124,7 @@ Every runtime dependency is listed here with its reason, and a new one needs an 
 The package has one module per concern: the config file, the checks, the query commands, the versioning backends (with git and `none`), the history core works on, the site build and the code reference.
 State that several functions share lives on classes instead of being passed from function to function:
 
-- the project's settings: `ProjectConfig`, read by a `ProjectConfigParser`;
+- the project's settings: `ProjectConfig`, built from the settings models that pydantic-settings reads from the file;
 - the loaded docs with their backlinks: `DocSet`;
 - one check run: `Checker`;
 - front-matter validation: `FrontMatterValidator`, with a `FrontMatterCheck` per doc;
@@ -155,13 +161,23 @@ What the seam and each renderer may import is in [site/index.md](site/index.md#t
 Every command reads `docspecsite.toml` at the root of the checked repo ([DSR-32](../behavior/configuration.md#requirements)) from the working tree on disk, never through the version control: reading the settings stays a light step that needs no history, the versioning backend is chosen from it before any history is read ([versioning-backends.md](versioning-backends.md#start-of-every-command)), and an old ref is built with today's settings.
 The settings say where the repo's code is (`code_dirs`), so docspecsite does not depend on how a project lays out or builds its code.
 One matcher in `ProjectConfig` decides which directories are code directories, both for the working tree and for the files of a ref, so `check` and `build` find the same packages; `.` (the repo root) makes `build` extract the whole tree.
-`ProjectConfigParser` reports unknown settings and invalid values, which each command then treats as [behavior/configuration.md](../behavior/configuration.md#settings) says.
+The settings are fields of pydantic models, and the root model, a pydantic-settings `BaseSettings`, reads `docspecsite.toml` through the library's TOML source and from no other place ([DSS-0011](decisions/DSS-0011-pydantic-settings-for-settings.md)).
+A key is its field's name, in snake_case, with no alias.
+Every model validates strictly and refuses unknown keys.
+Only the enum settings, declared with `Field(strict=False)` on their `StrEnum` type, accept their text values, since TOML can only give text.
+The models of `[check.warnings]` are built from the registry of warning kinds ([check-warnings.md](check-warnings.md#settings)).
+Where the root model is made, three errors that are not errors of the models are caught: a file that is not valid TOML, one that is not UTF-8 and one that cannot be read.
+Each becomes one problem with no key path (a file that is not UTF-8 becomes the not-valid-TOML problem), and the errors of the models become problems with a dotted path.
+Each command then treats them as [behavior/configuration.md](../behavior/configuration.md#what-an-invalid-setting-does) says: `check` stops after the problems, and the other commands stop on an invalid setting and warn about an unknown one.
+`list`, `build` and `backlinks` use no `[check]` table, so they validate the file without it, and a bad value there does not stop them.
+When that validation fails only on unknown keys, they validate the file a second time with unknown keys ignored, warn about each unknown key and go on with the other settings.
 `ProjectConfig` is the one owner of whether an id in the `code_components` setting is known: its check takes the component vocabulary and returns the known components of each key together with the unknown entries.
 `check` reports the unknown entries on `docspecsite.toml`, `SiteBuilder` warns about them when it builds the `code` part, and `ProjectConfig`'s lookup of a module's components reads only the checked mapping, so no code page gets an unknown component (the problem: [behavior/configuration.md](../behavior/configuration.md#settings); the warning: [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does)).
 
 ## Settings and limits
 
-- **`docspecsite.toml`**: the project's settings, read by `ProjectConfig` ([Configuration](#configuration)); the keys and their defaults are in [behavior/configuration.md](../behavior/configuration.md).
+- **`docspecsite.toml`**: the project's settings, read into `ProjectConfig` ([Configuration](#configuration)).
+  The keys and their defaults are in [behavior/configuration.md](../behavior/configuration.md).
 - **`DOCSPECSITE_VENDOR_DIR`**: the directory that holds the Mermaid bundle, which the build copies into the site; the image sets it, and without it diagrams are shown as source ([Dependencies](#dependencies)).
 
 ### Warning filters

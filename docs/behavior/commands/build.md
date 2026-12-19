@@ -149,7 +149,8 @@ With the `sphinx` renderer, the pages counted are the doc, version, diff, index 
 Those counted as taken from its cache are the [archive pages](../site.md#archive-pages) it took from its cache.
 The failed pages are those left out by an error that concerns one page.
 
-The exit code is 0 when every page was built, 1 when a page failed or the build could not start (for example a `docspecsite.toml` that is not valid TOML or has an invalid value), and 2 for an unknown ref and the other command-line errors.
+The exit code is 0 when every page was built, 1 when a page failed or the build could not start (for example a `docspecsite.toml` that cannot be read, is not valid TOML or has an invalid setting), and 2 for an unknown ref and the other command-line errors.
+An unknown setting in `docspecsite.toml` is a warning ([configuration.md](../configuration.md#what-an-invalid-setting-does)).
 
 ## See also
 

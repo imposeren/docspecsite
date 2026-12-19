@@ -2,7 +2,7 @@
 title: Check warnings and their levels — design
 summary: How `docspecsite check` builds its warnings — one registry of warning kinds, the effective `[check]` settings, one level step that resolves levels and the pass-or-fail decision, text checks in a module of their own, and the visible-text segments that `MarkdownText` hands them.
 layer: architecture
-status: implemented
+status: [implemented, changed]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -21,7 +21,8 @@ code: [docspecsite.check, docspecsite.problems, docspecsite.warning_kinds, docsp
 # Check warnings and their levels — design
 
 Every warning of `docspecsite check` names a [warning kind](../behavior/glossary.md), and one registry in the code lists the kinds with their default [warning level](../behavior/glossary.md), default limit and extra settings.
-The checks create warnings that name only their kind; after all checks ran, one level step in `docspecsite.check` gives each warning its kind's effective level, drops level 0 and decides, next to it, whether the run passes under its [fail-on](../behavior/glossary.md).
+The checks create warnings that name only their kind.
+After all checks ran, one level step in `docspecsite.check` gives each warning its kind's effective level, drops level 0 and decides, next to it, whether the run passes under its [fail-on](../behavior/glossary.md).
 The checks of the five text kinds live in a module of their own.
 The four `text.*` kinds read a doc through `MarkdownText`, which hands them the visible text of lines, table cells and text blocks as segments with their source lines; `doc.size` counts the file's characters.
 Why levels are resolved in one place and measures are taken on the parse: [DSS-0010](decisions/DSS-0010-warning-levels-in-check.md).
@@ -58,7 +59,7 @@ Not here:
 
 ```mermaid
 flowchart TD
-  Settings["docspecsite.toml"] --> Parser["ProjectConfigParser:<br/>effective [check] settings"]
+  Settings["docspecsite.toml"] --> Parser["Settings models:<br/>effective [check] settings"]
   Registry["Registry of warning kinds:<br/>name, default level, default limit, extra settings"] --> Parser
   Parser --> Config["ProjectConfig:<br/>effective levels, limits and extra settings"]
   Config --> CheckModule["docspecsite.check:<br/>sets up the text checks"]
@@ -99,9 +100,13 @@ A problem has no level: no setting can turn a broken rule into a pass.
 
 ### Settings
 
-`ProjectConfig` holds the `[check]` table as parsed by `ProjectConfigParser`: the fail-on when the file sets it, and each kind's effective level, limit and extra settings.
+> **Changed, not built yet.** `check` still goes on with the defaults for a file that cannot be read.
+
+`ProjectConfig` holds the `[check]` table as read into the settings models: the fail-on when the file sets it, and each kind's effective level, limit and extra settings.
+The registry of warning kinds gives the models of `[check.warnings]`, so a new kind is still one registry entry ([docs-tooling.md](docs-tooling.md#configuration)).
+The models follow the segments of the kinds' names, with one model per segment down to the kind's own settings.
 The effective values are the registry's defaults with the file's values in their place.
-The parser joins the table path below `check.warnings` with `.` into a kind's name, as [behavior/configuration.md](../behavior/configuration.md#check) shows, and reads the keys around it as follows:
+The table path below `check.warnings`, joined with `.`, is a kind's name, as [behavior/configuration.md](../behavior/configuration.md#check) shows, and the models read the keys around it as follows:
 
 - A key that holds a `.` can only come from quotes, and is one key that names no kind.
 - A key under `check.warnings` whose path without its last part is not a kind's name, and a key that the kind does not have, is an unknown setting named by its dotted path.
@@ -110,7 +115,7 @@ The parser joins the table path below `check.warnings` with `.` into a kind's na
 
 Only `check` reads `[check]`; `list`, `build` and `backlinks` skip the whole table and report nothing about it ([behavior/configuration.md](../behavior/configuration.md#check)).
 
-When `docspecsite.toml` cannot be read, the check uses the registry's defaults and treats `fail_on` as not set, next to the problem it already reports for the file.
+A file that cannot be read or is not valid TOML is reported by `check`, which then stops before the docs are checked, so no level or fail_on is ever taken from a file that failed ([behavior/commands/check.md](../behavior/commands/check.md#problems-in-the-settings)).
 
 ### The level step and the pass-or-fail decision
 
@@ -155,7 +160,7 @@ Its default expression, the built-in abbreviations and the two settings that cha
 
 ## Settings and limits
 
-- **`[check]` `fail_on`**: read by `ProjectConfigParser` ([Settings](#settings)) and joined with the command line in [The check command](#the-check-command).
+- **`[check]` `fail_on`**: read by the settings models ([Settings](#settings)) and joined with the command line in [The check command](#the-check-command).
 - **Each kind's `level`**: default from [the registry](#the-registry-of-warning-kinds), read by [the level step](#the-level-step-and-the-pass-or-fail-decision).
 - **Each kind's `limit` and extra settings**: defaults and checks from [the registry](#the-registry-of-warning-kinds), read when [the text checks](#the-text-checks) are built.
 - **`--fail-on` and `--strict`**: read in [The check command](#the-check-command).
