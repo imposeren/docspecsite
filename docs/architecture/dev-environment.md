@@ -45,7 +45,7 @@ The `uv` row in detail:
 
 | Service | Profile | Runs |
 | -- | -- | -- |
-| `dev` | `dev` (run-once) | Any command in the dev image (`docspecsite-dev:local`), e.g. `docker compose run --rm dev ruff format --check`. |
+| `dev` | `dev` (run-once) | Any command in the dev image (`<project name>-dev:local`, one per checkout), e.g. `docker compose run --rm dev ruff format --check`. |
 | `test` | `dev` (run-once) | `pytest`, with the tests spread over one pytest-xdist worker per CPU core, as the list below the table says. |
 | `lint` | `dev` (run-once) | `ruff check`; arguments can follow, as for every tool service. |
 | `format` | `dev` (run-once) | `ruff format` (rewrites files); `docker compose run --rm format --check` only reports. |

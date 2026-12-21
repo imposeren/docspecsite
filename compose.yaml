@@ -7,7 +7,8 @@ x-dev: &dev
   build:
     context: .
     target: dev
-  image: docspecsite-dev:local
+  # Named after the project, so each checkout has its own image and removing a worktree's leaves the others.
+  image: ${COMPOSE_PROJECT_NAME}-dev:local
   user: "${UID:-1000}:${GID:-1000}"
   volumes:
     - .:/repo
