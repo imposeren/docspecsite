@@ -72,7 +72,9 @@ What is built with the choice is architecture's.
 
 - the product's rules: an architecture doc links the rule in behavior and says where and how it is enforced;
 - per-function or per-endpoint reference (that is the reference layer);
-- a library's internals or line-level mechanics: those belong in the code's docstrings and, for an algorithm that is not obvious, in a comment where it is implemented.
+- a library's internals or line-level mechanics: those belong in the code's docstrings and, for an algorithm that is not obvious, in a comment where it is implemented;
+- a library's or tool's own effect, unless something here is built or chosen because of it, or it is a cost of a choice the doc states.
+  Such an effect is stated with what is built or chosen, or with the choice.
 
 ## ui
 
@@ -131,7 +133,7 @@ Is the sentence still true?
   It belongs to **behavior**, and elsewhere it is a link.
 - Still true only for these concrete values: a **scenario**.
 - True only while this screen looks this way: **ui**.
-- No longer true: **architecture**.
+- No longer true: **architecture**, unless it is a library's or tool's own effect that architecture's "Not here" leaves out.
 - It compares this way with another: the **ADR**, or "Ways not taken" of the architecture doc.
 
 **The tie-breaker**, for a sentence in an architecture doc that the thought test leaves in doubt: take the sentence out.
@@ -141,7 +143,9 @@ Losing only "what" means the link already carried it.
 ```mermaid
 flowchart TD
     S["A sentence that states a rule or a limit"] --> A{"Still true if the system were built another way?"}
-    A -- no --> ARCH["architecture"]
+    A -- no --> X{"A library's or tool's own effect that architecture's Not here leaves out?"}
+    X -- yes --> N["left out"]
+    X -- no --> ARCH["architecture"]
     A -- yes --> B{"Compares this way with another?"}
     B -- yes --> ADR["the ADR, or Ways not taken"]
     B -- no --> C{"True only for these concrete values?"}
@@ -156,7 +160,8 @@ flowchart TD
 ```
 
 **A rule that has no behavior home.**
-A rule that a person or an operator can observe gets its behavior home before the architecture that enforces it is written.
+A product rule that a person or an operator can observe gets its behavior home before the architecture that enforces it is written.
+An effect that holds only because of a tool, or of how a part is built, is no product rule, even when a person can observe it.
 When the area has no behavior doc, the writer adds the section or the doc first.
 A behavior doc is named after what the person knows, so its path may differ from the path of the architecture part that enforces its rules, and `related:` links the two both ways, except to a draft ([lifecycle.md](lifecycle.md#links-to-a-draft)).
 A rule that only the system has needs no behavior home.

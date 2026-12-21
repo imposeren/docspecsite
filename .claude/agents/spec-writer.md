@@ -72,7 +72,7 @@ Before you write a design down, apply the questions in `docs/agents/working-from
   The ADR holds the choice, the reasons and the consequences, with up to five sentences on how the choice is used.
   More of what gets built with the choice goes into a design doc (`docs/agents/working-from-specs.md`, "Decision records (ADRs)").
 - Each fact has one owning layer (`docs/meta/layers.md`).
-  A rule that a person can observe belongs to behavior, and its behavior home is written before the architecture that enforces it.
+  A product rule, as the thought test of `docs/meta/layers.md#choosing-a-layer` defines it, belongs to behavior, and its behavior home is written before the architecture that enforces it.
 - Design docs from `docs/meta/templates/architecture-doc.md`, with the headings of `docs/meta/architecture-docs.md`.
   A doc takes the mirrored path of the behavior it implements when its part implements that one capability.
   Otherwise it is named after the part, and `related:` links it with the behavior docs whose rules it enforces (`docs/meta/structure.md#mirrored-paths`).

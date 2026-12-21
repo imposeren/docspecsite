@@ -131,6 +131,7 @@ In Claude Code this is the superpowers `brainstorming` skill, then `writing-plan
    Its rewrite is checked for meaning: another fresh subagent compares the text before and after it and lists every rule, case, condition, default or message that was lost, added or changed; each one is fixed or goes to the user.
    Then a builder check on the specs: a fresh subagent that can read the code, and look up its symbols and their uses with the language server where the project has one, reads the new and changed specs as the planner of their implementation would, and lists every place where it would have to guess: a missing message or rule, a case two requirements answer differently, a planned code location that does not fit the code.
    Each one is fixed in the spec or goes to the user.
+   A library's or tool's own effect that [meta/layers.md](../meta/layers.md#architecture) keeps out of architecture is removed instead.
    A missing rule is fixed in the layer that owns it, and the other layer gets at most a link.
    When behavior, scenario or ui specs have rules that architecture docs enforce, these steps and the user's review run layer by layer, as [Reviewing across layers](#reviewing-across-layers) says.
    The user reviews each layer after its steps, so they read its text once, in its final form; each step is its own commit on the spec branch, so its changes show as a plain diff.
@@ -160,12 +161,13 @@ A spec change to behavior, scenario or ui docs whose rules architecture docs enf
 
    - a section of those docs with a rule that the architecture doc enforces, missing from its [Requirements fulfilled](../meta/architecture-docs.md#requirements-fulfilled) list;
    - an entry whose places do not enforce the section's rules as that section now reads them, or whose link no longer leads to the section;
-   - a rule a person or an operator can observe that the architecture doc states with no behavior or ui home ([meta/layers.md](../meta/layers.md#choosing-a-layer)).
+   - a product rule, as the thought test of [meta/layers.md](../meta/layers.md#choosing-a-layer) defines it, that the architecture doc states with no behavior or ui home.
 
    It does not list a rule that the doc only mentions while another architecture doc enforces and lists it.
    It lists nothing for a `parked-draft` doc, nor for a `draft` doc outside the work, which is treated as a parked draft until the user answers whether to park it.
    For a `draft` doc of the work, its draft-only content is listed like any other item, since it must be gone before the doc is agreed ([meta/lifecycle.md](../meta/lifecycle.md#drafts)).
    Each item is fixed in the layer that owns the fact, or goes to the user.
+   A library's or tool's own effect that [meta/layers.md](../meta/layers.md#architecture) keeps out of architecture is removed instead.
 
 4. The architecture docs get their reviews: the builder check, then the user's.
 
