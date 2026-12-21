@@ -2,6 +2,10 @@
 # Ruff and mdformat run in environments prek creates; pyrefly and docs-check
 # need docspecsite's own dependencies; they run through uv on the host, not
 # in a container, so they see git's index and work in git worktrees.
+# commit-msg: for checks the project adds that skip `wip:` commits (docs/architecture/quality-gate.md).
+default_install_hook_types: [pre-commit, commit-msg]
+# Hooks without `stages` run on the commit and by hand, not again at commit-msg.
+default_stages: [pre-commit, manual]
 repos:
   - repo: builtin
     hooks:

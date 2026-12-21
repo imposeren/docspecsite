@@ -44,6 +44,9 @@ Every doc should let a reader move **up** (more general), **down** (more detaile
 
 - **`code:<dotted.path>`** in a Markdown link target refers to the code reference page of a module, class or function.
   In raw form the dotted path tells a reader exactly where the code lives.
+- **Code outside the code reference** (another language, a config file, a script) is linked by a relative path to its file, such as `[the API client](../../src/api/client.ts)`.
+  When the link is about one function or component, its text names it: `` [`createClient`](../../src/api/client.ts) ``.
+  A link to a file that does not exist is an error, and a file that is not written yet is named in prose without a link.
 - **`code:`** in front matter lists what the doc describes as a whole.
 - A reference from a doc to code that does not exist is an error (the code may be *specified* but not yet written — in that case keep the reference in prose without the `code:` scheme until the code exists).
 - **In docstrings**, a line `Docs: <path relative to docs/>` (one or more) links the code back to hand-written docs.

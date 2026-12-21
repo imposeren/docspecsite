@@ -50,8 +50,16 @@ Where hooks run:
 
 The tests are not a hook: `docker compose run --rm test` takes a while, so it runs before handing a change over for review and before every release.
 
-Hooks run on what a commit stages.
+`pre-commit` hooks run on what a commit stages, and a `commit-msg` hook checks the whole project (below).
 `git rebase -i` (squash, fixup) does not run them; after a rebase, `prek run --from-ref <base> --to-ref HEAD` checks every file the branch changed.
+
+Commits whose message starts with `wip:` (work in progress) can get different handling by the hooks, such as not running every check.
+The project has no such check yet.
+One that is added is a `commit-msg` hook, since only that stage sees the message: it skips a `wip:` commit and runs on every other one.
+It gets no file names, so it checks the whole project and needs `always_run: true`.
+`prek run` leaves out `commit-msg` hooks, so the checks before a release run such a check as a step of its own.
+`prek install` installs the `commit-msg` hook next to `pre-commit` (`default_install_hook_types` in [`.pre-commit-config.yaml`](../../.pre-commit-config.yaml)).
+Hooks that name no stage do not run a second time there (`default_stages` in the same file).
 
 #### Ruff rule sets
 
