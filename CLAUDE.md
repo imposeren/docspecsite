@@ -36,7 +36,7 @@ docspecsite checks a repo's docs against the docs-driven method and renders ever
     All links must resolve.
 08. Don't commit unless asked.
     Each commit becomes a permanent doc version, so subjects for doc changes describe the spec change (`spec: …`).
-09. Before handing code over for review or proposing a commit, run the commit hooks (`prek run` on the staged change) and the tests, get it reviewed in a fresh context against the docs it implements and its code reviewed separately, and check behavior changes live (`docs/agents/working-from-specs.md#implementing-a-specified-doc`, step 6).
+09. Before handing code over for review or proposing a commit, run the commit hooks (`prek run` on the staged change) and the tests, get it reviewed in a fresh context against the docs it implements and the triggered items of `docs/architecture/review-checklist.md`, and its code reviewed separately, and check behavior changes live (`docs/agents/working-from-specs.md#implementing-a-specified-doc`, step 6).
     Say if the review was skipped, and why.
 10. Before removing, reverting or rewriting something done for the work under way (in this session or in this branch's earlier commits) because a rule or an instruction seems to call for it, stop and ask.
     An undo the user asks for covers what was done only for the reason they name; a fix that is right on its own stays.

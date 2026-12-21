@@ -25,41 +25,31 @@ CI is not set up for docspecsite yet; until it is, the full checks below run bef
 
 ### prek (on commit)
 
-[prek](https://github.com/j178/prek) reads the standard `.pre-commit-config.yaml`. Hooks:
+[prek](https://github.com/j178/prek), a fast drop-in reimplementation of `pre-commit`, runs these checks on every commit.
+[`.pre-commit-config.yaml`](../../.pre-commit-config.yaml) says what each hook runs and for which files, and [prek's docs](https://prek.j178.dev/) how it works.
 
-| Hook | Runs | Purpose |
-| -- | -- | -- |
-| `docs-check` | `uv run docspecsite check`, from this repo's source, on every commit ([distribution.md](distribution.md#prek-hook) says why) | Checks docspecsite's own docs with the code being committed. |
-| `mdformat` | mdformat on Markdown, with compact tables and front matter passed through ([BASE-0004](decisions/BASE-0004-mdformat-for-markdown.md)), as the list below the table says | Consistent Markdown; never re-wraps lines. |
-| `no-fixed-config-dir` | a pattern check over text files | The Claude Code config directory is written as `${CLAUDE_CONFIG_DIR:-~/.claude}`, never as a fixed path. |
-| standard hygiene | prek's built-in hooks: trailing whitespace, EOF newline, YAML validity, large files |  |
-| `ruff-check`, `ruff-format` | Ruff lint (with import sorting) and format ([DSS-0003](decisions/DSS-0003-ruff-and-strict-pyrefly.md)) | Python style and common bugs. |
-| `pyrefly` | `uv run pyrefly check`, strict ([DSS-0003](decisions/DSS-0003-ruff-and-strict-pyrefly.md)) | Python types. |
-| `uv-lock-check` | `uv lock --check`, when `pyproject.toml` or `uv.lock` is staged | `uv.lock` matches `pyproject.toml`, dependency cooldown included: a lock written by a uv too old to read `[tool.uv]` is rejected ([DSS-0008](decisions/DSS-0008-dependency-cooldown.md)). |
+| Hook | Checks |
+| -- | -- |
+| `docs-check` | docspecsite's own docs, checked with the code being committed ([distribution.md](distribution.md#prek-hook)). |
+| `mdformat` | Consistent Markdown, never re-wrapping lines ([BASE-0004](decisions/BASE-0004-mdformat-for-markdown.md)). |
+| `no-fixed-config-dir` | The Claude Code config directory is written as `${CLAUDE_CONFIG_DIR:-~/.claude}`, never as a fixed path. |
+| standard hygiene | Whitespace, YAML validity and large files. |
+| `ruff-check`, `ruff-format` | Python style and common bugs ([DSS-0003](decisions/DSS-0003-ruff-and-strict-pyrefly.md)). |
+| `pyrefly` | Python types ([DSS-0003](decisions/DSS-0003-ruff-and-strict-pyrefly.md)). |
+| `uv-lock-check` | `uv.lock` matches `pyproject.toml`, dependency cooldown included ([DSS-0008](decisions/DSS-0008-dependency-cooldown.md)). |
 
-The `mdformat` row in detail:
-
-- Its settings are in `.mdformat.toml`.
-- It skips the doc templates in `docs/meta/templates/` and a branch's working notes in `notes/` ([meta/structure.md](../meta/structure.md#outside-docs)), which are not docs.
-
-Where hooks run:
-
-- Ruff and mdformat run in environments that prek creates and pins itself; the Ruff hook's version is kept equal to the Ruff pin in `pyproject.toml`.
-- `pyrefly` and `docs-check` need docspecsite's own dependencies, so they run through `uv run` on the host ([dev-environment.md](dev-environment.md)).
-  Not in a container: there they would miss git's temporary index of `git commit -a` or `git commit <paths>`, and fail in git worktrees, whose `.git` file points at a host path outside the mount.
+Ruff and mdformat run in environments that prek creates.
+`pyrefly` and `docs-check` need docspecsite's own dependencies, so they run through `uv run` on the host ([dev-environment.md](dev-environment.md)).
+Not in a container: there they would miss git's temporary index of `git commit -a` or `git commit <paths>`, and fail in git worktrees, whose `.git` file points at a host path outside the mount.
+A rebase does not run the hooks, so after one `prek run --from-ref <base> --to-ref HEAD` checks every file the branch changed.
 
 The tests are not a hook: `docker compose run --rm test` takes a while, so it runs before handing a change over for review and before every release.
 
-`pre-commit` hooks run on what a commit stages, and a `commit-msg` hook checks the whole project (below).
-`git rebase -i` (squash, fixup) does not run them; after a rebase, `prek run --from-ref <base> --to-ref HEAD` checks every file the branch changed.
-
-Commits whose message starts with `wip:` (work in progress) can get different handling by the hooks, such as not running every check.
+Commits whose message starts with `wip:` (work in progress) can get lighter handling by the hooks, such as skipping slow checks.
 The project has no such check yet.
 One that is added is a `commit-msg` hook, since only that stage sees the message: it skips a `wip:` commit and runs on every other one.
 It gets no file names, so it checks the whole project and needs `always_run: true`.
 `prek run` leaves out `commit-msg` hooks, so the checks before a release run such a check as a step of its own.
-`prek install` installs the `commit-msg` hook next to `pre-commit` (`default_install_hook_types` in [`.pre-commit-config.yaml`](../../.pre-commit-config.yaml)).
-Hooks that name no stage do not run a second time there (`default_stages` in the same file).
 
 #### Ruff rule sets
 
@@ -70,6 +60,7 @@ In import sorting, `docspecsite` is first-party, as the tests import it.
 
 Every change is reviewed against the docs it implements before it is committed: does the code do what its `specified` docs say, are statuses honest (`specified` → `implemented`), and does nothing contradict an `implemented` doc ([agents/working-from-specs.md](../agents/working-from-specs.md)).
 Agent work gets two reviews, each in a fresh context: a spec review against the docs it implements, and a code review of the code itself ([step 6 of implementing a doc](../agents/working-from-specs.md#implementing-a-specified-doc)).
+The spec review and the maintainer's review also read the project's [review checklist](review-checklist.md) of steps no tool can detect.
 A change to a rule that docspecsite enforces also needs the matching change in the template's `docs/meta/`, synced into this repo's copy.
 A change that alters behavior is also checked live — the changed command is run on a real docs tree and its output inspected — not only through its tests.
 

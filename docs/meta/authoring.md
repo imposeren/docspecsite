@@ -41,10 +41,11 @@ The front matter and the title are required, and `docspecsite check` enforces th
   A link with a one-clause gist counts as self-contained for a fact that another layer owns.
   A doc does not repeat what the index docs above it say: a reader who misses context finds it there ([architecture-docs.md](architecture-docs.md#where-a-piece-goes)).
 - **Point, don't paste.**
-  Never copy what a deeper doc says: summarize it in one line and link it.
+  Mention what another doc says only where this doc's own statements or choices need it to be right.
+  Then never copy it: summarize it in one line and link it.
   Duplicated details drift apart.
   A sentence that links a section does not repeat that section's cases or rules.
-  It keeps the link, a gist of one clause, and what this doc adds.
+  It keeps at most the link, a gist of one clause, and what this doc adds.
   The same holds for a detail that a third party owns, such as a tool or a standard: name the owner, or link its page under `docs/reference/external/`.
   A scenario doc's Feature introduction links the rule it has cases for and does not restate it.
   Between layers the same holds: each fact has one owning layer, and another layer names it in one clause with a link and adds only its own part ([layers.md](layers.md)).

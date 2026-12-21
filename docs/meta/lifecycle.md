@@ -51,7 +51,8 @@ A draft is a doc that is not agreed: its `status` is `draft` or `parked-draft`.
 The agent that does the work sets the status:
 
 - A doc is `draft` when the user takes it up (asks to bring it to agreed), or when it is created as the work under way and the user did not say that it is set aside.
-  A starter placeholder, such as a layer `index.md` or glossary that waits for the project's scope, is `draft` too: it is the first work of a new project.
+  A starter placeholder, such as a layer `index.md` or glossary that waits for the project's scope or a list that waits for its first entry, is `draft` too.
+  A layer `index.md` or glossary is the first work of a new project, and a list stays `draft` until its first entry is added.
 - A doc is `parked-draft` otherwise: an idea written down on the side during other work, and an active draft whose work stopped.
 - Work on an active draft stops when the user says the draft is done for now or set aside, or when the branch that holds it is handed over for merge while the doc is not agreed.
   Its status then becomes `parked-draft`.
@@ -123,7 +124,8 @@ An idea that is a technical choice is an ADR with `decision: proposed` ([below](
 
 The links go one way: an agreed doc never links to a draft, in its text or in its `related` field, and a draft may link to any doc.
 The rule covers drafts that propose content: explorative or partial drafts and idea drafts.
-A placeholder that waits for the project's scope, such as a starter layer `index.md` or glossary shipped as a draft, may be linked like any doc.
+A starter placeholder shipped as a draft may be linked like any doc.
+Such a placeholder waits for the project's scope, as a layer `index.md` or glossary does, or for its first entry, as a list does.
 
 Two places list a draft as navigation and not as a spec link:
 

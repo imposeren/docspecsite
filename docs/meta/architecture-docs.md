@@ -50,6 +50,9 @@ In the layer's `index.md`, "Solution strategy" holds the approaches that everyth
   What holds for the whole system goes to the layer's `index.md`.
 - A doc does not repeat what a doc above it says.
   A reader who misses context in a doc finds it in the index docs above it, nearest first.
+- A doc describes what its own part does.
+  It says what another part does only where that is a constraint its choices need ([authoring.md](authoring.md#writing-for-agents-as-well-as-humans)).
+  When a choice would be right even if the other part did not exist, the doc gives as its reason the part's own job or an approach of the layer's Solution strategy, not the other part, even when the other part prompted the choice.
 - The aim: for each heading of the list, the doc or a doc above it answers the question, or the question does not arise for this part.
   It is an aim for the writer and a question a reviewer may ask.
   A missing heading is never a finding by itself.

@@ -48,4 +48,5 @@ docspecsite is one Python package that reads a repo's `docs/` and its history th
 - [ruff-rules.md](ruff-rules.md) — The Ruff rules every Python file is checked against, from the template's Ruff base, and what the project may change in its own `pyproject.toml`.
 - [versioning.md](versioning.md) — Release tags, what counts as an incompatible change, and how to release.
 - [decisions/](decisions/index.md) — Architecture decision records ([ADRs](../meta/glossary.md#adr)), the template's and docspecsite's own.
+- [review-checklist.md](review-checklist.md) — draft: kinds of change that need a step no tool can detect, with what each requires.
 - [glossary.md](glossary.md) — Technical terms and tools.

@@ -70,7 +70,11 @@ Work that touches two or more docs of one layer still gets a task brief, also wh
 
 6. Run the checks — stage the change and run `prek run` (the commit hooks, on the staged files only), and the tests — then get the change reviewed before proposing a commit ([quality-gate.md](../architecture/quality-gate.md#review-before-commit)):
 
-   - the **spec review**: a review in a fresh context checks the change against the docs it implements (for a planned task, the docs the task names): does the code do what they say, are statuses honest, does nothing contradict an `implemented` doc the changed code relates to (its `Docs:` lines and `code:` entries); it does not judge the change against the plan, the brief or code-quality rules;
+   - the **spec review**: a review in a fresh context checks the change against the docs it implements (for a planned task, the docs the task names): does the code do what they say, are statuses honest, does nothing contradict an `implemented` doc the changed code relates to (its `Docs:` lines and `code:` entries).
+     It does not judge the change against the plan, the brief or code-quality rules.
+     The spec review also checks each item of the [review checklist](../architecture/review-checklist.md) that the change triggers, once the checklist's status is `implemented`.
+     A `draft` or `parked-draft` checklist is not checked, even when it holds items.
+     The review may suggest a new item as a finding when the change brings a step no tool can detect, and the user decides whether it is added;
    - the **code review**: the code itself is reviewed separately, by the project's code review (in Claude Code, `/code-review` or an equivalent review skill);
    - a change to behavior is also checked live: run the changed command or endpoint and look at its output;
    - fix what the review finds, and say in the summary what it found and what was left; if the review was skipped, say so and why.
