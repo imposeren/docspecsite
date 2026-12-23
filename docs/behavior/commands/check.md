@@ -67,6 +67,8 @@ How projects run the check before each commit and in CI is in [distribution.md](
 
 ## What the check reports
 
+> **Changed, not built yet.** The hint for a `code:` link in a docstring still repeats the link's target.
+
 Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/` (such as a `Docs:` line in code found by the `code` check).
 The line number, with its colon, is left out only when the problem concerns the whole file, such as an invalid `docspecsite.toml` (`docspecsite.toml: <message>`).
 A problem may carry a hint, which says how to fix this particular problem: it is printed on its own line right under the problem, indented by two spaces and starting with `hint: `.
@@ -120,7 +122,7 @@ With warnings only, just the number of warnings is printed.
 The optional checks are docspecsite's own: `code`.
 Any other name, or an empty list, is a command-line error whose message lists the available checks.
 The `code` check (`--optional-checks code`) checks the code in the settings' `code_dirs`, from the working tree: each `Docs:` line and Sphinx role in a docstring is a problem on its code file and line when its target is not found.
-A role whose target is another package's name, such as `pathlib.Path` or a name built into Python such as `ValueError`, is passed over ([DSR-34](../code-reference.md#requirements)).
+A role whose target is not found is passed over when [DSR-34](../code-reference.md#requirements) leaves it as plain text, such as `pathlib.Path` or `ValueError`.
 The code check gives a problem in these cases:
 
 - a role whose target is not found: the problem names the role as written;
@@ -130,9 +132,8 @@ The code check gives a problem in these cases:
 It finds the target of a role by the rules of [DSR-34](../code-reference.md#requirements), as the site does.
 A role whose target matches several elements by the end of their dotted paths is a warning of the kind `code.ambiguous_role` on its code file and line, which names the role's target and lists the elements it matches.
 A `code:` link in a docstring is a problem on its code file and line, whatever its target, which is not looked up: docstrings refer to code with roles only ([DSR-34](../code-reference.md#requirements)), and the problem says so.
-The hint offers the link's target written in the `:obj:` role, which finds an element of any kind, such as `` :obj:`example.build.SiteBuilder`  ``.
-For a link with nothing after `code:`, such as `[see](code:)`, the hint offers to write a role that names the code element, or to remove the link.
-A package name found in more than one code directory is a problem naming the package and its directories, and the code is then not checked.
+The hint is the same for every such link: refer to code with a role, such as `` :meth:`.attempt` ``.
+[Code that cannot be loaded](index.md#code-that-cannot-be-loaded) is one problem, and the code is then not checked.
 Without `code_dirs` the code check adds nothing.
 
 The problems in `docspecsite.toml` are given with each setting in [configuration.md](../configuration.md#settings); an unknown component in `[code_components]` is reported by every `check` whose settings are valid, with or without the `code` check.

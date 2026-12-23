@@ -1,6 +1,6 @@
 ---
 title: The build command — scenarios
-summary: Exact cases for the revision a build shows by default, for the source links of changed code in a preview and of a symlinked code directory, for body links whose target is found or not found, for an old version's link to a doc deleted then and added again later, for unknown components in `code_components` in the build, for choosing the renderer that draws the site, and, with the standard renderer, for rebuilds that leave no page stale, for the archive pages it shows every version at its own address and every diff on, for the documentation tool's warnings and for a failure inside that tool.
+summary: Exact cases for `docspecsite build` — which revision and files it shows, what it warns about, and how the choice of renderer changes the site.
 layer: scenarios
 components: [site, code-reference]
 tags: [cli, rendering]
@@ -21,7 +21,7 @@ The first is which [revision](../../behavior/glossary.md) a build shows when no 
 The second is which code pages of such a preview link to their source.
 The third is which link targets count as found, and how a body link (a link in a doc's text) whose target is not found is shown.
 A case pins where an old version's link leads when its target was deleted then and added again later.
-Further cases cover the source links of a path in `code_dirs` that is a symlink, unknown components in the `[code_components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and which [renderer](../../behavior/site.md#renderers) draws the site.
+Further cases cover a symlink inside a code directory, unknown components in the `[code_components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and which [renderer](../../behavior/site.md#renderers) draws the site.
 With the standard renderer, further cases cover rebuilds that leave no page stale, what its [archive pages](../../behavior/site.md#archive-pages) show, the documentation tool's warnings and a failure inside that tool.
 
 ## Building what is checked out
@@ -204,23 +204,22 @@ Feature: Warnings about links for the latest version only
     Then the build gives no warning for that link
 ```
 
-## Source links of a symlinked code directory
+## A symlink inside a code directory
 
-When a code directory is a symlink to a directory inside the repo, the code's files are in the repo at the path of that directory, so the source links use that path ([build.md](../../behavior/commands/build.md#what-the-build-does)).
+The build leaves a symlink inside a code directory out of the code it reads from a revision ([build.md](../../behavior/commands/build.md#what-the-build-does)).
 
 ```gherkin
-Feature: Source links of a symlinked code directory
-  As a reader
-  I want each source link of the code reference to open the file that holds the code
-  So that a symlinked code directory does not lead me to a path the repo host does not show
+Feature: A symlink inside a code directory
+  As a docs author
+  I want a symlink in my code left out with a warning
+  So that I know why its code is not in the code reference
 
-  Scenario: Source links use the path the symlink leads to
-    Given a project with "source_url" set and "code_dirs" set to "src"
-    And "src" is a symlink to the directory "lib/python" in the repo
-    And "lib/python/pkg/__init__.py" holds the package "pkg"
-    And the site is built
-    When I open the code page of "pkg"
-    Then it links each element to its source in "lib/python/pkg/__init__.py" at the built revision
+  Scenario: The build leaves the symlink out and builds the rest
+    Given a project with "code_dirs" set to "src" and the package "src/pkg"
+    And "src/pkg/alias.py" is committed as a symlink to "util.py"
+    When I build the site
+    Then the build gives one warning, which names "src/pkg/alias.py"
+    And the code reference has a page for "pkg.util" and none for "pkg.alias"
 ```
 
 ## Unknown components in code_components

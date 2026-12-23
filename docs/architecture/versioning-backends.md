@@ -10,6 +10,7 @@ tags: [versioning, plugins, git, configuration]
 related:
   - behavior/versioning-backends.md
   - scenarios/versioning-backends.md
+  - behavior/commands/build.md
   - architecture/docs-tooling.md
   - architecture/history.md
   - architecture/decisions/DSS-0005-entry-points-for-backends.md
@@ -50,12 +51,14 @@ Core stays free of `if backend == "none"` branches: what differs between backend
 - [Choosing a backend, `auto` and a backend chosen by name](../behavior/versioning-backends.md#requirements) (DSR-40): [Finding a backend](#finding-a-backend).
 - [The backend named at the start of `build`](../behavior/versioning-backends.md#what-a-project-can-choose): [Start of every command](#start-of-every-command), after step 5.
 - [A checked repo that is a subdirectory of a git work tree](../behavior/commands/index.md#running-a-command): [Start of every command](#start-of-every-command), step 1.
+- [Code that cannot be loaded](../behavior/commands/index.md#code-that-cannot-be-loaded): [Contract](#contract).
 - [Problems in the `[versioning]` settings](../behavior/configuration.md#versioning): [Start of every command](#start-of-every-command), step 3, and [Finding a backend](#finding-a-backend).
 - [`--ref` and `--include-worktree` per backend](../behavior/versioning-backends.md#rules-and-limits): [Start of every command](#start-of-every-command), step 4.
 - [Versions from tags only](../behavior/versioning-backends.md#versions-from-tags-only) (DSR-38): [git backend](#git-backend).
 - [Building without version control](../behavior/versioning-backends.md#requirements) (DSR-41): [none backend](#none-backend).
 - [Link patterns](../behavior/versioning-backends.md#requirements) (DSR-42): [Contract](#contract), [git backend](#git-backend) and [none backend](#none-backend).
 - [A backend with extra software, and a backend from another package](../behavior/versioning-backends.md#rules-and-limits): [Operational notes](#operational-notes).
+- [What the build does](../behavior/commands/build.md#what-the-build-does): [Contract](#contract), [git backend](#git-backend), [none backend](#none-backend) and [Start of every command](#start-of-every-command).
 
 ## Solution strategy
 
@@ -106,14 +109,19 @@ The contract's **history** part in detail: a backend never returns a symlink as 
 
 The contract's **files** part in detail:
 
-- The code directories at the built revision, extracted for griffe, and, when the working tree is read, which code files differ from the built revision.
+- The code directories at the built revision, extracted for griffe.
+  Read from a revision, they come without the symlinks inside them, which are named for the build's warnings.
+  Read from disk, they include what such symlinks lead to ([build.md](../behavior/commands/build.md#what-the-build-does)).
+- The paths in `code_dirs` that are symlinks: read from a revision, they are not extracted but named; read from disk, core's search for packages finds them itself ([code-reference.md](code-reference.md#code-at-the-built-revision)).
+  In both cases core treats the code as [code that cannot be loaded](../behavior/commands/index.md#code-that-cannot-be-loaded).
+- When the working tree is read, which code files differ from the built revision.
 - The non-Markdown files under `docs/` (assets).
 
 An allowed symlink under `docs/` is given as the file it leads to, by the one rule for following a symlink ([history.md](history.md#following-a-symlink)).
 Any other is left out and named, so that the build can give the warning for it ([DSR-39](../behavior/doc-symlinks.md#on-the-site)).
 
 The contract's **repo file paths** part in detail: the files at the built revision and, when the working tree is read, the non-Markdown files under `docs/` there.
-The path of a symlink left out of the files is not among them.
+The path of a symlink under `docs/` that is left out of the files is not among them.
 
 Each **version** carries:
 
@@ -156,7 +164,7 @@ Both classes are public API: their method signatures follow the release rules ([
 **Default revision:** without `--ref` the git backend builds `HEAD`, the checked-out commit, whether or not the working tree is read (`--include-worktree`) ([build.md](../behavior/commands/build.md#what-the-build-does)).
 
 **Symlinks:** the git backend tells a symlink by its tree entry's mode in a revision, and by the file itself in the working tree.
-It looks up a symlink's target in the tree of the built revision, or on disk when the working tree is read, which gives the rules of the [contract](#contract)'s **history** and **files** parts.
+It looks up the target of a symlink under `docs/` in the tree of the built revision, or on disk when the working tree is read, which gives the rules of the [contract](#contract)'s **history** and **files** parts.
 
 **Link patterns:** defaults `{source_url}/blob/{revision}/{path}` and `{source_url}/tree/{revision}/{path}`, with `{revision}` the built commit's full SHA.
 
@@ -168,8 +176,8 @@ It looks up a symlink's target in the tree of the built revision, or on disk whe
   Core renders a versionless doc as it renders the code reference's entry page today: the latest page only, no `/v/` pages, picker, diffs or banner.
 - Content key: a hash of the file's bytes (the hash is the builder's choice), so the cache works as for git.
 - Files: the `code_dirs` directories and the non-Markdown files under `docs/` from disk (as `--include-worktree` reads them today), leaving out names starting with `.`.
-  A symlink there is followed on disk as the [contract](#contract)'s **files** part says.
-- Repo file paths: the files on disk under the checked repo, without the symlinks left out of the files.
+  Symlinks under `docs/` and inside a code directory are given as the [contract](#contract)'s **files** part says.
+- Repo file paths: the files on disk under the checked repo, without the symlinks under `docs/` that are left out of the files.
 - Link patterns: none by default; `[versioning.none]` may set patterns, and one with `{revision}` is a settings problem.
 
 ## Runtime

@@ -22,6 +22,7 @@ related:
   - architecture/docs-tooling.md
   - architecture/site/index.md
   - architecture/history.md
+  - architecture/versioning-backends.md
 ---
 
 # The build command
@@ -80,7 +81,6 @@ A code-only build (`--parts code`):
 - links a file of the docs part (such as an image a doc uses) on the repository host, as a repo file outside `docs/` is linked.
 
 Code reference pages link each element to its source file at the built revision (with git, the built commit), through the `source_url` setting ([configuration.md](../configuration.md#settings)); for pages built with `--include-worktree`, see that option above.
-For a path in `code_dirs` that is a symlink to a directory inside the repo, the links use the path of the directory it leads to, since that is where the file is in the repo.
 Without `source_url`, a link pattern that uses `{source_url}` gives no link: code reference pages have no source links and body links to repo files are plain text, and `build` warns once about the missing setting.
 When `code_dirs` is set, it warns at the start of the build, and only when the `code` part is built.
 When `code_dirs` is not set, it warns at the first repo link it turns into plain text in the latest version of a doc, naming that version and link; links in older versions become plain text without a warning.
@@ -117,19 +117,16 @@ Such a file is:
 - with `--include-worktree`, also a file under `docs/` in the working tree that is not a Markdown file (so a doc template that is not committed yet is not found: it is not a doc, and the site does not copy it);
 - with `none`, a file on disk.
 
-A symlink or other file that the build leaves out is not found, so a link to it shows the marker.
+A symlink or other file under `docs/` that the build leaves out is not found, so a link to it shows the marker.
 
-Code that cannot be loaded (a package that is not valid Python or UTF-8, a package name found in more than one code directory) is a warning that says the code cannot be loaded and why, and the code reference is then built without modules.
-Other input the build cannot use, such as a package directory whose name Python cannot import, is one warning each, and the build leaves it out ([Input that cannot be used](index.md#input-that-cannot-be-used)).
+[Code that cannot be loaded](index.md#code-that-cannot-be-loaded) is one warning, and the code reference is then built without modules.
+Other input the build cannot use, such as a file name that is not valid UTF-8, is one warning each, and the build leaves it out ([Input that cannot be used](index.md#input-that-cannot-be-used)).
 
-The code read from a ref is the files exactly as they are committed: git's export settings for archives (`export-ignore`, `export-subst` in `.gitattributes`) change nothing in it.
+The code read from a ref is the files exactly as they are committed.
 When the `code` part is built, an unknown component in `[code_components]` is a warning on `docspecsite.toml`, which names the key and the unknown component and says that it is ignored, and the code pages leave that component out.
 
-Symlinks in the code are read as follows:
-
-- A symlink in a code directory that points to an absolute path or out of the code directories is left out of the code read from the ref, with a warning naming it.
-- A path in `code_dirs` that is a symlink is followed within the built revision: the files of the directory it leads to are read as that code directory.
-- A path in `code_dirs` that leads to an absolute path, out of the repo or to nothing is left out with a warning naming it, as a symlinked image under `docs/` is, and one that leads to a file is left out with a warning too ([Input that cannot be used](index.md#input-that-cannot-be-used)).
+A symlink inside a code directory, whatever it leads to, is left out of the code read from a ref, with one warning that names it.
+Code read from disk, by the check, with `--include-worktree` or with `none`, includes what such a symlink leads to.
 
 The last line counts the pages built, of them those the renderer drew in this build and those it took from its cache, and, apart from them, the pages that failed (left out of the site).
 With the `sphinx` renderer, the pages counted are the doc, version, diff, index and code pages, not the search page or the other pages and files the documentation tool adds on its own.

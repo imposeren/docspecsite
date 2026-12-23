@@ -113,7 +113,7 @@ A doc without a front-matter block, which a layer or doc kind with `front_matter
 It has no fields, so it is on no tag page, component page or status board, and not in `llms.txt`.
 `list` leaves it out too ([list.md](commands/list.md#options-and-output)).
 What a reader of the docs sees differently is the page around an older version or a diff: the `sphinx` renderer shows those on [archive pages](#archive-pages).
-The differences on code pages are in [code-reference.md](code-reference.md#requirements) (DSR-34, how a role reads) and in its [Docstrings](code-reference.md#docstrings) section.
+The code pages of the `internal` renderer differ in details from [code-reference.md](code-reference.md), as [its architecture doc](../architecture/site/internal.md#code-reference-pages) says.
 
 The `sphinx` renderer also differs in these ways:
 

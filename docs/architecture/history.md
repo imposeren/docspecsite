@@ -70,7 +70,7 @@ With git commits mode the position is the commit's place in the first-parent lis
 - A link written while B's path was deleted leads to B's version from before the delete, since the deleting commit is no version of B.
 - A body link whose target is not found gets the marker that its target is not found, by the rules and the found targets of [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does); the build cannot tell a deleted doc from a typo or a missing image, so there is one marker.
 - `SiteBuilder` puts the found repo file paths together and gives them to the `Resolver` (`docspecsite.urls`): the files of the built revision's tree and, with `--include-worktree`, the non-Markdown files under `docs/` that git sees in the working tree, both read by `Git`.
-  The paths of symlinks and other files left out of the site are not among them ([site/index.md](site/index.md#output-layout)).
+  The paths of symlinks and other files under `docs/` left out of the site are not among them ([site/index.md](site/index.md#output-layout)).
 - The `Resolver` gives the marker in every version, and the warning only for the latest version of the linking doc.
 
 ### Working copy
@@ -106,11 +106,10 @@ A `docs/` directory that is itself a symlink is outside this design.
 
 One rule in `docspecsite.symlinks` follows a symlink, as [behavior/doc-symlinks.md](../behavior/doc-symlinks.md#how-a-symlink-is-followed) says, and gives the file or directory at the end of its chain, or nothing.
 It never reads outside the repo.
-Three parts use it:
+Two parts use it:
 
 - `check` uses it to tell whether a symlink under `docs/` is allowed ([DSR-39](../behavior/doc-symlinks.md#requirements));
-- `SiteBuilder` copies the file it gives, and leaves out, with a warning, each symlink that is not allowed where the build looks its target up ([site/index.md](site/index.md#output-layout));
-- the reading of the code directories takes the directory it gives for a path in `code_dirs` ([code-reference.md](code-reference.md#code-at-the-built-revision)).
+- `SiteBuilder` copies the file it gives, and leaves out, with a warning, each symlink that is not allowed where the build looks its target up ([site/index.md](site/index.md#output-layout)).
 
 ## See also
 

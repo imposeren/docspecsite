@@ -19,11 +19,11 @@ Each limit below is a deliberate choice; changing one starts from a new spec.
 
 ## Text that is not UTF-8
 
-File names and file contents that are not valid UTF-8 are handled only in the cases [Input that cannot be used](commands/index.md#input-that-cannot-be-used) lists.
+File names and file contents that are not valid UTF-8 are handled only in the cases that [Input that cannot be used](commands/index.md#input-that-cannot-be-used) and [Code that cannot be loaded](commands/index.md#code-that-cannot-be-loaded) list.
 Anywhere else, such input is not supported: a command may leave the thing out without a word, warn, or stop.
 Known cases:
 
-- A Python source file that is not valid UTF-8: its code is not loaded, and `build` warns that it cannot load the code.
+- A Python source file that is not valid UTF-8, other than an `__init__.py`: it gets no page, and `build` warns about it, naming the file ([DSR-18](code-reference.md#requirements)).
 
 ## Other limits
 

@@ -1,6 +1,6 @@
 ---
 title: Commands
-summary: What the docspecsite commands share — the repo they work on, the start-up errors, the command table, input they cannot use and output into a pipe that closes early — with a doc for each of `check`, `list`, `backlinks` and `build`.
+summary: What the docspecsite commands share, such as the repo they work on and input they cannot use, with a doc for each of `check`, `list`, `backlinks` and `build`.
 layer: behavior
 status: [implemented, changed]
 milestone: first-release
@@ -24,7 +24,7 @@ related:
 # Commands
 
 docspecsite is used through one command line with four commands: `check` validates the docs, `list` and `backlinks` answer queries about them, and `build` renders the site.
-This doc gives what the commands share: how they are run, the list of commands, input that cannot be used and output into a pipe that closes early.
+This doc gives what the commands share: how they are run, the list of commands, input that cannot be used, code that cannot be loaded and output into a pipe that closes early.
 Each command's options, output and exit codes are in a doc of its own.
 
 ## Running a command
@@ -63,11 +63,6 @@ The build's warning also says that the thing is left out.
 
 The known cases, each with what its reason says:
 
-- A package directory directly inside a code directory whose name Python cannot import (letters, digits and underscores, not starting with a digit, not a reserved word such as `class`), such as `src/a.b`: the directory's name is not a valid Python package name.
-  Only these top-level names are checked; subpackages are loaded as the code reference's reader handles them.
-  With no valid package left, the code reference has no modules.
-- A path in `code_dirs` that is a symlink pointing to a file instead of a directory: the symlink leads to a file, not a directory.
-  That path is left out.
 - A link with nothing after `code:`, such as `[see](code:)`, in a doc's text: the `code:` link has no target.
   It is shown as its text, with no link and no marker.
   `build` warns about it only for the doc's latest version, as for an unresolvable link.
@@ -77,6 +72,22 @@ The known cases, each with what its reason says:
   Wherever such a name is printed, each byte that is not UTF-8 shows as `\x` and two hex digits, such as `docs/guides/caf\xe9.md`.
   Outside `docs/`, such as in the code, a file is read under its name as it is.
 - A commit subject that is not valid UTF-8: shown with `�` in place of each invalid byte sequence, with no problem or warning.
+
+## Code that cannot be loaded
+
+> **Changed, not built yet.** A package directory with an invalid name is still left out while the rest of the code is loaded, and a path in `code_dirs` that is a symlink is still followed.
+
+In the cases below, none of the project's code is loaded.
+One message says that the code cannot be loaded and names the first cause found:
+
+- a package directly inside a code directory whose own `__init__.py` is not valid Python or not valid UTF-8 ([limits.md](../limits.md#text-that-is-not-utf-8));
+- a package name found in more than one code directory: the message names the package and its directories;
+- a package directory directly inside a code directory whose name is not a valid Python package name, such as `src/a.b`: the message names the directory;
+- a package directly inside a code directory whose `__init__.py` makes it a namespace package with the one-line form `__import__("pkgutil").extend_path(…)` or `__import__("pkg_resources").declare_namespace(…)`: the message names the package;
+- a path in `code_dirs` that is a symlink or lies below one, whatever the symlink leads to, also with `--include-worktree`: the message names the path and says that it leads through a symlink and that `code_dirs` must name the real directory.
+  Below a symlink, a build from a ref finds no code and gives no message.
+
+The message is a problem in [`check`](check.md#what-the-check-reports) and a warning in [`build`](build.md#what-the-build-does).
 
 ## Output into a pipe that closes early
 
@@ -91,4 +102,4 @@ When the program that reads the output of `list` or `backlinks` stops reading ea
 
 ## See also
 
-- [Scenarios](../../scenarios/commands/index.md) — exact cases for input that cannot be used and output into a pipe that closes early.
+- [Scenarios](../../scenarios/commands/index.md) — exact cases for what the commands share.

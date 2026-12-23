@@ -40,7 +40,7 @@ Documentation terms (ADR, layer, status…) are in [meta/glossary.md](../meta/gl
 - **Pyrefly**: fast Python type checker from Meta; checks type hints without running the code.
 - **pytest**: Python test runner.
 - **pytest-xdist**: pytest plugin that spreads the tests over several worker processes; `-n auto` starts one per CPU core, `-n 0` runs them in one process.
-- **Python domain**: Sphinx's part for Python objects, which records each documented object with its kind and resolves roles such as `` :class:`.Name` `` to them by the rules of [DSR-34](../behavior/code-reference.md#requirements) ([code-reference.md](code-reference.md#code-reference-of-the-sphinx-renderer)).
+- **Python domain**: Sphinx's part for Python objects, which records each documented object with its kind and resolves roles such as `` :class:`.Name` `` to them ([code-reference.md](code-reference.md#code-reference-of-the-sphinx-renderer)).
 - **reStructuredText**: the markup format of docutils and Sphinx, with directives (`.. note::`) for blocks and roles (`` :meth:`…` ``) for inline references; sphinx-autoapi writes its code pages in it, while docspecsite's docs and docstrings are Markdown.
 - **Ruff**: fast Python linter and formatter (replaces flake8, isort, black).
 - **SemVer**: semantic versioning, versions `MAJOR.MINOR.PATCH`, where MAJOR marks incompatible changes, MINOR new features, PATCH fixes.

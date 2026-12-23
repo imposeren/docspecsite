@@ -83,7 +83,7 @@ flowchart LR
 ```
 
 The front is `SiteBuilder` in `docspecsite.build`.
-It reads the settings, picks the versioning backend, resolves the ref, loads the docs, the history, the code at the ref (with the symlink rules and the warnings of docspecsite's code layer for code that cannot be loaded and for package names) and the parts, follows the symlinks under `docs/` and in the code directories, leaves out doc versions that are not valid UTF-8, gathers the non-Markdown files under `docs/` to copy, and passes all of it to the renderer as one prepared input.
+It reads the settings, picks the versioning backend, resolves the ref, loads the docs, the history, the code at the ref (with the warnings of docspecsite's code layer for code that cannot be loaded) and the parts, follows the symlinks under `docs/`, leaves out doc versions that are not valid UTF-8, gathers the non-Markdown files under `docs/` to copy, and passes all of it to the renderer as one prepared input.
 It keeps an error local to its page, and with `--strict` turns every build warning into an error, for both renderers: the front hands the renderer its page guard in the prepared input, which also tells whether the build is strict, and a renderer makes each page it writes itself through it, so the guard records the per-page errors and the failed pages.
 A failure inside Sphinx fails the whole build ([Errors and warnings](sphinx.md#errors-and-warnings)).
 The renderer returns a `RenderedSite`: the site's files, each an output path with the file that holds it (one staged for this build, or a working-tree file under `docs/` that is copied as it is), which of them are pages, and the counts.

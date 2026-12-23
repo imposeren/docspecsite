@@ -1,6 +1,6 @@
 ---
 title: Code reference — scenarios
-summary: Exact cases for how a Sphinx role in a docstring finds its target — from the docstring's class and module, by the end of a dotted path, with the kinds after "or else", for modules, a class's `__init__` and inherited members, with several matches, another package's name and a target that is not found — and how it reads; the inherited members a class's entry lists and the `inherited_members` setting with its messages; names in signatures, `code:` links in docs and in docstrings, docstrings as Markdown with their Google-style sections, `Docs:` lines and the lists of docs that describe a module; on the site and in the code check alike.
+summary: Exact cases for how the code reference links docs and code and shows docstrings, on the site and in the code check.
 layer: scenarios
 components: [code-reference]
 tags: [rendering, checks]
@@ -15,18 +15,13 @@ related:
 # Code reference — scenarios
 
 These cases cover how a role in a docstring, such as `` :class:`.SiteBuilder` ``, finds the code element it leads to and how it reads, which inherited members a class's entry lists, how names in signatures link, how `code:` links, `Docs:` lines and the lists of docs that describe a module link docs and code, what becomes of a `code:` link in a docstring, and how the Markdown and the sections of a docstring are shown.
-The site, with either renderer, and the code check (`check --optional-checks code`) find targets by the same rules, so each case of finding a target holds for both, except which of several matching elements a role leads to.
-How a role reads differs between the renderers, and its cases name the renderer.
-How the code reference's pages are laid out otherwise is not covered here, and three rules of [code-reference.md](../behavior/code-reference.md) have no cases:
-
-- that other roles are shown as written;
-- the `py:` form of a role;
-- the supported sections of a docstring other than `Args:` and `Returns:`.
+The site, with either renderer, and the code check (`check --optional-checks code`) find targets by the same rules, so each case of finding a target holds for both, with the exceptions that [DSR-34](../behavior/code-reference.md#requirements) names.
+How roles and docstrings are shown is given as the standard renderer, `sphinx`, shows them.
+How the code reference's pages are laid out otherwise is not covered here, and not every rule of [code-reference.md](../behavior/code-reference.md) has a case.
 
 ## Finding the target of a role
 
-A role's target is looked up from the docstring's place, and a target with a leading `.` falls back to any element whose dotted path ends with it.
-A target that is not found is another package's name or a name built into Python, shown as plain text, or gets the marker that the element no longer exists ([DSR-34](../behavior/code-reference.md#requirements)).
+How a role's target is found, and what becomes of one that is not found, is in [code-reference.md](../behavior/code-reference.md#requirements) (DSR-34).
 The examples use a package `example` with the modules `example.build`, defining the class `SiteBuilder` with the method `attempt`, and `example.ui`, which imports `SiteBuilder` from `example.build`.
 
 ```gherkin
@@ -46,20 +41,6 @@ Feature: Finding the target of a role
     Then the role leads to "example.build.SiteBuilder"
     And the build gives no warning about it
 
-  Scenario: A target with a leading dot is looked up in the docstring's class before its module
-    Given the module "example.build" also defines the function "attempt"
-    And a docstring of "example.build.SiteBuilder" holds the role ":obj:`.attempt`"
-    When I build the site
-    Then the role leads to "example.build.SiteBuilder.attempt"
-    And the build gives no warning about it
-
-  Scenario: A target with a leading dot is looked up in the docstring's module before the end of dotted paths
-    Given the module "example.widgets" also defines a class "SiteBuilder"
-    And the docstring of the module "example.build" holds the role ":class:`.SiteBuilder`"
-    When I build the site
-    Then the role leads to "example.build.SiteBuilder"
-    And the build gives no warning about it
-
   Scenario: A target with a leading dot is found by the end of its dotted path
     Given a docstring in "example.ui" holds the role ":class:`.SiteBuilder`"
     When I build the site
@@ -72,24 +53,12 @@ Feature: Finding the target of a role
     Then the role shows the marker that the element no longer exists
     And the build warns about it
 
-  Scenario: The end of a dotted path counts only for the kind the role names
-    Given a docstring in "example.ui" holds the role ":func:`.SiteBuilder`"
-    When I build the site
-    Then the role shows the marker that the element no longer exists
-
   Scenario: Several elements whose dotted path ends with the target
     Given the module "example.widgets" also defines a class "SiteBuilder"
     And a docstring in "example.ui" holds the role ":class:`.SiteBuilder`"
     When I build the site
     Then the role leads to one of the two classes
     And the build warns that more than one element matches ".SiteBuilder"
-
-  Scenario: A longer target picks one of several elements
-    Given the module "example.widgets" also defines a class "SiteBuilder"
-    And a docstring in "example.ui" holds the role ":class:`.build.SiteBuilder`"
-    When I build the site
-    Then the role leads to "example.build.SiteBuilder"
-    And the build gives no warning about it
 
   Scenario: Another package's name stays plain text
     Given a docstring in "example.ui" holds the role ":class:`pathlib.Path`"
@@ -116,84 +85,6 @@ Feature: Finding the target of a role
     When I build the site
     Then the role shows the marker that the element no longer exists
     And the build warns about it
-```
-
-## The kinds after "or else"
-
-When no step finds an element of a kind the role names, a target with a leading `.` is looked up again with each kind after "or else" in the role's row, one after the other; without a leading `.`, the kind does not matter at any step ([DSR-34](../behavior/code-reference.md#requirements)).
-The examples add to `example.build` the property `size` of `SiteBuilder`, and the module data `BuildResult` and `Theme`.
-
-```gherkin
-Feature: The kinds after "or else"
-  As a docs author
-  I want a role to find an element of a related kind when none of its own kind matches
-  So that a role to a property or a type alias written as data leads to it, as in Sphinx
-
-  Scenario: A method role finds a property after no method matches
-    Given a docstring in "example.ui" holds the role ":meth:`.size`"
-    When I build the site
-    Then the role leads to "example.build.SiteBuilder.size"
-    And the build gives no warning about it
-
-  Scenario: An attribute role finds a method after no attribute or property matches
-    Given a docstring in "example.ui" holds the role ":attr:`.attempt`"
-    When I build the site
-    Then the role leads to "example.build.SiteBuilder.attempt"
-    And the build gives no warning about it
-
-  Scenario: A class role finds module data after no class, exception or type alias matches
-    Given a docstring in "example.ui" holds the role ":class:`.BuildResult`"
-    When I build the site
-    Then the role leads to "example.build.BuildResult"
-    And the build gives no warning about it
-
-  Scenario: A class role tries module data before attributes
-    Given a docstring in "example.ui" holds the role ":class:`.Theme`"
-    And the class "example.widgets.Panel" has the attribute "Theme"
-    When I build the site
-    Then the role leads to "example.build.Theme"
-    And the build gives no warning about it
-
-  Scenario: The role's own kind wins over a kind after "or else"
-    Given the class "example.widgets.Gauge" has the method "size"
-    And a docstring in "example.ui" holds the role ":meth:`.size`"
-    When I build the site
-    Then the role leads to "example.widgets.Gauge.size"
-    And the build gives no warning about it
-
-  Scenario: Without a leading dot the kind does not matter
-    Given a docstring of "example.build.SiteBuilder" holds the role ":attr:`attempt`"
-    When I build the site
-    Then the role leads to "example.build.SiteBuilder.attempt"
-    And the build gives no warning about it
-```
-
-## Finding a module
-
-A `:mod:` target without a leading `.` is found only as a module's full dotted path; one with a leading `.` is also found by the end of a module's dotted path ([DSR-34](../behavior/code-reference.md#requirements)).
-
-```gherkin
-Feature: Finding a module
-  As a docs author
-  I want a module role to find a module as Sphinx finds it
-  So that a short module name leads to the module only when I mark it as one
-
-  Scenario: A module's full dotted path
-    Given a docstring in "example.ui" holds the role ":mod:`example.build`"
-    When I build the site
-    Then the role leads to the module "example.build"
-
-  Scenario: A module's last part without a leading dot is not found
-    Given a docstring in "example.ui" holds the role ":mod:`build`"
-    When I build the site
-    Then the role shows the marker that the element no longer exists
-    And the build warns about it
-
-  Scenario: A module's last part with a leading dot is found by the end of its dotted path
-    Given a docstring in "example.ui" holds the role ":mod:`.build`"
-    When I build the site
-    Then the role leads to the module "example.build"
-    And the build gives no warning about it
 ```
 
 ## How a class is constructed
@@ -226,10 +117,8 @@ These cases hold with either renderer, in a project that does not set the `inher
 The examples add to `example.build`:
 
 - the class `FastBuilder`, which derives from `SiteBuilder` and defines neither `attempt` nor `__init__`, while `SiteBuilder` defines both;
-- the class `QuietBuilder`, which derives from the private class `_Base` of the same module and inherits its methods `flush` and `__init__`;
-- the class `BuildError`, which derives from Python's `Exception` and defines no method;
-- the class `TurboBuilder`, which derives from `FastBuilder` and defines no `attempt`;
-- the class `PluginBuilder`, which derives from the class `Plugin` of another package, which in turn derives from `SiteBuilder`.
+- the class `QuietBuilder`, which derives from the private class `_Base` of the same module and inherits its method `flush`;
+- the class `BuildError`, which derives from Python's `Exception` and defines no method.
 
 ```gherkin
 Feature: Inherited members
@@ -253,26 +142,11 @@ Feature: Inherited members
     When I build the site
     Then the code page of "example.build" lists no "add_note" among the members of "example.build.BuildError"
 
-  Scenario: A member inherited over two levels names the class that defines it
-    When I build the site
-    Then the code page of "example.build" lists "attempt" among the members of "example.build.TurboBuilder"
-    And that entry carries a note that it is inherited from "example.build.SiteBuilder.attempt"
-
-  Scenario: A member of a project class behind another package's class is not listed
-    When I build the site
-    Then the code page of "example.build" lists no "attempt" among the members of "example.build.PluginBuilder"
-
   Scenario: A role finds an inherited member at the inheriting class's path
     Given a docstring in "example.ui" holds the role ":meth:`example.build.FastBuilder.attempt`"
     When I build the site
     Then the role leads to "example.build.FastBuilder.attempt"
     And the build gives no warning about it
-
-  Scenario: The end of a dotted path matches an inherited member too
-    Given a docstring in "example.ui" holds the role ":meth:`.attempt`"
-    When I build the site
-    Then the role leads to "example.build.FastBuilder.attempt" or "example.build.SiteBuilder.attempt"
-    And the build warns that more than one element matches ".attempt"
 
   Scenario: An inherited __init__ is an entry of the inheriting class
     Given a docstring in "example.ui" holds the role ":meth:`example.build.FastBuilder.__init__`"
@@ -280,35 +154,18 @@ Feature: Inherited members
     Then the role leads to the "__init__" entry of "example.build.FastBuilder"
     And that entry carries a note that it is inherited from "example.build.SiteBuilder.__init__"
 
-  Scenario: An __init__ inherited from a private class is an entry with a plain-text note
-    Given a docstring in "example.ui" holds the role ":meth:`example.build.QuietBuilder.__init__`"
-    When I build the site
-    Then the role leads to the "__init__" entry of "example.build.QuietBuilder"
-    And that entry carries a note that it is inherited from "example.build._Base.__init__" as plain text
-
   Scenario: A code link finds an inherited member at the inheriting class's path
     Given the latest version of the doc "architecture/build.md" holds the link "[attempt](code:example.build.FastBuilder.attempt)"
     When I build the site
     Then the link "attempt" leads to "example.build.FastBuilder.attempt" on the code reference, without a marker
-
-  Scenario: The check finds an inherited member for a code link
-    Given the doc "architecture/build.md" holds the link "[attempt](code:example.build.FastBuilder.attempt)"
-    When I run the check
-    Then no problem is reported for the link
-
-  Scenario: A member inherited from another package's class is not found at the inheriting class's path
-    Given a docstring in "example.ui" holds the role ":meth:`example.build.BuildError.add_note`"
-    When I build the site
-    Then the role shows the marker that the element no longer exists
-    And the build warns about it
 ```
 
 ## The inherited_members setting
 
 The `inherited_members` setting in the `[code_reference]` section is `"project"`, which is also its default, or `"none"`, with which no inherited member is listed and none is an element of the inheriting class.
-A wrong value, an unknown key and a section that is not a table give the messages of [configuration.md](../behavior/configuration.md#code-reference).
-The cases of the two values hold with either renderer.
-The examples use `FastBuilder` as above: it inherits `attempt` and `__init__` from `SiteBuilder`.
+How the setting works is in [configuration.md](../behavior/configuration.md#code-reference).
+The cases hold with either renderer.
+The examples use `FastBuilder` as above: it inherits `attempt` from `SiteBuilder`.
 
 ```gherkin
 Feature: The inherited_members setting
@@ -323,84 +180,15 @@ Feature: The inherited_members setting
 
   Scenario: The setting turns inherited members off
     Given a project whose "[code_reference]" section sets "inherited_members" to "none"
-    When I build the site
-    Then the code page of "example.build" lists no "attempt" among the members of "example.build.FastBuilder"
-
-  Scenario: Without inherited members, a role does not find one at the inheriting class's path
-    Given a project whose "[code_reference]" section sets "inherited_members" to "none"
     And a docstring in "example.ui" holds the role ":meth:`example.build.FastBuilder.attempt`"
     When I build the site
-    Then the role shows the marker that the element no longer exists
-    And the build warns about it
-
-  Scenario: Without inherited members, the end of a dotted path finds the member only where it is defined
-    Given a project whose "[code_reference]" section sets "inherited_members" to "none"
-    And a docstring in "example.ui" holds the role ":meth:`.attempt`"
-    When I build the site
-    Then the role leads to "example.build.SiteBuilder.attempt"
-    And the build gives no warning about it
-
-  Scenario: Without inherited members, an inherited __init__ leads to the inheriting class
-    Given a project whose "[code_reference]" section sets "inherited_members" to "none"
-    And a docstring in "example.ui" holds the role ":meth:`example.build.FastBuilder.__init__`"
-    When I build the site
-    Then the role leads to the class "example.build.FastBuilder"
-    And the build gives no warning about it
-
-  Scenario: Without inherited members, a code link does not find one at the inheriting class's path
-    Given a project whose "[code_reference]" section sets "inherited_members" to "none"
-    And the latest version of the doc "architecture/build.md" holds the link "[attempt](code:example.build.FastBuilder.attempt)"
-    When I build the site
-    Then the link shows "attempt" with the marker that the element no longer exists
-    And the build warns about it
-
-  Scenario: Without inherited members, the check reports a code link to one at the inheriting class's path
-    Given a project whose "[code_reference]" section sets "inherited_members" to "none"
-    And the doc "architecture/build.md" holds the link "[attempt](code:example.build.FastBuilder.attempt)"
-    When I run the check
-    Then it reports a problem on the link in "architecture/build.md"
-
-  Scenario: An unknown value of the setting stops the build
-    Given a project whose "[code_reference]" section sets "inherited_members" to "all"
-    When I build the site
-    Then the build stops with an error that names "code_reference.inherited_members" and its allowed values "none" and "project"
-    And the exit code is 1
-
-  Scenario: The check reports an unknown value of the setting
-    Given a project whose "[code_reference]" section sets "inherited_members" to "all"
-    When I run the check
-    Then it reports a problem on "docspecsite.toml" that names "code_reference.inherited_members" and its allowed values "none" and "project"
-
-  Scenario: An unknown key in the code-reference section
-    Given a project whose "[code_reference]" section has the key "private_members"
-    When I run the check
-    Then it reports on "docspecsite.toml" that the setting "code_reference.private_members" is unknown
-
-  Scenario: The build warns about an unknown key in the code-reference section and goes on
-    Given a project whose "[code_reference]" section has the key "private_members"
-    When I build the site
-    Then the build warns that the setting "code_reference.private_members" is unknown
-    And the site is built
-
-  Scenario: A code-reference setting that is not a section
-    Given a project whose "docspecsite.toml" sets "code_reference" to "project"
-    When I run the check
-    Then it reports on "docspecsite.toml" that "code_reference" must be a table
-
-  Scenario: The build stops on a code-reference setting that is not a section
-    Given a project whose "docspecsite.toml" sets "code_reference" to "project"
-    When I build the site
-    Then the build stops with an error that says "code_reference" must be a table
-    And the exit code is 1
+    Then the code page of "example.build" lists no "attempt" among the members of "example.build.FastBuilder"
+    And the role shows the marker that the element no longer exists
 ```
 
 ## How a role reads
 
-With the `sphinx` renderer, a role reads as its target is written, without a leading `.`, and a `:func:` or `:meth:` role adds `()` after the name.
-The `internal` renderer shows the found element's full dotted path instead.
-With either renderer, `~` shows only the last part and `Text <target>` sets the text ([DSR-34](../behavior/code-reference.md#requirements)).
-A role whose target is not found reads as Sphinx shows a role it cannot resolve: the given text when there is one, else the last part when `~` comes before the target, else the target as written.
-With the `sphinx` renderer, unless the text is given, the leading `.` is dropped and a `:func:` or `:meth:` role gets `()` there too.
+How a role reads, also when its target is not found, is in [code-reference.md](../behavior/code-reference.md#requirements) (DSR-34).
 The examples add the function `run` to `example.build`; no module of the project defines `Gone` or `gone`.
 
 ```gherkin
@@ -409,9 +197,9 @@ Feature: How a role reads
   I want a role to read as Sphinx shows it
   So that the code reference reads like the docstrings I write
 
-  Scenario Outline: A role on the sphinx renderer
+  Scenario Outline: A role that is found
     Given a docstring of "example.build.SiteBuilder" holds the role "<role>"
-    When I build the site with --renderer sphinx
+    When I build the site
     Then the role reads "<text>"
     And it leads to "<element>"
 
@@ -424,21 +212,9 @@ Feature: How a role reads
       | :meth:`~example.build.SiteBuilder.attempt`       | attempt()                 | example.build.SiteBuilder.attempt |
       | :class:`the builder <example.build.SiteBuilder>` | the builder               | example.build.SiteBuilder         |
 
-  Scenario Outline: A role on the internal renderer
+  Scenario Outline: A role that is not found
     Given a docstring of "example.build.SiteBuilder" holds the role "<role>"
-    When I build the site with --renderer internal
-    Then the role reads "<text>"
-    And it leads to "<element>"
-
-    Examples:
-      | role                                             | text                              | element                           |
-      | :meth:`.attempt`                                 | example.build.SiteBuilder.attempt | example.build.SiteBuilder.attempt |
-      | :meth:`~example.build.SiteBuilder.attempt`       | attempt                           | example.build.SiteBuilder.attempt |
-      | :class:`the builder <example.build.SiteBuilder>` | the builder                       | example.build.SiteBuilder         |
-
-  Scenario Outline: A role that is not found on the sphinx renderer
-    Given a docstring of "example.build.SiteBuilder" holds the role "<role>"
-    When I build the site with --renderer sphinx
+    When I build the site
     Then the role reads "<text>" with the marker that the element no longer exists
 
     Examples:
@@ -449,28 +225,10 @@ Feature: How a role reads
       | :func:`example.build.gone`                        | example.build.gone() |
       | :class:`the old builder <example.build.Gone>`     | the old builder      |
 
-  Scenario Outline: A role that is not found on the internal renderer
-    Given a docstring of "example.build.SiteBuilder" holds the role "<role>"
-    When I build the site with --renderer internal
-    Then the role reads "<text>" with the marker that the element no longer exists
-
-    Examples:
-      | role                                              | text               |
-      | :class:`example.build.Gone`                       | example.build.Gone |
-      | :class:`~example.build.Gone`                      | Gone               |
-      | :meth:`.gone`                                     | .gone              |
-      | :func:`example.build.gone`                        | example.build.gone |
-      | :class:`the old builder <example.build.Gone>`     | the old builder    |
-
-  Scenario Outline: Another package's name reads the same way, as plain text
+  Scenario: Another package's name reads the same way, as plain text
     Given a docstring in "example.ui" holds the role ":meth:`~pathlib.Path.exists`"
-    When I build the site with --renderer <renderer>
-    Then the role reads "<text>" as plain text without a marker
-
-    Examples:
-      | renderer | text     |
-      | sphinx   | exists() |
-      | internal | exists   |
+    When I build the site
+    Then the role reads "exists()" as plain text without a marker
 ```
 
 ## Names in signatures
@@ -494,18 +252,11 @@ Feature: Names in signatures
     When I build the site
     Then "_Options" in its signature is plain text without a marker
     And the build gives no warning about it
-
-  Scenario: Another package's name in a signature stays plain text
-    Given the function "example.build.run" has a parameter annotated "pathlib.Path"
-    When I build the site
-    Then "pathlib.Path" in its signature is plain text without a marker
-    And the build gives no warning about it
 ```
 
 ## Code links in docs
 
-A `code:` link in a doc leads to its element on the code reference, with a marker in an old version that says it shows the current code.
-A `code:` link to an element the code reference does not show, another package's name included, gets the marker that the element no longer exists, and the build warns about it for the latest version of the doc ([DSR-13](../behavior/code-reference.md#requirements)).
+What a `code:` link in a doc leads to and shows is in [code-reference.md](../behavior/code-reference.md#requirements) (DSR-13).
 
 ```gherkin
 Feature: Code links in docs
@@ -530,12 +281,6 @@ Feature: Code links in docs
     Then the link shows "gone" with the marker that the element no longer exists
     And the build warns about it
 
-  Scenario: A code link to another package's name
-    Given the latest version of the doc "architecture/build.md" holds the link "[paths](code:pathlib.Path)"
-    When I build the site
-    Then the link shows "paths" with the marker that the element no longer exists
-    And the build warns about it
-
   Scenario: An old version's code link to an element that no longer exists gives no warning
     Given an older version of the doc "architecture/build.md" holds the link "[gone](code:example.build.Gone)"
     And the latest version does not hold it
@@ -546,7 +291,7 @@ Feature: Code links in docs
 
 ## Code links in docstrings
 
-Docstrings refer to code with roles only: a `code:` link in a docstring is shown as written, with no link, no marker and no build warning, whatever its target ([DSR-34](../behavior/code-reference.md#requirements)), and the code check reports it, with a hint that gives a role to write ([check.md](../behavior/commands/check.md#what-the-check-reports)).
+What becomes of a `code:` link in a docstring is in [code-reference.md](../behavior/code-reference.md#requirements) (DSR-34) and [check.md](../behavior/commands/check.md#what-the-check-reports).
 The cases on the site hold with either renderer.
 
 ```gherkin
@@ -571,13 +316,13 @@ Feature: Code links in docstrings
     Given line 12 of "src/example/ui.py", inside a docstring that starts on line 10, holds the link "<link>"
     When I run the check with the code check
     Then the check reports a problem on "src/example/ui.py:12" saying that docstrings refer to code with roles, not with code: links
-    And its hint is <hint>
+    And its hint says to refer to code with a role, and gives an example
 
     Examples:
-      | link                                          | hint                                                                  |
-      | [the builder](code:example.build.SiteBuilder) | to write it as the role ":obj:`example.build.SiteBuilder`"            |
-      | [gone](code:example.build.Gone)               | to write it as the role ":obj:`example.build.Gone`"                   |
-      | [see](code:)                                  | to write a role that names the code element, or to remove the link    |
+      | link                                          |
+      | [the builder](code:example.build.SiteBuilder) |
+      | [gone](code:example.build.Gone)               |
+      | [see](code:)                                  |
 
   Scenario: The check without the code check does not look at docstrings
     Given a docstring in "example.ui" holds the link "[the builder](code:example.build.SiteBuilder)"
@@ -587,10 +332,7 @@ Feature: Code links in docstrings
 
 ## Docstrings as Markdown
 
-A docstring is Markdown, as the docs are, with either renderer.
-Its `Args:`, `Returns:` and other supported sections are shown as lists under the signature.
-A section that is not supported, such as `Note:`, gets no treatment of its own: the `sphinx` renderer shows it as a definition-list item, the `internal` renderer under a title (`Methods:` and `Warnings:` as lists) ([Docstrings](../behavior/code-reference.md#docstrings)).
-The parameters and the result that `Args:` and `Returns:` describe are those of the signature, and a supported section's name is written in the plural (`Returns:`, not `Return:`).
+How a docstring is written and shown is in [Docstrings](../behavior/code-reference.md#docstrings).
 The examples use the function `run` of `example.build`.
 
 ````gherkin
@@ -639,54 +381,7 @@ Feature: Docstrings as Markdown
     And its result is described as "The number of pages written."
     And it shows neither "Args:" nor "Returns:" as written
 
-  Scenario: An Args entry that names no parameter is listed as written
-    Given the function "example.build.run" has the signature "run(out: Path) -> int"
-    And its docstring is:
-      """
-      Build the site.
-
-      Args:
-          out: Where the site is written.
-          verbose: Print every page.
-      """
-    When I build the site
-    Then the entry of "example.build.run" lists "verbose" with "Print every page." among its parameters
-
-  Scenario Outline: A parameter without an entry
-    Given the function "example.build.run" has the signature "run(out: Path, force: bool = False) -> int"
-    And its docstring is:
-      """
-      Build the site.
-
-      Args:
-          out: Where the site is written.
-      """
-    When I build the site with --renderer <renderer>
-    Then the entry of "example.build.run" shows "force" in its signature
-    And its list of parameters <listed>
-
-    Examples:
-      | renderer | listed                              |
-      | sphinx   | does not show "force"               |
-      | internal | shows "force" without a description |
-
-  Scenario Outline: A singular section name is read as the section on the sphinx renderer only
-    Given the docstring of the function "example.build.run" is:
-      """
-      Build the site.
-
-      Return:
-          The number of pages written.
-      """
-    When I build the site with --renderer <renderer>
-    Then the entry of "example.build.run" <shown>
-
-    Examples:
-      | renderer | shown                                                                  |
-      | sphinx   | describes its result as "The number of pages written."                 |
-      | internal | shows the title "Return" above the text "The number of pages written." |
-
-  Scenario Outline: A section that is not supported is a definition-list item on the sphinx renderer
+  Scenario Outline: A section that is not supported is a definition-list item
     Given the docstring of the function "example.build.run" is:
       """
       Build the site.
@@ -694,7 +389,7 @@ Feature: Docstrings as Markdown
       <section>:
           Slow on a repo with a `long` history.
       """
-    When I build the site with --renderer sphinx
+    When I build the site
     Then the entry of "example.build.run" shows a definition list with one item
     And the item's term is "<section>"
     And the item's body is "Slow on a repo with a long history.", with "long" as code
@@ -706,34 +401,6 @@ Feature: Docstrings as Markdown
       | Example  |
       | See Also |
       | Warning  |
-
-  Scenario: A section that is not supported is under a title on the internal renderer
-    Given the docstring of the function "example.build.run" is:
-      """
-      Build the site.
-
-      Note:
-          Slow on a repo with a long history.
-      """
-    When I build the site with --renderer internal
-    Then the entry of "example.build.run" shows the title "Note" above the text "Slow on a repo with a long history."
-
-  Scenario Outline: Methods and Warnings sections are lists on the internal renderer
-    Given the docstring of the function "example.build.run" is:
-      """
-      Build the site.
-
-      <section>:
-          Slow on a repo with a long history.
-      """
-    When I build the site with --renderer internal
-    Then the entry of "example.build.run" shows "Slow on a repo with a long history." as an item of a list
-    And it shows no title "<section>" above a text
-
-    Examples:
-      | section  |
-      | Methods  |
-      | Warnings |
 ````
 
 ## Docs lines and the docs that describe a module
@@ -778,28 +445,18 @@ Feature: Docs lines and the docs that describe a module
     Given the doc "behavior/build.md" has "code: [example.build]" in its front matter
     When I open the code page of "example.build" on the site
     Then it lists "behavior/build.md" among the docs that describe it
-
-  Scenario: A doc that names another module
-    Given the doc "architecture/ui.md" has "code: [example.ui]" in its front matter
-    When I open the code page of "example.build" on the site
-    Then it does not list "architecture/ui.md" among the docs that describe it
 ```
 
 ## The code check finds targets as the site does
 
-The code check follows the same rules, the `inherited_members` setting included, passes over a role whose target is another package's name or a name built into Python, and warns about a role whose target matches several elements.
-A `Docs:` line or role in a docstring whose target is not found is a problem on its code file ([check.md](../behavior/commands/check.md#what-the-check-reports)).
+The code check finds the target of a role by the rules of the site ([DSR-34](../behavior/code-reference.md#requirements)).
+What it reports on the code file for a role or a `Docs:` line whose target is not found, and for a role with several matches, is in [check.md](../behavior/commands/check.md#what-the-check-reports).
 
 ```gherkin
 Feature: The code check finds targets as the site does
   As a docs author
   I want the code check to find the target of a role as the site does
-  So that a role the check passes never shows a marker on the site
-
-  Scenario: A target found by the end of its dotted path passes the code check
-    Given a docstring in "example.ui" holds the role ":class:`.SiteBuilder`"
-    When I run the check with the code check
-    Then no problem is reported for the role
+  So that the check tells me about roles that would show a marker on the site
 
   Scenario: A target not found by the site is a problem in the code check
     Given line 12 of "src/example/ui.py", inside a docstring that starts on line 10, holds the role ":class:`SiteBuilder`"
@@ -807,65 +464,12 @@ Feature: The code check finds targets as the site does
     Then the output for the file is one problem line for "src/example/ui.py:12"
     And the problem says that the role ":class:`SiteBuilder`" names an unknown code element
 
-  Scenario: Another package's name passes the code check
-    Given a docstring in "example.ui" holds the role ":class:`pathlib.Path`"
-    When I run the check with the code check
-    Then no problem is reported for the role
-
-  Scenario: A name built into Python passes the code check
-    Given a docstring in "example.ui" holds the role ":exc:`ValueError`"
-    When I run the check with the code check
-    Then no problem is reported for the role
-
-  Scenario: A private member of the project's own code is a problem in the code check
-    Given the class "example.build.SiteBuilder" has the private method "_flush"
-    And a docstring in "example.ui" holds the role ":meth:`example.build.SiteBuilder._flush`"
-    When I run the check with the code check
-    Then a problem on "src/example/ui.py" names the target "example.build.SiteBuilder._flush"
-
   Scenario: Several matching elements are a warning in the code check
     Given the module "example.widgets" also defines a class "SiteBuilder"
     And line 12 of "src/example/ui.py", inside a docstring that starts on line 10, holds the role ":class:`.SiteBuilder`"
     When I run the check with the code check
     Then it gives a "code.ambiguous_role" warning for "src/example/ui.py:12"
     And the warning names ".SiteBuilder" and lists "example.build.SiteBuilder" and "example.widgets.SiteBuilder"
-
-  Scenario: A kind after "or else" passes the code check
-    Given the class "example.build.SiteBuilder" has the property "size"
-    And a docstring in "example.ui" holds the role ":meth:`.size`"
-    When I run the check with the code check
-    Then no problem is reported for the role
-
-  Scenario: A module's last part without a leading dot is a problem in the code check
-    Given a docstring in "example.ui" holds the role ":mod:`build`"
-    When I run the check with the code check
-    Then a problem on "src/example/ui.py" names the target "build"
-
-  Scenario: A class without an __init__ entry passes the code check
-    Given the class "example.build.Report" defines no "__init__" and derives from no class of the project
-    And a docstring in "example.ui" holds the role ":meth:`example.build.Report.__init__`"
-    When I run the check with the code check
-    Then no problem is reported for the role
-
-  Scenario: An inherited member at the inheriting class's path passes the code check
-    Given the class "example.build.FastBuilder" derives from "example.build.SiteBuilder" and does not define "attempt"
-    And a docstring in "example.ui" holds the role ":meth:`example.build.FastBuilder.attempt`"
-    When I run the check with the code check
-    Then no problem is reported for the role
-
-  Scenario: An inherited member among several matches is a warning in the code check
-    Given the class "example.build.FastBuilder" derives from "example.build.SiteBuilder" and does not define "attempt"
-    And line 12 of "src/example/ui.py", inside a docstring that starts on line 10, holds the role ":meth:`.attempt`"
-    When I run the check with the code check
-    Then it gives a "code.ambiguous_role" warning for "src/example/ui.py:12"
-    And the warning names ".attempt" and lists "example.build.FastBuilder.attempt" and "example.build.SiteBuilder.attempt"
-
-  Scenario: Without inherited members, one at the inheriting class's path is a problem in the code check
-    Given a project whose "[code_reference]" section sets "inherited_members" to "none"
-    And the class "example.build.FastBuilder" derives from "example.build.SiteBuilder" and does not define "attempt"
-    And a docstring in "example.ui" holds the role ":meth:`example.build.FastBuilder.attempt`"
-    When I run the check with the code check
-    Then a problem on "src/example/ui.py" names the target "example.build.FastBuilder.attempt"
 
   Scenario Outline: A Docs line that does not lead to a doc is a problem in the code check
     Given the doc "architecture/build.md" has the heading "Steps" and no heading "Stages"

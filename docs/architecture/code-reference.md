@@ -38,24 +38,32 @@ What the code reference shows and the rules of its links are in [behavior/code-r
 
 ### Code read from a revision
 
-> **Changed, not built yet.** There are no versioning backends yet: the code is read from git directly, and source links come from the `source_url` setting.
+> **Changed, not built yet.** What is not built is in [Code at the built revision](#code-at-the-built-revision).
 
 - [Code reference pages for the latest code only, and its entry page](../behavior/code-reference.md#requirements) (DSR-18, [DSR-7](../behavior/site.md#rendering)): [Code at the built revision](#code-at-the-built-revision).
 - [Source links, also with `--include-worktree`](../behavior/commands/build.md#what-the-build-does): [Code at the built revision](#code-at-the-built-revision).
-- [Symlinks in and at code directories](../behavior/commands/build.md#what-the-build-does): [Code at the built revision](#code-at-the-built-revision).
+- [Symlinks inside code directories](../behavior/commands/build.md#what-the-build-does): [Code at the built revision](#code-at-the-built-revision).
+
+### Code that cannot be loaded, and what the check reports
+
+> **Changed, not built yet.** What is not built is in the sections named here.
+
+- [Code that cannot be loaded](../behavior/commands/index.md#code-that-cannot-be-loaded): [Code at the built revision](#code-at-the-built-revision) and [The code check](#the-code-check).
+- [What the check reports](../behavior/commands/check.md#what-the-check-reports): [The code check](#the-code-check).
 
 ## Building blocks
 
 ### Code at the built revision
 
-> **Changed, not built yet.** There are no versioning backends yet: the code is read from git directly, and source links come from the `source_url` setting.
+> **Changed, not built yet.** There are no versioning backends yet: the code is read from git directly, source links come from the `source_url` setting, symlinks at and in the code directories are still followed, and a package directory with an invalid name is still left out alone.
 
 Python code is loaded once, from the code directories the backend gives for the built revision, with griffe: every package directly inside a `code_dirs` directory.
 At a ref, the git backend lists the code directories' files with `git ls-tree -r` and reads their blobs with the same `cat-file --batch` reader in `Git` that reads the doc versions.
-Code at a ref is the committed bytes, as for doc versions, with no checkout filters, line-ending conversion or export attributes (`export-ignore`, `export-subst`).
-A code directory that is itself a symlink is resolved within the built revision's tree, and its target directory's files are read as that code directory, for the code-directory matcher in `ProjectConfig` and the search for code directories in `SiteBuilder` too.
-The symlinks that [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does) leaves out, at a code directory and below one, are left out with their warnings when the code directories' files are read.
-Every member gets a link to its source at the built revision, through the backend's `file_link` pattern, with the path that [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does) gives a symlinked code directory.
+Code at a ref is the committed bytes, as for doc versions, with no checkout filters or line-ending conversion.
+Symlinks inside the code directories are treated as [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does) says.
+The search for packages in `Codebase` reports a path in `code_dirs` that is a symlink (at a ref, as the backend names it) or lies below one, an invalid package name and a package name found in more than one code directory as [code that cannot be loaded](../behavior/commands/index.md#code-that-cannot-be-loaded), for the build and the check alike.
+A package's own `__init__.py` that is not valid Python or UTF-8 is found when griffe loads the package.
+Every member gets a link to its source at the built revision, through the backend's `file_link` pattern.
 With `--include-worktree`, the pages of a file that is new or changed in the working tree have no source links.
 `SiteBuilder` finds those files as `History` finds changed docs (git's hash of the working-tree file against the blob in the built revision's tree) and passes them to the renderer.
 Only the latest code gets pages ([DSR-18](../behavior/code-reference.md#requirements)), so it has no `/v/` pages, and the hand-written entry page `docs/reference/code/index.md` is built from its latest version only, also in a full build ([DSR-7](../behavior/site.md#rendering)).
@@ -76,13 +84,12 @@ As in Sphinx, where docutils recognizes a role while parsing and the reference i
 Code blocks are never touched, and a role name outside the Python ones is left as text.
 From there a role goes through the same link rewriting and markers as a `code:` link.
 
-Where a role leads follows the rules of Sphinx's Python domain, which [DSR-34](../behavior/code-reference.md#requirements) states for readers, with the inherited members of [DSR-18](../behavior/code-reference.md#requirements):
+Where a role leads follows the rules of Sphinx's Python domain with the additions of [DSR-34](../behavior/code-reference.md#requirements) and the inherited members of [DSR-18](../behavior/code-reference.md#requirements):
 
 - one lookup on `Codebase` in `docspecsite.coderef` serves the code check and the `internal` renderer's code pages;
 - the `sphinx` renderer leaves the lookup to Sphinx's Python domain itself ([below](#code-reference-of-the-sphinx-renderer));
 - tests compare the two on known edge cases in an example package ([Operational notes](#operational-notes)).
 
-Which of several matching elements a role leads to is not fixed and may differ between the site and the code check, so the warning that lists them all is the signal.
 How the lookup applies each rule is in the docstrings of `docspecsite.coderef`.
 
 ### Inherited members
@@ -95,10 +102,16 @@ The standard library's bases are left out by the same rule, so the code referenc
 
 ### The code check
 
+> **Changed, not built yet.** The lookup still finds names that sphinx-autoapi leaves out by default.
+
 `check --optional-checks code` ([DSR-36](../behavior/commands/check.md#requirements)) loads the code from the working tree and looks up each docstring's `Docs:` lines and roles with the same lookup as the `internal` renderer's pages, without rendering anything, and reports each `code:` link in a docstring without looking its target up ([behavior/commands/check.md](../behavior/commands/check.md#what-the-check-reports)).
+The lookup finds only what the code reference shows ([DSR-13, DSR-34](../behavior/code-reference.md#requirements)): `Codebase` applies sphinx-autoapi's default choice of names to griffe's model, without running sphinx-autoapi.
+Code that cannot be loaded is reported as in [Code at the built revision](#code-at-the-built-revision).
 Plain `check` does not look at docstrings.
 
 ### Code reference of the `sphinx` renderer
+
+> **Changed, not built yet.** The renderer still shows some names that sphinx-autoapi leaves out by default, and still reads an `Attributes:` section in a module's docstring.
 
 sphinx-autoapi reads the code from the Sphinx build directory with astroid, without importing it, in autoapi's nested page layout ([site/sphinx.md](site/sphinx.md#output-layout-of-the-sphinx-renderer)).
 Which of a module's names its page shows is the renderer's decision; the `sphinx` renderer leaves it to sphinx-autoapi.
