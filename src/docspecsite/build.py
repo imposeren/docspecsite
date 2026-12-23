@@ -5,7 +5,6 @@ Docs: architecture/docs-tooling.md
 """
 
 import os
-import posixpath
 import warnings
 from collections.abc import Callable, Generator, Iterable, Mapping
 from contextlib import contextmanager, nullcontext
@@ -574,15 +573,7 @@ class SiteBuilder:
         """
         if not self.include_worktree:
             return frozenset()
-        repo_paths: set[str] = set()
-        for module in codebase.modules:
-            if isinstance(module.filepath, list):
-                continue  # a namespace package has no file, and no source link
-            try:
-                repo_paths.add(codebase.get_repo_path(module))
-            except CodeError:
-                continue  # its page reports the same error when it makes its source links
-        sha_by_path = self.git.hash_files(sorted(repo_paths))
+        sha_by_path = self.git.hash_files(sorted({codebase.get_repo_path(module) for module in codebase.modules}))
         return frozenset(
             path
             for path, sha in sha_by_path.items()
@@ -632,30 +623,25 @@ class SiteBuilder:
             raise BuildError(error.message, *error.values) from error
 
     def load_codebase(self, code_root: Path) -> Codebase | None:
-        """Load the project's code from a directory, with a warning about each input it leaves out.
+        """Load the project's code from a directory, or return None, with a warning, when it cannot be loaded.
 
-        Returns None, and issues a warning, when the code cannot be read.
-
-        Docs: behavior/commands/index.md#input-that-cannot-be-used
+        Docs: behavior/commands/index.md#code-that-cannot-be-loaded
 
         Args:
             code_root: Directory holding the code directories: the repository root, or the code directories
                 extracted from the ref.
         """
         try:
-            codebase = Codebase.load(code_root, self.config)
+            return Codebase.load(code_root, self.config, self.find_symlinked_code_dirs())
         except (CodeError, griffe.GriffeError) as error:
             warnings.warn(DocspecsiteWarning("cannot load code: %s", error), stacklevel=1)
             return None
-        for left_out in codebase.left_out:
-            self.warn_left_out(left_out.path, left_out.reason)
-        return codebase
 
     def find_code_dirs(self) -> list[str]:
         """Return the code directories that exist in the ref's tree; ``.`` alone when the root is one of them.
 
-        The settings' code directories (``code_dirs``) are matched against each file's parent directories, and
-        against the symlinks, which can stand for a code directory.
+        The settings' code directories (``code_dirs``) are matched against each file's parent directories, so one
+        that is a symlink is not among them.
         """
         if self.config.is_code_dir("."):
             return ["."]
@@ -665,8 +651,17 @@ class SiteBuilder:
             for directory in PurePosixPath(path).parents
             if directory.name
         }
-        directories.update(path for path, entry in self.history.tree.items() if entry.is_symlink)
         return sorted(directory for directory in directories if self.config.is_code_dir(directory))
+
+    def find_symlinked_code_dirs(self) -> list[str]:
+        """Return the repo paths of the code directories that are symlinks in the ref's tree.
+
+        The code extracted from the ref has no symlinks, so only the tree names them. With :attr:`include_worktree`
+        there are none, since the code is read from disk.
+        """
+        if self.include_worktree:
+            return []
+        return [path for path, entry in self.history.tree.items() if entry.is_symlink and self.config.is_code_dir(path)]
 
     @contextmanager
     def prepare_code_root(self) -> Generator[Path | None]:
@@ -688,46 +683,15 @@ class SiteBuilder:
     def extract_code(self, code_root: Path) -> None:
         """Write the code directories of the built revision into a directory, at their repo paths.
 
-        A code directory that is a symlink is followed within the built revision: the directory it leads to is written
-        at its own path, with the symlink to it, so the code is found under the code directory and is at its real path
-        for the source links. One that leads to an absolute path, out of the repo or to nothing is left out, and so is
-        a symlink in a code directory that points to an absolute path or out of the code directories, each with a
-        :class:`~docspecsite.errors.DocspecsiteWarning` naming it.
+        Each symlink inside them is left out, with a warning.
 
         Docs: behavior/commands/build.md#what-the-build-does
 
         Args:
             code_root: Empty directory that receives the code.
         """
-        read_dirs: dict[str, None] = {}  # repo paths of the directories to write, each once
-        targets_by_link: dict[str, str] = {}  # repo path a code directory symlink leads to, by the symlink's path
-        for code_dir in self.find_code_dirs():
-            entry = self.history.tree.get(code_dir)
-            if entry is None or not entry.is_symlink:
-                read_dirs[code_dir] = None
-                continue
-            target = self.tree_symlink_follower.follow(code_dir)
-            reason = target.get_code_dir_left_out_reason()
-            if reason is None:
-                read_dirs[target.found_path] = None
-                targets_by_link[code_dir] = target.found_path
-            else:
-                self.warn_left_out(code_dir, reason)
-        if not read_dirs:
-            return
-        for path in self.git.write_files(self.history.head, list(read_dirs), code_root):
-            if path in targets_by_link:
-                continue  # a code directory inside another, followed by its own rule and linked below
-            warnings.warn(
-                DocspecsiteWarning("%s: symlink to an absolute path or out of the code directories, left out", path),
-                stacklevel=1,
-            )
-        for link, target in targets_by_link.items():
-            link_file = code_root / link
-            if link_file.is_symlink():
-                continue  # it lies in another code directory, and write_files wrote it there, as the ref has it
-            link_file.parent.mkdir(parents=True, exist_ok=True)
-            link_file.symlink_to(posixpath.relpath(target, posixpath.dirname(link) or "."))
+        for path in self.git.write_files(self.history.head, self.find_code_dirs(), code_root):
+            self.warn_left_out(path, "symlink inside a code directory")
 
     def use_known_code_components(self, vocabulary: Vocabulary) -> None:
         """Warn about each unknown ``code_components`` id and leave it out of the settings the code pages read.

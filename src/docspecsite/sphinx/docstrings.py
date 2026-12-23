@@ -46,14 +46,11 @@ class MarkdownDocstring(GoogleDocstring):
 
     Each other section of the Google style becomes a field named :attr:`SECTION_FIELD` and the section's name, which
     :class:`MarkdownDirective` makes a definition-list item. A ``Returns:`` or ``Yields:`` section is a description
-    only, and a module's ``Attributes:`` section is one field listing the attributes.
+    only, and a module's ``Attributes:`` section is one of those that are not supported.
 
     The class overrides private methods of Sphinx 9.2's napoleon (``GoogleDocstring``), which a guard test pins;
     each override names its fallback.
     """
-
-    # Labels
-    MODULE_ATTRIBUTES_LABEL = "Variables"
 
     # Sections
     SECTION_FIELD = "docspecsite-section"
@@ -129,17 +126,17 @@ class MarkdownDocstring(GoogleDocstring):
 
     @override
     def _parse_attributes_section(self, section: str) -> list[str]:
-        """Return an ``Attributes:`` section: a class's as napoleon writes it, a module's as one field of all of them.
+        """Return an ``Attributes:`` section: a class's as napoleon writes it, a module's as one not supported.
 
         Sphinx groups the attribute fields of a class's description into a list, but leaves those of a module's
-        docstring as written. Fallback: a module's ``Attributes:`` section read as a section that is not supported.
+        docstring as written. Fallback: napoleon's own reading, which shows a module's attributes as such fields.
 
         Args:
             section: The section's name as written.
         """
         if self._what != "module":
             return super()._parse_attributes_section(section)
-        return self._format_fields(self.MODULE_ATTRIBUTES_LABEL, self._consume_fields())
+        return self._parse_custom_generic_section(section)
 
 
 class DocstringMystRenderer(DocspecsiteMystRenderer):

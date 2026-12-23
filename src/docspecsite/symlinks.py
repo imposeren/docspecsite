@@ -1,4 +1,4 @@
-"""What a symlink in the repo leads to: one rule for the check and the build.
+"""What a symlink under ``docs/`` leads to: one rule for the check and the build.
 
 Docs: behavior/doc-symlinks.md#how-a-symlink-is-followed
 Docs: architecture/history.md
@@ -11,17 +11,13 @@ from dataclasses import dataclass
 from enum import StrEnum
 from functools import cached_property
 from pathlib import Path
-from typing import ClassVar, Protocol, assert_never
+from typing import ClassVar, Protocol
 
 from .docs import DOC_SUFFIX
 from .git import TreeEntry
 from .urls import list_ancestor_directories
 
-CODE_DIR_TO_FILE_REASON = "symlink to a file, not a directory"
-
 DOCS_SYMLINK_RULE = "a symlink under docs/ may only lead to a file in the repo that is not a .md file"
-
-LEFT_OUT_SYMLINK_REASON = "symlink to an absolute path, outside the repo or to a missing file"
 
 
 class SymlinkKind(StrEnum):
@@ -157,21 +153,6 @@ class SymlinkTarget:
         if self.path is None:
             raise ValueError("a symlink chain that leads to nothing has no path")
         return self.path
-
-    def get_code_dir_left_out_reason(self) -> str | None:
-        """Return why a code directory that is a symlink leading here is left out, or None when it leads to a directory.
-
-        Docs: behavior/commands/index.md#input-that-cannot-be-used
-        """
-        match self.kind:
-            case SymlinkKind.NOTHING:
-                return LEFT_OUT_SYMLINK_REASON
-            case SymlinkKind.DIRECTORY:
-                return None
-            case SymlinkKind.DOC | SymlinkKind.OTHER_FILE:
-                return CODE_DIR_TO_FILE_REASON
-            case _:
-                assert_never(self.kind)
 
 
 @dataclass(frozen=True)

@@ -9,12 +9,12 @@ import builtins
 import keyword
 import posixpath
 import re
-from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from pathlib import Path
 from types import MappingProxyType
-from typing import ClassVar, Self, assert_never
+from typing import ClassVar, Self, assert_never, cast
 
 import griffe
 
@@ -24,7 +24,6 @@ from .errors import DocspecsiteError
 from .links import parse_code_target
 from .markdown import Link, MarkdownText
 from .roles import RoleName, RoleRef
-from .symlinks import DiskFiles, SymlinkFollower
 
 DOCS_LINE = re.compile(r"^\s*Docs:\s*(\S+)\s*$")
 
@@ -59,35 +58,7 @@ class Package:
     """The package directory."""
 
     repo_code_dir: str
-    """The code directory containing it, relative to the repo root (POSIX); ``.`` for the root.
-
-    For a code directory that is a symlink, the directory it leads to.
-    """
-
-
-@dataclass(frozen=True)
-class UnusableInput:
-    """Input in the code directories that the code reference cannot use, and leaves out.
-
-    Docs: behavior/commands/index.md#input-that-cannot-be-used
-    """
-
-    path: str
-    """Repo path of the file or directory left out."""
-
-    reason: str
-    """Why it cannot be used, as the check's problem and the build's warning give it."""
-
-
-@dataclass(frozen=True)
-class FoundPackages:
-    """The packages found in the code directories, and what in them is left out."""
-
-    packages: tuple[Package, ...]
-    """The packages that can be loaded, by code directory and then by name."""
-
-    left_out: tuple[UnusableInput, ...]
-    """The package directories and code directories left out, with the reason for each."""
+    """The code directory containing it, relative to the repo root (POSIX); ``.`` for the root."""
 
 
 UNKNOWN_ROLE_TARGET_WARNING = "unknown code element in the docstring of %s: %s"
@@ -129,6 +100,14 @@ class FindingKind(StrEnum):
         """Whether the code check reports a finding of this kind as a warning rather than a problem."""
         return self is FindingKind.SEVERAL_MATCHES
 
+    @property
+    def hint(self) -> str | None:
+        """How to fix a finding of this kind, or None when the message says enough.
+
+        Docs: behavior/commands/check.md#what-the-check-reports
+        """
+        return 'refer to code with a role, such as ":meth:`.attempt`"' if self is FindingKind.CODE_LINK else None
+
 
 @dataclass(frozen=True)
 class ReferenceFinding:
@@ -153,8 +132,7 @@ class ReferenceFinding:
     """The dotted paths of the elements a target with several matches matches, sorted; empty for the other kinds."""
 
     target: str | None = None
-    """The role's target as written, without ``~``, for a target with several matches; the dotted path after the
-    scheme for a ``code:`` link, empty when there is none; None for a role that is not found."""
+    """The role's target as written, without ``~``, for a target with several matches. None for the other kinds."""
 
     @property
     def message(self) -> str:
@@ -168,18 +146,6 @@ class ReferenceFinding:
                 return CODE_LINK_IN_DOCSTRING_MESSAGE
             case _:
                 assert_never(self.kind)
-
-    @property
-    def hint(self) -> str | None:
-        """How to fix the finding, for a ``code:`` link: the role to write in its place; None for the other kinds.
-
-        Docs: behavior/commands/check.md#what-the-check-reports
-        """
-        if self.kind is not FindingKind.CODE_LINK:
-            return None
-        if not self.target:
-            return "write a role that names the code element, or remove the link"
-        return f'write it as a role, such as ":obj:`{self.target}`"'
 
 
 @dataclass(frozen=True)
@@ -269,9 +235,6 @@ class CodeLinkTarget:
 
     lookup: RoleLookup
     """What the codebase finds for the role; nothing for a ``code:`` link."""
-
-    code_target: str | None = None
-    """The dotted path after the scheme of a ``code:`` link, empty when there is none; None for a role."""
 
     @property
     def dotted_path(self) -> str | None:
@@ -417,8 +380,6 @@ class Codebase:
     INIT_SUFFIX = ".__init__"
     """End of a role target that stands for how a class is constructed."""
 
-    INVALID_PACKAGE_NAME_REASON = 'directory name "{name}" is not a valid Python package name'
-
     TYPE_ALIAS_ANNOTATIONS = frozenset({"TypeAlias", "typing.TypeAlias", "typing_extensions.TypeAlias"})
     """Annotations, as written, that make module data a type alias, as sphinx-autoapi reads them."""
 
@@ -431,9 +392,6 @@ class Codebase:
 
     index: CodeIndex
     """The ``code:`` link targets: every module and public member, by dotted path, with its kind."""
-
-    left_out: tuple[UnusableInput, ...]
-    """The input in the code directories that was not loaded, with the reason for each."""
 
     modules: list[griffe.Module]
     """The loaded modules, sorted by path."""
@@ -449,7 +407,6 @@ class Codebase:
         self,
         modules: list[griffe.Module],
         packages: Sequence[Package],
-        left_out: Sequence[UnusableInput] = (),
         inherited_members: InheritedMembers = CodeReferenceSettings.DEFAULT_INHERITED_MEMBERS,
     ) -> None:
         """Index the loaded modules.
@@ -457,12 +414,10 @@ class Codebase:
         Args:
             modules: Loaded modules to index; their public members become code elements, sorted by path.
             packages: Packages the modules were loaded from; used to find the file defining an object.
-            left_out: Input in the code directories that was not loaded, for the check and the build to report.
             inherited_members: Which inherited members become elements at the inheriting class's path.
         """
         self.modules = sorted(modules, key=lambda m: m.path)
         self.packages_by_name = {p.name: p for p in packages}
-        self.left_out = tuple(left_out)
         self.inherited_members = inherited_members
         self.source_lines_by_file = {}
         targets: dict[str, CodeTarget] = {}
@@ -505,26 +460,29 @@ class Codebase:
         raise CodeError("code element of an unknown kind: %s", member.path)
 
     @classmethod
-    def load(cls, root: Path, config: ProjectConfig) -> Codebase:
+    def load(cls, root: Path, config: ProjectConfig, symlinked_code_dir_paths: Iterable[str] = ()) -> Codebase:
         """Load the code of the packages in the code directories, without importing or running it.
 
         Docstrings are parsed as Google style. All packages share one collection, so aliases across packages resolve.
-        What :meth:`find_packages` leaves out is in the codebase's ``left_out`` attribute.
+
+        Docs: behavior/commands/index.md#code-that-cannot-be-loaded
 
         Args:
             root: Directory holding the code: the repository root, or the code extracted from the ref.
             config: Settings whose :attr:`~docspecsite.config.ProjectConfig.code_dirs` globs are expanded under ``root``
                 to find the packages.
+            symlinked_code_dir_paths: Repo paths of the code directories that are symlinks in the ref ``root`` was
+                extracted from. Any of them makes the load fail.
 
         Raises:
-            CodeError: A package's code cannot be loaded, such as code that is not valid UTF-8, or a package name is
-                found in more than one code directory.
-            griffe.GriffeError: griffe cannot load a package.
+            CodeError: The ``__init__.py`` of a package is not valid Python or not valid UTF-8, or makes it a
+                namespace package, or :meth:`find_packages` finds a reason not to load any.
+            griffe.GriffeError: griffe cannot load a package for another reason.
         """
-        found = cls.find_packages(root, config)
+        packages = cls.find_packages(root, config, symlinked_code_dir_paths)
         collection = griffe.ModulesCollection()
         modules: list[griffe.Module] = []
-        for package in found.packages:
+        for package in packages:
             try:
                 loaded = griffe.load(
                     package.name,
@@ -535,104 +493,82 @@ class Codebase:
                     modules_collection=collection,
                     try_relative_path=False,
                 )
-            except ValueError as error:  # also UnicodeDecodeError, for code that is not valid UTF-8
+            # UnicodeDecodeError, a ValueError, is for code that is not valid UTF-8, LoadingError for a syntax error.
+            except (ValueError, griffe.LoadingError) as error:
                 raise CodeError("cannot load the code of package %s: %s", package.name, error) from error
+            if isinstance(loaded.filepath, list):
+                raise CodeError("the __init__.py of package %s makes it a namespace package", package.name)
             if isinstance(loaded, griffe.Module):
                 modules.extend(cls.iter_modules(loaded))
-        return cls(modules, found.packages, found.left_out, config.code_reference.inherited_members)
+        return cls(modules, packages, config.code_reference.inherited_members)
 
     @classmethod
-    def find_packages(cls, root: Path, config: ProjectConfig) -> FoundPackages:
+    def find_packages(
+        cls, root: Path, config: ProjectConfig, symlinked_code_dir_paths: Iterable[str] = ()
+    ) -> list[Package]:
         """Return the packages of the code directories: each ``<code dir>/<pkg>/`` directory with an ``__init__.py``.
 
-        A ``.`` entry of :attr:`~docspecsite.config.ProjectConfig.code_dirs` is the root itself. A code directory
-        that is a symlink is followed under ``root``, where the code is read, and the directory it leads to is its
-        packages' code directory; one that leads to an absolute path, out of ``root`` or to nothing is left out. A
-        package directory whose name Python cannot import is left out too; only these top-level names are checked.
+        A ``.`` entry of :attr:`~docspecsite.config.ProjectConfig.code_dirs` is the root itself. Only the names of
+        these top-level packages are checked.
 
-        Docs: behavior/commands/index.md#input-that-cannot-be-used
-        Docs: behavior/commands/build.md#what-the-build-does
+        Docs: behavior/commands/index.md#code-that-cannot-be-loaded
 
         Args:
             root: Directory holding the code: the repository root, or the code extracted from the ref.
             config: Settings whose :attr:`~docspecsite.config.ProjectConfig.code_dirs` globs are expanded under
                 ``root``.
+            symlinked_code_dir_paths: Repo paths of the code directories that are symlinks in the ref ``root`` was
+                extracted from. The extracted code has no symlinks, and those on disk are found here.
 
         Raises:
-            CodeError: A package name is found in more than one code directory.
+            CodeError: A code directory is a symlink or lies below one, Python cannot import a package's name, or a
+                package name is found in more than one code directory.
         """
         root = root.resolve()
-        real_code_dirs, left_out = cls._resolve_code_dirs(root, config)
+        repo_path_by_code_dir = cls._find_code_dirs(root, config, symlinked_code_dir_paths)
         packages: list[Package] = []
-        for repo_code_dir in real_code_dirs:
-            found = cls._find_dir_packages(root, repo_code_dir)
-            packages.extend(found.packages)
-            left_out.extend(found.left_out)
-        cls._check_unique_package_names(packages)
-        return FoundPackages(tuple(packages), tuple(left_out))
-
-    @classmethod
-    def _resolve_code_dirs(cls, root: Path, config: ProjectConfig) -> tuple[Collection[str], list[UnusableInput]]:
-        """Return the real directories the code directories are, and the code directories left out.
-
-        A code directory that is a symlink is followed under ``root`` and stands for the directory it leads to.
-
-        Args:
-            root: The resolved directory holding the code, where the code directory globs are expanded.
-            config: Settings whose :attr:`~docspecsite.config.ProjectConfig.code_dirs` globs are expanded and whose
-                :meth:`~docspecsite.config.ProjectConfig.is_code_dir` decides which matches are code directories.
-
-        Returns:
-            The repo paths (POSIX, ``.`` for the root) of the real code directories, each once, in the order of the
-            sorted matches; and the symlinked code directories left out, with the reason for each.
-        """
-        follower = SymlinkFollower(DiskFiles(root))
-        candidates: set[Path] = set()
-        for code_dir_glob in config.code_dirs:
-            candidates.update([root] if code_dir_glob == "." else root.glob(code_dir_glob))
-        real_code_dirs: dict[str, None] = {}  # repo paths of the directories the code directories are, each once
-        left_out: list[UnusableInput] = []
-        for code_dir in sorted(candidates):
-            repo_code_dir = code_dir.relative_to(root).as_posix()
-            if not config.is_code_dir(repo_code_dir):
+        for code_dir, repo_code_dir in repo_path_by_code_dir.items():
+            if not code_dir.is_dir():
                 continue
-            if follower.files.is_symlink(repo_code_dir):
-                target = follower.follow(repo_code_dir)
-                reason = target.get_code_dir_left_out_reason()
-                if reason is None:
-                    real_code_dirs[target.found_path] = None
-                else:
-                    left_out.append(UnusableInput(repo_code_dir, reason))
-            elif code_dir.is_dir():
-                real_code_dirs[repo_code_dir] = None
-        return real_code_dirs.keys(), left_out
-
-    @classmethod
-    def _find_dir_packages(cls, root: Path, repo_code_dir: str) -> FoundPackages:
-        """Return the packages of one real code directory, by name, and the package directories left out.
-
-        A package directory whose name Python cannot import is left out.
-
-        Args:
-            root: The resolved directory holding the code.
-            repo_code_dir: Repo path (POSIX, ``.`` for the root) of the code directory, a real directory under
-                ``root``.
-        """
-        packages: list[Package] = []
-        left_out: list[UnusableInput] = []
-        for package_dir in sorted((root / repo_code_dir).iterdir()):
-            if not (package_dir.is_dir() and (package_dir / "__init__.py").is_file()):
-                continue
-            if cls.is_package_name(package_dir.name):
-                packages.append(Package(package_dir.name, package_dir, repo_code_dir))
-            else:
-                left_out.append(
-                    UnusableInput(
-                        posixpath.normpath(posixpath.join(repo_code_dir, package_dir.name)),
-                        cls.INVALID_PACKAGE_NAME_REASON.format(name=package_dir.name),
+            for package_dir in sorted(code_dir.iterdir()):
+                if not (package_dir / "__init__.py").is_file():
+                    continue
+                if not cls.is_package_name(package_dir.name):
+                    raise CodeError(
+                        "the name of %s is not a valid Python package name", package_dir.relative_to(root).as_posix()
                     )
-                )
-        return FoundPackages(tuple(packages), tuple(left_out))
+                packages.append(Package(package_dir.name, package_dir, repo_code_dir))
+        cls._check_unique_package_names(packages)
+        return packages
+
+    @staticmethod
+    def _find_code_dirs(root: Path, config: ProjectConfig, symlinked_code_dir_paths: Iterable[str]) -> dict[Path, str]:
+        """Return the repo path of each code directory, by directory, in sorted order.
+
+        Args:
+            root: As in :meth:`find_packages`, with its symlinks resolved.
+            config: As in :meth:`find_packages`.
+            symlinked_code_dir_paths: As in :meth:`find_packages`.
+
+        Raises:
+            CodeError: A code directory is a symlink or lies below one. The first such path in sorted order is named.
+        """
+        matches: set[Path] = set()
+        for glob in config.code_dirs:
+            matches.update([root] if glob == "." else root.glob(glob))
+        symlink_paths = list(symlinked_code_dir_paths)
+        repo_path_by_code_dir: dict[Path, str] = {}
+        for code_dir in sorted(matches):
+            repo_path = code_dir.relative_to(root).as_posix()
+            if not config.is_code_dir(repo_path):
+                continue
+            repo_path_by_code_dir[code_dir] = repo_path
+            # The root is resolved, so only the directories below it can be symlinks.
+            if any(path.is_symlink() for path in (code_dir, *code_dir.parents)):
+                symlink_paths.append(repo_path)
+        if symlink_paths:
+            raise CodeError("%s leads through a symlink, code_dirs must name the real directory", min(symlink_paths))
+        return repo_path_by_code_dir
 
     @staticmethod
     def _check_unique_package_names(packages: Sequence[Package]) -> None:
@@ -688,7 +624,7 @@ class Codebase:
         return not name.startswith("_")
 
     def iter_members(self, obj: griffe.Object | griffe.Alias) -> Iterator[griffe.Object | griffe.Alias]:
-        """Return the public members of a class or module, leaving out imports and submodules.
+        """Return the public members of a class or module, leaving out imports, submodules and unexported names.
 
         A class's own members come first, in definition order. With :attr:`inherited_members` set to
         ``"project"``, the public members a class inherits follow, each as an alias at the class's path: those of its
@@ -701,10 +637,14 @@ class Codebase:
             obj: Class or module whose members are listed; an inherited class lists the members of its definition,
                 each at the inheriting class's path.
         """
+        # As in sphinx-autoapi, an empty ``__all__`` hides every name, and without one every name is shown.
+        has_exports = obj.is_module and obj.exports is not None
         for name, member in obj.members.items():
             # A member of an inherited class is an alias of the definition's member; any other alias is an import.
             is_import = isinstance(member, griffe.Alias) and not isinstance(obj, griffe.Alias)
             if is_import or member.is_module or not self.is_public(name, member):
+                continue
+            if has_exports and not member.is_exported:
                 continue
             yield member
         if obj.is_class and self.inherited_members is InheritedMembers.PROJECT:
@@ -767,14 +707,9 @@ class Codebase:
 
         Args:
             obj: Module or member of the loaded code whose defining file is returned.
-
-        Raises:
-            CodeError: ``obj`` is in a namespace package, which has no single file.
         """
-        filepath = obj.filepath
-        if isinstance(filepath, list):
-            raise CodeError("namespace package has no single file: %s", obj.path)
-        return filepath
+        # griffe gives a list only for a namespace package and the directories in it, and `load` rejects such a package.
+        return cast(Path, obj.filepath)
 
     def get_repo_path(self, obj: griffe.Object | griffe.Alias) -> str:
         """Return the POSIX path of the file defining an object, relative to the repository root.
@@ -783,20 +718,10 @@ class Codebase:
             obj: Loaded object of one of the packages this codebase was loaded from, or an inherited member, whose
                 definition's file is meant; the top-level package of the definition gives the code directory the path
                 starts from.
-
-        Raises:
-            CodeError: ``obj`` is in a namespace package, which has no single file, or its file is outside the code
-                directory of its package.
         """
         obj = get_definition(obj)
-        filepath = self.get_filepath(obj)
         package = self.packages_by_name[obj.path.split(".")[0]]
-        try:
-            relative_filepath = filepath.relative_to(package.package_dir.parent)
-        except ValueError as error:
-            raise CodeError(
-                "the file of %s is outside the code directory of its package: %s", obj.path, filepath
-            ) from error
+        relative_filepath = self.get_filepath(obj).relative_to(package.package_dir.parent)
         return posixpath.normpath(posixpath.join(package.repo_code_dir, relative_filepath.as_posix()))
 
     def find_role_target(self, role: RoleRef, owner: griffe.Object | griffe.Alias) -> RoleLookup:
@@ -916,10 +841,7 @@ class Codebase:
         role = RoleRef.parse_href(href)
         if role is not None:
             return CodeLinkTarget(role, self.find_role_target(role, owner))
-        code_target = parse_code_target(href)
-        if code_target is None:
-            return None
-        return CodeLinkTarget(None, RoleLookup(()), code_target)
+        return CodeLinkTarget(None, RoleLookup(())) if parse_code_target(href) is not None else None
 
     def collect_in_objects[T](self, collect: Callable[[griffe.Object | griffe.Alias], list[T]]) -> list[T]:
         """Return what a collector finds in each loaded module and each of its public members, in order, each once.
@@ -958,10 +880,10 @@ class Codebase:
         """Return the lines of the file defining an object; each file is read once.
 
         Args:
-            obj: Module or member of the loaded code, not in a namespace package.
+            obj: Module or member of the loaded code.
 
         Raises:
-            CodeError: ``obj`` is in a namespace package, or its file is not valid UTF-8.
+            CodeError: The file is not valid UTF-8.
         """
         filepath = self.get_filepath(obj)
         lines = self.source_lines_by_file.get(filepath)
@@ -979,11 +901,11 @@ class Codebase:
         """Return the source lines of a docstring, from its opening to its closing quotes, without the quotes.
 
         Args:
-            obj: Module or member of the loaded code whose source file is read, not in a namespace package.
+            obj: Module or member of the loaded code whose source file is read.
             docstring: The docstring of ``obj``; its line numbers give the lines, and no ``lineno`` gives none.
 
         Raises:
-            CodeError: ``obj`` is in a namespace package, or its file is not valid UTF-8.
+            CodeError: The file is not valid UTF-8.
         """
         if docstring.lineno is None:
             return []
@@ -1019,19 +941,17 @@ class Codebase:
 
         The texts scanned are those its code reference page renders (see :class:`ParsedDocstring`); a link is found
         when :meth:`find_link_target` gives it a :attr:`~CodeLinkTarget.finding_kind`. The docstring is the one the
-        page shows (:meth:`find_docstring_holder`). Objects of a namespace package have no single file and are
-        skipped.
+        page shows (:meth:`find_docstring_holder`).
 
         Args:
             obj: Module or public member whose docstring is scanned.
 
         Raises:
-            CodeError: The file is outside the code directory of its package or not valid UTF-8, or a reference cannot
-                be located in it.
+            CodeError: The file is not valid UTF-8, or a reference cannot be located in it.
         """
         holder = self.find_docstring_holder(obj)
         docstring = holder.docstring
-        if docstring is None or docstring.lineno is None or isinstance(holder.filepath, list):
+        if docstring is None or docstring.lineno is None:
             return []
         # One (rendered text line holding the link, the link, what it refers to, what is wrong with it) per link found,
         # in source order.
@@ -1061,9 +981,7 @@ class Codebase:
                 raise CodeError("cannot locate %s in the docstring of %s", reference_text, obj.path, file=file)
             value_line_index = located_index
             line_number = value_start + value_line_index
-            if target.role is None:
-                findings.append(ReferenceFinding(reference_text, file, line_number, kind, target=target.code_target))
-            elif kind is FindingKind.SEVERAL_MATCHES:
+            if target.role is not None and kind is FindingKind.SEVERAL_MATCHES:
                 matches = tuple(sorted(target.lookup.matches))
                 findings.append(ReferenceFinding(reference_text, file, line_number, kind, matches, target.role.target))
             else:
@@ -1077,14 +995,13 @@ class Codebase:
 
         Args:
             obj: Module or public member whose docstring is scanned; its source file is read to find the line numbers.
-                Objects of a namespace package have no single file and are skipped.
 
         Raises:
             CodeError: The source file is not valid UTF-8, or a line cannot be located in it.
         """
         holder = self.find_docstring_holder(obj)
         docstring = holder.docstring
-        if docstring is None or docstring.lineno is None or isinstance(holder.filepath, list):
+        if docstring is None or docstring.lineno is None:
             return []
         targets, _ = split_docs_lines(docstring.value)
         if not targets:

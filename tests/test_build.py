@@ -1,6 +1,6 @@
 import re
 import warnings
-from collections.abc import Callable, Iterable, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any, assert_never
 from urllib.parse import unquote
@@ -46,13 +46,9 @@ _NOT_FOUND_MARKER = '<span class="marker not-found">not found</span>'
 _FIVE_SECTIONS = "Summary.\n\n" + "".join(f"## S{i}\n\n### Sub{i}\n\n" for i in range(1, 6))
 
 # Expected warnings
-_INVALID_PACKAGE_NAME_WARNING = (
-    'tools/sample/src/a.b: directory name "a.b" is not a valid Python package name; left out'
-)
 _LEFT_OUT_DOCS_SYMLINK_WARNING = (
     "{}: a symlink under docs/ may only lead to a file in the repo that is not a .md file; left out"
 )
-_LEFT_OUT_SYMLINK_WARNING = "{}: symlink to an absolute path, outside the repo or to a missing file; left out"
 _UNKNOWN_COMPONENT_WARNING = (
     'docspecsite.toml: "code_components" of "sample" has an unknown component: "backned"; ignored'
 )
@@ -654,7 +650,7 @@ def test_build_invalid_config_fails(repo: HistoryRepo, tmp_path: Path, text: str
 def test_build_code_error_is_warning(repo: HistoryRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     root, _ = repo
 
-    def raise_in_load(root: object, config: object) -> None:
+    def raise_in_load(*args: object) -> None:
         raise CodeError("cannot locate Docs: lines of %s", "sample.mod", file="tools/sample/src/sample/mod.py")
 
     monkeypatch.setattr(Codebase, "load", raise_in_load)
@@ -713,31 +709,78 @@ def test_build_package_in_two_code_dirs_is_warning(repo: HistoryRepo, tmp_path: 
     assert expected in _get_messages(recorded)
 
 
-def test_package_dir_with_dot_is_problem_and_left_out(
-    repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName
+@pytest.mark.parametrize("include_worktree", [False, True])
+@pytest.mark.parametrize(
+    ("files", "reason"),
+    [
+        pytest.param(
+            {"tools/sample/src/a.b/__init__.py": b""},
+            "the name of tools/sample/src/a.b is not a valid Python package name",
+            id="package name",
+        ),
+        pytest.param(
+            {"lib/python/other/__init__.py": b"", "tools/linked/src": "../../lib/python"},
+            "tools/linked/src leads through a symlink, code_dirs must name the real directory",
+            id="symlink to a directory",
+        ),
+        pytest.param(
+            {"tools/linked/src": "../../nowhere"},
+            "tools/linked/src leads through a symlink, code_dirs must name the real directory",
+            id="symlink to nothing",
+        ),
+        pytest.param(
+            {
+                "tools/sample/src/spread/__init__.py": (
+                    b'__path__ = __import__("pkgutil").extend_path(__path__, __name__)\n'
+                )
+            },
+            "the __init__.py of package spread makes it a namespace package",
+            id="pkgutil namespace package",
+        ),
+        pytest.param(
+            {"tools/sample/src/spread/__init__.py": b'__import__("pkg_resources").declare_namespace(__name__)\n'},
+            "the __init__.py of package spread makes it a namespace package",
+            id="pkg_resources namespace package",
+        ),
+    ],
+)
+def test_code_that_cannot_be_loaded_is_one_warning(
+    repo: HistoryRepo, tmp_path: Path, files: Mapping[str, bytes | str], reason: str, *, include_worktree: bool
 ):
     root, _ = repo
-    package_dir = root / "tools/sample/src/a.b"
-    package_dir.mkdir()
-    (package_dir / "__init__.py").write_text('"""Not importable."""\n', encoding="utf-8")
-    make_commit(root, "add a package Python cannot import", "2026-11-07T12:00:00+00:00")
+    add_files(root, files)
+    make_commit(root, "add code that cannot be loaded", "2026-11-07T12:00:00+00:00")
     site_dir = tmp_path / "site"
-    build_result, messages = build_and_record(root, site_dir, renderer=renderer_name)
-    assert _INVALID_PACKAGE_NAME_WARNING in messages
-    assert (site_dir / _make_code_page_path(renderer_name, "sample.mod")).is_file()
+    build_result, messages = build_and_record(root, site_dir, include_worktree=include_worktree)
+    code_messages = [m for m in messages if "tools/" in m or "cannot load code" in m]
+    assert code_messages == [f"cannot load code: {reason}"]
     assert build_result.failed_count == 0
+    # One bad directory also leaves out the pages of the valid package "sample".
+    assert not list((site_dir / "reference/code").rglob("*sample*"))
 
 
-def test_no_valid_package_builds_without_modules(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
+@pytest.mark.parametrize(
+    ("include_worktree", "expected_messages"),
+    [
+        pytest.param(False, [], id="ref"),
+        pytest.param(
+            True,
+            ["cannot load code: tools/linked/src leads through a symlink, code_dirs must name the real directory"],
+            id="working tree",
+        ),
+    ],
+)
+def test_code_dir_below_symlink_is_warning_only_with_worktree(
+    repo: HistoryRepo, tmp_path: Path, expected_messages: list[str], *, include_worktree: bool
+):
     root, _ = repo
-    run_git(root, "mv", "tools/sample/src/sample", "tools/sample/src/a.b")
-    make_commit(root, "rename the package to a name Python cannot import", "2026-11-07T12:00:00+00:00")
+    add_files(root, {"lib/python/src/other/__init__.py": b"", "tools/linked": "../lib/python"})
+    make_commit(root, "add a code directory below a symlink", "2026-11-07T12:00:00+00:00")
     site_dir = tmp_path / "site"
-    build_result, messages = build_and_record(root, site_dir, renderer=renderer_name)
-    assert _INVALID_PACKAGE_NAME_WARNING in messages
-    assert not [message for message in messages if message.startswith("cannot load code")]
-    assert build_result.failed_count == 0
-    assert not list((site_dir / "reference/code").rglob("*.html"))
+    _, messages = build_and_record(root, site_dir, include_worktree=include_worktree)
+    code_messages = [m for m in messages if "tools/" in m or "cannot load code" in m]
+    assert code_messages == expected_messages
+    assert not list((site_dir / "reference/code").rglob("*other*"))
 
 
 def test_build_code_page_error_is_local(repo: HistoryRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -746,7 +789,7 @@ def test_build_code_page_error_is_local(repo: HistoryRepo, tmp_path: Path, monke
 
     def raise_in_build_page(self: CodeReference, module: griffe.Module, described_in: Sequence[PageLink]) -> Page:
         if module.path == "sample.mod":
-            raise CodeError("namespace package has no single file: %s", "sample.mod")
+            raise CodeError("cannot document %s", "sample.mod")
         return original(self, module, described_in)
 
     monkeypatch.setattr(CodeReference, "build_page", raise_in_build_page)
@@ -755,9 +798,7 @@ def test_build_code_page_error_is_local(repo: HistoryRepo, tmp_path: Path, monke
     assert (site_dir / "meta/a.html").is_file()
     assert (site_dir / "reference/code/sample.html").is_file()
     assert not (site_dir / "reference/code/sample.mod.html").exists()
-    assert build_result.errors == (
-        "reference/code/sample.mod: CodeError: namespace package has no single file: sample.mod",
-    )
+    assert build_result.errors == ("reference/code/sample.mod: CodeError: cannot document sample.mod",)
 
 
 def test_build_code_template_error_is_local(repo: HistoryRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -1441,7 +1482,7 @@ def test_build_docs_only_ignores_broken_code(
 ):
     root, _ = repo
 
-    def raise_in_load(root: object, config: object) -> None:
+    def raise_in_load(*args: object) -> None:
         raise CodeError("cannot locate Docs: lines of %s", "sample.mod")
 
     monkeypatch.setattr(Codebase, "load", raise_in_load)
@@ -1710,39 +1751,20 @@ def test_build_doc_with_byte_order_mark(repo: HistoryRepo, tmp_path: Path) -> No
     assert "title: Doc with a BOM" not in page
 
 
-def test_build_leaves_out_unsafe_symlinks_in_code_dirs(
-    repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName
-):
+def test_build_leaves_out_symlinks_inside_code_dir(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
     root, _ = repo
-    pkg = root / "tools/sample/src/sample"
-    (pkg / "absolute").symlink_to("/usr/share")
-    (pkg / "outside").symlink_to("../../../../docs")
+    add_files(
+        root, {"tools/sample/src/sample/alias.py": "base.py", "tools/sample/src/sample/outside": "../../../../docs"}
+    )
     make_commit(root, "add symlinks", "2026-11-07T12:00:00+00:00")
     site_dir = tmp_path / "site"
-    with pytest.warns(DocspecsiteWarning) as recorded:
-        run_build(root, "main", site_dir, renderer=renderer_name)
-    messages = _get_messages(recorded)
-    for name in ("absolute", "outside"):
-        assert (
-            f"tools/sample/src/sample/{name}: symlink to an absolute path or out of the code directories, left out"
-            in messages
-        )
-    assert (site_dir / _make_code_page_path(renderer_name, "sample.mod")).is_file()
-
-
-def test_code_at_ref_ignores_export_attributes(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
-    root, _ = repo
-    pkg = root / "tools/sample/src/sample"
-    (pkg / "stamp.py").write_text('"""Stamp $Format:%H$."""\n', encoding="utf-8")
-    (root / ".gitattributes").write_text(
-        "tools/sample/src/sample/base.py export-ignore\ntools/sample/src/sample/stamp.py export-subst\n",
-        encoding="utf-8",
-    )
-    make_commit(root, "add attributes", "2026-11-07T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    run_build(root, "main", site_dir, renderer=renderer_name)
+    _, messages = build_and_record(root, site_dir, renderer=renderer_name)
+    assert [m for m in messages if "tools/" in m] == [
+        "tools/sample/src/sample/alias.py: symlink inside a code directory; left out",
+        "tools/sample/src/sample/outside: symlink inside a code directory; left out",
+    ]
     assert (site_dir / _make_code_page_path(renderer_name, "sample.base")).is_file()
-    assert "$Format:%H$" in read_site_file(site_dir, _make_code_page_path(renderer_name, "sample.stamp"))
+    assert not (site_dir / _make_code_page_path(renderer_name, "sample.alias")).exists()
 
 
 def test_build_reads_tree_once(
@@ -1958,107 +1980,3 @@ def test_worktree_build_no_source_link_for_changed_code(
         assert "/blob/" not in read_site_file(site_dir, _make_code_page_path(renderer_name, module)), module
     base_page = read_site_file(site_dir, _make_code_page_path(renderer_name, "sample.base"))
     assert f"https://github.com/o/r/blob/{head_sha}/tools/sample/src/sample/base.py#L" in base_page
-
-
-@pytest.mark.parametrize("include_worktree", [False, True])
-def test_symlinked_code_dir_source_links_use_target_path(
-    repo: HistoryRepo, tmp_path: Path, *, include_worktree: bool
-) -> None:
-    root, _ = repo
-    add_files(
-        root,
-        {
-            "lib/python/other/__init__.py": b'"""Other package."""\n',
-            "lib/python/other/mod.py": b'"""Other module."""\n\n\ndef f() -> None:\n    """Go."""\n',
-            "tools/linked/src": "../../lib/python",
-        },
-    )
-    head_sha = make_commit(root, "add a symlinked code directory", "2026-11-07T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    build_result, messages = build_and_record(
-        root, site_dir, include_worktree=include_worktree, renderer=SiteRendererName.INTERNAL
-    )
-    assert build_result.failed_count == 0
-    assert not [message for message in messages if "tools/linked" in message], messages
-    other_page = read_site_file(site_dir, "reference/code/other.mod.html")
-    assert f"https://github.com/o/r/blob/{head_sha}/lib/python/other/mod.py#L" in other_page
-    assert "tools/linked/src/other" not in other_page
-    sample_page = read_site_file(site_dir, "reference/code/sample.mod.html")
-    assert f"https://github.com/o/r/blob/{head_sha}/tools/sample/src/sample/mod.py#L" in sample_page
-
-
-def test_symlinked_code_dir_inside_another_code_dir_is_followed(
-    repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName
-):
-    root, _ = repo
-    edit_text(
-        root / "docspecsite.toml",
-        lambda text: text.replace('code_dirs = ["tools/*/src"]', 'code_dirs = ["tools/*/src", "tools/sample/src/ext"]'),
-    )
-    add_files(
-        root,
-        {
-            "tools/sample/src/vendor/other/__init__.py": b'"""Other package."""\n',
-            "tools/sample/src/ext": "vendor",
-        },
-    )
-    head_sha = make_commit(root, "add a symlinked code directory inside another", "2026-11-07T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    build_result, _ = build_and_record(root, site_dir, renderer=renderer_name)
-    assert build_result.failed_count == 0
-    other_page = read_site_file(site_dir, _make_code_page_path(renderer_name, "other"))
-    assert f"https://github.com/o/r/blob/{head_sha}/tools/sample/src/vendor/other/__init__.py" in other_page
-
-
-def test_symlinked_code_dir_whose_link_text_passes_another_symlink_is_followed_quietly(
-    repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName
-):
-    root, _ = repo
-    edit_text(
-        root / "docspecsite.toml",
-        lambda text: text.replace('code_dirs = ["tools/*/src"]', 'code_dirs = ["tools/*/src", "tools/sample/src/ext"]'),
-    )
-    add_files(
-        root,
-        {
-            "lib/python/other/__init__.py": b'"""Other package."""\n',
-            "lib/alias": "python",
-            "tools/sample/src/ext": "../../../lib/alias",
-        },
-    )
-    make_commit(root, "add a code directory symlink through another symlink", "2026-11-07T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    build_result, messages = build_and_record(root, site_dir, renderer=renderer_name)
-    assert build_result.failed_count == 0
-    assert [message for message in messages if "ext" in message] == []
-    assert (site_dir / _make_code_page_path(renderer_name, "other")).is_file()
-
-
-@pytest.mark.parametrize("include_worktree", [False, True])
-def test_symlinked_code_dir_to_file_left_out_with_warning(
-    repo: HistoryRepo, tmp_path: Path, *, include_worktree: bool
-) -> None:
-    root, _ = repo
-    add_files(root, {"tools/linked/src": "../../README.md", "README.md": b"Readme.\n"})
-    make_commit(root, "add a code directory symlink to a file", "2026-11-07T12:00:00+00:00")
-    build_result, messages = build_and_record(root, tmp_path / "site", include_worktree=include_worktree)
-    assert [message for message in messages if "tools/linked" in message] == [
-        "tools/linked/src: symlink to a file, not a directory; left out"
-    ]
-    assert build_result.failed_count == 0
-
-
-@pytest.mark.parametrize("include_worktree", [False, True])
-@pytest.mark.parametrize("target", ["/usr/lib", "../../../outside", "../../nowhere"])
-def test_symlinked_code_dir_out_of_repo_left_out_with_warning(
-    repo: HistoryRepo, tmp_path: Path, target: str, renderer_name: SiteRendererName, *, include_worktree: bool
-):
-    root, _ = repo
-    add_files(root, {"tools/linked/src": target})
-    make_commit(root, "add a code directory symlink that leads nowhere usable", "2026-11-07T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    build_result, messages = build_and_record(root, site_dir, include_worktree=include_worktree, renderer=renderer_name)
-    linked_messages = [message for message in messages if "tools/linked" in message]
-    assert linked_messages == [_LEFT_OUT_SYMLINK_WARNING.format("tools/linked/src")]
-    assert build_result.failed_count == 0
-    assert (site_dir / _make_code_page_path(renderer_name, "sample.mod")).is_file()

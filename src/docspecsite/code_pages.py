@@ -453,8 +453,8 @@ class CodePage:
     def make_source_url(self, obj: griffe.Object | griffe.Alias, *, link_whole_file: bool = False) -> str | None:
         """Return the URL of the source of an object on the repository host, or None when there is no such link.
 
-        There is none when the reference has no source link base, when the object has no single file or line, and
-        when its file is one of the reference's changed files.
+        There is none when the reference has no source link base, when the object has no line, and when its file is one
+        of the reference's changed files.
 
         Docs: architecture/code-reference.md
 
@@ -462,11 +462,7 @@ class CodePage:
             obj: Module or member whose defining file (and lines) the link points at.
             link_whole_file: Link to the whole file instead of the lines of ``obj``, as for a module page.
         """
-        if (
-            not self.reference.blob_base_url
-            or isinstance(obj.filepath, list)
-            or (not link_whole_file and obj.lineno is None)
-        ):
+        if not self.reference.blob_base_url or (not link_whole_file and obj.lineno is None):
             return None
         repo_path = self.reference.codebase.get_repo_path(obj)
         # A page of a changed file has no source links, an inherited member's from another file included.

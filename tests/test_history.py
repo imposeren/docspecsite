@@ -218,34 +218,6 @@ def test_byte_order_mark_is_dropped(history_repo: HistoryRepo) -> None:
     assert history.find_latest("meta/b.md").is_worktree
 
 
-def test_write_files_leaves_out_unsafe_symlinks(git_repo: Path, tmp_path: Path) -> None:
-    pkg = git_repo / "src/pkg"
-    pkg.mkdir(parents=True)
-    (pkg / "a.py").write_text("x = 1\n", encoding="utf-8")
-    (pkg / "inner.py").symlink_to("a.py")
-    (pkg / "absolute").symlink_to("/usr/share")
-    (pkg / "docs").symlink_to("../../docs")
-    (pkg / "outside").symlink_to("../../../elsewhere")
-    sha = make_commit(git_repo, "add code")
-    dest = tmp_path / "extracted"
-    dest.mkdir()
-    skipped = Git(git_repo).write_files(sha, ["src"], dest)
-    assert skipped == ["src/pkg/absolute", "src/pkg/docs", "src/pkg/outside"]
-    assert sorted(p.name for p in (dest / "src/pkg").iterdir()) == ["a.py", "inner.py"]
-    assert (dest / "src/pkg/inner.py").read_text(encoding="utf-8") == "x = 1\n"
-
-
-def test_write_files_with_repo_root_as_path_leaves_out_links_out_of_repo(git_repo: Path, tmp_path: Path) -> None:
-    (git_repo / "inner").symlink_to("docs")
-    (git_repo / "lnk").symlink_to("../outside")
-    sha = make_commit(git_repo, "add links")
-    dest = tmp_path / "extracted"
-    dest.mkdir()
-    skipped_link_paths = Git(git_repo).write_files(sha, ["."], dest)
-    assert skipped_link_paths == ["lnk"]
-    assert (dest / "inner").is_symlink()
-
-
 def test_worktree_version_of_name_with_newline(history_repo: HistoryRepo) -> None:
     root, _ = history_repo
     write_doc(root, "meta/a\nb.md", "Untracked.\n")

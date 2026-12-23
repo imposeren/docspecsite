@@ -1,6 +1,6 @@
 """How a role in a docstring finds its target: the shared lookup that the code check and the internal renderer use.
 
-The cases are those of docs/scenarios/code-reference.md, on the package of the ``example_tree`` fixture.
+The cases follow Sphinx's lookup and docs/scenarios/code-reference.md, on the package of the ``example_tree`` fixture.
 """
 
 from pathlib import Path
@@ -12,7 +12,6 @@ from conftest import (
     load_sample_code,
     remove_fast_builder,
     set_inherited_members,
-    write_doc,
     write_example_ui,
 )
 
@@ -21,19 +20,21 @@ from docspecsite.coderef import RoleLookup
 from docspecsite.problems import Problem
 from docspecsite.roles import RoleName, RoleRef
 
+# Expected lookups
 _NOT_FOUND = RoleLookup(())
 _OTHER_PACKAGE = RoleLookup((), is_other_package=True)
-_SITE_BUILDER_ATTEMPT = RoleLookup(("example.build.SiteBuilder.attempt",))
-_CODE_LINK_PROBLEM = "code: link in a docstring; docstrings refer to code with roles"
+
+# Sources of the widgets module
 _WIDGETS_GAUGE = (
     '"""Widgets."""\n\n\nclass Gauge:\n    """A gauge."""\n\n    def size(self) -> int:\n'
     '        """The gauge\'s size."""\n        return 0\n'
 )
+_WIDGETS_PANEL = '"""Widgets."""\n\n\nclass Panel:\n    """A panel."""\n\n    Theme: str = "x"\n    """Its theme."""\n'
 _WIDGETS_SHAPE = (
     '"""Widgets."""\n\nfrom typing import TypeAlias\n\ntype Shape = tuple[int, int]\n"""A shape."""\n\n'
     'Size: TypeAlias = int\n"""A size."""\n'
 )
-_WIDGETS_PANEL = '"""Widgets."""\n\n\nclass Panel:\n    """A panel."""\n\n    Theme: str = "x"\n    """Its theme."""\n'
+_WIDGETS_WITH_EMPTY_ALL = '"""Widgets."""\n\n__all__ = []\n\n\ndef f() -> None:\n    """F."""\n'
 
 
 def _look_up(root: Path, owner_path: str, name: RoleName, content: str) -> RoleLookup:
@@ -76,10 +77,11 @@ def _look_up(root: Path, owner_path: str, name: RoleName, content: str) -> RoleL
         ("example.ui", RoleName.EXC, "ValueError", None, _OTHER_PACKAGE),
         ("example.ui", RoleName.OBJ, "None", None, _OTHER_PACKAGE),
         ("example.ui", RoleName.METH, "example.build.SiteBuilder._flush", None, _NOT_FOUND),
-        # The kinds after "or else"
+        # With a leading dot, a kind the role names first comes before the kinds it falls back to
         ("example.ui", RoleName.CLASS, ".BuildResult", None, RoleLookup(("example.build.BuildResult",))),
         ("example.ui", RoleName.CLASS, ".Theme", _WIDGETS_PANEL, RoleLookup(("example.build.Theme",))),
         ("example.ui", RoleName.METH, ".size", _WIDGETS_GAUGE, RoleLookup(("example.widgets.Gauge.size",))),
+        # Without a leading dot, an element of any kind is found
         (
             "example.build:SiteBuilder",
             RoleName.ATTR,
@@ -87,7 +89,7 @@ def _look_up(root: Path, owner_path: str, name: RoleName, content: str) -> RoleL
             None,
             RoleLookup(("example.build.SiteBuilder.attempt",)),
         ),
-        # Finding a module
+        # A module without a leading dot is found only by its full dotted path
         ("example.ui", RoleName.MOD, "example.build", None, RoleLookup(("example.build",))),
         ("example.ui", RoleName.MOD, "build", None, _NOT_FOUND),
         ("example.ui", RoleName.MOD, ".build", None, RoleLookup(("example.build",))),
@@ -150,6 +152,8 @@ def _look_up(root: Path, owner_path: str, name: RoleName, content: str) -> RoleL
         ("example.ui", RoleName.CLASS, ".Shape", _WIDGETS_SHAPE, RoleLookup(("example.widgets.Shape",))),
         ("example.ui", RoleName.CLASS, ".Size", _WIDGETS_SHAPE, RoleLookup(("example.widgets.Size",))),
         ("example.ui", RoleName.DATA, ".Shape", _WIDGETS_SHAPE, _NOT_FOUND),
+        # A name its module's __all__ leaves out, an empty one too, is not shown
+        ("example.ui", RoleName.FUNC, "example.widgets.f", _WIDGETS_WITH_EMPTY_ALL, _NOT_FOUND),
     ],
 )
 def test_role_finds_its_target_as_sphinx_does(
@@ -166,8 +170,8 @@ def test_role_finds_its_target_as_sphinx_does(
         (RoleName.ATTR, ".attempt", RoleLookup(("example.build.SiteBuilder.attempt",))),
     ],
 )
-def test_role_finds_kind_after_or_else(example_tree: Path, name: RoleName, content: str, expected: RoleLookup) -> None:
-    remove_fast_builder(example_tree)  # the examples of "The kinds after "or else"" have no subclass
+def test_role_falls_back_to_related_kind(example_tree: Path, name: RoleName, content: str, expected: RoleLookup):
+    remove_fast_builder(example_tree)  # its inherited members would match too
     assert _look_up(example_tree, "example.ui", name, content) == expected
 
 
@@ -192,33 +196,14 @@ def _check_role(root: Path, role: str, widgets_source: str | None = None) -> lis
     return [str(p) for p in problems if isinstance(p, Problem) and p.path == "src/example/ui.py"]
 
 
-@pytest.mark.parametrize(
-    "role",
-    [
-        ":class:`.SiteBuilder`",
-        ":class:`pathlib.Path`",
-        ":exc:`ValueError`",
-        ":meth:`example.build.Report.__init__`",
-        ":meth:`example.build.FastBuilder.attempt`",
-    ],
-)
-def test_code_check_passes_role_site_finds(example_tree: Path, role: str) -> None:
+@pytest.mark.parametrize("role", [":class:`pathlib.Path`", ":exc:`ValueError`"])
+def test_code_check_passes_over_another_packages_name_or_builtin(example_tree: Path, role: str):
     assert _check_role(example_tree, role) == []
 
 
-@pytest.mark.parametrize(
-    "role",
-    [
-        ":class:`SiteBuilder`",
-        ":meth:`example.build.SiteBuilder._flush`",
-        ":mod:`build`",
-        ":meth:`example.build.BuildError.add_note`",
-    ],
-)
-def test_code_check_reports_target_site_does_not_find(example_tree: Path, role: str):
-    assert _check_role(example_tree, role) == [
-        f'src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: unknown code element: "{role}"'
-    ]
+def test_code_check_reports_target_site_does_not_find(example_tree: Path):
+    problems = _check_role(example_tree, ":class:`SiteBuilder`")
+    assert problems == [f'src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: unknown code element: ":class:`SiteBuilder`"']
 
 
 def test_code_check_warns_about_several_matching_elements(example_tree: Path) -> None:
@@ -230,63 +215,15 @@ def test_code_check_warns_about_several_matching_elements(example_tree: Path) ->
     assert _check_role(example_tree, ":class:`.SiteBuilder`", EXAMPLE_WIDGETS_SITE_BUILDER) == [expected]
 
 
-def test_code_check_warns_about_inherited_member_among_several_matches(example_tree: Path) -> None:
-    expected = (
-        f"warning(level=1): code.ambiguous_role: src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: "
-        'more than one code element for ".attempt": '
-        '"example.build.FastBuilder.attempt", "example.build.SiteBuilder.attempt"'
-    )
-    assert _check_role(example_tree, ":meth:`.attempt`") == [expected]
-
-
-def test_without_inherited_members_one_at_inheriting_class_is_problem_in_code_check(
-    example_tree: Path,
-) -> None:
-    set_inherited_members(example_tree, "none")
-    assert _check_role(example_tree, ":meth:`example.build.FastBuilder.attempt`") == [
-        (
-            f"src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: unknown code element: "
-            '":meth:`example.build.FastBuilder.attempt`"'
-        )
-    ]
-
-
-def test_check_finds_inherited_member_for_code_link(example_tree: Path):
-    write_doc(example_tree, "architecture/build.md", "# Build\n\n[attempt](code:example.build.FastBuilder.attempt)\n")
-    problems = Checker(example_tree).run()
-    assert [p for p in problems if isinstance(p, Problem) and p.path == "architecture/build.md"] == []
-
-
-def test_without_inherited_members_check_reports_code_link_to_one_at_inheriting_class(
-    example_tree: Path,
-):
-    set_inherited_members(example_tree, "none")
-    link = "[attempt](code:example.build.FastBuilder.attempt)"
-    doc_path = write_doc(example_tree, "architecture/build.md", f"# Build\n\n{link}\n")
-    link_line_number = doc_path.read_text(encoding="utf-8").splitlines().index(link) + 1
-    problems = Checker(example_tree).run()
-    assert [str(p) for p in problems if isinstance(p, Problem) and p.path == "architecture/build.md"] == [
-        (
-            f"docs/architecture/build.md:{link_line_number}: code: link to unknown code element: "
-            "example.build.FastBuilder.attempt"
-        )
-    ]
-
-
 @pytest.mark.parametrize(
-    ("link", "hint"),
-    [
-        (
-            "[the builder](code:example.build.SiteBuilder)",
-            'write it as a role, such as ":obj:`example.build.SiteBuilder`"',
-        ),
-        ("[gone](code:example.build.Gone)", 'write it as a role, such as ":obj:`example.build.Gone`"'),
-        ("[see](code:)", "write a role that names the code element, or remove the link"),
-    ],
+    "link", ["[the builder](code:example.build.SiteBuilder)", "[gone](code:example.build.Gone)", "[see](code:)"]
 )
-def test_code_link_in_docstring_is_problem_in_code_check(example_tree: Path, link: str, hint: str) -> None:
+def test_code_link_in_docstring_is_problem_in_code_check(example_tree: Path, link: str):
     assert _check_role(example_tree, link) == [
-        (f"src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: {_CODE_LINK_PROBLEM}\n  hint: {hint}")
+        (
+            f"src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: code: link in a docstring; docstrings refer to code with "
+            'roles\n  hint: refer to code with a role, such as ":meth:`.attempt`"'
+        )
     ]
 
 

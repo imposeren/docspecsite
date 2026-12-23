@@ -75,8 +75,6 @@ The known cases, each with what its reason says:
 
 ## Code that cannot be loaded
 
-> **Changed, not built yet.** A package directory with an invalid name is still left out while the rest of the code is loaded, and a path in `code_dirs` that is a symlink is still followed.
-
 In the cases below, none of the project's code is loaded.
 One message says that the code cannot be loaded and names the first cause found:
 

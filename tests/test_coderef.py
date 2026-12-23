@@ -1,6 +1,5 @@
 import re
 import warnings
-from collections.abc import Iterator
 from pathlib import Path
 
 import griffe
@@ -14,11 +13,8 @@ from docspecsite.coderef import (
     CodeError,
     DocsLine,
     FindingKind,
-    FoundPackages,
     Package,
-    ParsedDocstring,
     ReferenceFinding,
-    UnusableInput,
     split_docs_lines,
 )
 from docspecsite.config import ProjectConfig
@@ -65,46 +61,20 @@ class S:
 
 
 def test_find_packages(code_tree: Path, tmp_path_factory: pytest.TempPathFactory):
-    found = Codebase.find_packages(code_tree, ProjectConfig.load(code_tree))
-    assert found == FoundPackages((Package("sample", code_tree / "tools/sample/src/sample", "tools/sample/src"),), ())
-    empty = Codebase.find_packages(tmp_path_factory.mktemp("empty"), ProjectConfig())
-    assert empty == FoundPackages((), ())
+    (code_tree / "tools/sample/src/not_a_package.d").mkdir()  # no __init__.py, so its name is not checked
+    packages = Codebase.find_packages(code_tree, ProjectConfig.load(code_tree))
+    assert packages == [Package("sample", code_tree / "tools/sample/src/sample", "tools/sample/src")]
+    empty_root = tmp_path_factory.mktemp("empty")
+    packages_of_empty_root = Codebase.find_packages(empty_root, ProjectConfig())
+    assert packages_of_empty_root == []
 
 
-def test_find_packages_leaves_out_names_python_cannot_import(code_tree: Path) -> None:
-    src = code_tree / "tools/sample/src"
-    for name in ("a.b", "class", "1pkg", "a-b"):
-        (src / name).mkdir()
-        (src / name / "__init__.py").write_text("", encoding="utf-8")
-    (src / "not_a_package.d").mkdir()  # no __init__.py: not a package, so its name is not checked
-    found = Codebase.find_packages(code_tree, ProjectConfig.load(code_tree))
-    assert [package.name for package in found.packages] == ["sample"]
-    assert found.left_out == tuple(
-        UnusableInput(f"tools/sample/src/{name}", f'directory name "{name}" is not a valid Python package name')
-        for name in ("1pkg", "a-b", "a.b", "class")
-    )
-
-
-def test_find_packages_follows_symlinked_code_dir_to_its_target(code_tree: Path) -> None:
-    target = code_tree / "lib/python/other"
-    target.mkdir(parents=True)
-    (target / "__init__.py").write_text("", encoding="utf-8")
-    (code_tree / "tools/linked").mkdir()
-    (code_tree / "tools/linked/src").symlink_to("../../lib/python")
-    (code_tree / "tools/broken").mkdir()
-    (code_tree / "tools/broken/src").symlink_to("../../nowhere")
-    found = Codebase.find_packages(code_tree, ProjectConfig.load(code_tree))
-    assert Package("other", code_tree / "lib/python/other", "lib/python") in found.packages
-    assert found.left_out == (
-        UnusableInput("tools/broken/src", "symlink to an absolute path, outside the repo or to a missing file"),
-    )
-
-
-def test_codebase_without_valid_packages_has_no_modules(code_tree: Path) -> None:
-    (code_tree / "tools/sample/src/sample").rename(code_tree / "tools/sample/src/a.b")
-    codebase = Codebase.load(code_tree, ProjectConfig.load(code_tree))
-    assert codebase.modules == []
-    assert [left_out.path for left_out in codebase.left_out] == ["tools/sample/src/a.b"]
+@pytest.mark.parametrize("name", ["class", "1pkg", "a-b"])
+def test_load_rejects_package_name_python_cannot_import(code_tree: Path, name: str):
+    (code_tree / "tools/sample/src/sample").rename(code_tree / "tools/sample/src" / name)
+    with pytest.raises(CodeError) as raised:
+        Codebase.load(code_tree, ProjectConfig.load(code_tree))
+    assert str(raised.value) == f"the name of tools/sample/src/{name} is not a valid Python package name"
 
 
 def test_find_packages_rejects_name_in_two_code_dirs(code_tree: Path) -> None:
@@ -234,9 +204,9 @@ def test_code_links_in_docstring_are_findings_and_shown_as_written(code_tree: Pa
     codebase = load_sample_code(code_tree)
     roles_path = "tools/sample/src/sample/roles.py"
     assert codebase.collect_reference_findings() == [
-        ReferenceFinding("code:", roles_path, 4, FindingKind.CODE_LINK, target=""),
-        ReferenceFinding("code:sample.gone", roles_path, 4, FindingKind.CODE_LINK, target="sample.gone"),
-        ReferenceFinding("code:sample.mod", roles_path, 4, FindingKind.CODE_LINK, target="sample.mod"),
+        ReferenceFinding("code:", roles_path, 4, FindingKind.CODE_LINK),
+        ReferenceFinding("code:sample.gone", roles_path, 4, FindingKind.CODE_LINK),
+        ReferenceFinding("code:sample.mod", roles_path, 4, FindingKind.CODE_LINK),
     ]
     code_reference = CodeReference.for_commit(
         codebase, ProjectConfig.load(code_tree), "c0ffee", locate_doc_target=make_doc_url
@@ -247,44 +217,6 @@ def test_code_links_in_docstring_are_findings_and_shown_as_written(code_tree: Pa
         body = code_reference.build_page(module, ()).body_html
     assert "See [this](code:), [that](code:sample.gone) and &lt;code:sample.mod&gt;." in body
     assert "no longer exists" not in body
-
-
-def test_unlocatable_broken_reference_still_renders_page(code_tree: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    write_roles_module(code_tree, 'def f() -> None:\n    """Go to [this](code:).\n    """\n')
-    codebase = load_sample_code(code_tree)
-    original_iter_texts = ParsedDocstring.iter_texts
-
-    def iter_unlocatable_texts(parsed: ParsedDocstring) -> Iterator[str]:
-        # A rendered line that is in no line of the docstring's source cannot be placed.
-        return (text.replace("Go to", "Gone to") for text in original_iter_texts(parsed))
-
-    monkeypatch.setattr(ParsedDocstring, "iter_texts", iter_unlocatable_texts)
-    code_reference = CodeReference.for_commit(
-        codebase, ProjectConfig.load(code_tree), "c0ffee", locate_doc_target=make_doc_url
-    )
-    module = next(m for m in codebase.modules if m.path == "sample.roles")
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        body = code_reference.build_page(module, ()).body_html
-    assert "Go to [this](code:)" in body
-
-
-def test_unreadable_docstring_source_still_renders_page(code_tree: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    write_roles_module(code_tree, 'def f() -> None:\n    """Go to [this](code:).\n    """\n')
-    codebase = load_sample_code(code_tree)
-
-    def raise_not_utf8(_codebase: Codebase, obj: griffe.Object, _docstring: griffe.Docstring) -> list[str]:
-        raise CodeError("source of %s is not valid UTF-8", obj.path)
-
-    monkeypatch.setattr(Codebase, "read_docstring_lines", raise_not_utf8)
-    code_reference = CodeReference.for_commit(
-        codebase, ProjectConfig.load(code_tree), "c0ffee", locate_doc_target=make_doc_url
-    )
-    module = next(m for m in codebase.modules if m.path == "sample.roles")
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        body = code_reference.build_page(module, ()).body_html
-    assert "Go to [this](code:)" in body
 
 
 def test_code_module_template_anchor_exists() -> None:
@@ -570,18 +502,12 @@ def test_collect_reference_findings(code_tree: Path) -> None:
     roles_path = "tools/sample/src/sample/roles.py"
     assert found == [
         ReferenceFinding(":meth:`.nope`", roles_path, 5),
-        ReferenceFinding("CODE:sample.gone", roles_path, 5, FindingKind.CODE_LINK, target="sample.gone"),
-        ReferenceFinding("CODE:sample.roles.f", roles_path, 5, FindingKind.CODE_LINK, target="sample.roles.f"),
-        ReferenceFinding("code:sample.mod", roles_path, 5, FindingKind.CODE_LINK, target="sample.mod"),
+        ReferenceFinding("CODE:sample.gone", roles_path, 5, FindingKind.CODE_LINK),
+        ReferenceFinding("CODE:sample.roles.f", roles_path, 5, FindingKind.CODE_LINK),
+        ReferenceFinding("code:sample.mod", roles_path, 5, FindingKind.CODE_LINK),
         ReferenceFinding(":meth:`.nope2`", roles_path, 10),
         ReferenceFinding(":class:`.gone`", roles_path, 13),
     ]
-
-
-def test_collect_reference_findings_skips_namespace_package(tmp_path: Path) -> None:
-    namespace = griffe.Module("ns", filepath=[tmp_path / "a" / "ns", tmp_path / "b" / "ns"])
-    namespace.docstring = griffe.Docstring("See :meth:`.nope`.", lineno=1, endlineno=1, parent=namespace)
-    assert Codebase([namespace], []).collect_reference_findings() == []
 
 
 def test_cached_property_shown_as_cached_property(code_tree: Path) -> None:

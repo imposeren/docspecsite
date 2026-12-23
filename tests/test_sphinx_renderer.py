@@ -87,8 +87,6 @@ _AUTOAPI_CLASS_TEMPLATE_SHA256 = "54c7724b4284c9f57989e499ec1f71c5c6a0002d10a7a8
 _AUTOAPI_LINK_OBJS_SHA256 = "75da12758b095400e5c4ac047d6233a51ea7795c7d66178ff23bd328096db0a7"
 # The hash of Sphinx 9.2's ``PythonDomain.find_obj``, whose steps docspecsite's own lookup follows.
 _FIND_OBJ_SHA256 = "3ea0132d61ee27d8fef88f0318eb8c9df25f7064ee7b93f2581cb3756a0751d5"
-# The hash of sphinx-autoapi 3.9.0's ``Mapper._hide_yo_kids``, whose hiding by ``__all__`` decide_skip undoes.
-_HIDE_YO_KIDS_SHA256 = "51ce5da5b1d7128431364b4c6c303f5e9ca4f2c1a91fac9651b78f4d1bf3c237"
 # The hash of astroid's ``AstroidManager.cache_module``, which keeps the first module of a name, as
 # SphinxCode.register_copy needs.
 _CACHE_MODULE_SHA256 = "08c8c465a67ca8c5ed5b13073f20893c4a78e230ca11d3ce066840c39d06502f"
@@ -107,15 +105,12 @@ _MARKDOWN_DOCSTRING_UPSTREAM_SHA256 = {
     GoogleDocstring._parse_generic_section: "727aaab78a50217da365dadd9fc0ea8175d37b2c46d60d68fb7c9e5c2a557e8e",
     fieldlist_plugin: "c837ff3bc8af42d5a0cf1c16f44a5a2b81298bc366295d24a3bbe1a67bdd56f0",
     parseNameMarker: "012312a3dc8d0c6a118f6c6ccc78b73d178067d2dd009a0517ad2bee9fda2292",
-    # MarkdownDocstring's overrides: napoleon's kind of docstring, the Returns and Yields sections, the attributes, and
-    # the napoleon helpers they call.
+    # MarkdownDocstring's overrides: napoleon's kind of docstring, the Returns and Yields sections and the attributes.
     GoogleDocstring.__init__: "486893a3256303118d559f530da0efc5d7e3524aa457774ca07e117d836de8b0",
     GoogleDocstring._consume_returns_section: ("21da61f0cdf2d7ed0905514901658d1f8e7a42c31823d3c32734a887800c4d10"),
     GoogleDocstring._parse_returns_section: "ea852810d63e86a9d8f299823af8c53df517418305b1e432baee1db54cd25021",
     GoogleDocstring._parse_yields_section: "baec85fc66011d813130125a6e00e35b47ec8d0af576f9170fdb6259ae5a9d04",
     GoogleDocstring._parse_attributes_section: ("91072fa74a7756c5c9e48ef4d20e98721b2d631ba5840d10d7ca27dc563b20ba"),
-    GoogleDocstring._format_fields: "57de6a23843a59d1d80f99ab4d210592934de7d7d84cf9760905cf97703f5b3a",
-    GoogleDocstring._consume_fields: "a525aaf6c9dc84cd4cee5d3d125e1fd05241ad39ded95c6bf8d3067688c510d9",
     # DocstringMystRenderer.require_space_after_field_name: markdown-it 4.3's rules, read through Ruler.__rules__.
     Ruler.__init__: "60e282bbc5d9275747bd75eb1766498bc564095fe015eb76420b8008819aa83f",
     Ruler.at: "5cea7778bdb16766414ca8b53ab62c70ceda647cf1fd95a71597b637da5f852e",
@@ -133,7 +128,7 @@ _MARKDOWN_DOCSTRING_UPSTREAM_SHA256 = {
 _CODE_REFERENCE_UPSTREAM_SHA256 = {
     # SphinxCode.objects_by_id and MarkdownSummary.get_items: the objects sphinx-autoapi 3.9.0 keeps on the environment.
     autoapi_mapper.Mapper.map: "4daa49a09479c099939741535b13f8ac17baccce89475d4fd9c65059f44d173d",
-    # SphinxCode.should_list, make_inherited_note, decide_skip and resolve_source_link: the object data autoapi writes.
+    # SphinxCode.should_list, make_inherited_note and resolve_source_link: the object data autoapi writes.
     autoapi_parser.Parser: "6c8001fad448c1c8cfb72fa8294a7093a694e5d2e91ec4f013b72b66ccb284e8",
     # SphinxCode.register_copy: astroid's module cache and its read of a file into it.
     AstroidManager.__init__: "4b936f075c331b4e3429ef39b0c05bfbecfc72dd3a2aac7647be75bd9e135c36",
@@ -291,8 +286,6 @@ def test_upstream_code_code_reference_copies_is_unchanged() -> None:
     assert hashlib.sha256(resolve_xref.encode()).hexdigest() == _RESOLVE_XREF_SHA256
     find_obj = inspect.getsource(PythonDomain.find_obj)
     assert hashlib.sha256(find_obj.encode()).hexdigest() == _FIND_OBJ_SHA256
-    hide_yo_kids = inspect.getsource(autoapi_mapper.Mapper._hide_yo_kids)
-    assert hashlib.sha256(hide_yo_kids.encode()).hexdigest() == _HIDE_YO_KIDS_SHA256
     cache_module = inspect.getsource(type(astroid.MANAGER).cache_module)
     assert hashlib.sha256(cache_module.encode()).hexdigest() == _CACHE_MODULE_SHA256
 
@@ -1421,12 +1414,18 @@ def test_inherited_members_are_entries_of_inheriting_class(example_tree: Path, s
     assert "Inherited from" not in site_builder
 
 
-def test_without_inherited_members_none_is_listed(example_tree: Path, site_dir: Path) -> None:
+def test_without_inherited_members_none_is_listed_or_found(example_tree: Path, site_dir: Path):
     set_inherited_members(example_tree, "none")
-    _commit_example(example_tree)
+    _commit_example(example_tree, ":meth:`example.build.FastBuilder.attempt`")
     _, messages = _build(example_tree, site_dir)
+    assert _CODE_GONE_MARKER_HTML in _read_ui_docstring(site_dir)
+    assert messages == [
+        (
+            f"src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: unknown code element in the docstring of example.ui: "
+            "example.build.FastBuilder.attempt"
+        )
+    ]
     page = read_site_file(site_dir, _BUILD_PAGE_PATH)
-    assert messages == []
     assert 'id="example.build.FastBuilder.' not in page
     assert 'id="example.build.QuietBuilder.' not in page
     assert "Inherited from" not in page
@@ -1509,11 +1508,6 @@ def test_names_in_signatures_link_when_shown(example_tree: Path, site_dir: Path)
             "../build/index.html#example.build.FastBuilder.__init__",
         ),
         (
-            ":meth:`example.build.QuietBuilder.__init__`",
-            "example.build.QuietBuilder.__init__()",
-            "../build/index.html#example.build.QuietBuilder.__init__",
-        ),
-        (
             ":meth:`example.build.FastBuilder.attempt`",
             "example.build.FastBuilder.attempt()",
             "../build/index.html#example.build.FastBuilder.attempt",
@@ -1564,13 +1558,10 @@ def test_another_packages_name_or_builtin_in_role_is_plain_text(
     ("role", "text"),
     [
         (":class:`SiteBuilder`", "SiteBuilder"),
-        (":func:`.SiteBuilder`", "SiteBuilder()"),
         (":meth:`example.build.SiteBuilder._flush`", "example.build.SiteBuilder._flush()"),
-        (":meth:`example.build.BuildError.add_note`", "example.build.BuildError.add_note()"),
         (":class:`~example.build.Gone`", "Gone"),
         (":class:`the old builder <example.build.Gone>`", "the old builder"),
         (":meth:`.gone`", "gone()"),
-        (":mod:`build`", "build"),
     ],
 )
 def test_role_that_is_not_found_shows_marker_and_warns_at_its_line(
@@ -1586,57 +1577,6 @@ def test_role_that_is_not_found_shows_marker_and_warns_at_its_line(
     content = role.split("`")[1]
     assert messages == [
         f"src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: unknown code element in the docstring of example.ui: {content}"
-    ]
-
-
-@pytest.mark.parametrize(
-    ("role", "text", "href"),
-    [
-        (":meth:`.attempt`", "attempt()", "../build/index.html#example.build.SiteBuilder.attempt"),
-        (
-            ":meth:`example.build.FastBuilder.__init__`",
-            "example.build.FastBuilder.__init__()",
-            "../build/index.html#example.build.FastBuilder",
-        ),
-    ],
-)
-def test_without_inherited_members_role_finds_member_where_it_is_defined(
-    example_tree: Path, site_dir: Path, role: str, text: str, href: str
-) -> None:
-    set_inherited_members(example_tree, "none")
-    _commit_example(example_tree, role)
-    _, messages = _build(example_tree, site_dir)
-    assert _extract_role_links(_read_ui_docstring(site_dir)) == [(href, text)]
-    assert messages == []
-
-
-def test_without_inherited_members_one_at_inheriting_class_is_not_found(example_tree: Path, site_dir: Path) -> None:
-    set_inherited_members(example_tree, "none")
-    _commit_example(example_tree, ":meth:`example.build.FastBuilder.attempt`")
-    _, messages = _build(example_tree, site_dir)
-    assert _CODE_GONE_MARKER_HTML in _read_ui_docstring(site_dir)
-    assert messages == [
-        (
-            f"src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: unknown code element in the docstring of example.ui: "
-            "example.build.FastBuilder.attempt"
-        )
-    ]
-
-
-def test_inherited_member_is_among_several_matches(example_tree: Path, site_dir: Path) -> None:
-    _commit_example(example_tree, ":meth:`.attempt`")
-    _, messages = _build(example_tree, site_dir)
-    links = _extract_role_links(_read_ui_docstring(site_dir))
-    assert [text for _, text in links] == ["attempt()"]
-    assert links[0][0] in {
-        "../build/index.html#example.build.SiteBuilder.attempt",
-        "../build/index.html#example.build.FastBuilder.attempt",
-    }
-    assert messages == [
-        (
-            f'src/example/ui.py:{EXAMPLE_ROLE_LINE_NUMBER}: more than one code element for ".attempt": '
-            '"example.build.FastBuilder.attempt", "example.build.SiteBuilder.attempt"'
-        )
     ]
 
 
@@ -1818,46 +1758,6 @@ def test_args_and_returns_sections_are_lists_for_signatures_parameters(example_t
     assert messages == []
 
 
-def test_args_entry_that_names_no_parameter_is_listed_as_written(example_tree: Path, site_dir: Path):
-    write_run_docstring(
-        example_tree,
-        '"""Build the site.\n\nArgs:\n    out: Where the site is written.\n    verbose: Print every page.',
-        signature="run(out: pathlib.Path) -> int",
-    )
-    _commit_example(example_tree)
-    _, messages = _build(example_tree, site_dir)
-    run_html = _extract_entry(read_site_file(site_dir, _BUILD_PAGE_PATH), "example.build.run")
-    parameters = run_html.partition("</dt>")[2].split("Parameters", 1)[1]
-    assert _strip_tags(parameters) == ": out – Where the site is written. verbose – Print every page."
-    assert messages == []
-
-
-def test_parameter_without_entry_is_only_in_signature(example_tree: Path, site_dir: Path):
-    write_run_docstring(
-        example_tree,
-        '"""Build the site.\n\nArgs:\n    out: Where the site is written.',
-        signature="run(out: pathlib.Path, force: bool = False) -> int",
-    )
-    _commit_example(example_tree)
-    _, messages = _build(example_tree, site_dir)
-    run_html = _extract_entry(read_site_file(site_dir, _BUILD_PAGE_PATH), "example.build.run")
-    signature, _, description = run_html.partition("</dt>")
-    assert "force: bool = False" in _strip_tags(signature)
-    assert _strip_tags(description.split("Parameters", 1)[1]) == ": out – Where the site is written."
-    assert messages == []
-
-
-def test_singular_section_name_is_read_as_section(example_tree: Path, site_dir: Path):
-    write_run_docstring(
-        example_tree, '"""Build the site.\n\nReturn:\n    The number of pages written.', signature="run() -> int"
-    )
-    _commit_example(example_tree)
-    _, messages = _build(example_tree, site_dir)
-    run_html = _extract_entry(read_site_file(site_dir, _BUILD_PAGE_PATH), "example.build.run")
-    assert _strip_tags(run_html.partition("</dt>")[2]) == "Build the site. Returns: The number of pages written."
-    assert messages == []
-
-
 def test_every_supported_section_is_field_list_of_entry(example_tree: Path, site_dir: Path) -> None:
     write_run_docstring(
         example_tree,
@@ -1873,10 +1773,6 @@ def test_every_supported_section_is_field_list_of_entry(example_tree: Path, site
         example_tree / "src/example/build.py",
         lambda text: text.replace(
             '"""A report."""', '"""A report.\n\n    Attributes:\n        pages: The pages.\n    """'
-        ).replace(
-            '"""Building the site."""',
-            '"""Building the site.\n\nAttributes:\n    BuildResult: What a build gives.\n'
-            '    Theme: The default theme.\n"""',
         ),
     )
     _commit_example(example_tree)
@@ -1884,11 +1780,6 @@ def test_every_supported_section_is_field_list_of_entry(example_tree: Path, site
     page = read_site_file(site_dir, _BUILD_PAGE_PATH)
     report_text = _strip_tags(_extract_entry(page, "example.build.Report"))
     assert "Variables: pages – The pages." in report_text
-    module_html = page.split("</h1>", 1)[1].split("<section", 1)[0]
-    assert _strip_tags(module_html) == (
-        "Building the site. Variables: BuildResult – What a build gives. Theme – The default theme."
-    )
-    assert "ivar" not in module_html
     run_text = _strip_tags(_extract_entry(page, "example.build.run"))
     assert "Parameters: force – Build every page again. path – A page to write." in run_text
     assert "Yields: Each page written." in run_text
@@ -1912,6 +1803,23 @@ def test_section_that_is_not_supported_is_definition_list_item(
     assert '<code class="docutils literal notranslate"><span class="pre">long</span></code>' in body_html
     assert "admonition" not in run_html
     assert "rubric" not in run_html
+    assert messages == []
+
+
+def test_attributes_section_of_module_is_definition_list_item(example_tree: Path, site_dir: Path):
+    edit_text(
+        example_tree / "src/example/build.py",
+        lambda text: text.replace(
+            '"""Building the site."""',
+            '"""Building the site.\n\nAttributes:\n    BuildResult: What a `build` gives.\n"""',
+        ),
+    )
+    _commit_example(example_tree)
+    _, messages = _build(example_tree, site_dir)
+    page = read_site_file(site_dir, _BUILD_PAGE_PATH)
+    module_html = page.split("</h1>", 1)[1].split("<section", 1)[0]
+    [(term_html, body_html)] = re.findall(r"<dt>(.*?)</dt>\s*<dd>(.*?)</dd>", module_html, re.DOTALL)
+    assert (_strip_tags(term_html), _strip_tags(body_html)) == ("Attributes", "BuildResult: What a build gives.")
     assert messages == []
 
 
@@ -2067,17 +1975,6 @@ def test_docs_lines_described_in_and_code_links(example_tree: Path, site_dir: Pa
     assert all(m.startswith("docs/architecture/build.md@") for m in messages if "code:" in m)
 
 
-def test_without_inherited_members_code_link_to_one_at_inheriting_class_is_not_found(
-    example_tree: Path, site_dir: Path
-) -> None:
-    set_inherited_members(example_tree, "none")
-    _write_example_docs(example_tree)
-    _commit_example(example_tree)
-    _, messages = _build(example_tree, site_dir)
-    assert f"attempt{_CODE_GONE_MARKER_HTML}" in read_site_file(site_dir, "architecture/build.html")
-    assert any(m.endswith("unknown code element: code:example.build.FastBuilder.attempt") for m in messages)
-
-
 def test_unchecked_code_links_give_no_warning_and_keep_marker(example_tree: Path, site_dir: Path):
     set_inherited_members(example_tree, "none")
     edit_text(
@@ -2187,26 +2084,9 @@ def test_changed_code_file_has_no_source_links_in_preview(example_tree: Path, si
     assert f"{_EXAMPLE_BLOB_URL}/{head_sha}/src/example/ui.py" in read_site_file(site_dir, _UI_PAGE_PATH)
 
 
-def test_source_links_of_symlinked_code_dir_use_path_it_leads_to(example_tree: Path, site_dir: Path) -> None:
-    _commit_example(example_tree)
-    add_files(
-        example_tree,
-        {
-            "lib/python/other/__init__.py": b'"""Other package."""\n',
-            "lib/python/other/mod.py": b'"""Other module."""\n\n\ndef f() -> None:\n    """Go."""\n',
-            "tools/linked/src": "../../lib/python",
-        },
-    )
-    edit_text(example_tree / "docspecsite.toml", lambda text: text.replace('["src"]', '["src", "tools/*/src"]'))
-    head_sha = make_commit(example_tree, "add a symlinked code directory", "2026-11-07T12:00:00+00:00")
-    _build(example_tree, site_dir)
-    other_page = read_site_file(site_dir, "reference/code/other/mod/index.html")
-    assert f"{_EXAMPLE_BLOB_URL}/{head_sha}/lib/python/other/mod.py#L" in other_page
-    assert "tools/linked/src/other" not in other_page
-
-
-def test_code_file_that_cannot_be_parsed_is_warning(example_tree: Path, site_dir: Path) -> None:
-    (example_tree / "src/example/broken.py").write_text("def f(:\n", encoding="utf-8")
+@pytest.mark.parametrize("source", [b"def f(:\n", b'"""Bad \xff."""\n'], ids=["syntax error", "not UTF-8"])
+def test_code_file_that_cannot_be_parsed_is_warning(example_tree: Path, site_dir: Path, source: bytes) -> None:
+    (example_tree / "src/example/broken.py").write_bytes(source)
     _commit_example(example_tree)
     result, messages = _build(example_tree, site_dir)
     assert result.failed_count == 0

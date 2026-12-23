@@ -4,11 +4,10 @@ Docs: meta/versioning.md
 """
 
 import os
-import posixpath
 import subprocess
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from .errors import DocspecsiteError
 
@@ -339,10 +338,9 @@ class Git:
         return blob_by_sha
 
     def write_files(self, sha: str, paths: Sequence[str], dest: Path) -> list[str]:
-        """Write files as they are committed at a commit into a directory, leaving out unsafe symlinks.
+        """Write files as they are committed at a commit into a directory, leaving out symlinks.
 
-        The files are the committed bytes: no checkout filters, line-ending conversion or export attributes apply. A
-        symlink that points to an absolute path, or to a path outside ``paths``, is not written.
+        The files are the committed bytes: no checkout filters or line-ending conversion apply.
 
         Docs: architecture/code-reference.md
 
@@ -355,39 +353,15 @@ class Git:
             The repo-relative paths of the symlinks left out, in path order.
         """
         listing = [file for file in self.list_tree(sha, paths) if file.entry.mode != self.GITLINK_MODE]
-        blob_by_sha = self.read_blobs(file.entry.blob_sha for file in listing)
+        blob_by_sha = self.read_blobs(file.entry.blob_sha for file in listing if not file.entry.is_symlink)
         skipped_link_paths: list[str] = []
         for tree_file in listing:
-            dest_file = dest / tree_file.path
-            blob_bytes = blob_by_sha[tree_file.entry.blob_sha]
             if tree_file.entry.is_symlink:
-                target = os.fsdecode(blob_bytes)
-                if not self.is_link_inside(tree_file.path, target, paths):
-                    skipped_link_paths.append(tree_file.path)
-                    continue
-                dest_file.parent.mkdir(parents=True, exist_ok=True)
-                dest_file.symlink_to(target)
-            else:
-                dest_file.parent.mkdir(parents=True, exist_ok=True)
-                dest_file.write_bytes(blob_bytes)
-                if tree_file.entry.mode == self.EXECUTABLE_MODE:
-                    dest_file.chmod(0o755)
+                skipped_link_paths.append(tree_file.path)
+                continue
+            dest_file = dest / tree_file.path
+            dest_file.parent.mkdir(parents=True, exist_ok=True)
+            dest_file.write_bytes(blob_by_sha[tree_file.entry.blob_sha])
+            if tree_file.entry.mode == self.EXECUTABLE_MODE:
+                dest_file.chmod(0o755)
         return skipped_link_paths
-
-    @staticmethod
-    def is_link_inside(link_path: str, target: str, paths: Sequence[str]) -> bool:
-        """Return whether a symlink points to a relative path inside some repo paths.
-
-        A link that leaves the repository is never inside, even when a path is the repository root ``.``.
-
-        Args:
-            link_path: Repo-relative path of the symlink.
-            target: The path the symlink stores.
-            paths: Repo-relative paths (files or directories) that the link's target must lie in.
-        """
-        if posixpath.isabs(target):
-            return False
-        resolved = PurePosixPath(posixpath.normpath(posixpath.join(posixpath.dirname(link_path), target)))
-        if resolved.parts[:1] == ("..",):
-            return False
-        return any(resolved.is_relative_to(path) for path in paths)

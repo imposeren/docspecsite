@@ -120,7 +120,7 @@ _EXAMPLE_ROLES = [
     ":class:`.SiteBuilder`",  # several matches: the same set
     ":class:`.Shape`",  # a type alias, found by a class role
     ":data:`.Size`",  # a type alias written as annotated data: not found by a data role
-    ":func:`example.extra.b_func`",  # a public function its module's __all__ leaves out
+    ":func:`example.extra.b_func`",  # a public function its module's __all__ leaves out: not found
     ":meth:`example.extra.ExtraBuilder.attempt`",  # a member inherited from a base imported from another module
     ":class:`pathlib.Path`",  # another package's name
     ":mod:`build`",  # a module's last part without a leading dot: not found

@@ -1,7 +1,7 @@
 import codecs
 import os
 from collections import Counter
-from dataclasses import replace
+from collections.abc import Mapping
 from functools import cached_property
 from pathlib import Path
 
@@ -10,6 +10,7 @@ from conftest import (
     IGNORED_IMPLEMENTED_MESSAGE,
     ROOT_INDEX_WITH_GUIDES,
     ROOT_INDEX_WITH_LAB,
+    add_files,
     edit_text,
     move_sample_package_to_root,
     write_config,
@@ -212,32 +213,15 @@ def test_run_reports_unreadable_config_naming_it_once(docs_tree: Path) -> None:
     assert bad.count(ProjectConfig.CONFIG_FILE) == 2  # the location, and the path in the OS error
 
 
-def test_run_reports_undecodable_code_as_code_problem(code_tree: Path) -> None:
-    (code_tree / "tools/sample/src/sample/__init__.py").write_bytes(b'"""Bad \xff."""\n')
+@pytest.mark.parametrize("source", [b'"""Bad \xff."""\n', b"def f(:\n"], ids=["not UTF-8", "syntax error"])
+def test_run_reports_unreadable_package_as_code_problem(code_tree: Path, source: bytes):
+    (code_tree / "tools/sample/src/sample/__init__.py").write_bytes(source)
     problems = Checker(code_tree).run()
     assert not [p for p in problems if p.path == ProjectConfig.CONFIG_FILE]
     [bad] = [p for p in problems if "cannot load code" in p.message]
+    assert bad.message.startswith("cannot load code: cannot load the code of package sample: ")
     assert bad.path in ("(code)", "tools/sample/src/sample/bad.py")
     assert not bad.under_docs
-
-
-def test_run_reports_code_value_error_as_code_problem(code_tree: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    def raise_value_error(*args: object, **kwargs: object) -> None:
-        raise ValueError("bad code")
-
-    monkeypatch.setattr("docspecsite.coderef.griffe.load", raise_value_error)
-    [bad] = [p for p in Checker(code_tree).run() if "cannot load code" in p.message]
-    assert bad.message == "cannot load code: cannot load the code of package sample: bad code"
-
-
-def test_run_reports_code_outside_its_package_dir_as_code_problem(code_tree: Path, tmp_path: Path) -> None:
-    checker = Checker(code_tree)
-    assert checker.codebase is not None
-    package = checker.codebase.packages_by_name["sample"]
-    checker.codebase.packages_by_name["sample"] = replace(package, package_dir=tmp_path / "elsewhere" / "sample")
-    [bad] = [p for p in checker.run(optional_checks=frozenset({OptionalCheck.CODE})) if "cannot load code" in p.message]
-    assert "outside" in bad.message
-    assert "sample" in bad.message
 
 
 def test_run_reports_undecodable_doc_and_checks_others(docs_tree: Path) -> None:
@@ -294,15 +278,55 @@ def test_run_reports_package_in_two_code_dirs(code_tree: Path) -> None:
     ]
 
 
-def test_package_dir_with_dot_is_problem_and_left_out(code_tree: Path) -> None:
-    package_dir = code_tree / "tools/sample/src/a.b"
-    package_dir.mkdir()
-    (package_dir / "__init__.py").write_text('"""See :meth:`nope`."""\n', encoding="utf-8")
-    write_roles_module(code_tree, 'def f() -> None:\n    """See :meth:`gone`."""\n')
+@pytest.mark.parametrize(
+    ("files", "reason"),
+    [
+        pytest.param(
+            {"tools/sample/src/a.b/__init__.py": b""},
+            "the name of tools/sample/src/a.b is not a valid Python package name",
+            id="package name",
+        ),
+        pytest.param(
+            {"lib/python/other/__init__.py": b"", "tools/linked/src": "../../lib/python"},
+            "tools/linked/src leads through a symlink, code_dirs must name the real directory",
+            id="symlinked code directory",
+        ),
+        pytest.param(
+            {
+                "lib/python/src/other/__init__.py": b'"""See :meth:`gone`."""\n',
+                "tools/linked": "../lib/python",
+            },
+            "tools/linked/src leads through a symlink, code_dirs must name the real directory",
+            id="code directory below a symlink",
+        ),
+        pytest.param(
+            {
+                "tools/sample/src/spread/__init__.py": (
+                    b'__path__ = __import__("pkgutil").extend_path(__path__, __name__)\n'
+                )
+            },
+            "the __init__.py of package spread makes it a namespace package",
+            id="pkgutil namespace package",
+        ),
+        pytest.param(
+            {"tools/sample/src/spread/__init__.py": b'__import__("pkg_resources").declare_namespace(__name__)\n'},
+            "the __init__.py of package spread makes it a namespace package",
+            id="pkg_resources namespace package",
+        ),
+    ],
+)
+def test_code_that_cannot_be_loaded_is_one_problem(code_tree: Path, files: Mapping[str, bytes | str], reason: str):
+    write_roles_module(code_tree, 'def f() -> None:\n    """See :meth:`gone`."""\n')  # not checked, so no problem
+    add_files(code_tree, files)
     problems = [str(p) for p in Checker(code_tree).run(optional_checks=frozenset({OptionalCheck.CODE}))]
-    assert 'tools/sample/src/a.b: directory name "a.b" is not a valid Python package name' in problems
-    assert any(problem.startswith("tools/sample/src/sample/roles.py:2:") for problem in problems), problems
-    assert not any("nope" in problem for problem in problems), problems
+    assert problems == [f"(code): cannot load code: {reason}"]
+
+
+def test_code_check_reads_what_symlink_inside_code_dir_leads_to(code_tree: Path):
+    source = b'"""See :meth:`gone`."""\n'
+    add_files(code_tree, {"lib/extra.py": source, "tools/sample/src/sample/extra.py": "../../../../lib/extra.py"})
+    problems = [str(p) for p in Checker(code_tree).run(optional_checks=frozenset({OptionalCheck.CODE}))]
+    assert problems == ['tools/sample/src/sample/extra.py:1: unknown code element: ":meth:`gone`"']
 
 
 def test_run_reports_docs_at_reserved_paths(docs_tree: Path) -> None:
@@ -422,18 +446,9 @@ def test_check_code_reports_unknown_references(code_tree: Path) -> None:
     assert f'{file}:{5}: unknown code element: ":meth:`.nope`"' in problems
     assert (
         f"{file}:{5}: code: link in a docstring; docstrings refer to code with roles\n"
-        '  hint: write it as a role, such as ":obj:`sample.gone`"'
+        '  hint: refer to code with a role, such as ":meth:`.attempt`"'
     ) in problems
     assert not any(".go`" in p for p in problems)
-
-
-def test_check_code_reports_empty_code_target_in_docstring(code_tree: Path) -> None:
-    write_roles_module(code_tree, 'def f() -> None:\n    """Go.\n\n    See [this](code:).\n    """\n')
-    problems = [str(p) for p in Checker(code_tree).run(optional_checks=frozenset({OptionalCheck.CODE}))]
-    assert (
-        "tools/sample/src/sample/roles.py:4: code: link in a docstring; docstrings refer to code with roles\n"
-        "  hint: write a role that names the code element, or remove the link"
-    ) in problems
 
 
 def test_run_reports_unknown_code_link(code_tree: Path) -> None:

@@ -2,7 +2,7 @@
 title: Code reference
 summary: The code reference generated from a project's Python code and docstrings for its latest version only — `code:` links and `Docs:` lines between docs and code, docstrings written in Markdown with Google-style sections, Sphinx roles in docstrings, backlinks to the docs that describe the code, and the code lookup command agents use instead.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: first-release
 priority: must
 code: [docspecsite.sphinx.site.SphinxSite.should_warn_on_unknown_code_link]
@@ -29,8 +29,6 @@ It is one part of the [site](site.md); the code check that validates its referen
 This doc describes the site as the standard [renderer](site.md#renderers), `sphinx`, draws it.
 
 ## Requirements
-
-> **Changed, not built yet.** The code reference still shows some names that its renderer leaves out by default, and links and roles find them.
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
@@ -95,8 +93,6 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   It is not a docspecsite command: a project provides it with its own lookup tools, chosen for its languages.
 
 ## Docstrings
-
-> **Changed, not built yet.** An `Attributes:` section in a module's docstring is still shown as a list.
 
 A docstring is the text inside the code that documents a module, a class, a function or another code element; the code reference shows it under the element's entry ([DSR-18](#requirements)).
 These rules are for whoever writes docstrings.

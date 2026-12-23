@@ -734,20 +734,18 @@ class Checker:
     def codebase(self) -> Codebase | None:
         """The project code, or None when the code failed to load.
 
-        A code failure is recorded, and so is each input in the code directories that the code leaves out.
+        A code failure is recorded.
+
+        Docs: behavior/commands/index.md#code-that-cannot-be-loaded
 
         Raises:
             ConfigError: The settings are invalid.
         """
         try:
-            codebase = Codebase.load(self.root, self.config)
+            return Codebase.load(self.root, self.config)
         except (CodeError, griffe.GriffeError) as error:
             self.loading_problems.append(self.make_code_problem(error))
             return None
-        self.loading_problems.extend(
-            Problem(left_out.path, None, left_out.reason, under_docs=False) for left_out in codebase.left_out
-        )
-        return codebase
 
     @staticmethod
     def make_code_problem(error: CodeError | griffe.GriffeError) -> Problem:
@@ -957,7 +955,7 @@ class Checker:
                     finding.message,
                     under_docs=False,
                     kind_name=WarningKindName.CODE_AMBIGUOUS_ROLE if finding.kind.is_warning else None,
-                    hint=finding.hint,
+                    hint=finding.kind.hint,
                 )
             )
         return problems

@@ -170,9 +170,7 @@ class SphinxCode:
         for package in codebase.packages_by_name.values():
             loaded_files = set()
             for module in self.iter_all_modules(codebase, package.name):
-                filepath = module.filepath
-                if isinstance(filepath, list):
-                    continue  # a namespace package has no file of its own
+                filepath = codebase.get_filepath(module)
                 loaded_files.add(filepath)
                 copy = code_dir / filepath.relative_to(package.package_dir.parent)
                 copy.parent.mkdir(parents=True, exist_ok=True)
@@ -375,38 +373,19 @@ class SphinxCode:
     ) -> bool | None:
         """Return whether autoapi leaves an object out, or None for autoapi's choice (``autoapi-skip-member`` handler).
 
-        An inherited member that the code reference does not list (:meth:`should_list`) is left out. A public member of
-        a module that autoapi hides only because the module's ``__all__`` leaves it out is shown, since the code
-        reference shows every public member, as the code check reads them. That reads the ``hide`` key that
-        sphinx-autoapi 3.9.0's ``Mapper._hide_yo_kids`` sets, which autoapi does not document; a guard test pins it.
-        Fallback: the code files copied for autoapi without their ``__all__``.
+        An inherited member that the code reference does not list (:meth:`should_list`) is left out.
 
         Docs: behavior/code-reference.md#requirements
 
         Args:
-            app: The application; unused, given by the event.
-            what: autoapi's kind of the object; unused, given by the event.
-            name: The object's dotted path.
+            app: The application, unused and given by the event.
+            what: autoapi's kind of the object, unused and given by the event.
+            name: The object's dotted path, unused and given by the event.
             obj: autoapi's object.
-            skip: Whether autoapi leaves the object out.
-            options: autoapi's options; unused, given by the event.
+            skip: Whether autoapi leaves the object out, unused and given by the event.
+            options: autoapi's options, unused and given by the event.
         """
-        if obj.inherited:
-            return None if self.should_list(obj) else True
-        if skip and obj.obj.get("hide") and not obj.imported and self.is_hidden_by_all(name):
-            return obj.is_private_member or obj.is_special_member
-        return None
-
-    def is_hidden_by_all(self, dotted_path: str) -> bool:
-        """Return whether a module's ``__all__``, as griffe reads it, leaves out a member of the module.
-
-        Args:
-            dotted_path: Dotted path of a code element.
-        """
-        module_path, _, name = dotted_path.rpartition(".")
-        module = next((m for m in self.codebase.modules if m.path == module_path), None)
-        exports = module.exports if module is not None else None
-        return exports is not None and name not in {str(export) for export in exports}
+        return True if obj.inherited and not self.should_list(obj) else None
 
     def process_docstring(
         self, app: Sphinx, what: str, name: str, obj: object, options: object, lines: list[str]
