@@ -24,12 +24,9 @@ class TextBlockCheck(abc.ABC):
     Docs: architecture/check-warnings.md#the-text-checks
     """
 
-    SHOULD_WARN_ONCE_PER_LINE: ClassVar[bool] = False
-    """Whether a file line keeps only the first of the check's warnings on it, also across the cells of a table row."""
-
     @abc.abstractmethod
     def check_block(self, doc: Doc, block: TextBlock) -> list[Problem]:
-        """Return the warnings of one text block of a doc, in text order.
+        """Return the warnings of one text block of a doc.
 
         Args:
             doc: The doc the block is in, whose path and file lines the warnings name.
@@ -159,12 +156,6 @@ class SentenceEnds:
     BUILT_IN_ABBREVIATIONS: ClassVar[frozenset[str]] = frozenset({"e.g.", "i.e.", "etc.", "vs.", "cf."})
     """The abbreviations a sentence end in never counts, whatever the settings."""
 
-    END_MARKS: ClassVar[str] = ".?!"
-    """The end marks the default expression knows; the last of them in a match is the match's end mark."""
-
-    NEXT_SENTENCE_START_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"[^\W_]|`")
-    """What shows that a sentence follows an end mark: a letter, a digit, or the backtick of a code span."""
-
     WORD_START_MARKS: ClassVar[str] = "([{\"'\u201c\u2018"
     """The brackets and quotes stripped from a word's start before it is compared with the abbreviations: ``([{``,
     straight quotes and opening curly quotes."""
@@ -179,7 +170,7 @@ class SentenceEnds:
         """Set up the search with its expression and the project's abbreviations.
 
         Args:
-            pattern: The regular expression whose matches are sentence ends, which must not match the empty string.
+            pattern: The regular expression whose matches are sentence ends.
             extra_abbreviations: The abbreviations the project adds to the built-in ones, each with its final period;
                 they are compared without regard to case.
         """
@@ -189,14 +180,11 @@ class SentenceEnds:
         self.pattern = pattern
 
     def compute_end_positions(self, line: TextLine) -> list[int]:
-        """Return the 0-based positions of the end marks of the line's sentences that another one follows.
+        """Return the 0-based positions where the matches that are sentence ends of the line start.
 
         The ends are looked for in the line's matching text, made by ``_build_matching_text``, and the positions
-        are in that text. Matches may overlap, so an expression that also takes the next sentence's first letter
-        misses no end. A match's end mark is its last ``.``, ``?`` or ``!``; in a match with none of them, as with an
-        expression for other end marks, its last character that is not a space. A match is not counted when no
-        letter, digit or code span follows its end mark, when its end mark is the last character of the bold label
-        that starts the line or the one right after it, or when the word the end mark lies in is an abbreviation.
+        are in that text. Each match is one sentence end, except one that starts at either of the last two characters
+        of the bold label that starts the line, or in a word that is an abbreviation.
 
         Docs: behavior/check-warnings.md#where-a-sentence-ends
 
@@ -204,48 +192,37 @@ class SentenceEnds:
             line: The line whose segments are read.
         """
         matching_text, label_end_position = self._build_matching_text(line)
-        end_positions: list[int] = []
-        last_mark_position = -1  # overlapping matches may find an end mark again
-        match = self.pattern.search(matching_text)
-        while match is not None:
-            mark_position = self._compute_mark_position(match)
-            if mark_position is not None and mark_position > last_mark_position:
-                last_mark_position = mark_position
-                if self._should_count(matching_text, mark_position, label_end_position):
-                    end_positions.append(mark_position)
-            match = self.pattern.search(matching_text, match.start() + 1)
-        return end_positions
+        return [
+            match.start()
+            for match in self.pattern.finditer(matching_text)
+            if not self._is_at_label_end(match.start(), label_end_position)
+            and not self._is_in_abbreviation(matching_text, match.start())
+        ]
 
-    def _should_count(self, matching_text: str, mark_position: int, label_end_position: int | None) -> bool:
-        """Return whether an end mark ends a sentence another one follows, outside the label and an abbreviation.
+    @staticmethod
+    def _is_at_label_end(match_position: int, label_end_position: int | None) -> bool:
+        """Return whether a match starts at either of the last two characters of the line's bold label.
+
+        For the default expression, the end mark is then the label's last character or the one right after it, so both
+        ``**Built.** Text`` and ``**Built**. Text`` hold one sentence.
 
         Args:
-            matching_text: The line's matching text.
-            mark_position: The 0-based position of the end mark in the text.
+            match_position: The 0-based position where the match starts in the line's matching text.
             label_end_position: The position just after the bold label that starts the line; None when it starts with
                 none.
         """
-        if not self.NEXT_SENTENCE_START_PATTERN.search(matching_text, mark_position + 1):
-            return False  # a line's last sentence end is never counted
-        # The label's last character, or the one right after it, ends the label and not a sentence: both
-        # "**Built.** Text" and "**Built**. Text" hold one sentence.
-        if label_end_position is not None and mark_position in (label_end_position - 1, label_end_position):
-            return False
-        word = self._get_word_around(matching_text, mark_position).lstrip(self.WORD_START_MARKS)
-        return word.lower() not in self.abbreviations
+        return label_end_position is not None and label_end_position - 2 <= match_position < label_end_position
 
-    @classmethod
-    def _compute_mark_position(cls, match: re.Match[str]) -> int | None:
-        """Return the 0-based position of a match's end mark in the searched text; None when the match is all spaces.
+    def _is_in_abbreviation(self, matching_text: str, match_position: int) -> bool:
+        """Return whether the word a match starts in is an abbreviation, without brackets and quotes at its start.
 
         Args:
-            match: A match of the sentence end expression.
+            matching_text: The line's matching text.
+            match_position: The 0-based position where the match starts in the text.
         """
-        found_text = match.group()
-        mark_offset = max(found_text.rfind(end_mark) for end_mark in cls.END_MARKS)
-        if mark_offset < 0:  # a project's expression for other end marks, such as a semicolon
-            mark_offset = len(found_text.rstrip()) - 1
-        return match.start() + mark_offset if mark_offset >= 0 else None
+        return (
+            self._get_word_at(matching_text, match_position).lstrip(self.WORD_START_MARKS).lower() in self.abbreviations
+        )
 
     @staticmethod
     def _build_matching_text(line: TextLine) -> tuple[str, int | None]:
@@ -277,19 +254,23 @@ class SentenceEnds:
         return matching_text, label_end_position
 
     @staticmethod
-    def _get_word_around(text: str, position: int) -> str:
+    def _get_word_at(text: str, position: int) -> str:
         """Return the run of characters around a position of the text, up to the spaces on each side.
+
+        The word is empty at a space and at the end of the text.
 
         Args:
             text: The text the word is in.
-            position: The 0-based position of a character of the word, not a space.
+            position: The 0-based position in the text, at most its length.
         """
+        end = position
+        while end < len(text) and not text[end].isspace():
+            end += 1
+        if end == position:
+            return ""
         start = position
         while start > 0 and not text[start - 1].isspace():
             start -= 1
-        end = position + 1
-        while end < len(text) and not text[end].isspace():
-            end += 1
         return text[start:end]
 
 
@@ -345,60 +326,42 @@ class SentencesPerLineCheck(_LengthCheck, TextBlockCheck):
 class NestedParenthesesCheck(TextBlockCheck):
     """The check of ``text.nested_parentheses``: a pair of parentheses inside another, in one text block.
 
-    Each text block, table cells included, is matched on its own. A line gets one warning, the one that names the
-    outermost parenthesis around the first inner pair that opens on it, also when several cells of a table row on it
-    hold inner pairs.
+    Each text block, table cells included, is matched on its own.
 
     Docs: behavior/check-warnings.md#textnested_parentheses
     """
 
     LOOKED_AT_MARKS: ClassVar[frozenset[SegmentMark]] = frozenset({SegmentMark.TEXT, SegmentMark.LINK_TEXT})
-    """The segments whose parentheses are looked at; those of code spans and autolink addresses are not."""
-
-    SHOULD_WARN_ONCE_PER_LINE: ClassVar[bool] = True
+    """The segments whose parentheses are looked at. Those of code spans are not."""
 
     def check_block(self, doc: Doc, block: TextBlock) -> list[Problem]:
-        """Return the warnings of one text block: one for each closed pair inside another, in opening order.
+        """Return a warning for each pair of parentheses that closes while another parenthesis is still open.
+
+        Pairs on one line inside the same outer parenthesis give equal warnings, which the check prints once.
 
         Args:
             doc: The doc the block is in, whose path and file lines the warnings name.
             block: The text block whose parentheses are matched.
         """
-        parentheses = self._list_parentheses(block)  # each "(" or ")", in text order, with its body line number
-        # A parenthesis is known by its index in the list. Each ")" closes the nearest "(" before it that is still
-        # open, the top of the stack; the bottom of the stack is the outermost "(" still open.
-        open_stack: list[int] = []
-        # a "(" opened inside another -> the outermost "(" open at that point
-        outer_index_by_inner_index: dict[int, int] = {}
-        close_line_number_by_open_index: dict[int, int] = {}  # a closed "(" -> the body line of its ")"
-        for index, (char, line_number) in enumerate(parentheses):
-            if char == "(":
-                if open_stack:
-                    outer_index_by_inner_index[index] = open_stack[0]
-                open_stack.append(index)
-            elif open_stack:  # a ")" with no "(" open, as after a list number, is passed over
-                close_line_number_by_open_index[open_stack.pop()] = line_number
         problems: list[Problem] = []
-        for inner_index, outer_index in outer_index_by_inner_index.items():
-            if inner_index not in close_line_number_by_open_index:
-                continue  # only a closed "(" is an inner pair
-            _, line_number = parentheses[inner_index]
-            _, outer_line_number = parentheses[outer_index]
-            if outer_index in close_line_number_by_open_index:
-                close_file_line_number = doc.get_file_line_number(close_line_number_by_open_index[outer_index])
-                end_phrase = f"closes on line {close_file_line_number}"
-            else:
-                last_file_line_number = doc.get_file_line_number(block.lines[-1].line_number)
-                end_phrase = f"is not closed before its text block ends on line {last_file_line_number}"
-            problems.append(
-                Problem(
-                    doc.path,
-                    doc.get_file_line_number(line_number),
-                    "a parenthesis inside another: "
-                    f"the outer one opens on line {doc.get_file_line_number(outer_line_number)} and {end_phrase}",
-                    kind_name=WarningKindName.NESTED_PARENTHESES,
+        open_line_numbers: list[int] = []  # the body line of each "(" still open, the outermost first
+        for char, line_number in self._list_parentheses(block):
+            if char == "(":
+                open_line_numbers.append(line_number)
+                continue
+            if not open_line_numbers:
+                continue  # a ")" with no "(" open, as after a list number, is passed over
+            inner_line_number = open_line_numbers.pop()
+            if open_line_numbers:
+                problems.append(
+                    Problem(
+                        doc.path,
+                        doc.get_file_line_number(inner_line_number),
+                        "a parenthesis inside another: "
+                        f"the outer one opens on line {doc.get_file_line_number(open_line_numbers[0])}",
+                        kind_name=WarningKindName.NESTED_PARENTHESES,
+                    )
                 )
-            )
         return problems
 
     @classmethod
@@ -468,15 +431,7 @@ class DocumentTextBlockChecks(DocCheck):
         if not doc.get_rule(BODY_CHECKS_OPTION):
             return []
         problems: list[Problem] = []
-        # (a part, a file line) that has a warning of a part that warns once per line
-        warned_part_line_numbers: set[tuple[TextBlockCheck, int | None]] = set()
-        for block in doc.body_markdown.text_blocks:  # in document order, so a row's first cell keeps its warning
+        for block in doc.body_markdown.text_blocks:
             for part in self.parts:
-                for problem in part.check_block(doc, block):
-                    if part.SHOULD_WARN_ONCE_PER_LINE:
-                        warned_part_line_number = (part, problem.line_number)
-                        if warned_part_line_number in warned_part_line_numbers:
-                            continue
-                        warned_part_line_numbers.add(warned_part_line_number)
-                    problems.append(problem)
+                problems.extend(part.check_block(doc, block))
         return problems

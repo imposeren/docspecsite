@@ -251,27 +251,12 @@ def test_text_blocks_read_bold_inside_emphasis_at_line_start_as_label():
     ]
 
 
-@pytest.mark.parametrize(
-    ("source", "label_start_text", "label_end_text"),
-    [
-        pytest.param("**A\nb** rest\n", "A", "b", id="line break"),
-        pytest.param("**A <b\nclass=x>b** rest\n", "A <b", "class=x>b", id="inline HTML"),
-    ],
-)
-def test_text_blocks_keep_label_over_line_break_until_its_bold_run_closes(
-    source: str, label_start_text: str, label_end_text: str
-):
-    assert MarkdownText(source).text_blocks == [
+def test_text_blocks_keep_label_over_line_break_until_its_bold_run_closes():
+    assert MarkdownText("**A\nb** rest\n").text_blocks == [
         TextBlock(
             (
-                TextLine(1, (TextSegment(SegmentMark.TEXT, label_start_text, True),)),
-                TextLine(
-                    2,
-                    (
-                        TextSegment(SegmentMark.TEXT, label_end_text, True),
-                        TextSegment(SegmentMark.TEXT, " rest", False),
-                    ),
-                ),
+                TextLine(1, (TextSegment(SegmentMark.TEXT, "A", True),)),
+                TextLine(2, (TextSegment(SegmentMark.TEXT, "b", True), TextSegment(SegmentMark.TEXT, " rest", False))),
             ),
             None,
         )
@@ -279,20 +264,39 @@ def test_text_blocks_keep_label_over_line_break_until_its_bold_run_closes(
 
 
 @pytest.mark.parametrize(
-    ("source", "span_segment"),
+    ("source", "first_line_segments"),
     [
-        pytest.param("a `b\nc\nd` e\nf\n", TextSegment(SegmentMark.CODE_SPAN, "b c d", False), id="code span"),
-        pytest.param("a ![b\nc\nd](x.png) e\nf\n", TextSegment(SegmentMark.LINK_TEXT, "b\nc\nd", False), id="image"),
+        pytest.param(
+            "a `b\nc\nd` e\nf\n",
+            (
+                TextSegment(SegmentMark.TEXT, "a ", False),
+                TextSegment(SegmentMark.CODE_SPAN, "b c d", False),
+                TextSegment(SegmentMark.TEXT, " e", False),
+            ),
+            id="code span",
+        ),
+        pytest.param(
+            "a ![b\nc\nd](x.png) e\nf\n",
+            (
+                TextSegment(SegmentMark.TEXT, "a ", False),
+                TextSegment(SegmentMark.LINK_TEXT, "b\nc\nd", False),
+                TextSegment(SegmentMark.TEXT, " e", False),
+            ),
+            id="image",
+        ),
+        pytest.param(
+            "a <b\nclass=x\nid=y> e\nf\n",
+            (TextSegment(SegmentMark.TEXT, "a <b\nclass=x\nid=y> e", False),),
+            id="inline HTML",
+        ),
     ],
 )
-def test_text_blocks_put_text_after_span_over_line_breaks_on_its_last_line(source: str, span_segment: TextSegment):
+def test_text_blocks_keep_span_over_line_breaks_and_text_after_it_on_its_first_line(
+    source: str, first_line_segments: tuple[TextSegment, ...]
+):
     assert MarkdownText(source).text_blocks == [
         TextBlock(
-            (
-                TextLine(1, (TextSegment(SegmentMark.TEXT, "a ", False), span_segment)),
-                TextLine(3, (TextSegment(SegmentMark.TEXT, " e", False),)),
-                TextLine(4, (TextSegment(SegmentMark.TEXT, "f", False),)),
-            ),
+            (TextLine(1, first_line_segments), TextLine(4, (TextSegment(SegmentMark.TEXT, "f", False),))),
             None,
         )
     ]

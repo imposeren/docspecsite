@@ -167,6 +167,7 @@ def test_kind_at_level_0_prints_nothing_and_is_not_counted(docs_tree: Path, caps
         pytest.param("3", [], 0, id="setting above the level"),
         pytest.param("2", [], 1, id="setting at the level"),
         pytest.param("1", [], 1, id="setting below the level"),
+        pytest.param("0", [], 0, id="setting 0"),
         pytest.param("3", ["--fail-on", "2"], 1, id="option at the level over a setting above it"),
         pytest.param("2", ["--fail-on", "0"], 0, id="option 0 over a setting at the level"),
         pytest.param(None, ["--fail-on", "2"], 1, id="option at the level without a setting"),

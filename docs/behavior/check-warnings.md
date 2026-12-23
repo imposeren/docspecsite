@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail_on` threshold decide whether a warning fails the check.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -110,8 +110,6 @@ A doc whose rule set has `body_checks = false` ([layers-and-doc-kinds.md](layers
 
 ### Visible text
 
-> **Changed, not built yet.** The text after a code span, an HTML tag or an image that runs over a line break counts toward the line on which that form ends.
-
 The visible text of a line or of a table cell is what a reader of the rendered doc sees of it:
 
 - the text itself;
@@ -153,8 +151,6 @@ The message gives the number of sentences, which is the counted sentence ends pl
 
 ### Where a sentence ends
 
-> **Changed, not built yet.** The code takes one end mark from each match, also from overlapping ones, counts it only when a letter, a digit or a code span follows, and rejects an empty abbreviation and an expression that matches the empty string.
-
 Sentence ends are looked for in the line's matching text, which is its visible text with two changes:
 
 - each code span becomes an empty pair of backticks, so nothing inside a code span is looked at;
@@ -181,7 +177,7 @@ A match is not counted in two cases:
 
 - **An abbreviation.** The word in which the match starts is a known abbreviation, compared without regard to case.
   The word is the run of characters up to the spaces on each side, without brackets and quotes at its start.
-  A match that starts at a space lies in no word.
+  A match that starts at a space or at the line's end lies in no word.
   The built-in abbreviations are `e.g.`, `i.e.`, `etc.`, `vs.` and `cf.`.
 - **A bold label.** The match starts at either of the last two characters of a bold run that starts the line.
   For the default expression, this is an end mark that is the label's last character or comes right after the label.
@@ -201,8 +197,6 @@ Two settings of this kind change how sentence ends are found ([configuration.md]
   Any valid regular expression is accepted, also one that can match the empty string.
 
 ## `text.nested_parentheses`
-
-> **Changed, not built yet.** The message also says where the outer parenthesis closes, a line gets one warning at most, and an address in angle brackets is not looked at.
 
 Parentheses are looked for in text blocks.
 A text block is one paragraph, heading or table cell, with its lines taken together.

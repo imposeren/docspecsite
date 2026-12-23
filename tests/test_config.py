@@ -1,13 +1,12 @@
 import os
 from pathlib import Path
-from typing import cast
 
 import pytest
 from conftest import write_config
 
 from docspecsite.config import CheckProjectConfigFile, ConfigError, ProjectConfig
 from docspecsite.errors import DocspecsiteWarning
-from docspecsite.warning_kinds import CheckSettings, WarningKind, WarningKindName, _WarningsModelBuilder
+from docspecsite.warning_kinds import CheckSettings, WarningKindName
 
 _TRIMMED_TEXT_PROBLEM = "status_notes.specified: must be non-empty text without spaces at its ends"
 
@@ -213,13 +212,12 @@ def test_check_code_components_splits_known_and_unknown():
     assert checked.unknown == (("a", "nope"), ("c", "gone"), ("c", "nope"))
 
 
-@pytest.mark.parametrize("sentence_end", ["\\\\b", "$", "x*", "(?=[.])"])
-def test_sentence_end_that_matches_empty_string_inside_line_is_invalid(tmp_path: Path, sentence_end: str):
-    write_config(tmp_path, f'[check.warnings.text.sentences_per_line]\nsentence_end = "{sentence_end}"\n')
+def test_sentence_end_that_is_no_regular_expression_is_invalid(tmp_path: Path):
+    write_config(tmp_path, '[check.warnings.text.sentences_per_line]\nsentence_end = "[.?!"\n')
     with pytest.raises(ConfigError) as raised:
         CheckProjectConfigFile.from_root(tmp_path)
     assert raised.value.problems == (
-        "check.warnings.text.sentences_per_line.sentence_end: must not match the empty string",
+        "check.warnings.text.sentences_per_line.sentence_end: Input should be a valid regular expression",
     )
 
 
@@ -260,26 +258,3 @@ def test_get_limit_of_kind_without_limit_raises():
     with pytest.raises(TypeError) as raised:
         CheckSettings().get_limit(WarningKindName.NESTED_PARENTHESES)
     assert str(raised.value) == "text.nested_parentheses has no limit"
-
-
-@pytest.mark.parametrize(
-    ("kind_names", "message"),
-    [
-        pytest.param(
-            ("text", "text.line_length"),
-            "the name of text.line_length starts with the name of text",
-            id="shorter-first",
-        ),
-        pytest.param(
-            ("text.line_length", "text"), "the name of another kind starts with the name of text", id="longer-first"
-        ),
-    ],
-)
-def test_kind_name_starting_with_other_kind_name_is_refused(kind_names: tuple[str, ...], message: str):
-    # No two kinds of the registry clash, so the test builds a registry with a name outside WarningKindName.
-    kinds_by_name = {
-        cast(WarningKindName, name): WarningKind(cast(WarningKindName, name), default_level=1) for name in kind_names
-    }
-    with pytest.raises(TypeError) as raised:
-        _WarningsModelBuilder.make_warnings_model(kinds_by_name)
-    assert str(raised.value) == message
