@@ -147,10 +147,9 @@ class Backlink:
 def resolve_doc_path(root: Path, path: str) -> str | None:
     """Return the path relative to ``docs/`` of the doc a given path names, or None if it names no existing doc.
 
-    The result is a POSIX path such as ``meta/x.md``, whatever form the given path has. No link below the repository
-    root is followed: ``..`` is worked out on the path's text, and a template, a symlink and a path inside a symlinked
-    directory are no docs. An absolute path may reach the root itself through symlinks, such as a shell's working
-    directory below a symlinked parent directory.
+    The result is a POSIX path such as ``meta/x.md``, whatever form the given path has. ``..`` is worked out on
+    the path's text, and a template and a symlink are no docs. An absolute path may reach the root itself through
+    symlinks, such as a shell's working directory below a symlinked parent directory.
 
     Docs: architecture/history.md
 
@@ -174,16 +173,10 @@ def resolve_doc_path(root: Path, path: str) -> str | None:
     else:
         candidate = posixpath.normpath(posixpath.join(docs_dir, given))
     doc_path = posixpath.relpath(candidate, docs_dir)
-    if doc_path == ".." or doc_path.startswith("../") or not Path(candidate).is_file():
+    candidate_file = Path(candidate)
+    if doc_path == ".." or doc_path.startswith("../") or not candidate_file.is_file():
         return None
-    is_under_symlinked_dir = any(
-        Path(docs_dir, parent).is_symlink() for parent in PurePosixPath(doc_path).parents if str(parent) != "."
-    )
-    return (
-        doc_path
-        if is_doc(doc_path, is_symlink=Path(candidate).is_symlink(), is_under_symlinked_dir=is_under_symlinked_dir)
-        else None
-    )
+    return doc_path if is_doc(doc_path, is_symlink=candidate_file.is_symlink()) else None
 
 
 def format_backlinks(links: Sequence[Backlink], fmt: Format) -> str:

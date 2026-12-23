@@ -540,12 +540,6 @@ def test_run_finds_code_in_repo_root(code_tree: Path) -> None:
     assert [str(p) for p in Checker(code_tree).run()] == []
 
 
-def write_vendor_shared(root: Path, *names: str) -> None:
-    (root / "vendor" / "shared").mkdir(parents=True)
-    for name in names:
-        (root / "vendor" / "shared" / name).write_text("x\n")
-
-
 def run_check(root: Path) -> str:
     return "\n".join(str(p) for p in Checker(root).run())
 
@@ -553,74 +547,6 @@ def run_check(root: Path) -> str:
 def find_problems_at(root: Path, path: str) -> list[str]:
     """Return the problems on a path relative to ``docs/`` or below it."""
     return [str(p) for p in Checker(root).run() if p.under_docs and (p.path == path or p.path.startswith(f"{path}/"))]
-
-
-@pytest.mark.parametrize(
-    ("symlink", "target", "where", "linked"),
-    [
-        ("guides/alias.md", "setup.md", "to a doc", "docs/guides/setup.md"),
-        ("guides/setup.png", "setup.md", "to a doc", "docs/guides/setup.md"),
-        ("guides/alias.md", "other-alias.md", "to a doc", "docs/guides/setup.md"),
-        ("howto", "guides", "to a directory with docs", "docs/guides"),
-    ],
-)
-def test_check_symlink_to_docs_inside_docs(docs_tree: Path, symlink: str, target: str, where: str, linked: str) -> None:
-    write_guides(docs_tree)
-    (docs_tree / "docs" / "guides" / "other-alias.md").symlink_to("setup.md")
-    (docs_tree / "docs" / symlink).symlink_to(target)
-    assert (
-        f'docs/{symlink}: symlink to "{target}" leads {where}\n'
-        f'  hint: link to "{linked}" in the text instead, and remove the symlink'
-    ) in run_check(docs_tree)
-
-
-@pytest.mark.parametrize(
-    ("symlink", "target", "where", "old_place"),
-    [
-        ("reference/shared.md", "../../vendor/shared.md", "to a doc", "vendor/shared.md"),
-        ("shared", "../vendor/shared", "to a directory with docs", "vendor/shared"),
-    ],
-)
-def test_check_symlink_to_docs_outside_docs(
-    docs_tree: Path, symlink: str, target: str, where: str, old_place: str
-) -> None:
-    write_vendor_shared(docs_tree, "index.md", "notes.md")
-    (docs_tree / "vendor" / "shared.md").write_text("x\n")
-    (docs_tree / "docs" / "reference").mkdir()
-    (docs_tree / "docs" / symlink).symlink_to(target)
-    assert (
-        f'docs/{symlink}: symlink to "{target}" leads {where}\n'
-        f'  hint: move "{old_place}" to "docs/{symlink}", and put the symlink at "{old_place}" instead'
-    ) in run_check(docs_tree)
-
-
-def test_check_symlink_hint_to_move_doc_adds_md(docs_tree: Path) -> None:
-    write_guides(docs_tree)
-    (docs_tree / "vendor").mkdir()
-    (docs_tree / "vendor" / "shared.md").write_text("x\n")
-    (docs_tree / "docs" / "guides" / "setup-copy").symlink_to("../../vendor/shared.md")
-    assert (
-        'docs/guides/setup-copy: symlink to "../../vendor/shared.md" leads to a doc\n'
-        '  hint: move "vendor/shared.md" to "docs/guides/setup-copy.md", and put the symlink at "vendor/shared.md" '
-        "instead"
-    ) in run_check(docs_tree)
-
-
-def test_check_symlink_to_nothing(docs_tree: Path) -> None:
-    write_guides(docs_tree)
-    (docs_tree / "docs" / "guides" / "old.md").symlink_to("gone.md")
-    assert (
-        'docs/guides/old.md: symlink to "gone.md" leads to nothing\n'
-        "  hint: remove the symlink; its target does not exist"
-    ) in run_check(docs_tree)
-
-
-def test_check_symlink_out_of_repo_has_no_hint(docs_tree: Path) -> None:
-    write_guides(docs_tree)
-    (docs_tree / "docs" / "guides" / "notes.md").symlink_to("/srv/notes/setup.md")
-    assert find_problems_at(docs_tree, "guides/notes.md") == [
-        'docs/guides/notes.md: symlink to "/srv/notes/setup.md" leads out of the repo'
-    ]
 
 
 def test_symlink_needs_no_index_entry(docs_tree: Path) -> None:
@@ -641,77 +567,13 @@ def test_symlinked_directory_needs_no_index(docs_tree: Path, symlink: str, direc
     assert find_index_problems(docs_tree) == []
 
 
-@pytest.mark.parametrize(
-    ("name", "target"),
-    [
-        ("note.md", "behavior-doc.md"),
-        ("shared", "../../../vendor/templates"),
-        ("extra", "/srv/templates"),
-        ("old.md", "gone.md"),
-    ],
-)
-def test_check_symlink_inside_templates_not_reported(docs_tree: Path, name: str, target: str) -> None:
+def test_check_symlink_inside_templates_not_reported(docs_tree: Path):
     templates = docs_tree / "docs" / "meta" / "templates"
     templates.mkdir()
     (templates / "behavior-doc.md").write_text("---\ntitle: <Name>\n---\n")
-    (docs_tree / "vendor" / "templates").mkdir(parents=True)
-    (docs_tree / "vendor" / "templates" / "a.md").write_text("x\n")
-    (templates / name).symlink_to(target)
-    assert find_problems_at(docs_tree, f"meta/templates/{name}") == []
-
-
-@pytest.mark.parametrize(
-    ("link", "message"),
-    [
-        ("guides/alias.md", "docs/guides/alias.md is a symlink, not a doc"),
-        ("shared/", "docs/shared is a symlinked directory of docs"),
-        ("shared/notes.md", "docs/shared/notes.md is inside a symlinked directory, not a doc"),
-    ],
-)
-def test_check_link_to_doc_through_symlink(docs_tree: Path, link: str, message: str) -> None:
-    write_guides(docs_tree)
-    (docs_tree / "docs" / "guides" / "alias.md").symlink_to("setup.md")
-    write_vendor_shared(docs_tree, "notes.md", "diagram.png")
-    (docs_tree / "docs" / "shared").symlink_to("../vendor/shared")
-    file = write_doc(docs_tree, "index.md", f"{ROOT_INDEX_WITH_GUIDES}\nSee [it]({link}).\n")
-    line = file.read_text().splitlines().index(f"See [it]({link}).") + 1
-    assert f"docs/index.md:{line}: broken link: {message}" in find_link_problems(docs_tree)
-
-
-@pytest.mark.parametrize("field", ["related", "redirect_to"])
-def test_check_front_matter_link_to_symlinked_doc(docs_tree: Path, field: str) -> None:
-    (docs_tree / "docs" / "meta" / "alias.md").symlink_to("vocabulary.md")
-    front_matter: dict[str, object] = {field: ["meta/alias.md"]}
-    write_doc(docs_tree, "meta/a.md", "", **front_matter)
-    assert find_link_problems(docs_tree) == [
-        "docs/meta/a.md:1: broken link: docs/meta/alias.md is a symlink, not a doc"
-    ]
-
-
-@pytest.mark.parametrize(
-    ("link", "message"),
-    [
-        ("img/notes", "docs/img/notes is a symlink, not a doc"),
-        ("img/shared", "docs/img/shared is a symlinked directory of docs"),
-    ],
-)
-def test_check_link_to_symlink_inside_symlinked_directory(docs_tree: Path, link: str, message: str) -> None:
-    write_vendor_shared(docs_tree, "notes.md")
-    (docs_tree / "vendor" / "notes.md").write_text("x\n")
-    (docs_tree / "static" / "img").mkdir(parents=True)
-    (docs_tree / "static" / "img" / "notes").symlink_to("../../vendor/notes.md")
-    (docs_tree / "static" / "img" / "shared").symlink_to("../../vendor/shared")
-    (docs_tree / "docs" / "img").symlink_to("../static/img")
-    write_doc(docs_tree, "meta/a.md", f"[x](../{link})\n")
-    [problem] = find_link_problems(docs_tree)
-    assert problem.endswith(f": broken link: {message}")
-
-
-def test_check_link_to_another_file_inside_symlinked_directory_resolves(docs_tree: Path) -> None:
-    write_vendor_shared(docs_tree, "notes.md", "diagram.png")
-    (docs_tree / "docs" / "shared").symlink_to("../vendor/shared")
-    write_doc(docs_tree, "meta/a.md", "[d](../shared/diagram.png)\n")
-    assert find_link_problems(docs_tree) == []
+    (templates / "note.md").symlink_to("behavior-doc.md")
+    problems = find_problems_at(docs_tree, "meta/templates/note.md")
+    assert problems == []
 
 
 def test_check_link_to_symlink_to_nothing_is_broken(docs_tree: Path) -> None:
@@ -720,74 +582,6 @@ def test_check_link_to_symlink_to_nothing_is_broken(docs_tree: Path) -> None:
     write_doc(docs_tree, "meta/a.md", "[o](../guides/old.png)\n")
     [problem] = find_link_problems(docs_tree)
     assert problem.endswith(": broken link: docs/guides/old.png does not exist")
-
-
-def test_check_symlinked_directory_with_docs_is_one_problem(docs_tree: Path) -> None:
-    write_vendor_shared(docs_tree, "index.md", "notes.md", "diagram.png")
-    (docs_tree / "vendor" / "shared" / "gone.png").symlink_to("nowhere.png")
-    (docs_tree / "docs" / "shared").symlink_to("../vendor/shared")
-    [problem] = find_problems_at(docs_tree, "shared")
-    assert problem.startswith('docs/shared: symlink to "../vendor/shared" leads to a directory with docs\n')
-
-
-def test_check_symlink_to_doc_inside_symlinked_directory_counts_as_doc(docs_tree: Path) -> None:
-    (docs_tree / "vendor").mkdir()
-    (docs_tree / "vendor" / "notes.md").write_text("x\n")
-    (docs_tree / "static" / "img").mkdir(parents=True)
-    (docs_tree / "static" / "img" / "flow.png").write_text("x\n")
-    (docs_tree / "static" / "img" / "notes").symlink_to("../../vendor/notes.md")
-    (docs_tree / "docs" / "img").symlink_to("../static/img")
-    [problem] = find_problems_at(docs_tree, "img")
-    assert problem.startswith('docs/img: symlink to "../static/img" leads to a directory with docs\n')
-
-
-def test_check_symlink_to_image_inside_symlinked_directory_is_allowed(docs_tree: Path) -> None:
-    (docs_tree / "static" / "img").mkdir(parents=True)
-    (docs_tree / "static" / "logo.png").write_text("x\n")
-    (docs_tree / "static" / "img" / "flow.png").write_text("x\n")
-    (docs_tree / "static" / "img" / "logo.png").symlink_to("../logo.png")
-    (docs_tree / "docs" / "img").symlink_to("../static/img")
-    assert find_problems_at(docs_tree, "img") == []
-
-
-@pytest.mark.parametrize(("target", "where"), [("/srv/logo.png", "out of the repo"), ("gone.png", "to nothing")])
-def test_check_symlink_inside_allowed_symlinked_directory(docs_tree: Path, target: str, where: str) -> None:
-    (docs_tree / "static" / "img" / "sub").mkdir(parents=True)
-    (docs_tree / "static" / "img" / "flow.png").write_text("x\n")
-    (docs_tree / "static" / "img" / "logo.png").symlink_to(target)
-    (docs_tree / "static" / "img" / "sub" / "logo.png").symlink_to(target)
-    (docs_tree / "docs" / "img").symlink_to("../static/img")
-    problem_lines = [p.partition("\n")[0] for p in find_problems_at(docs_tree, "img")]
-    assert problem_lines == [
-        f'docs/img/logo.png: symlink to "{target}" leads {where}',
-        f'docs/img/sub/logo.png: symlink to "{target}" leads {where}',
-    ]
-
-
-def test_check_symlinked_directory_that_links_back_to_docs(docs_tree: Path) -> None:
-    write_vendor_shared(docs_tree, "logo.png")
-    (docs_tree / "vendor" / "shared" / "back").symlink_to("../../docs")
-    (docs_tree / "docs" / "shared").symlink_to("../vendor/shared")
-    hint = "remove the symlink; its target does not exist"
-    assert find_problems_at(docs_tree, "shared") == [
-        f'docs/shared/back: symlink to "../../docs" leads to nothing\n  hint: {hint}'
-    ]
-
-
-def test_check_symlink_to_directory_it_lies_in(docs_tree: Path) -> None:
-    write_guides(docs_tree)
-    (docs_tree / "docs" / "guides" / "up").symlink_to("..")
-    assert find_problems_at(docs_tree, "guides/up") == [
-        'docs/guides/up: symlink to ".." leads to nothing\n  hint: remove the symlink; its target does not exist'
-    ]
-
-
-def test_check_symlinks_that_point_to_each_other(docs_tree: Path) -> None:
-    (docs_tree / "docs" / "a.md").symlink_to("b.md")
-    (docs_tree / "docs" / "b.md").symlink_to("a.md")
-    hint = "\n  hint: remove the symlink; its target does not exist"
-    assert find_problems_at(docs_tree, "a.md") == [f'docs/a.md: symlink to "b.md" leads to nothing{hint}']
-    assert find_problems_at(docs_tree, "b.md") == [f'docs/b.md: symlink to "a.md" leads to nothing{hint}']
 
 
 def test_check_names_question_mark(docs_tree: Path) -> None:

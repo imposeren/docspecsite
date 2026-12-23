@@ -67,12 +67,13 @@ class DocSet:
         """
         docs_dir = root / "docs"
         # Path.walk does not enter a symlinked directory, so no file it lists lies under one.
-        files = {
-            file.relative_to(docs_dir).as_posix(): file
-            for directory, _, names in docs_dir.walk()
-            for file in (directory / name for name in names)
-            if is_doc(file.relative_to(docs_dir).as_posix(), is_symlink=file.is_symlink(), is_under_symlinked_dir=False)
-        }
+        files: dict[str, Path] = {}
+        for directory, _, names in docs_dir.walk():
+            for name in names:
+                file = directory / name
+                path = file.relative_to(docs_dir).as_posix()
+                if is_doc(path, is_symlink=file.is_symlink()):
+                    files[path] = file
         docs: list[Doc] = []
         read_errors_by_path: dict[str, UnreadableTextError] = {}
         for path in sorted(files):

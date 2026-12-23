@@ -431,8 +431,8 @@ class Resolver:
                 to a doc whose pages are not built goes (plain text without a warning when nowhere).
             found_files: Repo paths of the files a link may lead to, besides the docs: the files of the ref's tree
                 that the site does not leave out, and the files under ``docs/`` that it copies (also from the working
-                tree, and at their paths below a symlinked directory). Those under ``docs/``, outside the doc
-                templates, are linked on the site, the others on the repository host.
+                tree). Those under ``docs/``, outside the doc templates, are linked on the site, the others on the
+                repository host.
             unbuilt_part_files: Repo paths under ``docs/`` of files in found_files that the site does not copy because
                 their part is not built; they are linked on the repository host like files outside ``docs/``.
             should_warn_on_dropped_repo_link: Whether to warn about the first repository link of a latest version

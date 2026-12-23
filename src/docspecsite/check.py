@@ -12,7 +12,6 @@ from dataclasses import dataclass, replace
 from enum import nonmember
 from functools import cached_property
 from pathlib import Path, PurePosixPath
-from typing import ClassVar
 
 import griffe
 
@@ -47,7 +46,7 @@ from .schema import (
     is_valid_status,
     make_status_edit_hint,
 )
-from .symlinks import DiskFiles, RepoFiles, SymlinkFollower, SymlinkKind
+from .symlinks import DOCS_SYMLINK_RULE, DiskFiles, SymlinkFollower
 from .text import NON_UTF8_NAME_MESSAGE, UnreadableTextError, collapse_to_one_line, is_utf8_name, read_text
 from .text_checks import DocSizeCheck, DocumentTextBlockChecks
 from .urls import RESERVED_PATH_MESSAGE, map_reserved_owners
@@ -79,17 +78,11 @@ class LinkCheck(DocCheck):
     """
 
     # Problem texts
-    INSIDE_SYMLINKED_DIRECTORY_MESSAGE = "broken link: {target} is inside a symlinked directory, not a doc"
-
     MISSING_HEADING_MESSAGE = 'no heading "#{anchor}" in {target}'
 
     MISSING_MESSAGE = "broken link: {target} does not exist"
 
     NOT_A_DOC_MESSAGE = '"{kind}" must be a doc (path relative to docs/): {target}'
-
-    SYMLINKED_DIRECTORY_MESSAGE = "broken link: {target} is a symlinked directory of docs"
-
-    SYMLINKED_DOC_MESSAGE = "broken link: {target} is a symlink, not a doc"
 
     UNREADABLE_HEADINGS_MESSAGE = 'cannot check heading "#{anchor}": {target}: {error}'
 
@@ -101,34 +94,21 @@ class LinkCheck(DocCheck):
     root: Path
     """See :meth:`__init__`."""
 
-    symlink_follower: SymlinkFollower
-    """See :meth:`__init__`."""
-
-    def __init__(self, root: Path, symlink_follower: SymlinkFollower) -> None:
+    def __init__(self, root: Path) -> None:
         """Prepare the check of the links of a repository's docs.
 
         Args:
             root: Repository root under which link targets are looked up as files.
-            symlink_follower: What the symlinks on the way to a link target lead to, looked up under ``root``.
         """
         self.root = root
-        self.symlink_follower = symlink_follower
         self.heading_anchors_by_target = {}
-
-    @property
-    def repo_files(self) -> RepoFiles:
-        """The files of the working tree where link targets and their symlinks are looked up."""
-        return self.symlink_follower.files
 
     def check(self, doc: Doc) -> list[Problem]:
         """Check that the links of a doc resolve and return the problems found.
 
         Body and front-matter links count; a missing target or heading anchor is a problem. Link targets are looked
         up as files under :attr:`root`, and anchors among the headings of the target docs, read through
-        :meth:`read_heading_anchors`; a body link to a directory under ``docs/`` is a link to its ``index.md``. A
-        target reached through a symlink resolves when what the symlinks lead to is there, but never as a doc: a
-        link to a symlink that leads to a doc or to a directory with a doc inside, and to a ``.md`` file inside a
-        symlinked directory, is broken, each with its own message.
+        :meth:`read_heading_anchors`. A body link to a directory under ``docs/`` is a link to its ``index.md``.
 
         Args:
             doc: Working-tree doc whose links are checked.
@@ -146,9 +126,6 @@ class LinkCheck(DocCheck):
         Args:
             ref: Link of a doc, from its body or its front matter.
         """
-        first_symlink_path = self.find_first_symlink(ref.target)
-        if first_symlink_path is not None:
-            return self.describe_symlinked_target_problem(ref, first_symlink_path)
         file = self.root / ref.target
         if not file.exists():
             return self.MISSING_MESSAGE.format(target=ref.target)
@@ -166,51 +143,6 @@ class LinkCheck(DocCheck):
             return self.UNREADABLE_HEADINGS_MESSAGE.format(anchor=ref.anchor, target=anchor_target, error=error)
         if ref.anchor not in heading_anchors:
             return self.MISSING_HEADING_MESSAGE.format(anchor=ref.anchor, target=anchor_target)
-        return None
-
-    def describe_symlinked_target_problem(self, ref: Ref, first_symlink_path: str) -> str | None:
-        """Return the problem message of a local link whose target is or lies below a symlink; None when it resolves.
-
-        Its anchor is not checked: what a symlink leads to is never a doc.
-
-        Args:
-            ref: Link of a doc.
-            first_symlink_path: Repo path of the first symlink on the way to the link's target: the target itself, or
-                a directory it lies in (the target may then be a symlink too).
-        """
-        symlink_end = self.symlink_follower.follow(ref.target)
-        if symlink_end.kind in (SymlinkKind.OUT_OF_REPO, SymlinkKind.NOTHING):
-            return self.MISSING_MESSAGE.format(target=ref.target)
-        if ref.target.startswith(DOCS_DIR):
-            if first_symlink_path != ref.target and ref.target.endswith(DOC_SUFFIX):
-                return self.INSIDE_SYMLINKED_DIRECTORY_MESSAGE.format(target=ref.target)
-            # The target may be a symlink itself also when it lies inside a symlinked directory.
-            is_symlink = first_symlink_path == ref.target or self.repo_files.is_symlink(ref.target)
-            if is_symlink and symlink_end.kind is SymlinkKind.DOC:
-                return self.SYMLINKED_DOC_MESSAGE.format(target=ref.target)
-            if (
-                is_symlink
-                and symlink_end.kind is SymlinkKind.DIRECTORY
-                and self.symlink_follower.has_doc_inside(ref.target)
-            ):
-                return self.SYMLINKED_DIRECTORY_MESSAGE.format(target=ref.target)
-        if not ref.is_body:
-            return self.NOT_A_DOC_MESSAGE.format(kind=ref.kind, target=ref.target)
-        return None
-
-    def find_first_symlink(self, target: str) -> str | None:
-        """Return the repo path of the first symlink on the way to a link target; None when there is none.
-
-        Args:
-            target: Link target, a normalized repo path; the target itself counts as on the way.
-        """
-        parts = target.split("/")
-        for count in range(1, len(parts) + 1):
-            path = "/".join(parts[:count])
-            if self.repo_files.is_symlink(path):
-                return path
-            if not self.repo_files.exists(path):
-                return None
         return None
 
     def find_dir_index(self, target: str) -> str | None:
@@ -663,14 +595,6 @@ class Checker:
     FORBIDDEN_NAME_CHARACTERS = ("#", "%", "?")
     """Characters a file or directory name under ``docs/`` must not contain."""
 
-    SYMLINK_ENDS_BY_KIND: ClassVar[Mapping[SymlinkKind, str]] = {
-        SymlinkKind.OUT_OF_REPO: "out of the repo",
-        SymlinkKind.NOTHING: "to nothing",
-        SymlinkKind.DOC: "to a doc",
-        SymlinkKind.DIRECTORY: "to a directory with docs",
-    }
-    """Where a symlink that is a problem leads, as its problem says it, by its kind."""
-
     # Problem texts
     FORBIDDEN_NAME_MESSAGE = 'name contains "#", "%" or "?", which break links to the rendered page'
 
@@ -680,7 +604,12 @@ class Checker:
         "doc_kinds.{first_kind} and doc_kinds.{second_kind} set {option} to {first_value} and {second_value} for {path}"
     )
 
-    SYMLINK_MESSAGE = 'symlink to "{target}" leads {end}'
+    SYMLINK_HINT: str = (
+        "link to the doc in the text instead, move the file to the symlink's place and put a symlink at the file's "
+        "old place, or remove the symlink"
+    )
+
+    SYMLINK_MESSAGE: str = 'symlink to "{target}": {rule}'
 
     UNKNOWN_CODE_COMPONENT_MESSAGE = (
         '"code_components" of "{key}" has an unknown component: "{component}" (add it to architecture/components.md)'
@@ -774,16 +703,6 @@ class Checker:
         return sorted(tree, key=lambda docs_directory: docs_directory.path)
 
     @cached_property
-    def symlink_follower(self) -> SymlinkFollower:
-        """What the symlinks under ``docs/`` lead to, looked up in the working tree."""
-        return SymlinkFollower(DiskFiles(self.root))
-
-    @property
-    def repo_files(self) -> RepoFiles:
-        """The files of the working tree where the symlinks under ``docs/`` and their targets are looked up."""
-        return self.symlink_follower.files
-
-    @cached_property
     def vocabulary(self) -> Vocabulary:
         """The vocabulary the front matter is validated against."""
         return Vocabulary.load(self.root)
@@ -800,7 +719,7 @@ class Checker:
     @cached_property
     def link_check(self) -> LinkCheck:
         """The check of the docs' links, with the heading anchors of each target read once for all checks."""
-        return LinkCheck(self.root, self.symlink_follower)
+        return LinkCheck(self.root)
 
     @cached_property
     def status_note_check(self) -> StatusNoteCheck:
@@ -1229,60 +1148,28 @@ class Checker:
         return problems
 
     def check_symlinks(self) -> list[Problem]:
-        """Check the symlinks under ``docs/`` by what they lead to; return the problems, each with its hint.
+        """Check that every symlink under ``docs/`` is allowed, and return the problems.
 
-        A symlink is a problem when it leads out of the repo, to nothing, to a doc or to a directory with a doc
-        inside; such a directory is one problem, on its symlink. Inside a symlinked directory with no doc inside,
-        each symlink is checked in turn at its path below the directory's symlink. Symlinks inside
-        ``meta/templates/`` are not checked.
+        Symlinks inside ``meta/templates/`` are not checked.
 
         Docs: behavior/doc-symlinks.md#what-the-check-reports
         """
+        follower = SymlinkFollower(DiskFiles(self.root))
         problems: list[Problem] = []
         for directory in self.docs_tree:
             for name in directory.symlink_names:
                 path = posixpath.join(directory.path, name)
-                if not is_in_templates_dir(path):
-                    problems.extend(self.check_symlink(path))
-        return problems
-
-    def check_symlink(self, path: str) -> list[Problem]:
-        """Check a symlink by what it leads to, and the symlinks inside the directory it leads to; return the problems.
-
-        Args:
-            path: Path of the symlink relative to ``docs/``; it may lie below a symlinked directory.
-        """
-        repo_path = DOCS_DIR + path
-        follower = self.symlink_follower
-        symlink_end = follower.follow(repo_path)
-        if symlink_end.kind is SymlinkKind.OTHER_FILE:
-            return []
-        if symlink_end.kind is SymlinkKind.DIRECTORY and not follower.has_doc_inside(repo_path):
-            return self.check_symlinks_below(path, symlink_end.found_path)
-        message = self.SYMLINK_MESSAGE.format(
-            target=self.repo_files.read_link(repo_path), end=self.SYMLINK_ENDS_BY_KIND[symlink_end.kind]
-        )
-        return [Problem(path, None, message, hint=follower.make_hint(repo_path))]
-
-    def check_symlinks_below(self, dir_path: str, real_dir_path: str) -> list[Problem]:
-        """Check the symlinks in a directory reached through a symlink and in the directories below it.
-
-        The walk ends even when the symlinks form a loop: a symlink is followed along its whole path below the
-        directory's symlink, and one that comes back to a place passed on that path leads to nothing, so it is
-        reported and not entered.
-
-        Args:
-            dir_path: Path relative to ``docs/`` of a directory with no doc inside, at or below a symlink.
-            real_dir_path: Repo path of the directory itself, where its entries are listed.
-        """
-        problems: list[Problem] = []
-        for name in self.repo_files.list_dir(real_dir_path):
-            path = posixpath.join(dir_path, name)
-            real_path = posixpath.join(real_dir_path, name)
-            if self.repo_files.is_symlink(real_path):
-                problems.extend(self.check_symlink(path))
-            elif self.repo_files.is_dir(real_path):
-                problems.extend(self.check_symlinks_below(path, real_path))
+                repo_path = DOCS_DIR + path
+                if is_in_templates_dir(path) or follower.follow(repo_path).is_allowed_in_docs:
+                    continue
+                problems.append(
+                    Problem(
+                        path,
+                        None,
+                        self.SYMLINK_MESSAGE.format(target=follower.files.read_link(repo_path), rule=DOCS_SYMLINK_RULE),
+                        hint=self.SYMLINK_HINT,
+                    )
+                )
         return problems
 
     def check_reserved_paths(self) -> list[Problem]:

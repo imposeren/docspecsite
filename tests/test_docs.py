@@ -257,16 +257,15 @@ def test_draft_status_is_draft_or_parked_draft_alone(values: tuple[str, ...], ex
 
 
 @pytest.mark.parametrize(
-    ("path", "is_symlink", "is_under_symlinked_dir", "expected"),
+    ("path", "is_symlink", "expected"),
     [
-        ("guides/setup.md", False, False, True),
-        ("meta/templates/index.md", False, False, True),
-        ("meta/templates/behavior.md", False, False, False),
-        ("guides/alias.md", True, False, False),
-        ("shared/page.md", False, True, False),
-        ("img/logo.png", False, False, False),
+        pytest.param("guides/setup.md", False, True, id="plain doc"),
+        pytest.param("meta/templates/index.md", False, True, id="templates index"),
+        pytest.param("meta/templates/behavior.md", False, False, id="template"),
+        pytest.param("guides/alias.md", True, False, id="symlink"),
+        pytest.param("img/logo.png", False, False, id="not markdown"),
     ],
-    ids=["plain doc", "templates index", "template", "symlink", "under a symlinked dir", "not markdown"],
 )
-def test_is_doc(path: str, is_symlink: bool, is_under_symlinked_dir: bool, expected: bool) -> None:
-    assert is_doc(path, is_symlink=is_symlink, is_under_symlinked_dir=is_under_symlinked_dir) is expected
+def test_is_doc(path: str, is_symlink: bool, expected: bool):
+    result = is_doc(path, is_symlink=is_symlink)
+    assert result is expected

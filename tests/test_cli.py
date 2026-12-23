@@ -372,14 +372,6 @@ def test_backlinks_of_template_exits_2(docs_tree: Path, capsys: pytest.CaptureFi
     assert capsys.readouterr().err == f"not a doc: {path}\n"
 
 
-def test_backlinks_of_symlink_exits_2(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    (docs_tree / "docs/alias.md").symlink_to("roadmap.md")
-    (docs_tree / "docs/linked").symlink_to("meta")
-    for path in ("docs/alias.md", "docs/linked/index.md"):
-        assert main(["--repo", str(docs_tree), "backlinks", path]) == 2
-        assert capsys.readouterr().err == f"not a doc: {path}\n"
-
-
 def test_cli_backlinks(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--repo", str(docs_tree), "backlinks", "docs/meta/index.md"]) == 0
     assert capsys.readouterr().out == "index.md\tbody\tindex\n"

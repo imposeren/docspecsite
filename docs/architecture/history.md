@@ -89,15 +89,16 @@ From that, `History` leaves out versions and docs as [behavior/doc-symlinks.md](
 
 One "is a doc" rule in `docspecsite.docs` says what a doc is: a `.md` path under `docs/`, outside the doc templates, that is a regular file.
 The parts that read `docs/` from disk do not enter a symlinked directory.
-Every part that decides whether a path is a doc asks that one rule, and gives it what it knows about the path (the file on disk, or an entry of a tree):
+These parts ask that one rule, and each gives it what it knows about the path (the file on disk, or an entry of a tree):
 
 - `History`, for the docs of the built revision, of each change and of the working tree;
 - `DocSet`, for the docs that `check`, `list` and `backlinks` read;
-- the check's link check (`LinkCheck`), for whether a link's target is a doc, and its index check, for the children an index lists;
 - `SiteBuilder`'s copying of the docs files and the `Resolver`'s found files, where a file under `docs/` that is not a doc or a doc template is a file to copy;
 - the path lookup of the `backlinks` command, in `docspecsite.query`.
 
-That lookup takes the path as written, relative to `docs/`, and follows no link below the repository root: `..` is worked out on the path's text, and a path that leaves `docs/` that way is no doc.
+The check's link check (`LinkCheck`) does not ask it: it looks only at a target's path and at whether a file is there.
+
+The path lookup of `backlinks` takes the path as written, relative to `docs/`: `..` is worked out on the path's text, and a path that leaves `docs/` that way is no doc.
 An absolute path may reach the root itself through symlinks (a shell's working directory below a symlinked parent directory): its shortest ancestor that is the root stands for it.
 A `docs/` directory that is itself a symlink is outside this design.
 

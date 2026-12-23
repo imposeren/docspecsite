@@ -314,11 +314,9 @@ def test_resolve_doc_path_does_not_follow_links(tmp_path: Path) -> None:
     (tmp_path / "docs" / "meta" / "x.md").write_text("x")
     (tmp_path / "docs" / "meta" / "templates" / "t.md").write_text("t")
     (tmp_path / "docs" / "alias.md").symlink_to("meta/x.md")
-    (tmp_path / "docs" / "linked").symlink_to("meta")
     (tmp_path / "docs" / "meta" / "up").symlink_to("..")
     (tmp_path / "outside.md").write_text("o")
     assert resolve_doc_path(tmp_path, "docs/alias.md") is None
-    assert resolve_doc_path(tmp_path, "linked/x.md") is None
     assert resolve_doc_path(tmp_path, "meta/templates/t.md") is None
     assert resolve_doc_path(tmp_path, "docs/meta/x.md") == "meta/x.md"
     assert resolve_doc_path(tmp_path, "meta/../meta/x.md") == "meta/x.md"
@@ -333,11 +331,9 @@ def test_resolve_doc_path_absolute_through_symlinked_parent_of_repo(tmp_path: Pa
     (repo / "docs" / "meta").mkdir(parents=True)
     (repo / "docs" / "meta" / "x.md").write_text("x")
     (repo / "docs" / "alias.md").symlink_to("meta/x.md")
-    (repo / "docs" / "root").symlink_to("..")
     (tmp_path / "link").symlink_to("real")
     linked_repo = tmp_path / "link" / "repo"
     assert resolve_doc_path(repo, str(linked_repo / "docs" / "meta" / "x.md")) == "meta/x.md"
     assert resolve_doc_path(linked_repo, str(repo / "docs" / "meta" / "x.md")) == "meta/x.md"
-    # Below the repo root no link is followed.
+    # A symlink is no doc, also when the path reaches the root through a symlink.
     assert resolve_doc_path(repo, str(linked_repo / "docs" / "alias.md")) is None
-    assert resolve_doc_path(repo, str(linked_repo / "docs" / "root" / "docs" / "meta" / "x.md")) is None

@@ -32,7 +32,7 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
 ## Options and output
 
 `<path>` is `docs/x.md` (from the repo root), `x.md` (relative to `docs/`) or an absolute path.
-It is read as written, without following symlinks; a path that leaves `docs/` through `..` is not a doc.
+It is read as written; a path that leaves `docs/` through `..` is not a doc.
 Each linking doc is printed on one line: its path, the kinds of its links (`body`, `related`, `redirect_to`, `superseded_by`) and its title, separated by tabs; `--format json` prints the same as a JSON list.
 A link to a directory counts as a link to its `index.md`.
 A doc that cannot be read, or that is not valid UTF-8, stops `backlinks` with an error naming the doc and exit code 1.

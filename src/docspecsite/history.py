@@ -8,7 +8,7 @@ import re
 from bisect import bisect_left
 from collections.abc import Mapping
 from dataclasses import dataclass, field
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import ClassVar, Self
 
 from .docs import DOCS_DIR, derive_doc_path, is_doc, make_dir_index_path
@@ -207,16 +207,10 @@ class History:
         commits = git.list_first_parent(head)
         commit_index_by_sha = {c.sha: i for i, c in enumerate(commits)}
         tree = git.read_tree(head)
-        tree_symlinks = {repo_path for repo_path, entry in tree.items() if entry.is_symlink}
         doc_paths = {
             path
             for repo_path, entry in tree.items()
-            if (path := derive_doc_path(repo_path)) is not None
-            and is_doc(
-                path,
-                is_symlink=entry.is_symlink,
-                is_under_symlinked_dir=cls._is_under_symlink(repo_path, tree_symlinks),
-            )
+            if (path := derive_doc_path(repo_path)) is not None and is_doc(path, is_symlink=entry.is_symlink)
         }
 
         versions: dict[str, list[Version]] = {path: [] for path in doc_paths}
@@ -230,15 +224,10 @@ class History:
         worktree_files: tuple[WorktreeFile, ...] = ()
         if worktree_root is not None:
             worktree_files = tuple(git.list_worktree_files(DOCS_DIR))
-            worktree_symlinks = {file.path for file in worktree_files if file.is_symlink}
             worktree_doc_paths = [
                 file.path
                 for file in worktree_files
-                if is_doc(
-                    file.path.removeprefix(DOCS_DIR),
-                    is_symlink=file.is_symlink,
-                    is_under_symlinked_dir=cls._is_under_symlink(file.path, worktree_symlinks),
-                )
+                if is_doc(file.path.removeprefix(DOCS_DIR), is_symlink=file.is_symlink)
             ]
             for repo_path, sha in git.hash_files(worktree_doc_paths).items():
                 committed = tree.get(repo_path)
@@ -260,16 +249,6 @@ class History:
                 decode_errors_by_sha[sha] = (error.reason, error.start)
         versions_by_path = {path: tuple(vs) for path, vs in versions.items()}
         return cls(head, versions_by_path, texts_by_sha, tree, decode_errors_by_sha, worktree_files)
-
-    @staticmethod
-    def _is_under_symlink(repo_path: str, symlink_paths: set[str]) -> bool:
-        """Return whether a directory above a path is a symlink.
-
-        Args:
-            repo_path: Path relative to the repository root.
-            symlink_paths: Repo paths of the symlinks of the same tree.
-        """
-        return any(str(parent) in symlink_paths for parent in PurePosixPath(repo_path).parents)
 
 
 class NotUtf8Error(DocspecsiteError, ValueError):

@@ -2,12 +2,13 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 import pytest
-from conftest import add_files, init_git_repo, make_commit
+from conftest import add_files, build_and_record, init_git_repo, make_commit, write_doc
 
+from docspecsite.check import Checker
+from docspecsite.cli import main
 from docspecsite.git import Git
 from docspecsite.symlinks import (
     DiskFiles,
-    GitSeenFiles,
     RepoFiles,
     SymlinkFollower,
     SymlinkKind,
@@ -19,11 +20,7 @@ type LoadFiles = Callable[[Mapping[str, str], Mapping[str, str]], SymlinkFollowe
 """Make a repo from files (path to text) and symlinks (path to link text); return a follower over it."""
 
 
-def _load_git_seen_files(root: Path) -> GitSeenFiles:
-    return GitSeenFiles(root, frozenset(file.path for file in Git(root).list_worktree_files(".")))
-
-
-@pytest.fixture(params=["disk", "tree", "git-seen"])
+@pytest.fixture(params=["disk", "tree"])
 def load_files(request: pytest.FixtureRequest, tmp_path: Path) -> LoadFiles:
     root = tmp_path / "repo"
     root.mkdir()
@@ -37,9 +34,6 @@ def load_files(request: pytest.FixtureRequest, tmp_path: Path) -> LoadFiles:
         repo_files: RepoFiles
         if request.param == "disk":
             repo_files = DiskFiles(root)
-        elif request.param == "git-seen":
-            init_git_repo(root)
-            repo_files = _load_git_seen_files(root)
         else:
             init_git_repo(root)
             git = Git(root)
@@ -49,71 +43,38 @@ def load_files(request: pytest.FixtureRequest, tmp_path: Path) -> LoadFiles:
     return load
 
 
-# One test per row of the kinds table in behavior/doc-symlinks.md.
-
-
 def test_out_of_repo(load_files: LoadFiles) -> None:
     follower = load_files({}, {"docs/guides/notes.md": "/srv/notes/setup.md", "docs/up.md": "../../srv/setup.md"})
-    assert follower.follow("docs/guides/notes.md") == SymlinkTarget(SymlinkKind.OUT_OF_REPO, None)
-    assert follower.follow("docs/up.md") == SymlinkTarget(SymlinkKind.OUT_OF_REPO, None)
-    assert follower.make_hint("docs/guides/notes.md") is None
+    assert follower.follow("docs/guides/notes.md") == SymlinkTarget(SymlinkKind.NOTHING, None)
+    assert follower.follow("docs/up.md") == SymlinkTarget(SymlinkKind.NOTHING, None)
 
 
 def test_nothing(load_files: LoadFiles) -> None:
     follower = load_files({"docs/guides/setup.md": ""}, {"docs/guides/old.md": "gone.md", "docs/deep": "setup.md/x"})
     assert follower.follow("docs/guides/old.md") == SymlinkTarget(SymlinkKind.NOTHING, None)
     assert follower.follow("docs/deep") == SymlinkTarget(SymlinkKind.NOTHING, None)
-    assert follower.make_hint("docs/guides/old.md") == "remove the symlink; its target does not exist"
 
 
 def test_doc_inside_docs(load_files: LoadFiles) -> None:
     follower = load_files({"docs/guides/setup.md": ""}, {"docs/guides/alias.md": "setup.md"})
     assert follower.follow("docs/guides/alias.md") == SymlinkTarget(SymlinkKind.DOC, "docs/guides/setup.md")
-    assert follower.make_hint("docs/guides/alias.md") == (
-        'link to "docs/guides/setup.md" in the text instead, and remove the symlink'
-    )
 
 
-def test_doc_outside_docs_adds_md_to_new_place(load_files: LoadFiles) -> None:
-    follower = load_files(
-        {"vendor/shared.md": ""},
-        {"docs/reference/shared.md": "../../vendor/shared.md", "docs/guides/setup-copy": "../../vendor/shared.md"},
-    )
+def test_follow_finds_doc_outside_docs(load_files: LoadFiles):
+    follower = load_files({"vendor/shared.md": ""}, {"docs/reference/shared.md": "../../vendor/shared.md"})
     assert follower.follow("docs/reference/shared.md") == SymlinkTarget(SymlinkKind.DOC, "vendor/shared.md")
-    assert follower.make_hint("docs/reference/shared.md") == (
-        'move "vendor/shared.md" to "docs/reference/shared.md", and put the symlink at "vendor/shared.md" instead'
-    )
-    assert follower.make_hint("docs/guides/setup-copy") == (
-        'move "vendor/shared.md" to "docs/guides/setup-copy.md", and put the symlink at "vendor/shared.md" instead'
-    )
 
 
-def test_directory_with_doc_inside(load_files: LoadFiles) -> None:
-    follower = load_files(
-        {"vendor/shared/a/page.md": "", "docs/parts/b/page.md": ""},
-        {"docs/shared": "../vendor/shared", "docs/guides/parts": "../parts"},
-    )
-    assert follower.follow("docs/shared") == SymlinkTarget(SymlinkKind.DIRECTORY, "vendor/shared")
-    assert follower.has_doc_inside("docs/shared")
-    assert follower.make_hint("docs/shared") == (
-        'move "vendor/shared" to "docs/shared", and put the symlink at "vendor/shared" instead'
-    )
-    assert follower.make_hint("docs/guides/parts") == (
-        'link to "docs/parts" in the text instead, and remove the symlink'
-    )
-
-
-def test_directory_with_no_doc_inside(load_files: LoadFiles) -> None:
-    follower = load_files({"assets/img/logo.png": "png"}, {"docs/img": "../assets/img"})
+def test_follow_finds_directory(load_files: LoadFiles):
+    follower = load_files({"assets/img/logo.png": "png"}, {"docs/img": "../assets/img", "docs/root": ".."})
     assert follower.follow("docs/img") == SymlinkTarget(SymlinkKind.DIRECTORY, "assets/img")
-    assert not follower.has_doc_inside("docs/img")
-    assert follower.make_hint("docs/img") is None
+    root_target = follower.follow("docs/root")
+    assert root_target == SymlinkTarget(SymlinkKind.DIRECTORY, ".")
 
 
 def test_other_file(load_files: LoadFiles) -> None:
     follower = load_files({"assets/logo.png": "png"}, {"docs/logo.png": "../assets/logo.png"})
     assert follower.follow("docs/logo.png") == SymlinkTarget(SymlinkKind.OTHER_FILE, "assets/logo.png")
-    assert follower.make_hint("docs/logo.png") is None
 
 
 def test_kind_comes_from_target_not_name(load_files: LoadFiles) -> None:
@@ -135,56 +96,37 @@ def test_chain_inside_repo(load_files: LoadFiles) -> None:
 
 def test_chain_that_leaves_repo(load_files: LoadFiles) -> None:
     follower = load_files({}, {"docs/alias.md": "../vendor/link.md", "vendor/link.md": "../../srv/setup.md"})
-    assert follower.follow("docs/alias.md") == SymlinkTarget(SymlinkKind.OUT_OF_REPO, None)
+    assert follower.follow("docs/alias.md") == SymlinkTarget(SymlinkKind.NOTHING, None)
 
 
 def test_chain_to_absolute_target(load_files: LoadFiles) -> None:
     follower = load_files({}, {"docs/alias.md": "../vendor/link.md", "vendor/link.md": "/srv/setup.md"})
-    assert follower.follow("docs/alias.md") == SymlinkTarget(SymlinkKind.OUT_OF_REPO, None)
+    assert follower.follow("docs/alias.md") == SymlinkTarget(SymlinkKind.NOTHING, None)
 
 
 @pytest.mark.parametrize(
     ("links", "path"),
     [
-        ({"docs/self.md": "self.md"}, "docs/self.md"),
-        ({"docs/a.md": "b.md", "docs/b.md": "a.md"}, "docs/a.md"),
-        ({"docs/here": "."}, "docs/here"),
-        ({"docs/guides/up": ".."}, "docs/guides/up"),
-        ({"docs/root": ".."}, "docs/root"),
+        pytest.param({"docs/self.md": "self.md"}, "docs/self.md", id="one symlink"),
+        pytest.param({"docs/a.md": "b.md", "docs/b.md": "a.md"}, "docs/a.md", id="two symlinks"),
     ],
-    ids=["one symlink", "two symlinks", "directory it lies in", "parent directory", "repo root"],
 )
-def test_loop_leads_to_nothing(load_files: LoadFiles, links: Mapping[str, str], path: str) -> None:
-    follower = load_files({"docs/guides/setup.md": ""}, links)
+def test_loop_leads_to_nothing(load_files: LoadFiles, links: Mapping[str, str], path: str):
+    follower = load_files({}, links)
     assert follower.follow(path) == SymlinkTarget(SymlinkKind.NOTHING, None)
 
 
-def test_has_doc_inside_through_nested_symlink(load_files: LoadFiles) -> None:
+def test_symlink_passed_twice_is_no_loop(load_files: LoadFiles):
     follower = load_files(
-        {"vendor/shared/img/logo.png": "", "vendor/notes/setup.md": "", "vendor/pics/a.png": ""},
+        {"static/v2/flow.png": ""},
         {
-            "docs/shared": "../vendor/shared",
-            "vendor/shared/img/notes": "../../notes",
-            "docs/pics": "../vendor/pics",
-            "vendor/pics/more": "../shared/img/logo.png",
+            "docs/logo.png": "../static/current/logo.png",
+            "static/current": "v2",
+            "static/v2/logo.png": "../current/flow.png",
         },
     )
-    assert follower.has_doc_inside("docs/shared")
-    assert not follower.has_doc_inside("docs/pics")
-
-
-def test_has_doc_inside_skips_loops(load_files: LoadFiles) -> None:
-    follower = load_files(
-        {"vendor/shared/a/logo.png": ""},
-        {
-            "docs/shared": "../vendor/shared",
-            "vendor/shared/back": "../../docs",
-            "vendor/shared/a/up": "..",
-            "vendor/shared/a/top": "../../../vendor",
-        },
-    )
-    assert follower.follow("docs/shared").kind is SymlinkKind.DIRECTORY
-    assert not follower.has_doc_inside("docs/shared")
+    target = follower.follow("docs/logo.png")
+    assert target == SymlinkTarget(SymlinkKind.OTHER_FILE, "static/v2/flow.png")
 
 
 def test_follow_reads_below_symlinked_directory(load_files: LoadFiles) -> None:
@@ -193,20 +135,75 @@ def test_follow_reads_below_symlinked_directory(load_files: LoadFiles) -> None:
     assert follower.follow("docs/img/old.png") == SymlinkTarget(SymlinkKind.NOTHING, None)
 
 
-def test_git_seen_files_count_ignored_target_as_missing(tmp_path: Path) -> None:
+@pytest.mark.parametrize(
+    ("symlink_doc_path", "target"),
+    [
+        pytest.param("guides/alias.md", "setup.md", id="a doc"),
+        pytest.param("img", "../static/img", id="a directory"),
+        pytest.param("guides/flow.png", "/srv/img/flow.png", id="an absolute path"),
+        pytest.param("guides/old.png", "gone.png", id="a missing path"),
+        pytest.param("guides/a.png", "b.png", id="a symlink that points back"),
+    ],
+)
+def test_disallowed_symlink_is_one_problem_and_left_out_of_site(
+    git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], symlink_doc_path: str, target: str
+):
+    write_doc(git_repo, "guides/setup.md", "# Setup\n")
     add_files(
-        tmp_path,
-        {
-            ".gitignore": b"build/\n",
-            "build/flow.png": b"ignored",
-            "static/flow.png": b"untracked",
-            "docs/ignored.png": "../build/flow.png",
-            "docs/seen.png": "../static/flow.png",
-            "docs/build": "../build",
-        },
+        git_repo, {"static/img/logo.png": b"logo", "docs/guides/b.png": "a.png", f"docs/{symlink_doc_path}": target}
     )
-    init_git_repo(tmp_path)
-    follower = SymlinkFollower(_load_git_seen_files(tmp_path))
-    assert follower.follow("docs/ignored.png") == SymlinkTarget(SymlinkKind.NOTHING, None)
-    assert follower.follow("docs/build") == SymlinkTarget(SymlinkKind.NOTHING, None)
-    assert follower.follow("docs/seen.png") == SymlinkTarget(SymlinkKind.OTHER_FILE, "static/flow.png")
+    make_commit(git_repo, "add a symlink")
+
+    [problem] = [
+        p for p in Checker(git_repo).run() if p.path == symlink_doc_path or p.path.startswith(f"{symlink_doc_path}/")
+    ]
+    assert str(problem) == (
+        f'docs/{symlink_doc_path}: symlink to "{target}": a symlink under docs/ may only lead to a file in the repo '
+        "that is not a .md file\n"
+        "  hint: link to the doc in the text instead, move the file to the symlink's place and put a symlink "
+        "at the file's old place, or remove the symlink"
+    )
+
+    list_exit_code = main(["--repo", str(git_repo), "list"])
+    assert list_exit_code == 0
+    listing = capsys.readouterr().out
+    assert "guides/setup.md" in listing
+    assert symlink_doc_path not in listing
+    backlinks_exit_code = main(["--repo", str(git_repo), "backlinks", f"docs/{symlink_doc_path}"])
+    assert backlinks_exit_code == 2
+    assert capsys.readouterr().err == f"not a doc: docs/{symlink_doc_path}\n"
+
+    site_dir = tmp_path / "site"
+    _, messages = build_and_record(git_repo, site_dir)
+    # Without the suffix, the pattern also finds the pages a doc at the path would have.
+    assert list(site_dir.glob(f"{symlink_doc_path.removesuffix('.md')}*")) == []
+    assert [message for message in messages if f"docs/{symlink_doc_path}" in message] == [
+        (
+            f"docs/{symlink_doc_path}: a symlink under docs/ may only lead to a file in the repo "
+            "that is not a .md file; left out"
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    ("symlink_doc_path", "target", "file_repo_path"),
+    [
+        ("guides/alias.md", "flow.png", "docs/guides/flow.png"),
+        ("guides/logo.png", "../../static/current.png", "static/logo.png"),
+    ],
+)
+def test_symlink_to_another_file_is_allowed_and_site_gets_file(
+    git_repo: Path, tmp_path: Path, symlink_doc_path: str, target: str, file_repo_path: str
+):
+    add_files(
+        git_repo, {file_repo_path: b"image", "static/current.png": "logo.png", f"docs/{symlink_doc_path}": target}
+    )
+    make_commit(git_repo, "add a symlink")
+
+    problems = [p for p in Checker(git_repo).run() if p.path == symlink_doc_path]
+    assert problems == []
+
+    site_dir = tmp_path / "site"
+    _, messages = build_and_record(git_repo, site_dir)
+    assert (site_dir / symlink_doc_path).read_bytes() == b"image"
+    assert [message for message in messages if f"docs/{symlink_doc_path}" in message] == []

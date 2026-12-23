@@ -486,10 +486,10 @@ def is_template(path: str) -> bool:
     return is_in_templates_dir(path) and path != f"{TEMPLATES_DIR}index.md"
 
 
-def is_doc(path: str, *, is_symlink: bool, is_under_symlinked_dir: bool) -> bool:
+def is_doc(path: str, *, is_symlink: bool) -> bool:
     """Return whether a path under ``docs/`` is a doc: a regular ``.md`` file that is not a template.
 
-    A symlink is never a doc, and neither is anything reached through a symlinked directory, whatever they lead to.
+    A symlink is never a doc, whatever it leads to.
 
     Docs: architecture/history.md
     Docs: behavior/doc-symlinks.md#requirements
@@ -497,9 +497,8 @@ def is_doc(path: str, *, is_symlink: bool, is_under_symlinked_dir: bool) -> bool
     Args:
         path: Path relative to ``docs/`` of any file, from the working tree or a revision's tree.
         is_symlink: The file at the path is a symlink.
-        is_under_symlinked_dir: A directory between the path and ``docs/`` is a symlink.
     """
-    return path.endswith(DOC_SUFFIX) and not is_template(path) and not is_symlink and not is_under_symlinked_dir
+    return path.endswith(DOC_SUFFIX) and not is_template(path) and not is_symlink
 
 
 def make_dir_index_path(directory: str) -> str:

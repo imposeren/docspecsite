@@ -35,7 +35,7 @@ The exit code says whether there were problems, or warnings at a level that the 
 
 ## Requirements
 
-> **Changed, not built yet.** Every `web-api:` link is a problem, as there is no HTTP API reference, and symlinks follow older rules.
+> **Changed, not built yet.** Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
 
@@ -66,8 +66,6 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
 How projects run the check before each commit and in CI is in [distribution.md](../distribution.md) ([DSR-21](../distribution.md#requirements)).
 
 ## What the check reports
-
-> **Changed, not built yet.** Symlinks still follow the older rules.
 
 Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/` (such as a `Docs:` line in code found by the `code` check).
 The line number, with its colon, is left out only when the problem concerns the whole file, such as an invalid `docspecsite.toml` (`docspecsite.toml: <message>`).

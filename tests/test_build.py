@@ -1,7 +1,6 @@
-import os
 import re
 import warnings
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Any, assert_never
 from urllib.parse import unquote
@@ -43,15 +42,20 @@ from docspecsite.urls import make_version_url
 
 _LINK = re.compile(r'(?:href|src)="([^"]*)"')
 _EXTERNAL = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
-_LEFT_OUT_SYMLINK = "{}: symlink to an absolute path, outside the repo or to a missing file; left out"
+_NOT_FOUND_MARKER = '<span class="marker not-found">not found</span>'
+_FIVE_SECTIONS = "Summary.\n\n" + "".join(f"## S{i}\n\n### Sub{i}\n\n" for i in range(1, 6))
+
+# Expected warnings
 _INVALID_PACKAGE_NAME_WARNING = (
     'tools/sample/src/a.b: directory name "a.b" is not a valid Python package name; left out'
 )
-_NOT_FOUND_MARKER = '<span class="marker not-found">not found</span>'
+_LEFT_OUT_DOCS_SYMLINK_WARNING = (
+    "{}: a symlink under docs/ may only lead to a file in the repo that is not a .md file; left out"
+)
+_LEFT_OUT_SYMLINK_WARNING = "{}: symlink to an absolute path, outside the repo or to a missing file; left out"
 _UNKNOWN_COMPONENT_WARNING = (
     'docspecsite.toml: "code_components" of "sample" has an unknown component: "backned"; ignored'
 )
-_FIVE_SECTIONS = "Summary.\n\n" + "".join(f"## S{i}\n\n### Sub{i}\n\n" for i in range(1, 6))
 
 
 @pytest.fixture
@@ -1155,7 +1159,7 @@ def test_build_worktree_copies_only_files_git_sees(
     assert (site_dir / "meta/new.png").read_bytes() == b"new"
     assert not (site_dir / "meta/ignored.png").exists()
     assert not (site_dir / "meta/link.txt").exists()
-    assert _LEFT_OUT_SYMLINK.format("docs/meta/link.txt") in messages
+    assert _LEFT_OUT_DOCS_SYMLINK_WARNING.format("docs/meta/link.txt") in messages
 
 
 def test_build_latest_version_not_utf8(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
@@ -1560,15 +1564,9 @@ def _add_docs_part_image_symlink(root: Path) -> None:
     (root / "docs/img/x.png").symlink_to("../../assets/x.png")
 
 
-def _add_docs_part_image_below_symlinked_dir(root: Path) -> None:
-    (root / "assets").mkdir()
-    (root / "assets/x.png").write_bytes(b"\x89PNG")
-    (root / "docs/img").symlink_to("../assets", target_is_directory=True)
-
-
 @pytest.mark.parametrize(
     "add_image",
-    [_add_docs_part_image_file, _add_docs_part_image_symlink, _add_docs_part_image_below_symlinked_dir],
+    [_add_docs_part_image_file, _add_docs_part_image_symlink],
 )
 def test_build_code_only_links_to_docs_part_file_go_to_repo_host(
     repo: HistoryRepo, tmp_path: Path, add_image: Callable[[Path], None]
@@ -1812,185 +1810,6 @@ def _list_version_ids(site_dir: Path, path: str) -> set[str]:
     return {file.stem for file in (site_dir / path / "v").glob("*.html") if not file.name.endswith(".diff.html")}
 
 
-@pytest.mark.parametrize(
-    ("symlink_path", "files"),
-    [
-        ("guides/notes.md", {"docs/guides/notes.md": "/srv/notes/setup.md"}),
-        ("guides/notes.md", {"docs/guides/notes.md": "../../../notes.md"}),
-        (
-            "guides/notes.md",
-            {"docs/guides/notes.md": "out-notes.md", "docs/guides/out-notes.md": "/srv/notes/setup.md"},
-        ),
-        ("guides/flow.png", {"docs/guides/flow.png": "/srv/img/flow.png"}),
-        ("shared", {"docs/shared": "../../shared"}),
-        ("guides/old.md", {"docs/guides/old.md": "gone"}),
-        ("guides/old", {"docs/guides/old": "gone"}),
-        ("guides/old.png", {"docs/guides/old.png": "gone"}),
-        ("guides/old.md", {"docs/guides/old.md": "other-old.md", "docs/guides/other-old.md": "gone.md"}),
-        ("guides/old.png", {"docs/guides/old.png": "old.png"}),
-    ],
-)
-@pytest.mark.parametrize("include_worktree", [False, True])
-def test_build_leaves_out_symlinks_out_of_repo_or_to_nothing(
-    git_repo: Path, tmp_path: Path, symlink_path: str, files: Mapping[str, str], *, include_worktree: bool
-) -> None:
-    add_files(git_repo, files)
-    make_commit(git_repo, "add symlinks", "2026-11-02T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    _, messages = build_and_record(git_repo, site_dir, include_worktree=include_worktree)
-    assert _find_site_files(site_dir, symlink_path) == []
-    assert _LEFT_OUT_SYMLINK.format(f"docs/{symlink_path}") in messages
-
-
-@pytest.mark.parametrize(
-    ("symlink_path", "files", "expected_site_files"),
-    [
-        ("guides/alias.md", {"docs/guides/alias.md": "setup.md"}, []),
-        ("guides/setup-copy", {"docs/guides/setup-copy": "setup.md"}, []),
-        ("guides/setup.png", {"docs/guides/setup.png": "setup.md"}, []),
-        (
-            "reference/shared.md",
-            {"docs/reference/shared.md": "../../vendor/shared.md", "vendor/shared.md": b"# Shared\n"},
-            [],
-        ),
-        ("howto", {"docs/howto": "guides"}, []),
-        (
-            "shared",
-            {
-                "docs/shared": "../vendor/shared",
-                "vendor/shared/img/flow.png": b"png",
-                "vendor/shared/img/notes.md": b"# Notes\n",
-            },
-            ["shared/img/flow.png"],
-        ),
-    ],
-)
-def test_build_gives_symlinks_to_docs_no_pages(
-    git_repo: Path, tmp_path: Path, symlink_path: str, files: Mapping[str, bytes | str], expected_site_files: list[str]
-) -> None:
-    write_doc(git_repo, "guides/setup.md", "Setup.\n")
-    add_files(git_repo, files)
-    make_commit(git_repo, "add symlinks", "2026-11-02T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    build_result, messages = build_and_record(git_repo, site_dir)
-    assert _find_site_files(site_dir, symlink_path) == expected_site_files
-    assert build_result.errors == ()
-    assert not [m for m in messages if f"docs/{symlink_path}" in m]
-
-
-@pytest.mark.parametrize(
-    ("symlink_path", "files", "site_path", "source_path"),
-    [
-        (
-            "guides/flow.png",
-            {"docs/guides/flow.png": "../../static/flow.png", "static/flow.png": b"static"},
-            "guides/flow.png",
-            "static/flow.png",
-        ),
-        (
-            "guides/alias.md",
-            {"docs/guides/alias.md": "flow.png", "docs/guides/flow.png": b"image"},
-            "guides/alias.md",
-            "docs/guides/flow.png",
-        ),
-        (
-            "guides/flow.png",
-            {
-                "docs/guides/flow.png": "../../static/current.png",
-                "static/current.png": "flow.png",
-                "static/flow.png": b"static",
-            },
-            "guides/flow.png",
-            "static/flow.png",
-        ),
-        ("img", {"docs/img": "../static/img", "static/img/flow.png": b"img"}, "img/flow.png", "static/img/flow.png"),
-    ],
-)
-def test_build_copies_what_allowed_symlink_leads_to(
-    git_repo: Path,
-    tmp_path: Path,
-    symlink_path: str,
-    files: Mapping[str, bytes | str],
-    site_path: str,
-    source_path: str,
-) -> None:
-    add_files(git_repo, files)
-    make_commit(git_repo, "add symlinks", "2026-11-02T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    _, messages = build_and_record(git_repo, site_dir)
-    assert (site_dir / site_path).read_bytes() == (git_repo / source_path).read_bytes()
-    assert not [path for path in _find_site_files(site_dir, symlink_path) if path.endswith(".html")]
-    assert not [m for m in messages if f"docs/{symlink_path}" in m]
-
-
-def test_build_leaves_out_docs_inside_symlinked_directory(git_repo: Path, tmp_path: Path) -> None:
-    add_files(
-        git_repo,
-        {
-            "vendor/shared/index.md": b"# Shared\n",
-            "vendor/shared/notes.md": b"# Notes\n",
-            "vendor/shared/diagram.png": b"diagram",
-            "docs/shared": "../vendor/shared",
-        },
-    )
-    make_commit(git_repo, "add a symlinked directory", "2026-11-02T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    build_result, messages = build_and_record(git_repo, site_dir)
-    assert _find_site_files(site_dir, "shared") == ["shared/diagram.png"]
-    assert (site_dir / "shared/diagram.png").read_bytes() == b"diagram"
-    assert build_result.errors == ()
-    assert not [m for m in messages if "docs/shared" in m]
-
-
-def test_build_leaves_out_symlink_to_doc_inside_symlinked_directory(git_repo: Path, tmp_path: Path) -> None:
-    add_files(
-        git_repo,
-        {
-            "vendor/notes.md": b"# Notes\n",
-            "static/img/flow.png": b"flow",
-            "static/img/notes": "../../vendor/notes.md",
-            "docs/img": "../static/img",
-        },
-    )
-    make_commit(git_repo, "add a symlinked directory", "2026-11-02T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    build_result, messages = build_and_record(git_repo, site_dir)
-    assert _find_site_files(site_dir, "img") == ["img/flow.png"]
-    assert build_result.errors == ()
-    assert not [m for m in messages if "docs/img" in m]
-
-
-def test_build_follows_symlink_inside_symlinked_directory(git_repo: Path, tmp_path: Path) -> None:
-    add_files(
-        git_repo,
-        {
-            "static/logo.png": b"logo",
-            "static/img/flow.png": b"flow",
-            "static/img/logo.png": "../logo.png",
-            "docs/img": "../static/img",
-        },
-    )
-    make_commit(git_repo, "add a symlinked directory", "2026-11-02T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    _, messages = build_and_record(git_repo, site_dir)
-    assert (site_dir / "img/flow.png").read_bytes() == b"flow"
-    assert (site_dir / "img/logo.png").read_bytes() == b"logo"
-    assert not [m for m in messages if "docs/img" in m]
-
-
-@pytest.mark.parametrize("target", ["/srv/logo.png", "gone.png"])
-def test_build_leaves_out_broken_symlink_inside_symlinked_directory(
-    git_repo: Path, tmp_path: Path, target: str
-) -> None:
-    add_files(git_repo, {"static/img/flow.png": b"flow", "static/img/logo.png": target, "docs/img": "../static/img"})
-    make_commit(git_repo, "add a symlinked directory", "2026-11-02T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    _, messages = build_and_record(git_repo, site_dir)
-    assert (site_dir / "img/flow.png").read_bytes() == b"flow"
-    assert not (site_dir / "img/logo.png").exists()
-    assert [m for m in messages if "docs/img" in m] == [_LEFT_OUT_SYMLINK.format("docs/img/logo.png")]
-
-
 def test_build_keeps_versions_in_which_doc_was_file(git_repo: Path, tmp_path: Path, renderer_name: SiteRendererName):
     write_doc(git_repo, "guides/install.md", "# Install\n")
     add_files(git_repo, {"docs/guides/setup.md": "install.md"})
@@ -2016,8 +1835,9 @@ def test_build_gives_doc_replaced_by_symlink_no_pages(git_repo: Path, tmp_path: 
     add_files(git_repo, {"docs/guides/setup.md": "install.md"})
     make_commit(git_repo, "replace setup by a symlink", "2026-11-04T12:00:00+00:00")
     site_dir = tmp_path / "site"
-    run_build(git_repo, "main", site_dir, renderer=renderer_name)
+    _, messages = build_and_record(git_repo, site_dir, renderer=renderer_name)
     assert _find_site_files(site_dir, "guides/setup.md") == []
+    assert messages == [_LEFT_OUT_DOCS_SYMLINK_WARNING.format("docs/guides/setup.md")]
 
 
 def test_build_worktree_shows_symlink_replaced_by_file_as_new_doc(
@@ -2044,37 +1864,29 @@ def test_build_worktree_has_no_working_copy_of_doc_replaced_by_symlink(
     (git_repo / "docs/guides/setup.md").unlink()
     add_files(git_repo, {"docs/guides/setup.md": "install.md"})
     site_dir = tmp_path / "site"
-    run_build(git_repo, "main", site_dir, include_worktree=True, renderer=renderer_name)
+    _, messages = build_and_record(git_repo, site_dir, include_worktree=True, renderer=renderer_name)
     assert _list_version_ids(site_dir, "guides/setup") == {shorten_sha(first_sha), shorten_sha(second_sha)}
+    assert messages == [_LEFT_OUT_DOCS_SYMLINK_WARNING.format("docs/guides/setup.md")]
 
 
-@pytest.mark.parametrize(
-    ("symlink_path", "target", "missing_path"),
-    [
-        ("guides/flow.png", "../../static/gone.png", "static/gone.png"),
-        ("img", "../static/img", "static/img/flow.png"),
-    ],
-)
-def test_build_leaves_out_symlink_whose_target_revision_lacks(
-    git_repo: Path, tmp_path: Path, symlink_path: str, target: str, missing_path: str
-) -> None:
-    add_files(git_repo, {f"docs/{symlink_path}": target})
+def test_build_leaves_out_symlink_whose_target_revision_lacks(git_repo: Path, tmp_path: Path):
+    add_files(git_repo, {"docs/guides/flow.png": "../../static/gone.png"})
     make_commit(git_repo, "add a symlink", "2026-11-02T12:00:00+00:00")
-    add_files(git_repo, {missing_path: b"not committed"})
+    add_files(git_repo, {"static/gone.png": b"not committed"})
     site_dir = tmp_path / "site"
     _, messages = build_and_record(git_repo, site_dir)
-    assert _find_site_files(site_dir, symlink_path) == []
-    assert _LEFT_OUT_SYMLINK.format(f"docs/{symlink_path}") in messages
+    assert _find_site_files(site_dir, "guides/flow.png") == []
+    assert _LEFT_OUT_DOCS_SYMLINK_WARNING.format("docs/guides/flow.png") in messages
 
 
-def test_build_worktree_leaves_out_symlinked_image_whose_target_git_ignores(git_repo: Path, tmp_path: Path) -> None:
+def test_build_worktree_copies_symlinked_image_whose_target_git_ignores(git_repo: Path, tmp_path: Path):
     add_files(git_repo, {".gitignore": b"build/\n", "docs/guides/flow.png": "../../build/flow.png"})
     make_commit(git_repo, "add a symlink", "2026-11-02T12:00:00+00:00")
     add_files(git_repo, {"build/flow.png": b"ignored"})
     site_dir = tmp_path / "site"
     _, messages = build_and_record(git_repo, site_dir, include_worktree=True)
-    assert not (site_dir / "guides/flow.png").exists()
-    assert _LEFT_OUT_SYMLINK.format("docs/guides/flow.png") in messages
+    assert (site_dir / "guides/flow.png").read_bytes() == b"ignored"
+    assert not [m for m in messages if "docs/guides/flow.png" in m]
 
 
 def test_build_shows_link_to_left_out_symlink_as_not_found(git_repo: Path, tmp_path: Path) -> None:
@@ -2086,18 +1898,6 @@ def test_build_shows_link_to_left_out_symlink_as_not_found(git_repo: Path, tmp_p
     page = read_site_file(site_dir, "guides/setup.html")
     assert f"the flow{_NOT_FOUND_MARKER}" in page
     assert 'href="flow.png"' not in page
-
-
-def test_build_stops_at_symlink_back_to_docs(git_repo: Path, tmp_path: Path) -> None:
-    add_files(
-        git_repo,
-        {"vendor/shared/logo.png": b"logo", "vendor/shared/back": "../../docs", "docs/shared": "../vendor/shared"},
-    )
-    make_commit(git_repo, "add a loop", "2026-11-02T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    _, messages = build_and_record(git_repo, site_dir)
-    assert _find_site_files(site_dir, "shared") == ["shared/logo.png"]
-    assert [m for m in messages if "docs/shared" in m] == [_LEFT_OUT_SYMLINK.format("docs/shared/back")]
 
 
 @pytest.mark.parametrize("target", ["img/flow.png", "missing.md", "../../src/pkg/gone.py"])
@@ -2259,20 +2059,6 @@ def test_symlinked_code_dir_out_of_repo_left_out_with_warning(
     site_dir = tmp_path / "site"
     build_result, messages = build_and_record(root, site_dir, include_worktree=include_worktree, renderer=renderer_name)
     linked_messages = [message for message in messages if "tools/linked" in message]
-    assert linked_messages == [_LEFT_OUT_SYMLINK.format("tools/linked/src")]
+    assert linked_messages == [_LEFT_OUT_SYMLINK_WARNING.format("tools/linked/src")]
     assert build_result.failed_count == 0
     assert (site_dir / _make_code_page_path(renderer_name, "sample.mod")).is_file()
-
-
-def test_build_leaves_out_non_utf8_name_inside_symlinked_directory(git_repo: Path, tmp_path: Path) -> None:
-    add_files(
-        git_repo,
-        {"static/img/flow.png": b"flow", os.fsdecode(b"static/img/caf\xe9.png"): b"cafe", "docs/img": "../static/img"},
-    )
-    make_commit(git_repo, "add a symlinked directory", "2026-11-02T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    _, messages = build_and_record(git_repo, site_dir)
-    assert _find_site_files(site_dir, "img") == ["img/flow.png"]
-    non_utf8_path = os.fsdecode(b"docs/img/caf\xe9.png")
-    non_utf8_warning = f"{non_utf8_path}: name is not valid UTF-8, which breaks links to the rendered page; left out"
-    assert [m for m in messages if "docs/img" in m] == [non_utf8_warning]

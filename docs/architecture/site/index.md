@@ -126,8 +126,6 @@ Only the `sphinx` renderer and its extension import Sphinx, MyST-Parser, sphinx-
 
 ### Output layout
 
-> **Changed, not built yet.** Symlinks still follow the older rules.
-
 The `internal` renderer's layout; the `sphinx` renderer keeps every path except the code pages and `assets/`, whose files go to `_static/`, and adds search and a general index ([sphinx.md](sphinx.md#output-layout-of-the-sphinx-renderer)).
 
 ```

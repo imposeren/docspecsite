@@ -2,7 +2,7 @@
 title: Symlinked docs
 summary: Which symlinks are allowed under docs/, and what the check, the listings and the site do with the others.
 layer: behavior
-status: changed
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, site]

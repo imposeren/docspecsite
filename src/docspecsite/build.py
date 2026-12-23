@@ -14,7 +14,6 @@ from functools import cached_property
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 from types import MappingProxyType
-from typing import assert_never
 
 import griffe
 
@@ -30,13 +29,7 @@ from .parts import Part
 from .site_renderers import VENDOR_ENV, PageCount, PreparedSite, SiteRenderer, stage_file
 from .sitedocs import SiteDocs
 from .statuses import Status
-from .symlinks import (
-    LEFT_OUT_SYMLINK_REASON,
-    GitSeenFiles,
-    SymlinkFollower,
-    SymlinkKind,
-    TreeFiles,
-)
+from .symlinks import DOCS_SYMLINK_RULE, DiskFiles, SymlinkFollower, TreeFiles
 from .text import NON_UTF8_NAME_MESSAGE, is_utf8_name
 from .urls import CODE_INDEX_DOC, CODE_PAGES_DIR, Resolver, is_relative_down, is_usable_tag
 from .vocabulary import Vocabulary
@@ -51,7 +44,7 @@ class DocsFile:
     """A file under ``docs/`` that the site copies, and where its contents are read."""
 
     source_path: str
-    """Repo path of the contents: the file's own, or for a file reached through symlinks, the path they lead to."""
+    """Repo path of the contents: the file's own, or for a symlink, the path it leads to."""
 
     is_in_worktree: bool
     """Whether the contents are read from the working tree; else from the built revision's tree."""
@@ -438,7 +431,7 @@ class SiteBuilder:
             doc_path: Path of the file relative to ``docs/``.
             is_symlink: Whether the file is a symlink; a symlink is never a doc.
         """
-        return is_template(doc_path) or is_doc(doc_path, is_symlink=is_symlink, is_under_symlinked_dir=False)
+        return is_template(doc_path) or is_doc(doc_path, is_symlink=is_symlink)
 
     def warn_left_out(self, path: str, reason: str) -> None:
         """Warn that input is left out of the site, when the part it belongs to is built.
@@ -493,9 +486,8 @@ class SiteBuilder:
 
     @cached_property
     def worktree_symlink_follower(self) -> SymlinkFollower:
-        """The rule for what a symlink leads to, applied to the files of the working tree that git sees."""
-        seen_paths = frozenset(file.path for file in self.git.list_worktree_files("."))
-        return SymlinkFollower(GitSeenFiles(self.root, seen_paths))
+        """The rule for what a symlink leads to, applied to the working tree on disk."""
+        return SymlinkFollower(DiskFiles(self.root))
 
     @cached_property
     def docs_files(self) -> Mapping[str, DocsFile]:
@@ -503,13 +495,11 @@ class SiteBuilder:
 
         These are the files that are not docs or doc templates, from the built revision's tree, or with
         :attr:`include_worktree` from the working tree, where the files git sees count (a file only the tree has
-        is read from it). A symlink counts by what it leads to, whatever its name: one to another file is that file,
-        and one to a directory gives the files inside it at their paths below the symlink. One that leads to a doc is
-        left out without a word, since ``check`` reports it; one that leads out of the repo or to nothing, and a file
-        whose name is not valid UTF-8, are left out with a warning.
+        is read from it). An allowed symlink is the file it leads to. Any other symlink, and a file whose name is not
+        valid UTF-8, are left out with a warning.
 
         Docs: architecture/site/index.md#output-layout
-        Docs: behavior/doc-symlinks.md#other-files-under-docs
+        Docs: behavior/doc-symlinks.md#on-the-site
         """
         # The working tree's file, else the built revision's, by repo path.
         sources_by_path: dict[str, WorktreeFile | TreeEntry] = {file.path: file for file in self.history.worktree_files}
@@ -525,44 +515,14 @@ class SiteBuilder:
                 self.warn_left_out(path, NON_UTF8_NAME_MESSAGE)
             elif source.is_symlink:
                 follower = self.worktree_symlink_follower if is_in_worktree else self.tree_symlink_follower
-                docs_files.update(self.follow_docs_symlink(path, follower, is_in_worktree=is_in_worktree))
+                target = follower.follow(path)
+                if target.is_allowed_in_docs:
+                    docs_files[path] = DocsFile(target.found_path, is_in_worktree)
+                else:
+                    self.warn_left_out(path, DOCS_SYMLINK_RULE)
             else:
                 docs_files[path] = DocsFile(path, is_in_worktree)
         return MappingProxyType(docs_files)
-
-    def follow_docs_symlink(self, path: str, follower: SymlinkFollower, *, is_in_worktree: bool) -> dict[str, DocsFile]:
-        """Return the files that a path under ``docs/`` gives the site through its symlinks, by repo path.
-
-        A path that leads out of the repo or to nothing gives none, with a warning naming it; a path that leads to a
-        doc gives none, without one.
-
-        Docs: behavior/doc-symlinks.md#other-files-under-docs
-
-        Args:
-            path: Repo path of a symlink under ``docs/``, or of an entry below a symlinked directory there.
-            follower: Rule for what the path leads to, applied where the build reads the path's contents.
-            is_in_worktree: Whether the contents are read from the working tree; else from the built revision's tree.
-        """
-        target = follower.follow(path)
-        match target.kind:
-            case SymlinkKind.OUT_OF_REPO | SymlinkKind.NOTHING:
-                self.warn_left_out(path, LEFT_OUT_SYMLINK_REASON)
-                return {}
-            case SymlinkKind.DOC:
-                return {}
-            case SymlinkKind.OTHER_FILE:
-                return {path: DocsFile(target.found_path, is_in_worktree)}
-            case SymlinkKind.DIRECTORY:
-                docs_files: dict[str, DocsFile] = {}
-                for name in follower.files.list_dir(target.found_path):
-                    child = f"{path}/{name}"
-                    if is_utf8_name(name):
-                        docs_files.update(self.follow_docs_symlink(child, follower, is_in_worktree=is_in_worktree))
-                    else:
-                        self.warn_left_out(child, NON_UTF8_NAME_MESSAGE)
-                return docs_files
-            case _:
-                assert_never(target.kind)
 
     @cached_property
     def built_docs_files(self) -> Mapping[str, DocsFile]:
