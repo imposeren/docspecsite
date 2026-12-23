@@ -297,13 +297,13 @@ def _make_option_fields() -> dict[str, Any]:
 LayerTable = create_model("LayerTable", __base__=RuleTable, **_make_option_fields())
 """The model of a ``[layers.<name>]`` table.
 
-Docs: behavior/layers-and-doc-kinds.md#the-tables
+Docs: behavior/layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables
 """
 
 KindTable = create_model("KindTable", __base__=KindKeys, **_make_option_fields())
 """The model of a ``[doc_kinds.<name>]`` table.
 
-Docs: behavior/layers-and-doc-kinds.md#the-tables
+Docs: behavior/layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables
 """
 
 BUILT_IN_LAYERS: Mapping[str, LayerTable] = MappingProxyType(
