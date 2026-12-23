@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail_on` threshold decide whether a warning fails the check.
 layer: behavior
-status: implemented
+status: [implemented, changed]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -38,7 +38,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   Fail-on comes from the command line, else from the settings, else it is 0, which fails on no warning ([Levels and fail-on](#levels-and-fail-on)).
   Each warning line names its kind and its level.
 - **DSR-55** The check reports five kinds of warnings on the text of the docs: a line too long, a long line with more than one sentence, a parenthesis inside another, a table cell too long, and a doc too big ([The warning kinds](#the-warning-kinds)).
-  Each of them except `doc.size`, which counts the whole file, measures only what a reader of the rendered doc sees, and each limit is a project setting.
+  Each of them except `doc.size`, which counts the whole file, measures only what a reader of the rendered doc sees, with the approximations that [Visible text](#visible-text) names, and each limit is a project setting.
 
 ## Levels and fail-on
 
@@ -58,16 +58,6 @@ The fail-on of one run of the check comes from the first of these that is given:
    Giving both is a command-line error.
 2. `fail_on` in the `[check]` table of `docspecsite.toml` ([configuration.md](configuration.md#check)).
 3. The default, 0.
-
-```mermaid
-flowchart TD
-  A{"--fail-on and --strict both given?"} -- yes --> E["command-line error"]
-  A -- no --> B{"--fail-on or --strict given?"}
-  B -- yes --> V["that value, --strict as 1"]
-  B -- no --> C{"fail_on set in the [check] table?"}
-  C -- yes --> S["that value"]
-  C -- no --> Z["0"]
-```
 
 The command line comes first so that continuous integration (CI) can be stricter than the commit hook, and a local run can ignore the threshold, without editing `docspecsite.toml`.
 So `--fail-on 0` lets a run pass with warnings even when the settings file sets a threshold.
@@ -120,6 +110,8 @@ A doc whose rule set has `body_checks = false` ([layers-and-doc-kinds.md](layers
 
 ### Visible text
 
+> **Changed, not built yet.** The text after a code span, an HTML tag or an image that runs over a line break counts toward the line on which that form ends.
+
 The visible text of a line or of a table cell is what a reader of the rendered doc sees of it:
 
 - the text itself;
@@ -134,8 +126,8 @@ Not part of the visible text:
 Some forms count in a way of their own:
 
 - HTML inside a line counts as written.
-- A link written as a bare address in angle brackets shows its address, so the address counts.
-- A code span or an image's alternative text that runs over a line break counts toward the line it starts on, and the text after it toward the line it ends on.
+- An address in angle brackets counts as the text of a link.
+- A code span, an HTML tag or an image that runs over a line break counts as a whole toward the line on which it starts, with the text after it up to the next line break of the text.
 
 A length is the number of characters of the visible text.
 The visible text follows the rules above, not a browser's rendering, so a count can differ from what a browser shows.
@@ -155,12 +147,13 @@ Spaces around a cell's text do not count.
 A line gets one warning when both of these hold:
 
 - its visible text is longer than the limit;
-- it holds two or more sentences, that is, at least one sentence end with another sentence after it on the same line.
+- it holds two or more sentences, that is, at least one counted sentence end.
 
-The end of a line's last sentence is never counted, so a line with one sentence never gets this warning, however long it is.
 The message gives the number of sentences, which is the counted sentence ends plus one, and the line's length, without a percent, and says that a line over the limit holds one sentence.
 
 ### Where a sentence ends
+
+> **Changed, not built yet.** The code takes one end mark from each match, also from overlapping ones, counts it only when a letter, a digit or a code span follows, and rejects an empty abbreviation and an expression that matches the empty string.
 
 Sentence ends are looked for in the line's matching text, which is its visible text with two changes:
 
@@ -180,30 +173,23 @@ As a regular expression over the matching text:
 \S[.?!]\s+(?=[^\W\d_]|`|\[)
 ```
 
-A project's own `sentence_end` expression replaces this one; for any expression:
+Each match of the expression is one sentence end, with matches found one after another without overlap.
+The default expression does not find the end of a line's last sentence, so a line with one sentence gets this warning only when an end is wrongly found inside that sentence, such as after an unknown abbreviation.
+A project's own `sentence_end` expression has to leave out the end of a line's last sentence itself.
 
-- the end mark of a match is its last `.`, `?` or `!`, or its last character that is not a space when it has none of them;
-- matches may overlap, so an expression that also takes the next sentence's first letter still finds every end;
-- an end is counted only when a letter, a digit or a code span follows it on the line, so the end of a line's last sentence is never counted.
+A match is not counted in two cases:
 
-A sentence end found this way is not counted in two cases:
-
-- **An abbreviation.** The word the sentence end lies in is a known abbreviation, compared without regard to case.
-  The word is the run of characters around the end mark up to the spaces on each side, without brackets and quotes at its start.
+- **An abbreviation.** The word in which the match starts is a known abbreviation, compared without regard to case.
+  The word is the run of characters up to the spaces on each side, without brackets and quotes at its start.
+  A match that starts at a space lies in no word.
   The built-in abbreviations are `e.g.`, `i.e.`, `etc.`, `vs.` and `cf.`.
-- **A bold label.** The end mark is the last character inside a bold run that starts the line, or the character right after that run.
+- **A bold label.** The match starts at either of the last two characters of a bold run that starts the line.
+  For the default expression, this is an end mark that is the label's last character or comes right after the label.
   A label that runs over a line break stays a label until its bold run closes.
   So both `**Changed, not built yet.** The old form still works.` and `**Changed, not built yet**. The old form still works.` hold one sentence.
   A note or a list item may start with such a label, and the label is not a sentence of its own.
 
-What the default finds on common forms:
-
-- `version 3.5 is` has no space after the period, so no sentence ends there.
-- `see Fig. 3` has a digit after the period, so no sentence ends there.
-- `e.g. a list` is an abbreviation, so no sentence end is counted.
-- `it works.) Then` has a bracket after the period, so no sentence end is found, and a real one is missed.
-- `the end. the next` counts, since any letter may start the next sentence, not only a capital.
-
+The default expression misses a real end before a closing bracket, as in `it works.) Then`.
 A missed sentence end leaves a line unreported.
 A wrongly found one gives a warning at the kind's level, 2 by default, which rewording the line or a project setting removes.
 
@@ -211,33 +197,30 @@ Two settings of this kind change how sentence ends are found ([configuration.md]
 
 - `extra_abbreviations` adds abbreviations to the built-in ones, each written with its final period.
   An entry without a final period gets one, so `"approx"` works like `"approx."`.
-- `sentence_end` replaces the default regular expression with the project's own, looked for in the same matching text; an expression that can match an empty string anywhere in a line is a wrong value.
-  The two cases above, abbreviations and bold labels, apply to its matches too.
+- `sentence_end` replaces the default regular expression with the project's own, looked for in the same matching text.
+  Any valid regular expression is accepted, also one that can match the empty string.
 
 ## `text.nested_parentheses`
+
+> **Changed, not built yet.** The message also says where the outer parenthesis closes, a line gets one warning at most, and an address in angle brackets is not looked at.
 
 Parentheses are looked for in text blocks.
 A text block is one paragraph, heading or table cell, with its lines taken together.
 Each paragraph of a list item or of a block quote is a text block of its own.
-Parentheses are the characters `(` and `)` in the text of a text block in the text of its links and in the alternative text of its images.
-Parentheses in code spans, in the targets of links and images, and in a link written as a bare address in angle brackets are not looked at; an address written without angle brackets is plain text, and its parentheses are looked at.
-
-- The parentheses of a text block are matched in pairs: each `)` with the nearest `(` before it that is not matched yet.
-- A `)` with no `(` before it is passed over, so a list number such as `1)` or `a)` never gets a warning.
-- A `(` that is never closed in its text block counts as an outer parenthesis that runs to the end of the text block.
-- A pair inside another pair, or inside such an unclosed `(`, is a nested parenthesis.
-
-A pair may run over several lines of its text block.
-A line gets one warning when an inner pair opens on it, however many open there.
+Parentheses are the characters `(` and `)` in the text of a text block, in the text of its links and in the alternative text of its images.
+Parentheses in code spans and in the targets of links and images are not looked at.
 The Markdown form of a link, `[text](target)`, never counts as a parenthesis, so `(see [the guide](guide.md))` gets no warning.
 
-The warning is about the first inner pair that opens on the line.
-Its message names the lines of the outermost parenthesis around that pair:
+The parentheses of a text block are read in order, and each `)` closes the nearest `(` that is still open.
+When another `(` is still open at that moment, the closed pair is a nested parenthesis.
 
-- the line where the outer parenthesis opens;
-- the line where it closes, or, when it is not closed, the text block's last line.
+- A `)` with no open `(` is passed over, so a list number such as `1)` or `a)` never gets a warning.
+- An inner `(` that is never closed gives no warning.
+- An outer `(` that is never closed still gives a warning on each pair closed after it in its text block, so a stray `(` shows up as the cause.
 
-So a stray `(` that is never closed, and so holds the text after it, shows up as the cause.
+The warning is on the line where the nested pair opens.
+Its message says on which line the outermost `(` that is still open opens.
+Since [equal warnings are printed once](commands/check.md#what-the-check-reports), a line gets one warning for each different line on which an outer parenthesis opens, normally one.
 
 ## `doc.size`
 

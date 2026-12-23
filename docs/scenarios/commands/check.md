@@ -1,6 +1,6 @@
 ---
 title: The check command — scenarios
-summary: Exact cases for what `docspecsite check` reports and how its options and settings change the result.
+summary: Exact cases for what `docspecsite check` reports and how the project's settings change the result.
 layer: scenarios
 components: [checks, code-reference]
 tags: [cli]
@@ -18,7 +18,7 @@ related:
 
 These scenarios pin down parts of `docspecsite check` in [The check command](../../behavior/commands/check.md#what-the-check-reports).
 The first are the check's rules on which characters file and directory names under `docs/` may not contain, and how it takes a link to a directory ([DSR-20](../../behavior/commands/check.md#requirements)).
-Then come the check's warnings and its `--strict` option, the problems in `docspecsite.toml` that stop the check, an unknown component in the `[code_components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and docs whose page would take the address of a generated page.
+Then come a warning in the check, the problems in `docspecsite.toml` that stop the check, an unknown component in the `[code_components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and docs whose page would take the address of a generated page.
 The check's rules on a doc's title and on symlinks have scenarios of their own ([docs-format.md](../docs-format.md), [doc-symlinks.md](../doc-symlinks.md)).
 
 ## File and directory names
@@ -84,56 +84,21 @@ Feature: Checking links to a directory
 
 ## Warnings in the check
 
-The check prints its warnings after the problems, each with its level and kind, and exits with 0 when there is no problem and no warning at or above the run's fail-on.
-`--strict` is the same as `--fail-on 1` ([check](../../behavior/commands/check.md#warnings), [Levels and fail-on](../../behavior/check-warnings.md#levels-and-fail-on)).
-The warning in these cases is the one for `implemented` in a scenario doc's `status`, of the kind `front_matter.ignored_build_status` at level 2 ([DSR-53](../../behavior/docs-format.md#docs-without-a-build-status)).
-The cases for levels, `fail_on` and the other warning kinds are in [check-warnings.md](../check-warnings.md).
+A warning alone is printed and does not fail the check by default ([check](../../behavior/commands/check.md#warnings)).
+The warning in this case is the one for `implemented` in a scenario doc's `status`, of the kind `front_matter.ignored_build_status` at level 2 ([DSR-53](../../behavior/docs-format.md#docs-without-a-build-status)).
+The cases for levels, `fail_on`, `--fail-on`, `--strict` and the other warning kinds are in [check-warnings.md](../check-warnings.md).
 
 ```gherkin
 Feature: Warnings in the check
   As a docs author
-  I want the check to show warnings without failing, unless I ask it to
-  So that a commit hook passes on them while CI can stop on them
+  I want the check to show warnings without failing
+  So that a commit hook passes on them
 
   Scenario: A warning alone does not fail the check
     Given a scenario doc "docs/scenarios/import.md" with status implemented
     And no doc has a problem
     When I run the check
     Then the output is the warning line for "docs/scenarios/import.md", starting with "warning(level=2): front_matter.ignored_build_status: "
-    And the exit code is 0
-
-  Scenario: Warnings come after the problems
-    Given a scenario doc "docs/scenarios/import.md" with status implemented
-    And the doc "docs/guides/setup.md" has a broken link
-    When I run the check
-    Then the problem line for "docs/guides/setup.md" comes first, and the warning line after it
-    And the exit code is 1
-
-  Scenario: --strict makes a warning fail the check
-    Given a scenario doc "docs/scenarios/import.md" with status implemented
-    And no doc has a problem
-    When I run the check with --strict
-    Then the output is the warning line for "docs/scenarios/import.md", starting with "warning(level=2): front_matter.ignored_build_status: "
-    And the exit code is 1
-
-  Scenario: --fail-on 3 lets a warning of level 2 pass
-    Given a scenario doc "docs/scenarios/import.md" with status implemented
-    And no doc has a problem
-    When I run the check with --fail-on 3
-    Then the output is the warning line for "docs/scenarios/import.md"
-    And the exit code is 0
-
-  Scenario: --fail-on 2 fails on a warning of level 2
-    Given a scenario doc "docs/scenarios/import.md" with status implemented
-    And no doc has a problem
-    When I run the check with --fail-on 2
-    Then the output is the warning line for "docs/scenarios/import.md"
-    And the exit code is 1
-
-  Scenario: --strict passes without warnings or problems
-    Given no doc has a problem or a warning
-    When I run the check with --strict
-    Then nothing is reported
     And the exit code is 0
 ```
 
@@ -163,7 +128,6 @@ Feature: Invalid settings in the check
       | "toc_min_headings" set to the text "many"            | toc_min_headings                  |
       | an unknown key "line_lenght" in "check.warnings.text" | check.warnings.text.line_lenght   |
       | "external_adr_prefixes" with a second entry "dss"    | external_adr_prefixes[1]          |
-      | a quoted key "text.line_length" in "check.warnings"  | check.warnings."text.line_length" |
 
   Scenario: A rule of a table is broken
     Given a "docspecsite.toml" whose "external_adr_prefixes" repeats its "adr_prefix"

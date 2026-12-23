@@ -126,7 +126,7 @@ Feature: Output into a pipe that closes early
 
 ## Docs in this folder
 
-- [check.md](check.md) — The characters that file names may not contain, the anchors of links to a directory, warnings in the check with `check --strict` and `check --fail-on`, an unknown component in `code_components` in the check, and docs at the address of a page either renderer generates.
+- [check.md](check.md) — Exact cases for what `docspecsite check` reports and how the project's settings change the result.
 - [build.md](build.md) — Exact cases for `docspecsite build` — which revision and files it shows, what it warns about, and how the choice of renderer changes the site.
 - [backlinks.md](backlinks.md) — The backlinks of a doc template.
 

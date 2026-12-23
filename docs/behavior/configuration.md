@@ -90,7 +90,7 @@ One invalid setting makes the whole file invalid.
 
 Each problem names the setting by its dotted path, such as `check.warnings.text.line_length.limit`, and says what is wrong with it:
 
-- A key that holds a `.` is written in double quotes, such as `code_components."example.api"`, or `check.warnings."text.line_length"` for a quoted key that no table declares.
+- A key that holds a `.` is written in double quotes, such as `code_components."example.api"`.
 - A list item is named by its place after its key, such as `external_adr_prefixes[1]`.
 - A key whose name the project chooses, such as a module path in `code_components`, and whose name is itself wrong is named by the path of its table, such as `code_components`, and the problem says that the name is wrong.
 - A file that cannot be read, or is not valid TOML, is one problem with no path, which says which of the two it is.
@@ -187,7 +187,6 @@ Each warning kind has a table of its own, `[check.warnings.<name>]`, where `<nam
 The table is plain nested TOML, written without quotes: its path below `check.warnings`, joined with `.`, is the kind's name.
 So `[check.warnings.text.line_length]` holds the settings of `text.line_length`.
 Nested tables keep a kind's name the same in the settings file and in the printed warnings, with no quotes to add or forget.
-A quoted name that holds a `.`, such as `[check.warnings."text.line_length"]`, is not a kind's table: it is an unknown setting, named by its path with its quotes.
 The defaults are in [The warning kinds](check-warnings.md#the-warning-kinds).
 
 | Key | Default | Meaning |

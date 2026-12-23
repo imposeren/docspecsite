@@ -2,7 +2,7 @@
 title: Check warnings and their levels — design
 summary: How `docspecsite check` builds its warnings — one registry of warning kinds, the effective `[check]` settings, one level step that resolves levels and the pass-or-fail decision, text checks in a module of their own, and the visible-text segments that `MarkdownText` hands them.
 layer: architecture
-status: implemented
+status: [implemented, changed]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -56,6 +56,14 @@ Not here:
 - [The five text kinds and what they read](../behavior/check-warnings.md#the-warning-kinds) (DSR-55): [The text checks](#the-text-checks).
 - [What the text warnings read](../behavior/check-warnings.md#what-the-text-warnings-read): [The text checks](#the-text-checks).
 
+### Requirements that are partly built
+
+> **Changed, not built yet.** The status notes of the behavior sections say what the code does.
+
+- [Visible text](../behavior/check-warnings.md#visible-text): [The text checks](#the-text-checks).
+- [Where a sentence ends](../behavior/check-warnings.md#where-a-sentence-ends): [The registry of warning kinds](#the-registry-of-warning-kinds) and [The text checks](#the-text-checks).
+- [`text.nested_parentheses`](../behavior/check-warnings.md#textnested_parentheses): [The level step](#the-level-step-and-the-pass-or-fail-decision) and [The text checks](#the-text-checks).
+
 ## Solution strategy
 
 ```mermaid
@@ -89,6 +97,7 @@ The parser applies what the registry gives it and knows no kind's settings itsel
 The registry lives in a module that `docspecsite.config` and `docspecsite.check` both import, so the settings parser does not depend on the check module.
 A new kind is one entry in the registry and one check: the settings parsing, the output and the level step need no change.
 
+The [settings models](#settings) are built on the two parts of a kind's name, its area and its name ([The warning kinds](../behavior/check-warnings.md#the-warning-kinds)).
 A kind's name is part of the settings file and of every warning line, so a renamed kind is an incompatible change ([versioning.md](versioning.md)).
 
 ### Problems and warnings
@@ -101,14 +110,16 @@ A problem has no level: no setting can turn a broken rule into a pass.
 
 ### Settings
 
+> **Changed, not built yet.** The code builds the models for names of any number of parts, and rejects an empty `extra_abbreviations` entry and a `sentence_end` that matches the empty string.
+
 `ProjectConfig` holds the `[check]` table as read into the settings models: the fail-on when the file sets it, and each kind's effective level, limit and extra settings.
 The registry of warning kinds gives the models of `[check.warnings]`, so a new kind is one registry entry ([docs-tooling.md](docs-tooling.md#configuration)).
-The models follow the segments of the kinds' names, with one model per segment down to the kind's own settings.
+The models follow the two parts of the kinds' names: one model per area, with a field for each of its kinds.
 The effective values are the registry's defaults with the file's values in their place.
 The table path below `check.warnings`, joined with `.`, is a kind's name, as [behavior/configuration.md](../behavior/configuration.md#check) shows, and the models read the keys around it as follows:
 
 - A key that holds a `.` can only come from quotes, and is one key that names no kind.
-- A key under `check.warnings` whose path without its last part is not a kind's name, and a key that the kind does not have, is an unknown setting named by its dotted path.
+- An area or a kind that the registry does not have, and a key that the kind does not have, is an unknown setting named by its dotted path.
 - A table that holds only kinds' tables, such as `check.warnings.text`, is not itself checked.
 - A `sentence_end` setting that is not a valid regular expression is an invalid value.
 
@@ -120,6 +131,7 @@ A file that cannot be read or is not valid TOML is reported by `check`, which th
 
 After all checks of a run, `docspecsite.check` gives each warning its kind's effective level and drops the warnings at level 0, before they are sorted, printed or counted.
 This step is the only reader of a level.
+Equal problems, and equal warnings, are then merged into one, so the text checks merge none of their own.
 The pass-or-fail decision of [Levels and fail-on](../behavior/check-warnings.md#levels-and-fail-on) lives next to it in the same module.
 
 ### The check command
@@ -131,6 +143,8 @@ The argument parser rejects a `--fail-on` that is not a whole number of 0 or mor
 The command passes the one fail-on to the check module, prints the result and maps it to the exit code; it reads no level.
 
 ### The text checks
+
+> **Changed, not built yet.** The code finds line breaks, sentence ends and nested parentheses as the status notes of [behavior/check-warnings.md](../behavior/check-warnings.md) say, and marks an address in angle brackets as a code span.
 
 The four checks that read text blocks, `text.line_length`, `text.table_cell_length`, `text.sentences_per_line` and `text.nested_parentheses`, run as one check, `DocumentTextBlockChecks`, in a module of their own, apart from `docspecsite.check`.
 It walks a doc's text blocks once and hands each block to each of its parts, one `TextBlockCheck` for each of the four kinds.
@@ -148,7 +162,7 @@ It hands each line, table cell and text block on as visible text split into segm
 
 - text;
 - code span;
-- link text.
+- link text, for an address in angle brackets too.
 
 A text block is one paragraph, heading or table cell, and each paragraph of a list item or block quote is one of its own ([behavior/check-warnings.md](../behavior/check-warnings.md#textnested_parentheses)).
 The checks build what they search, such as the text that sentence ends are looked for in and the text whose parentheses are matched, from those segments.
@@ -159,33 +173,11 @@ A change of token shapes in a later markdown-it-py then touches `MarkdownText` o
 Sentence detection is one step with a line in and match positions out: it builds the line's matching text from its segments, then looks for the ends.
 Its default expression, the built-in abbreviations and the two settings that change them are in [behavior/check-warnings.md](../behavior/check-warnings.md#where-a-sentence-ends).
 
-## Settings and limits
-
-- **`[check]` `fail_on`**: read by the settings models ([Settings](#settings)) and joined with the command line in [The check command](#the-check-command).
-- **Each kind's `level`**: default from [the registry](#the-registry-of-warning-kinds), read by [the level step](#the-level-step-and-the-pass-or-fail-decision).
-- **Each kind's `limit` and extra settings**: defaults and checks from [the registry](#the-registry-of-warning-kinds), read when [the text checks](#the-text-checks) are built.
-- **`--fail-on` and `--strict`**: read in [The check command](#the-check-command).
-
 ## Fixed in place and seams
 
-- **A new kind** is one registry entry and one check, its extra settings' checks included; a kind that reads text blocks is one more part of the text-block check instead.
-- **Every level and limit, and fail-on,** is a setting.
-- **The area in a kind's name,** such as `text`, leaves room for more kinds without name clashes; no setting or behavior belongs to an area.
-- **`[check.warnings.<name>]` is a table,** so a later key can carry an exemption or a limit per layer or path without a new layout.
-  Neither is built: [behavior/check-warnings.md](../behavior/check-warnings.md#what-it-does-not-do).
-- **The settings are plain nested tables,** so a declared settings model can read them later without renaming a key.
+- **A new kind that reads text blocks** is one more part of the text-block check instead of a check of its own.
 - **Sentence detection** is a step with a line in and positions out (`SentenceEnds`), so a sentence-splitting library can replace it without touching the checks.
 - **`[check]` names its command,** so levels for `build` could follow the same shape in a `[build]` table; none is built.
-
-## Interfaces
-
-- **Settings:** the `[check]` table of `docspecsite.toml` ([behavior/configuration.md](../behavior/configuration.md#check)).
-- **Command line:** `docspecsite check --fail-on <n>` and `--strict` ([behavior/commands/check.md](../behavior/commands/check.md#warnings)).
-- **Output:** each warning line names its level and kind; the count line on stderr counts the printed warnings.
-
-## Operational notes
-
-The registry's defaults make every kind work without settings, and fail-on defaults to 0, so a project that sets nothing sees warnings and never fails on them, and `--fail-on 0` lets one run pass with warnings even when the settings set a threshold ([Levels and fail-on](../behavior/check-warnings.md#levels-and-fail-on)).
 
 ## Decisions
 
