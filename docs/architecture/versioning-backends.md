@@ -102,32 +102,18 @@ The contract's **capabilities** part in detail: whether the backend
 - accepts a revision (`--ref`), and which one it builds without `--ref` ([build.md](../behavior/commands/build.md#what-the-build-does));
 - has a working-copy version (`--include-worktree`).
 
-The contract's **history** part in detail: a backend never returns a symlink as a doc.
-
-- A path that is a symlink in a version has no such version.
-- A path that is a symlink at the built revision has no committed versions at all.
-- A `.md` file reached through a symlinked directory is no doc ([DSR-39](../behavior/doc-symlinks.md#on-the-site)).
-
-When the working tree is read:
-
-- a path that is a symlink at the built revision but a regular doc in the working tree is a new uncommitted doc with the working-copy version as its only version;
-- a path that is a regular doc at the built revision but a symlink in the working tree has no working-copy version and keeps its committed versions.
+The contract's **history** part in detail: a backend never returns a symlink as a doc or as a version of one ([DSR-39](../behavior/doc-symlinks.md#on-the-site)).
 
 The contract's **files** part in detail:
 
 - The code directories at the built revision, extracted for griffe, and, when the working tree is read, which code files differ from the built revision.
 - The non-Markdown files under `docs/` (assets).
 
-A symlink under `docs/` counts by what it leads to, whatever its name, by the one rule for following a symlink ([history.md](history.md#following-a-symlink)):
-
-- one that leads to another file is given as that file, read where the other files are read (when the working tree is read, among the files the backend sees there), never as its link text;
-- one that leads to a directory is given as the non-Markdown files inside it, at their paths below the symlink, with the symlinks inside followed by the same rule.
-
-A symlink that leads to a doc is left out.
-A symlink that leads out of the repo or to nothing is left out and named, so that the build can give the warning for it ([DSR-39](../behavior/doc-symlinks.md#other-files-under-docs)).
+An allowed symlink under `docs/` is given as the file it leads to, by the one rule for following a symlink ([history.md](history.md#following-a-symlink)).
+Any other is left out and named, so that the build can give the warning for it ([DSR-39](../behavior/doc-symlinks.md#on-the-site)).
 
 The contract's **repo file paths** part in detail: the files at the built revision and, when the working tree is read, the non-Markdown files under `docs/` there.
-The assets given through a symlink are among them under the paths they are given at; the path of a symlink that leads to a doc is not, nor is that of a symlink left out of the files.
+The path of a symlink left out of the files is not among them.
 
 Each **version** carries:
 
@@ -170,7 +156,7 @@ Both classes are public API: their method signatures follow the release rules ([
 **Default revision:** without `--ref` the git backend builds `HEAD`, the checked-out commit, whether or not the working tree is read (`--include-worktree`) ([build.md](../behavior/commands/build.md#what-the-build-does)).
 
 **Symlinks:** the git backend tells a symlink by its tree entry's mode in a revision, and by the file itself in the working tree.
-It reads a symlink's target where it reads the other files: in the tree of the built revision, or among the working-tree files git sees (tracked, or untracked and not ignored), which gives the rules of the [contract](#contract)'s **history** and **files** parts.
+It looks up a symlink's target in the tree of the built revision, or on disk when the working tree is read, which gives the rules of the [contract](#contract)'s **history** and **files** parts.
 
 **Link patterns:** defaults `{source_url}/blob/{revision}/{path}` and `{source_url}/tree/{revision}/{path}`, with `{revision}` the built commit's full SHA.
 
@@ -178,12 +164,12 @@ It reads a symlink's target where it reads the other files: in the tree of the b
 
 - Capabilities: no history, no revision, no working-copy version.
 - History: one version per doc, read from disk under `docs/`, with short id and position fixed, no message.
-  A symlink under `docs/`, and a `.md` file reached through one, is left out.
+  A symlink under `docs/` is left out.
   Core renders a versionless doc as it renders the code reference's entry page today: the latest page only, no `/v/` pages, picker, diffs or banner.
 - Content key: a hash of the file's bytes (the hash is the builder's choice), so the cache works as for git.
 - Files: the `code_dirs` directories and the non-Markdown files under `docs/` from disk (as `--include-worktree` reads them today), leaving out names starting with `.`.
   A symlink there is followed on disk as the [contract](#contract)'s **files** part says.
-- Repo file paths: the files on disk under the checked repo, without the paths the contract excludes: a symlink that leads to a doc, a `.md` file inside a symlinked directory under `docs/`, and a symlink left out of the files.
+- Repo file paths: the files on disk under the checked repo, without the symlinks left out of the files.
 - Link patterns: none by default; `[versioning.none]` may set patterns, and one with `{revision}` is a settings problem.
 
 ## Runtime

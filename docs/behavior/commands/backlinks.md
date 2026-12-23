@@ -38,7 +38,7 @@ A link to a directory counts as a link to its `index.md`.
 A doc that cannot be read, or that is not valid UTF-8, stops `backlinks` with an error naming the doc and exit code 1.
 It reads `docspecsite.toml`, since the docs it counts are found through the settings: a file that cannot be read, is not valid TOML or has an invalid setting stops `backlinks` with an error and exit code 1, and an unknown setting gets a warning, and `backlinks` ignores the setting, as in [list](list.md#options-and-output) ([configuration.md](../configuration.md#what-an-invalid-setting-does)).
 Otherwise the exit code is 2 when `<path>` is not a doc, with a message on stderr that names the path and says it is not a doc, else 0.
-A doc template, a symlink and a path inside a symlinked directory are not docs ([DSR-39](../doc-symlinks.md#requirements)).
+A doc template and a symlink are not docs ([DSR-39](../doc-symlinks.md#requirements)).
 For output into a pipe that closes early, see [Output into a pipe that closes early](index.md#output-into-a-pipe-that-closes-early).
 
 ## See also

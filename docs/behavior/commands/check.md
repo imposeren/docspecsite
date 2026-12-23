@@ -35,7 +35,7 @@ The exit code says whether there were problems, or warnings at a level that the 
 
 ## Requirements
 
-> **Changed, not built yet.** Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
+> **Changed, not built yet.** Every `web-api:` link is a problem, as there is no HTTP API reference, and symlinks follow older rules.
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
 
@@ -43,11 +43,11 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
 
   - front-matter schema, by the rule set of the doc's layer and doc kinds ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md));
   - `layer` names a defined layer and matches the directory;
-  - every directory whose rule set asks for an `index.md` has one that lists each direct child doc whose `index_entry` is `folder`, and each child directory, with a description in its `## Docs in this folder` section ([meta/structure.md](../../meta/structure.md#every-directory-has-an-indexmd), [layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options)), where a symlink is neither a directory that needs an `index.md` nor a child that an index lists ([DSR-39](../doc-symlinks.md#requirements));
+  - every directory whose rule set asks for an `index.md` has one that lists each direct child doc whose `index_entry` is `folder`, and each child directory, with a description in its `## Docs in this folder` section ([meta/structure.md](../../meta/structure.md#every-directory-has-an-indexmd), [layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options));
   - all links (body, `related`, `redirect_to`, `code:`, `web-api:`) resolve, except `code:` links in a doc with `code_links = "unchecked"` ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options)), where a `code:` link resolves by the lookup rules of [DSR-34](../code-reference.md#requirements), which count the inherited members that the `inherited_members` setting lists ([configuration.md](../configuration.md#code-reference)), where a body link to a directory is a link to its `index.md`, and an anchor in it names a heading there ([check](#what-the-check-reports));
   - components are in the project's component list or the shared ones ([meta/vocabulary.md](../../meta/vocabulary.md));
   - no `#`, `%` or `?` in file or directory names under `docs/` ([meta/structure.md](../../meta/structure.md#naming)) and no file name under `docs/` that is not valid UTF-8 ([Input that cannot be used](index.md#input-that-cannot-be-used));
-  - no symlink under `docs/` that leads out of the repo, to nothing, to a doc or to a directory with a doc inside, whatever the symlink's own name ([DSR-39](../doc-symlinks.md#requirements));
+  - only allowed symlinks under `docs/` ([DSR-39](../doc-symlinks.md#requirements));
   - every doc is readable UTF-8;
   - every doc has its title in its place ([DSR-52](../docs-format.md#requirements));
   - no doc's page takes the URL of a generated page ([architecture/site/index.md](../../architecture/site/index.md#output-layout)).
@@ -67,6 +67,8 @@ How projects run the check before each commit and in CI is in [distribution.md](
 
 ## What the check reports
 
+> **Changed, not built yet.** Symlinks still follow the older rules.
+
 Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/` (such as a `Docs:` line in code found by the `code` check).
 The line number, with its colon, is left out only when the problem concerns the whole file, such as an invalid `docspecsite.toml` (`docspecsite.toml: <message>`).
 A problem may carry a hint, which says how to fix this particular problem: it is printed on its own line right under the problem, indented by two spaces and starting with `hint: `.
@@ -82,37 +84,7 @@ The problem names the generated pages the doc's page would clash with: the tag p
 
 A file or directory under `docs/` whose name contains `#`, `%` or `?` is a problem on that path, which says that these characters break links to the rendered page ([meta/structure.md](../../meta/structure.md#naming)).
 
-A [symlink](../glossary.md) (a file that only points to another file or directory) under `docs/` is judged by what it leads to in the end, never by its own name ([DSR-39](../doc-symlinks.md#requirements), [doc-symlinks.md](../doc-symlinks.md#how-a-symlink-is-followed)).
-It is a problem when it leads out of the repo, to nothing, to a doc (a `.md` file) or to a directory with a doc inside.
-The problem is reported on the symlink, names the target in the form the symlink stores it, and says where the symlink leads.
-The hint depends on where that is ([doc-symlinks.md](../doc-symlinks.md#what-the-check-reports)), and a hint names its paths from the repo root:
-
-- a symlink that leads to a doc inside `docs/`: the hint offers to link to that doc in the text instead, and to remove the symlink;
-- one that leads to a doc outside `docs/`: the hint offers to move the doc to the symlink's place, and to put the symlink at the doc's old place instead;
-- one that leads to nothing (a target that does not exist, or a loop of symlinks): the hint offers to remove the symlink, since its target does not exist;
-- one that leads out of the repo, such as through an absolute path (one that starts at the root of the file system): no hint;
-- one that leads to a directory outside `docs/` with a doc inside: the hint offers to move the directory, as for a doc outside `docs/`.
-
-A symlink that leads to a directory inside `docs/` with a doc inside gets the hint for a doc inside `docs/`, with that directory's path.
-A symlink is not a doc, and nothing reached through one is.
-Neither is checked any further as a doc (the check looks at what a symlink leads to only to decide the problem and its hint).
-The check treats these symlinks in their own way:
-
-- A symlinked directory with a doc inside is one problem: nothing inside it is reported.
-- A symlink that leads to another file, such as an image, or to a directory with no doc inside is not a problem; a symlink inside such a directory is reported at its path below it when it leads out of the repo or to nothing.
-- A symlink inside `docs/meta/templates/` is not reported, since doc templates are not checked.
-
-A symlink is never a directory that needs an `index.md`, and never a child that an `index.md` lists, whatever it leads to.
-
-A link to a symlink, from a doc's text or from its front matter, is a broken link in the cases below.
-The problem names the target by its path from the repo root, such as `docs/guides/alias.md`, and says which case it is:
-
-- a symlink that leads to a doc;
-- a symlink that leads to a directory with a doc inside;
-- a `.md` file inside a symlinked directory, which is not a doc.
-
-Any other link to a symlink, or to a file reached through one, is checked like every other link, and resolves when what it leads to is there: a link to a symlink that leads to another file or to a directory with no doc inside, or to a file that is not a doc inside a symlinked directory, which the site copies even when the check reports the directory ([build](build.md#what-the-build-does)).
-A link to a symlink that leads out of the repo or to nothing is broken like a link to a file that does not exist.
+A [symlink](../glossary.md) (a file that only points to another file or directory) under `docs/` that is not allowed is one problem, on the symlink ([doc-symlinks.md](../doc-symlinks.md#what-the-check-reports)).
 
 A body link to a directory, written with or without a trailing `/` (`guides/` or `guides`), is a link to that directory's `index.md`, as on the site and in [backlinks](backlinks.md).
 An anchor in it, such as `guides/#setup`, must be a heading of that `index.md`, and the problem when it is not names the anchor and the `index.md`.
@@ -240,4 +212,4 @@ When the `related` field names a doc of those layers that is `deprecated`, the h
 - [Scenarios](../../scenarios/commands/check.md) — exact cases for file names, links to a directory, warnings and unknown components in the check.
 - [check-warnings.md](../check-warnings.md) — the warning kinds, their levels and limits, and what each one measures.
 - [docs-format.md](../docs-format.md) — the rules on a doc's title and on docs without a build status that the check enforces.
-- [doc-symlinks.md](../doc-symlinks.md) — how the check judges a symlink under `docs/`.
+- [doc-symlinks.md](../doc-symlinks.md) — which symlinks are allowed under `docs/`.

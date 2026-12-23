@@ -1,6 +1,6 @@
 ---
 title: History model
-summary: How docspecsite turns the history a versioning backend returns into the versions of each doc, resolves version-aware links between them, adds the working copy, and decides with one rule what is a doc and with another what a symlink under docs/ leads to.
+summary: How docspecsite builds its model of the docs and their versions from the history that a versioning backend returns.
 layer: architecture
 status: changed
 code: [docspecsite.history, docspecsite.docs, docspecsite.symlinks, docspecsite.urls, docspecsite.query]
@@ -25,7 +25,7 @@ related:
 
 docspecsite's core works on the version history that the selected versioning backend returns ([versioning-backends.md](versioning-backends.md#contract)).
 This doc says how that history becomes the versions of each doc, how a link in one version finds the version of its target, and when the working copy is a version of its own.
-It also holds the two rules every part asks: what a doc is, and what a symlink under `docs/` leads to.
+It also holds the two rules every part asks: what a doc is, and which file a symlink leads to.
 The rules of the method it implements are in [meta/versioning.md](../meta/versioning.md); how a backend is chosen and what the git and `none` backends do is in [versioning-backends.md](versioning-backends.md).
 Requirements are cited as `DSR-N` (docs system requirement), each linked to where it is defined.
 
@@ -41,9 +41,10 @@ The backend contract keeps the same rules in its **capabilities**, **history**, 
 - [Links in old versions](../behavior/site.md#rendering) (DSR-11): [Version-aware links](#version-aware-links).
 - [Links whose target is not found, and their marker](../behavior/commands/build.md#what-the-build-does): [Version-aware links](#version-aware-links).
 - [The working copy and the default revision](../behavior/commands/build.md#what-the-build-does): [Working copy](#working-copy).
-- [A symlink is never a doc](../behavior/doc-symlinks.md#on-the-site) (DSR-39): [Symlinks in the history](#symlinks-in-the-history) and [What a doc is](#what-a-doc-is).
-- [How a symlink is followed](../behavior/doc-symlinks.md#how-a-symlink-is-followed), and [symlink loops](../behavior/doc-symlinks.md#symlink-loops): [Following a symlink](#following-a-symlink).
-- [What the check reports for a symlink](../behavior/doc-symlinks.md#what-the-check-reports): [Following a symlink](#following-a-symlink).
+- [Requirements](../behavior/doc-symlinks.md#requirements) (DSR-39): [Symlinks in the history](#symlinks-in-the-history), [What a doc is](#what-a-doc-is) and [Following a symlink](#following-a-symlink).
+- [How a symlink is followed](../behavior/doc-symlinks.md#how-a-symlink-is-followed): [Following a symlink](#following-a-symlink).
+- [What the check reports](../behavior/doc-symlinks.md#what-the-check-reports): [Following a symlink](#following-a-symlink).
+- [On the site](../behavior/doc-symlinks.md#on-the-site): [Symlinks in the history](#symlinks-in-the-history) and [Following a symlink](#following-a-symlink).
 
 ## Building blocks
 
@@ -69,7 +70,7 @@ With git commits mode the position is the commit's place in the first-parent lis
 - A link written while B's path was deleted leads to B's version from before the delete, since the deleting commit is no version of B.
 - A body link whose target is not found gets the marker that its target is not found, by the rules and the found targets of [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does); the build cannot tell a deleted doc from a typo or a missing image, so there is one marker.
 - `SiteBuilder` puts the found repo file paths together and gives them to the `Resolver` (`docspecsite.urls`): the files of the built revision's tree and, with `--include-worktree`, the non-Markdown files under `docs/` that git sees in the working tree, both read by `Git`.
-  The paths of the symlinks that lead to a doc, and of the symlinks and other files left out of the site are not among them; the files that a followed symlinked directory gives are, at their paths below the symlink ([site/index.md](site/index.md#output-layout)).
+  The paths of symlinks and other files left out of the site are not among them ([site/index.md](site/index.md#output-layout)).
 - The `Resolver` gives the marker in every version, and the warning only for the latest version of the linking doc.
 
 ### Working copy
@@ -80,13 +81,14 @@ The `build` command in `docspecsite.cli` decides which revision is built when `-
 
 ### Symlinks in the history
 
-A symlink is never a doc, whatever it leads to ([DSR-39](../behavior/doc-symlinks.md#on-the-site)), and `History` never returns one.
+`History` never returns a symlink as a doc.
 `Git` says of each path whether it is a symlink where it is read: in the built revision's tree (by the tree entry's mode, `120000`), in each change of the history and in the working tree.
-From that, `History` gives each path the versions of [a path that is a symlink in some revisions](../behavior/doc-symlinks.md#on-the-site), the working-copy cases of `--include-worktree` included.
+From that, `History` leaves out versions and docs as [behavior/doc-symlinks.md](../behavior/doc-symlinks.md#on-the-site) says.
 
 ### What a doc is
 
-One "is a doc" rule in `docspecsite.docs` says what a doc is: a `.md` path under `docs/`, outside the doc templates, that is a regular file with no symlinked directory between it and `docs/`.
+One "is a doc" rule in `docspecsite.docs` says what a doc is: a `.md` path under `docs/`, outside the doc templates, that is a regular file.
+The parts that read `docs/` from disk do not enter a symlinked directory.
 Every part that decides whether a path is a doc asks that one rule, and gives it what it knows about the path (the file on disk, or an entry of a tree):
 
 - `History`, for the docs of the built revision, of each change and of the working tree;
@@ -101,14 +103,13 @@ A `docs/` directory that is itself a symlink is outside this design.
 
 ### Following a symlink
 
-One rule says what a symlink under `docs/` leads to, for `check` (whether the symlink is a problem, and its hint) and for the docs files `SiteBuilder` copies; [behavior/doc-symlinks.md](../behavior/doc-symlinks.md#how-a-symlink-is-followed) defines it and shows it as a diagram.
-The rule gives one of five kinds (out of the repo, nothing, a doc, a directory, another file) from the end of the symlink's chain alone, never from the symlink's own name.
-A chain of symlinks is followed while every step stays inside the repo: a target that is absolute or outside the repo gives "out of the repo", and one that does not exist, or a path already passed on the way from `docs/`, gives "nothing", so no loop of symlinks makes the check or the build run forever ([DSR-39](../behavior/doc-symlinks.md#symlink-loops)).
-The symlinks inside a directory that a symlink leads to are followed by the same rule, with the paths already passed carried along; from them and the `.md` files there, the rule also says whether the directory has a doc inside.
-The target is looked up where the part reads its other files: on disk for `check`, and for `SiteBuilder` where it copies the docs files from ([site/index.md](site/index.md#output-layout)).
+One rule in `docspecsite.symlinks` follows a symlink, as [behavior/doc-symlinks.md](../behavior/doc-symlinks.md#how-a-symlink-is-followed) says, and gives the file or directory at the end of its chain, or nothing.
+It never reads outside the repo.
+Three parts use it:
 
-`check` reports symlinks as [What the check reports](../behavior/doc-symlinks.md#what-the-check-reports) says, with the kinds and the hint from the rule for following a symlink and the target as the link stores it; it never reads outside the repo, and skips the symlinks inside `docs/meta/templates/`, as it skips templates in every check.
-The index check and the link check apply the symlink rules of [behavior/commands/check.md](../behavior/commands/check.md#what-the-check-reports) with the same rule.
+- `check` uses it to tell whether a symlink under `docs/` is allowed ([DSR-39](../behavior/doc-symlinks.md#requirements));
+- `SiteBuilder` copies the file it gives, and leaves out, with a warning, each symlink that is not allowed where the build looks its target up ([site/index.md](site/index.md#output-layout));
+- the reading of the code directories takes the directory it gives for a path in `code_dirs` ([code-reference.md](code-reference.md#code-at-the-built-revision)).
 
 ## See also
 

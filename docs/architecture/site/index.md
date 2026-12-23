@@ -44,7 +44,7 @@ What the site shows is in [behavior/site.md](../../behavior/site.md); the histor
 - [The choice of renderer](../../behavior/site.md#renderers), with [`build --renderer`](../../behavior/commands/build.md#what-the-build-does) and [the `renderer` setting](../../behavior/configuration.md#site): [The renderer seam](#the-renderer-seam).
 - [Page errors stay local, `--strict`, the output directory and the summary line](../../behavior/commands/build.md#what-the-build-does): [Build front](#build-front).
 - [Docs at the address of a generated page (DSR-20)](../../behavior/commands/check.md#requirements): [Output layout](#output-layout).
-- [Symlinked files under `docs/` (DSR-39)](../../behavior/doc-symlinks.md#other-files-under-docs): [Output layout](#output-layout).
+- [On the site](../../behavior/doc-symlinks.md#on-the-site): [Output layout](#output-layout).
 - [The site in parts (DSR-35)](../../behavior/site.md#rendering): [Parts](#parts).
 - [Static output (DSR-25)](../../behavior/site.md#building): [Build front](#build-front).
 - [A page for a doc without a front-matter block](../../behavior/site.md#renderers): [What the renderers share](#the-renderer-seam).
@@ -126,6 +126,8 @@ Only the `sphinx` renderer and its extension import Sphinx, MyST-Parser, sphinx-
 
 ### Output layout
 
+> **Changed, not built yet.** Symlinks still follow the older rules.
+
 The `internal` renderer's layout; the `sphinx` renderer keeps every path except the code pages and `assets/`, whose files go to `_static/`, and adds search and a general index ([sphinx.md](sphinx.md#output-layout-of-the-sphinx-renderer)).
 
 ```
@@ -145,7 +147,7 @@ One list in `docspecsite.urls` holds them, with the renderer each path belongs t
 `check` reports a doc at a reserved path ([DSR-20](../../behavior/commands/check.md#requirements)); the build keeps the generated page and reports the doc's page as an error.
 
 `SiteBuilder` copies the non-Markdown files under `docs/` (images and the like; doc templates are left out) into the site at their own path: from the tree of the built revision, or with `--include-worktree` from the working tree, where only the files git sees count.
-A symlink there counts by what it leads to, whatever its name, which the builder finds by the rule for following a symlink ([history.md](../history.md#following-a-symlink)), and it reaches the site as [DSR-39](../../behavior/doc-symlinks.md#other-files-under-docs) and [behavior/commands/build.md](../../behavior/commands/build.md#what-the-build-does) say.
+It follows each symlink there by the shared rule ([history.md](../history.md#following-a-symlink)), and copies the file or leaves the symlink out ([DSR-39](../../behavior/doc-symlinks.md#on-the-site)).
 The paths copied this way are the docs files the `Resolver` takes as found ([history.md](../history.md#version-aware-links)).
 With the `sphinx` renderer, a copied file whose path a generated file takes is left out ([sphinx.md](sphinx.md#output-layout-of-the-sphinx-renderer)).
 

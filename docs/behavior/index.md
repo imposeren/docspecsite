@@ -41,7 +41,7 @@ Other project settings, such as the repo's ADR prefix, are configuration too.
 - [configuration.md](configuration.md) — The `docspecsite.toml` settings file at the root of a checked repo.
 - [web-api-reference.md](web-api-reference.md) — The HTTP API reference rendered from a committed web API schema.
 - [versioning-backends.md](versioning-backends.md) — The choice of where versions come from: git, no version control, or another version control from a separate package; versions from tags only.
-- [doc-symlinks.md](doc-symlinks.md) — How a symlink (a file that only points to another file or directory) under `docs/` is judged by what it leads to, in the check, listings and the site.
+- [doc-symlinks.md](doc-symlinks.md) — Which symlinks (files that only point to another file or directory) are allowed under `docs/`, and what the check and the site do with the others.
 - [status-notes.md](status-notes.md) — Partly built docs: a list of statuses with status notes, checked, listed and shown on the site; and how a doc without a status is listed and shown.
 - [limits.md](limits.md) — What docspecsite deliberately does not handle: text that is not UTF-8 beyond the listed cases, and a few other limits.
 - [glossary.md](glossary.md) — docspecsite's terms in plain language.

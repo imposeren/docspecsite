@@ -32,7 +32,7 @@ The `first-release` row in detail:
 
 The `hardening` row in detail: the check and the build handle these edge cases found by the deep review of November 2026:
 
-- docs, directories and other files that are symlinks ([behavior/doc-symlinks.md](behavior/doc-symlinks.md));
+- symlinks under `docs/` ([behavior/doc-symlinks.md](behavior/doc-symlinks.md));
 - file names with `?` ([behavior/commands/check.md](behavior/commands/check.md#what-the-check-reports));
 - links whose target is not found;
 - previews of the working tree on a feature branch ([behavior/commands/build.md](behavior/commands/build.md)).

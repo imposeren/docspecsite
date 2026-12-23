@@ -36,7 +36,7 @@ Documentation terms (layer, status, redirect doc, version of a doc…) are in [m
 - **site**: The static HTML files `docspecsite build` writes: one page per doc version, diffs, index pages and a machine listing.
 - **site renderer**: The part of docspecsite that draws the site's pages, called "renderer" for short: `sphinx`, the standard one, or `internal`, docspecsite's older one, kept only while projects move to the standard one.
 - **symlink**: A file that only points to another file or directory.
-  Under `docs/`, a symlink is judged by what it leads to: no doc is reached through one, while other files, such as images, may be ([doc-symlinks.md](doc-symlinks.md)).
+  Under `docs/`, it may only lead to a file in the repo that is not a `.md` file ([doc-symlinks.md](doc-symlinks.md)).
 - **text block**: One paragraph, heading or table cell of a doc, with its lines taken together; each paragraph of a list item or of a block quote is a text block of its own.
 - **version control**: The system that records a project's history, such as git or Mercurial.
   Without one, docspecsite builds a versionless site.

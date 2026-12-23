@@ -50,6 +50,7 @@ The first line on stderr names the backend in use, and says so when `auto` picke
   With `none`, giving `--ref` is a command-line error.
   The settings always come from the working tree's `docspecsite.toml` ([configuration.md](../configuration.md)).
 - `--include-worktree` adds uncommitted doc changes on top of the built revision as a version marked as the uncommitted working copy, and reads the code and the files under `docs/` from the working tree.
+  A doc deleted only in the working tree keeps its committed versions and has no working-copy version, and a doc that only the working tree has gets the working-copy version alone.
   A code page whose file is new or changed in the working tree has no source links (the links from each code element to its source file on the repo's web host), since the built revision does not hold the code it shows; the pages of unchanged files keep theirs.
   It is meant for previews while writing, never for CI (continuous integration, the automatic checks and builds on a server).
   With `none` it is accepted and changes nothing: the docs, the code and the files under `docs/` are always read from disk.
@@ -100,26 +101,9 @@ A failure of that tool itself, even while it draws one page (rather than a probl
 The exit code is 1, and the output directory is left as it was.
 It is the same with `--strict`: that one error line is all the build prints for the failure.
 Such a failure does not stay local to its page because the tool draws all its pages in one run: after a failure inside it, no page of that run can be trusted, and none can be left out alone.
-A symlink that leads to a doc gets no pages, and the build says nothing about it: it is neither an error nor a warning and is not counted, since `check` reports it ([DSR-39](../doc-symlinks.md#on-the-site)).
-A path can be a symlink in some revisions and a doc, a file with its own text, in others:
 
-- a version in which the path is a symlink is left out;
-- a path that is a symlink at the built revision is not a doc of the site, and has no pages in any version;
-- a path that is a doc at the built revision keeps the versions in which it was one.
-
-With `--include-worktree`, the working tree counts too:
-
-- a path that is a symlink at the built revision but a doc in the working tree is a new uncommitted doc: it gets a working-copy version, its only version;
-- a path that is a doc at the built revision but a symlink in the working tree has no working-copy version, and its committed versions keep their pages.
-
-A symlink under `docs/` that leads to a file that is not a doc, such as an image, reaches the site as that file, never as the text of its link (the path the symlink stores).
-A symlink that leads to a directory is followed in the same way.
-The files inside the directory that are not docs reach the site at their paths below the symlink, and the symlinks inside it are followed like any other.
-A `.md` file inside it is not a doc and gets no page, and the build says nothing about it.
-
-How the build follows a symlink, and where it looks the target up, is in [doc-symlinks.md](../doc-symlinks.md#how-a-symlink-is-followed).
-The build leaves out a symlink that leads out of the repo or to nothing (a target that does not exist where the build looks it up, or a loop of symlinks).
-`check` reports each such symlink; when the build still meets one, it gives a warning that names it and says that it is left out, since it leads to an absolute path, out of the repo or to a missing file.
+A symlink under `docs/` that is not allowed, with its target looked up where the build reads its other files, is left out, with one warning that names it.
+An allowed one reaches the site as the file it leads to ([doc-symlinks.md](../doc-symlinks.md#on-the-site)).
 
 A body link (a link in a doc's text) whose target is not found is shown as its text with a marker that its target is not found.
 The marker is for body links only: a `code:` link has markers of its own, and the marker is not used for the `related` and `redirect_to` entries of the front matter or for `Docs:` lines in code.
@@ -133,7 +117,7 @@ Such a file is:
 - with `--include-worktree`, also a file under `docs/` in the working tree that is not a Markdown file (so a doc template that is not committed yet is not found: it is not a doc, and the site does not copy it);
 - with `none`, a file on disk.
 
-A symlink that leads to a doc is not found, and neither is a symlink or other file that the build leaves out, so a link to one of them shows the marker.
+A symlink or other file that the build leaves out is not found, so a link to it shows the marker.
 
 Code that cannot be loaded (a package that is not valid Python or UTF-8, a package name found in more than one code directory) is a warning that says the code cannot be loaded and why, and the code reference is then built without modules.
 Other input the build cannot use, such as a package directory whose name Python cannot import, is one warning each, and the build leaves it out ([Input that cannot be used](index.md#input-that-cannot-be-used)).
