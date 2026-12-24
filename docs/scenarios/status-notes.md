@@ -16,8 +16,8 @@ related:
 # Partly built docs — scenarios
 
 These scenarios pin down [Partly built docs](../behavior/status-notes.md): a doc whose [status](../meta/glossary.md#status) is a list, such as `[implemented, specified]`, with a [status note](../meta/glossary.md#status-note) (a [section note](../meta/glossary.md#section-note) such as `> **Not built yet.**` right after a heading) on each section that differs from the first status.
-Each heading below the title starts a section of its own, so a status note does not cover its subsections, the sections under the deeper headings below it.
-The last cases of the listing and the site say what they do with a doc without a status, such as an agreed scenario doc; that docspecsite ignores a scenario doc's [build status](../meta/glossary.md#build-status) and status notes is in [docs-format.md](docs-format.md#docs-without-a-build-status).
+They also say how `list`, `llms.txt` and the entries on a component's page show a doc without a status, such as an agreed scenario doc.
+That docspecsite ignores a scenario doc's [build status](../meta/glossary.md#build-status) and status notes is in [docs-format.md](docs-format.md#docs-without-a-build-status).
 
 ## Checking partly built docs
 
@@ -29,35 +29,45 @@ Feature: Checking partly built docs
   I want docspecsite to check that a doc's statuses and its status notes agree
   So that the docs say honestly which parts are built
 
-  Scenario: A status list with a matching status note passes
-    Given a doc with status [implemented, specified]
-    And its section "## Import" starts with "> **Not built yet.**"
+  Scenario Outline: Statuses and status notes that agree
+    Given a doc with the title "# Import" and status <status>
+    And <notes>
+    When I run the check
+    Then the check reports no problem about the doc's statuses or status notes
+
+    Examples:
+      | status                   | notes |
+      | [implemented, specified] | its section "## Import" starts with "> **Not built yet.**" |
+      | [specified]              | it has no status notes |
+      | changed                  | it has no status notes |
+      | [implemented, changed]   | its section "## File name" starts with "> **Changed, not built yet.** Exports still use the old file name." |
+      | [implemented, specified] | the subsection "### Backend checks" of "## Import", a section without a status note, starts with "> **Not built yet.**" |
+      | [implemented, specified] | its later heading "# Export" starts with "> **Not built yet.**" |
+      | [implemented, specified] | its section "## Import" starts with the note line "> **Experimental.** The format may change.", and the next line is "> **Not built yet.**" |
+
+  Scenario Outline: Text that is not a status note
+    Given a doc with status implemented
+    And <text>
     When I run the check
     Then the check reports no problem for the doc
 
-  Scenario: A list with one value means that value
-    Given a doc with status [specified] and no status notes
-    When I run the check
-    Then the check reports no problem for the doc
+    Examples:
+      | text |
+      | one of its sections starts with a code block whose first line is "> **Not built yet.**" |
+      | the note line "> **Not built yet.**" is in the middle of one of its sections |
+      | one of its sections starts with the note line "> **Deprecated soon.** Use the new import." |
 
-  Scenario: A changed doc on its own passes
-    Given a doc with status changed and no status notes
+  Scenario Outline: A listed status without a status note
+    Given a doc "docs/import.md" with status <status>
+    And <notes>
     When I run the check
-    Then the check reports no problem for the doc
+    Then the check reports a problem on "docs/import.md:1" saying that no section has a "<label>" status note for "<missing>"
+    And its hint is to add a "> **<label>**" status note to a section, or to remove "<missing>" from "status" so it reads "status: <rest>"
 
-  Scenario: A status note may be followed by more text
-    Given a doc with status [implemented, changed]
-    And its section "## File name" starts with "> **Changed, not built yet.** Exports still use the old file name."
-    When I run the check
-    Then the check reports no problem for the doc
-
-  Scenario: A listed status without a status note
-    Given a doc "docs/import.md" with status [implemented, specified, changed]
-    And one of its sections starts with "> **Not built yet.**"
-    And none of its sections starts with "> **Changed, not built yet.**"
-    When I run the check
-    Then the check reports a problem on "docs/import.md:1" saying that no section has a "Changed, not built yet." status note for "changed"
-    And its hint is to add a "> **Changed, not built yet.**" status note to a section, or to remove "changed" from "status" so it reads "status: [implemented, specified]"
+    Examples:
+      | status                            | notes | missing | label | rest |
+      | [implemented, specified, changed] | its only status note is "> **Not built yet.**" at the start of a section | changed | Changed, not built yet. | [implemented, specified] |
+      | [implemented, specified]          | its section "## Import" starts with a paragraph, followed by its only note line, "> **Not built yet.**" | specified | Not built yet. | implemented |
 
   Scenario: A status note whose status is not listed
     Given a doc with status [implemented, specified]
@@ -67,35 +77,25 @@ Feature: Checking partly built docs
     Then the check reports a problem on that status note's line saying that "changed" is not in the doc's status
     And its hint is to add "changed" to "status" so it reads "status: [implemented, specified, changed]", or to remove the status note from the section "## Export"
 
-  Scenario: A status note that repeats the status its section already has
-    Given a doc with status [specified, implemented]
+  Scenario: A status note that repeats the first status
+    Given a doc "docs/import.md" with status [specified, implemented]
     And its section "## Import" starts with "> **Built.**"
-    And its section "## Export" has no status note
-    And the subsection "### Backend checks" of "## Export" starts with "> **Not built yet.**"
+    And the subsection "### Backend checks" of "## Import" starts, on line 14, with "> **Not built yet.**"
     When I run the check
-    Then the check reports a problem on the "Not built yet." status note's line saying that the section "### Backend checks" is already specified
+    Then the check reports a problem on "docs/import.md:14" saying that the section "### Backend checks" already has the status "specified" from "status: [specified, implemented]"
     And its hint is to remove the "Not built yet." status note from the section "### Backend checks"
 
-  Scenario: A status note in a doc with a single status
-    Given a doc "docs/import.md" with status implemented
+  Scenario Outline: A status note in a doc with a single status
+    Given a doc "docs/import.md" with status <status>
     And its section "## Import" starts, on line 12, with "> **Not built yet.**"
     When I run the check
-    Then the check reports a problem on "docs/import.md:12" saying that the "Not built yet." status note is in a doc with the single status "implemented"
-    And its hint is to add "specified" to "status" so it reads "status: [implemented, specified]", or to remove the status note from the section "## Import"
+    Then the check reports a problem on "docs/import.md:12" saying that the "Not built yet." status note is in a doc with the single status "<status>"
+    And its hint is to <hint>
 
-  Scenario: A subsection has its own status
-    Given a doc with status [implemented, specified]
-    And its section "## Import" has no status note
-    And the subsection "### Backend checks" of "## Import" starts with "> **Not built yet.**"
-    When I run the check
-    Then the check reports no problem for the doc
-
-  Scenario: A status note that repeats a single status
-    Given a doc with the single status specified
-    And its section "## Import" starts with "> **Not built yet.**"
-    When I run the check
-    Then the check reports a problem on that status note's line saying that the doc has the single status "specified"
-    And its hint is only to remove the status note from the section "## Import"
+    Examples:
+      | status      | hint |
+      | implemented | add "specified" to "status" so it reads "status: [implemented, specified]", or to remove the status note from the section "## Import" |
+      | specified   | only remove the status note from the section "## Import" |
 
   Scenario: Hints can be left out
     Given a doc "docs/import.md" with status implemented
@@ -112,26 +112,20 @@ Feature: Checking partly built docs
     Then the check reports one problem, on that status note's line, saying that the status note is right under the doc's title
     And its hint is to set the doc's "status" instead
 
+  Scenario: Two status notes in one section
+    Given a doc with status [implemented, specified, changed]
+    And its section "## Import" starts with the note lines "> **Not built yet.**" and "> **Changed, not built yet.**"
+    When I run the check
+    Then the check reports a problem on the "Changed, not built yet." status note's line saying that the section "## Import" already has a status note
+    And its hint is to keep one status note in the section "## Import"
+    And no problem says that no section has a "Changed, not built yet." status note
+
   Scenario: A status listed twice
     Given a doc with status [implemented, specified, specified]
     And one of its sections starts with "> **Not built yet.**"
     When I run the check
     Then the check reports a problem on the doc's first line saying that "specified" is listed twice
     And its hint is to remove the duplicate "specified" from "status" so it reads "status: [implemented, specified]"
-
-  Scenario: A section's status note does not cover its subsections
-    Given a doc "docs/import.md" with status [specified, implemented]
-    And its section "## Import" starts with "> **Built.**"
-    And the subsection "### Backend checks" of "## Import" starts, on line 14, with "> **Not built yet.**"
-    When I run the check
-    Then the check reports a problem on "docs/import.md:14" saying that the section "### Backend checks" already has the status "specified" from "status: [specified, implemented]"
-    And its hint is to remove the "Not built yet." status note from the section "### Backend checks"
-
-  Scenario: A later # heading is a section
-    Given a doc with status [implemented, specified] and the title "# Import"
-    And its later heading "# Export" starts with "> **Not built yet.**"
-    When I run the check
-    Then the check reports no problem about the doc's statuses or status notes
 
   Scenario Outline: A status that cannot be part of a list
     Given a doc with status [<status>, specified]
@@ -151,48 +145,6 @@ Feature: Checking partly built docs
     And the problem has no hint
     And no problem is reported for the doc's status notes
 
-  Scenario: Status note text in a code block is not a status note
-    Given a doc with status implemented
-    And one of its sections starts with a code block whose first line is "> **Not built yet.**"
-    When I run the check
-    Then the check reports no problem for the doc
-
-  Scenario: Status note text further down a section is an ordinary note
-    Given a doc with status implemented
-    And a note line "> **Not built yet.**" in the middle of one of its sections
-    When I run the check
-    Then the check reports no problem for the doc
-
-  Scenario: A status note after another section note counts
-    Given a doc with status [implemented, specified]
-    And its section "## Import" starts with the note line "> **Experimental.** The format may change."
-    And the next note line, with nothing in between, is "> **Not built yet.**"
-    When I run the check
-    Then the check reports no problem for the doc
-
-  Scenario: A note after other content is not a status note
-    Given a doc with status [implemented, specified]
-    And its section "## Import" starts with a paragraph
-    And the paragraph is followed by the note line "> **Not built yet.**"
-    And no other section has a status note
-    When I run the check
-    Then the check reports a problem on the doc's first line saying that no section has a "specified" status note
-    And its hint is to add a "> **Not built yet.**" status note to a section, or remove "specified" from "status" so it reads "status: implemented"
-
-  Scenario: Two status notes in one section
-    Given a doc with status [implemented, specified, changed]
-    And its section "## Import" starts with the note lines "> **Not built yet.**" and "> **Changed, not built yet.**"
-    When I run the check
-    Then the check reports a problem on the "Changed, not built yet." status note's line saying that the section "## Import" already has a status note
-    And its hint is to keep one status note in the section "## Import"
-    And no problem says that no section has a "Changed, not built yet." status note
-
-  Scenario: A note with an unknown label is ordinary text
-    Given a doc with status implemented
-    And one of its sections starts with the note line "> **Deprecated soon.** Use the new import."
-    When I run the check
-    Then the check reports no problem for the doc
-
   Scenario: A project's own status note text counts, and the default no longer does
     Given the settings file docspecsite.toml sets the status note text for "specified" to "Ще не зроблено."
     And a doc with status [implemented, specified] has a section whose first note is "> **Ще не зроблено.**"
@@ -204,7 +156,7 @@ Feature: Checking partly built docs
 
 ## Listing partly built docs
 
-These cases pin down how `list` finds and shows a doc's statuses, [DSR-47](../behavior/status-notes.md#requirements), also for a doc without a status.
+These cases pin down how `list` and `llms.txt` find and show a doc's statuses, [DSR-47](../behavior/status-notes.md#requirements), also for a doc without a status.
 
 ```gherkin
 Feature: Listing partly built docs
@@ -212,56 +164,40 @@ Feature: Listing partly built docs
   I want to find a partly built doc under each of its statuses
   So that a listing of what is left to do includes it
 
-  Scenario: Filtering by a status the list has
-    Given a doc with status [implemented, specified]
-    When I list the docs with status specified
-    Then the doc is listed
-    When I list the docs with status implemented
-    Then the doc is listed too
+  Scenario Outline: Filtering by status
+    Given <doc>
+    When I list the docs with status <filter>
+    Then the doc is <result>
 
-  Scenario: A list with one value is listed as that value
-    Given a doc with status [specified]
-    When I list the docs as JSON
-    Then the doc's status is the string "specified"
+    Examples:
+      | doc                                        | filter                   | result     |
+      | a doc with status [implemented, specified] | specified                | listed     |
+      | a doc with status [implemented, specified] | implemented              | listed     |
+      | a scenario doc with status draft           | draft                    | listed     |
+      | a scenario doc with status parked-draft    | parked-draft             | listed     |
+      | a scenario doc without "status"            | any status of the method | not listed |
 
   Scenario: Text output shows every status
     Given a doc with status [implemented, specified]
     When I list the docs
     Then the doc's line shows the status "implemented,specified"
 
-  Scenario: JSON output keeps the shape of the status
-    Given a doc with status [implemented, specified]
-    And another doc with status implemented
-    When I list the docs as JSON
-    Then the first doc's status is the list ["implemented", "specified"]
-    And the other doc's status is the string "implemented"
-
-  Scenario: A doc without a status matches no status
-    Given a scenario doc without "status"
-    When I list the docs with status specified, changed, implemented, draft, parked-draft, deprecated or redirect
-    Then the doc is not listed
-    When I list the docs in the scenarios layer
-    Then the doc is listed
-
-  Scenario: The text output leaves the status column empty
+  Scenario: Text output leaves the status of a doc without one empty
     Given a scenario doc "docs/scenarios/import.md" without "status", titled "Import — scenarios", with the summary "Exact cases for importing."
     When I list the docs in the scenarios layer
     Then the doc's line is "scenarios/import.md", an empty status, "Import — scenarios" and "Exact cases for importing.", separated by tabs
 
-  Scenario: The JSON output gives no status
-    Given a scenario doc without "status"
-    When I list the docs in the scenarios layer as JSON
-    Then the doc's "status" is null
-
-  Scenario Outline: A draft scenario doc is listed under its status
-    Given a scenario doc with status <status>
-    When I list the docs with status <status>
-    Then the doc is listed
+  Scenario Outline: JSON output keeps the shape of the status
+    Given <doc>
+    When I list the docs as JSON
+    Then the doc's "status" is <value>
 
     Examples:
-      | status       |
-      | draft        |
-      | parked-draft |
+      | doc                                        | value                                |
+      | a doc with status [implemented, specified] | the list ["implemented", "specified"] |
+      | a doc with status implemented              | the string "implemented"             |
+      | a doc with status [specified]              | the string "specified"               |
+      | a scenario doc without "status"            | null                                 |
 
   Scenario: The machine listing leaves out the status of a doc without one
     Given a scenario doc "docs/scenarios/import.md" titled "Import — scenarios", without "status" and with the components [checks]
@@ -272,7 +208,8 @@ Feature: Listing partly built docs
 
 ## Partly built docs on the site
 
-These cases pin down the statuses on the status board, [DSR-48](../behavior/status-notes.md#requirements), and on a doc's page, [DSR-49](../behavior/status-notes.md#requirements), also for a doc without a status.
+These cases pin down the statuses on the status board, [DSR-48](../behavior/status-notes.md#requirements), and on a doc's page, [DSR-49](../behavior/status-notes.md#requirements).
+That a doc without a status is not on the status board and has no status badge is in [docs-format.md](docs-format.md#docs-without-a-build-status).
 
 ```gherkin
 Feature: Partly built docs on the site
@@ -291,31 +228,16 @@ Feature: Partly built docs on the site
     Then it shows the status badges implemented and changed, in that order
     And its section with a status note shows that note as an ordinary note
 
-  Scenario: A doc without a status is not on the status board
-    Given a scenario doc without "status"
-    When the site is built
-    Then the status board does not list the doc
-    And its entry on its component's page shows no status
-
-  Scenario Outline: A draft scenario doc is on the status board
-    Given a scenario doc with status <status>
-    When the site is built
-    Then the status board lists the doc under <status>
-
-    Examples:
-      | status       |
-      | draft        |
-      | parked-draft |
-
   Scenario: Parked drafts come right after drafts on the status board
-    Given a doc with status draft, a doc with status parked-draft and a doc with status specified
+    Given a scenario doc with status draft, a scenario doc with status parked-draft and a behavior doc with status specified
     When the site is built
-    Then the status board shows the groups draft, parked-draft and specified, in that order
+    Then the status board lists each doc under its status
+    And it shows the groups draft, parked-draft and specified, in that order
 
-  Scenario: A doc without a status has no badge
+  Scenario: The entry of a doc without a status shows none
     Given a scenario doc without "status"
-    When I open the doc's page
-    Then it shows no status badge
+    When the site is built
+    Then its entry on its component's page shows no status
 ```
 
 ## Statuses a layer or doc kind allows
@@ -329,64 +251,36 @@ Feature: Statuses a layer or doc kind allows
   I want a layer of my own to have its own statuses
   So that docs such as experiments are not forced into the build statuses
 
-  Scenario Outline: A custom status the layer allows passes
+  Scenario Outline: The status of a doc in the experiments layer
     Given a doc "docs/experiments/cache-warmup.md" with status <status>
     When I run the check
-    Then the check reports no problem about the doc's status
+    Then the check reports <result>
 
     Examples:
-      | status    |
-      | planned   |
-      | running   |
-      | concluded |
-      | redirect  |
+      | status               | result |
+      | planned              | no problem about the doc's status |
+      | running              | no problem about the doc's status |
+      | concluded            | no problem about the doc's status |
+      | redirect             | no problem about the doc's status |
+      | [running]            | no problem and no warning about the status, which is read as running |
+      | [running, specified] | no problem and no warning about the status, which is read as running |
+      | implemented          | only the warning that "implemented" is ignored, and the doc is read as having no status |
+      | archived             | a problem on the doc's first line that names the statuses the experiments layer allows, then "redirect" |
+      | [running, paused]    | a problem about the doc's status |
 
-  Scenario: A status the layer does not allow
-    Given a doc "docs/experiments/cache-warmup.md" with status archived
+  Scenario Outline: The status of a doc in another layer
+    Given a "docspecsite.toml" with <tables>
+    And <doc>
     When I run the check
-    Then the check reports a problem on the doc's first line
-    And the problem names the statuses the experiments layer allows, then "redirect"
+    Then the check reports <result>
 
-  Scenario: A build status alone is ignored, not rejected
-    Given a doc "docs/experiments/cache-warmup.md" with status implemented
-    When I run the check
-    Then the check reports only the warning that "implemented" is ignored
-    And the doc is read as having no status
-    And the check reports no problem about the doc's status
-
-  Scenario: A list of one custom status reads as that status
-    Given a doc "docs/experiments/cache-warmup.md" with status [running]
-    When I run the check
-    Then the doc's status is read as running
-    And the check reports no problem and no warning about the status
-
-  Scenario: A list of two custom statuses is a problem
-    Given a doc "docs/experiments/cache-warmup.md" with status [running, paused]
-    When I run the check
-    Then the check reports a problem about the doc's status
-
-  Scenario: A build status next to a custom one is ignored
-    Given a doc "docs/experiments/cache-warmup.md" with status [running, specified]
-    When I run the check
-    Then the doc's status is read as running
-    And the check reports no problem and no warning about the status
-
-  Scenario: A layer with no statuses allows only a redirect
-    Given a layer "journal" defined with statuses = []
-    And a doc "docs/journal/day-one.md" with status draft
-    When I run the check
-    Then the check reports a problem that names "redirect" as the only allowed status
-
-  Scenario: A doc of another layer keeps the method's statuses
-    Given a behavior doc with status running
-    When I run the check
-    Then the check reports a problem that lists the method statuses and "redirect"
-
-  Scenario: A list in a build-tracked doc may hold only the allowed build statuses
-    Given a layer "ideas" defined with statuses = ["draft", "specified"]
-    And a doc "docs/ideas/idea.md" with status [specified, changed]
-    When I run the check
-    Then the check reports a problem that names "changed" and lists the allowed values
+    Examples:
+      | tables | doc | result |
+      | a layer "journal" defined with statuses = [] | a doc "docs/journal/day-one.md" with status draft | a problem that names "redirect" as the only allowed status |
+      | the experiments layer | a behavior doc with status running | a problem that lists the method statuses and "redirect" |
+      | a layer "ideas" defined with statuses = ["draft", "specified"] | a doc "docs/ideas/idea.md" with status [specified, changed] | a problem that names "changed" and lists the allowed values |
+      | no "[layers.<name>]" and no "[doc_kinds.<name>]" table | a behavior doc with any status of the method | no problem about the doc's status |
+      | no "[layers.<name>]" and no "[doc_kinds.<name>]" table | a behavior doc with any other status | a problem about the doc's status |
 
   Scenario: list finds a doc by a custom status
     Given a doc "docs/experiments/cache-warmup.md" with status running
@@ -404,9 +298,4 @@ Feature: Statuses a layer or doc kind allows
     When I open the doc's page
     Then it shows a status badge "running" in a neutral colour
     And the page looks the same in both site renderers
-
-  Scenario: A project without tables reads the method's statuses
-    Given a docs tree and a "docspecsite.toml" with no "[layers.<name>]" and no "[doc_kinds.<name>]" table
-    When I run the check
-    Then the check accepts the statuses of the method and rejects any other value
 ```

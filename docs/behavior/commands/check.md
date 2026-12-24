@@ -100,20 +100,8 @@ The rules on a doc's title ([DSR-52](../docs-format.md#requirements)) give two p
   Each one after the title is a problem on its line, which names the heading.
   The hint offers to write it one level lower, such as `## Export` for `# Export`.
 
-In a [partly built doc](../status-notes.md), whose `status` is a list of statuses, the check reports each case listed in [DSR-46](../status-notes.md#requirements):
+The check reports each case of [DSR-46](../status-notes.md#requirements) with a hint, on the doc's first line or on the line of a [status note](../../meta/glossary.md#status-note), as DSR-46 says.
 
-- on the doc's first line, a problem with the `status` field:
-  - a status listed twice;
-  - `draft`, `parked-draft`, `deprecated` or `redirect` combined with other statuses;
-  - a listed status that no status note gives;
-- on the status note's line, a problem with a status note:
-  - one whose status is not in `status`;
-  - one that gives the status its section already has;
-  - a second one in a section;
-  - one right under the doc's title;
-  - any in a doc with a single status.
-
-Each of these problems names the statuses involved and carries a hint ([DSR-46](../status-notes.md#requirements)).
 Then stderr gets the number of problems, when there are problems, and the number of warnings, when there are warnings.
 With warnings only, just the number of warnings is printed.
 

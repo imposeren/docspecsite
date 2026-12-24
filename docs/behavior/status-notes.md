@@ -36,17 +36,13 @@ A status the method does not define, such as `running`, is a custom status: the 
 `changed` means the doc now describes a new form of something and the code still does an older form of it.
 `draft` and `parked-draft` both mark a draft, an active one and a set-aside one ([meta/lifecycle.md](../meta/lifecycle.md#drafts)).
 docspecsite checks and lists a `parked-draft` doc as it does a `draft` one, and gives its status badge a colour of its own.
-A doc's title is its first level-1 heading, written `# Import` or underlined with `===`, and it comes right after the front matter ([DSR-52](docs-format.md#requirements)).
-The title and its text up to the next heading, the doc's [document brief](../meta/glossary.md#document-brief), belong to no section and carry no status note: the doc's whole `status` describes them, so the brief may mention built and unbuilt parts alike.
-For status, every other heading starts a section of its own, whatever the heading's level.
-A section is the heading and its text up to the next heading of any level, so a `##` section does not include the `###` sections below it.
-In a partly built doc's list, the first value is the status of every section without a status note, and each further value is the status of the sections whose status note gives it.
+These are the default status note texts, each with the status it gives its section ([DSR-45](#requirements)):
 
 - `> **Not built yet.**`: `specified`
 - `> **Changed, not built yet.**`: `changed`
 - `> **Built.**`: `implemented`
 
-These are the texts docspecsite ships; a project can set its own in its settings file, `docspecsite.toml`, for example to write its docs in another language ([configuration.md](configuration.md)).
+A project can set its own texts in its settings file, `docspecsite.toml`, for example to write its docs in another language ([configuration.md](configuration.md)).
 
 Text may follow the status note on the same line, such as what still works the old way.
 
@@ -69,12 +65,17 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 - **DSR-45** A section's notes are the note lines (lines starting with `>`) that come right after its heading, before any other content: a paragraph, list, table, code block or subheading.
   Each note line is one note, also when several follow each other without a blank line between them.
   Their order does not matter.
-  The doc's title, its first level-1 heading ([DSR-52](docs-format.md#requirements)), and its text up to the next heading belong to no section, so a status note right after the title is a problem ([DSR-46](#requirements)).
-  A status note is a section note that starts with one of the project's status note texts in bold, exactly as written: the defaults above, or the ones the project sets.
-  Its section then has the status note's status.
-  A section is the heading and its text up to the next heading of any level.
-  The sections under deeper headings below it do not get that status: each has the doc's first status unless it has a status note of its own, whatever the status of any heading above it.
-  The title stays the title when text comes before it, and the check reports that text; each later level-1 heading is a section like any other heading, and the check reports it ([DSR-52](docs-format.md#requirements)).
+  A status note is a section note that starts with one of the project's status note texts in bold, exactly as written: the [defaults](#statuses), or the ones the project sets.
+
+  Every heading but the doc's title ([DSR-52](docs-format.md#requirements)) starts a section of its own, whatever its level, also a heading before the title and a later level-1 heading.
+  A heading inside a block quote or a list starts no section.
+  A section is the heading and its text up to the next heading of any level, so a `##` section does not include the `###` sections below it.
+  A section with a status note has that note's status.
+  Every other section has the doc's first status, whatever the status of any heading above it.
+
+  The title and its text up to the next heading, the doc's [document brief](../meta/glossary.md#document-brief), belong to no section and carry no status note.
+  The doc's whole `status` describes them, so the brief may mention built and unbuilt parts alike.
+
   A section note with any other bold label, or with none, is ordinary text, not a problem, so new kinds of section notes do not break existing docs.
 
 - **DSR-46** In a build-tracked doc, the check reports a problem in each case below.

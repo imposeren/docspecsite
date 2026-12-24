@@ -52,15 +52,6 @@ The checks compare them with the rules:
 - the check of the `related` list that a rule set's `related_owners` asks for (with the built-in definitions, a scenario doc's);
 - the title check that keeps each doc's title in its place (DSR-52).
 
-```mermaid
-flowchart TD
-  H["A heading at the top level of the doc<br/>(not inside a block quote or list)"] --> T{"The doc's first level-1 heading<br/>(# or underlined with ===)?"}
-  T -- yes --> Title["The title: no section.<br/>It and the brief under it carry no status note;<br/>the doc's whole status describes them"]
-  T -- no --> N{"A status note right after it?"}
-  N -- no --> First["A section with the first value of status"]
-  N -- yes --> Own["A section with the status note's status"]
-```
-
 Whether a doc has a build status, and which rules apply to its status, fields and related list, is decided by its rule set, which the resolver works out from the doc's path ([the resolver](docs-tooling.md#layers-doc-kinds-and-rule-options)).
 
 - **Vocabulary.** The closed vocabularies are enums: `docspecsite.statuses` holds the statuses (`Status`, in the status board's order, with the build statuses as a named subset), and `docspecsite.docs` the priorities (`Priority`, also the status board's order) and the roadmap fields (`RoadmapField`).
@@ -84,16 +75,17 @@ Whether a doc has a build status, and which rules apply to its status, fields an
   The warning for an ignored `implemented` reads the values that `DocStatus` left out, and is a `Problem` with the warning kind `front_matter.ignored_build_status`, whose level is applied as for every kind ([check-warnings.md](check-warnings.md)).
 - **Title and sections.** `docspecsite.markdown.MarkdownText` is the one place that decides which heading is the doc's title: the first level-1 heading at the top level, in either style.
   The title check and the section notes both take the title from it, so they never disagree.
-  Every other top-level heading opens a section, and sections form no tree: a section's status is its own status note's, else the first value, and nothing is compared between a heading and the headings above or below it.
+  It takes only the headings at the top level of the Markdown parser's block structure.
+  Sections form no tree: nothing is compared between a heading and the headings above or below it.
+  What a section is and which status it has is [DSR-45](../behavior/status-notes.md#requirements).
 - **Section notes.** `MarkdownText` reads each note line with a bold label from the block quotes right after a heading and gives it as a `SectionNote`, with its heading as written in the file (`#` marks included, so problems quote it as it is).
-  It reads the tokens of markdown-it, which docspecsite already uses for links and headings, so code blocks and notes after other content are left out without rules of their own (DSR-45).
+  It reads the tokens of markdown-it, which docspecsite already uses for links and headings, so code blocks and notes after other content are left out without rules of their own ([DSR-45](../behavior/status-notes.md#requirements)).
   It does not filter labels.
 - **Note kinds.** `docspecsite.check` keeps a registry of note kinds in `StatusNoteCheck`, from label to kind; `StatusNote` (a label and its status) is the only kind, and a later kind (such as a warning) is a new entry.
-  A label that is not in the registry stays ordinary text (DSR-45), and nothing relies on the order of the notes in a block.
-- **Status note check.** `StatusNoteCheck`, a `DocCheck`, compares a doc's `DocStatus` with its status notes (DSR-46).
-  One mistake gives one problem: it skips a doc whose `status` the front-matter check rejects, a status note under the title gives only the title problem, and a second status note in a section gives only its own problem while its status still counts as given.
+  It ignores a label that is not in the registry, and nothing relies on the order of the notes in a block.
+- **Status note check.** `StatusNoteCheck`, a `DocCheck`, compares a doc's `DocStatus` with its status notes and reports the cases of [DSR-46](../behavior/status-notes.md#requirements), except a value listed twice and a value that cannot be combined with others, which `FrontMatterCheck` reports.
+  It skips a doc whose `status` the front-matter check rejects, so one mistake gives one problem, and a doc that is not build-tracked ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)).
   Its hints are built from the `DocStatus` with a value added or removed, and offer adding a value only when the result is a valid `status`.
-  It skips a doc that is not build-tracked, so its status notes are ordinary text (DSR-53).
 - **Related check.** `RelatedOwnersCheck`, a `DocCheck` in `docspecsite.check` built by `Checker` with the loaded `DocSet`, enforces the `related_owners` rule of [DSR-53](../behavior/docs-format.md#docs-without-a-build-status).
   It takes the layers of the `related_owners` option from the doc's rule set and the statuses of the named docs from the `DocSet`, so it needs no second read of any file.
   It reads the `related` entries as `DocLinks` reads every front-matter link (anchor removed, path normalized), so an entry names the same doc for it as for the link check.

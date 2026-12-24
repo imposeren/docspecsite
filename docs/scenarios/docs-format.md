@@ -92,7 +92,7 @@ Feature: Checking a doc's title
 ## Docs without a build status
 
 These cases pin down which docs have no build status and what docspecsite ignores in them ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)).
-How listings and the site show a doc without a status is in [status-notes.md](status-notes.md#listing-partly-built-docs).
+How `list` and `llms.txt` show a doc without a status is in [status-notes.md](status-notes.md#listing-partly-built-docs), and how its entry on a component's page looks is in [status-notes.md](status-notes.md#partly-built-docs-on-the-site).
 Every scenario doc in this section's cases names a current behavior doc in its `related` front-matter field.
 
 ```gherkin
