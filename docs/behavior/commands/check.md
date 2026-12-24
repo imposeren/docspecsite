@@ -67,6 +67,8 @@ How projects run the check before each commit and in CI is in [distribution.md](
 
 ## What the check reports
 
+> **Changed, not built yet.** The hint for an empty second level-1 heading still offers to remove it, and the hint for a missing title puts the front matter's `title` on one line.
+
 Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/` (such as a `Docs:` line in code found by the `code` check).
 The line number, with its colon, is left out only when the problem concerns the whole file, such as an invalid `docspecsite.toml` (`docspecsite.toml: <message>`).
 Equal problems, and equal warnings, are printed once.
@@ -90,15 +92,15 @@ An anchor in it, such as `guides/#setup`, must be a heading of that `index.md`, 
 
 A heading made only of punctuation has no anchor, so a link meant for it is reported as a link to a heading that does not exist.
 
-A doc's title, its first level-1 heading (`# Import`, or `Import` underlined with `===`), must come right after the front matter, and a doc has no other level-1 heading ([DSR-52](../docs-format.md#requirements)).
-These rules give two problems; they are not checked in a doc whose front matter is missing or does not load.
-Text between the front matter and the title, an HTML comment included, is a problem on the line where that text starts.
-A doc without a title is a problem on the line where the text after the front matter starts, or on the doc's first line when there is no such text.
-Both give the same problem, which says that the doc does not start with its title heading.
-With text before the title, the hint offers to move that text below the title, or to remove it.
-When the doc has no title, the hint offers to add one right after the front matter: the front matter's `title` as a level-1 heading, such as `# Import`, or a level-1 heading without a given text when the front matter has no `title`.
-Each level-1 heading after the title, in either style, is a problem on its line, which names the heading and says that a doc has only one level-1 heading, its title.
-The hint offers to write it one level lower, such as `## Export` for `# Export`.
+The rules on a doc's title ([DSR-52](../docs-format.md#requirements)) give two problems:
+
+- **The doc does not start with its title heading.**
+  The problem is on the line where the text after the front matter starts, or on the doc's first line when there is no such text.
+  With text before the title, the hint offers to move that text below the title, or to remove it.
+  Without a title, it offers to add one right after the front matter: the front matter's `title` as it is, such as `# Import`, or a level-1 heading without a given text when there is no `title`.
+- **A second level-1 heading.**
+  Each one after the title is a problem on its line, which names the heading.
+  The hint offers to write it one level lower, such as `## Export` for `# Export`.
 
 In a [partly built doc](../status-notes.md), whose `status` is a list of statuses, the check reports each case listed in [DSR-46](../status-notes.md#requirements):
 
@@ -169,6 +171,12 @@ The exit code is 0 when there is no problem and no warning at or above the run's
 
 ### Problems from layers and doc kinds
 
+> **Changed, not built yet.** The code still differs in these points:
+>
+> - In a doc that is not build-tracked, combined method statuses get a problem for each value.
+> - A declared field with no value gets a problem that says it has no value.
+> - A kind conflict on the `fields` option is reported per field, and a conflict always names the first doc by path.
+
 Each doc is checked against the rule set of its layer and doc kinds ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#how-a-docs-rule-set-is-worked-out)).
 With the built-in definitions, the results are those of the method.
 Where a project's `[layers.<name>]` and `[doc_kinds.<name>]` tables or the built-in ones change a rule, these are the cases, in the order of the doc's front matter and then of its text:
@@ -176,8 +184,8 @@ Where a project's `[layers.<name>]` and `[doc_kinds.<name>]` tables or the built
 - **`layer`.** A doc whose `layer` field does not name a layer that is defined, or does not match its directory, gets a problem that lists the defined layers in order.
   For a doc below a directory that no layer definition names, the hint says to define the layer in `docspecsite.toml`, with the text to write in double quotes (`[layers.<directory>]`).
 - **`status`.** A single value that the doc's `statuses` option does not allow and that is not `redirect` is a problem on the doc's first line, which lists the allowed values.
-- **A list item in `status`.** A value in a list that the doc does not allow is a problem that names the value and lists what is allowed.
-  In a doc that is not build-tracked, the build statuses are left out first ([DSR-53](../docs-format.md#docs-without-a-build-status)): a custom status next to one is not a list item problem, and what is left that is not exactly one allowed status is a problem on the doc's first line, such as `status: [running, paused]`.
+  In a doc that is not build-tracked, so is everything that [DSR-53](../docs-format.md#docs-without-a-build-status) does not accept, such as `status: [running, paused]`.
+- **A list item in `status`.** In a build-tracked doc, a value in a list that the doc does not allow is a problem that names the value and lists what is allowed.
 - **Required fields.** A field in the doc's `required_fields` that the front matter does not have is a problem that names the field.
   A layer or kind that drops a field from the list, such as `status` for the scenarios layer, makes it optional there.
   A field that is present is still checked for its type.
@@ -186,9 +194,8 @@ Where a project's `[layers.<name>]` and `[doc_kinds.<name>]` tables or the built
 - **Code links.** A `code:` link or a `code` entry that names no code element is a problem, unless the rule set has `code_links = "unchecked"`.
 - **Indexes.** A doc must be listed in its directory's `index.md`, unless its rule set has `index_entry = "none"`.
   A directory needs an `index.md` only when the rule set of the path `<directory>/index.md` has `index_entry = "folder"` ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options)).
-- **A declared field.** A value of a field declared under `fields` that is not a date, is not text, or is not one of the declared `values` is a problem on the doc that names the field, the value and what the field takes.
-  A declared field given with no value (`null`) is a problem on that field, which says it has no value.
-- **A kind conflict.** Two doc kinds that give one option different values for a doc, with the same priority, are one problem on `docspecsite.toml` that names both kinds, the option (a field as `fields.<field>`), the two values and the first doc, by path, that both match, and says to change a glob or to give one kind a higher `priority`.
+- **A declared field.** A value of a field declared under `fields` that the field does not take, or a field given with no value, is a problem on the doc that names the field, the value and what the field takes.
+- **A kind conflict.** Two doc kinds that give one option different values for a doc, with the same priority, are one problem on `docspecsite.toml` that names both kinds, the option, the two values and a doc that both match, and says to change a glob or to give one kind a higher `priority`.
   `check` goes on and checks the docs, with the value of the kind defined later ([Kind conflicts](../layers-and-doc-kinds.md#kind-conflicts)).
 
 A wrong table is an invalid setting: `check` reports its problems and checks no doc ([Problems in the settings](#problems-in-the-settings)).
@@ -196,14 +203,14 @@ A kind conflict is not an invalid setting, since it is found while the docs are 
 
 ### Docs without a build status
 
-In a [doc without a build status](../../meta/lifecycle.md#docs-without-a-build-status), the check ignores what [DSR-53](../docs-format.md#docs-without-a-build-status) says it ignores.
-It can report the warning below, and in a doc whose rule set's `related_owners` list is not empty, such as a scenario doc, also the problem below, both on the doc's first line.
-A `status` field that holds `implemented`, as a single value or in a list, gets a warning of the kind `front_matter.ignored_build_status`, at the level that [check-warnings.md](../check-warnings.md#front_matterignored_build_status) gives.
-In every doc that is not build-tracked, the warning says that the value is ignored, since the doc has no build status: nobody keeps the value true, and it can mislead a reader.
+> **Changed, not built yet.** The hint still offers `status: deprecated` when `related` names a deprecated doc.
 
-The problem is for docs whose rule set's `related_owners` list is not empty, which are the scenario docs with the built-in definitions: a `related` front-matter field that names no doc of the owner layers (behavior and ui, for scenario docs) with a build status that is neither `deprecated` nor `redirect`.
-The problem says so, and its hint offers to add to `related` docs of the doc's `related_owners` layers whose rules the doc gives cases for.
-When the `related` field names a doc of those layers that is `deprecated`, the hint also offers to write `status: deprecated` if they are all deprecated.
+[DSR-53](../docs-format.md#docs-without-a-build-status) says what the check ignores in a doc without a build status, and which docs a doc must name in `related`.
+It gives a warning and a problem, each on the doc's first line:
+
+- **An ignored `implemented`**: a warning of the kind [`front_matter.ignored_build_status`](../check-warnings.md#front_matterignored_build_status), which says that the value is ignored, since the doc has no build status, and can mislead a reader.
+- **A `related` field that names no doc the `related_owners` rule asks for**: a problem that names the layers in the doc's `related_owners` list.
+  Its hint offers to add the docs of those layers whose rules the doc gives cases for.
 
 ## See also
 

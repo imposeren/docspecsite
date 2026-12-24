@@ -224,23 +224,10 @@ The cases on how a rule set changes the rules of a doc are in [docs-format.md](.
 ```gherkin
 Feature: Layers and doc kinds in the check
   As a docs author
-  I want a wrong table or a clash between kinds reported by name
+  I want a wrong table or a conflict between kinds reported by name
   So that I know which definition to fix
 
-  Scenario: A project defines a layer and a kind
-    Given a "docspecsite.toml" with "[layers.experiments]" and "[doc_kinds.experiment_log]"
-    And docs that follow their rules
-    When I run the check
-    Then the check reports no problem and no warning
-    And the exit code is 0
-
-  Scenario: A project overrides a built-in layer
-    Given a "docspecsite.toml" with "[layers.guides]" that sets required_fields = ["title", "summary", "layer", "status"]
-    And a guide without "components", "tags" and "related"
-    When I run the check
-    Then the check reports no problem for the guide
-
-  Scenario: Two kinds of equal priority clash
+  Scenario: Two kinds of equal priority are in conflict
     Given "[doc_kinds.log]" with match = ["experiments/**"] and index_entry = "none"
     And "[doc_kinds.entry]" with match = ["experiments/*/log/**"] and index_entry = "folder"
     And a doc "docs/experiments/a/log/one.md" that both match
@@ -250,53 +237,50 @@ Feature: Layers and doc kinds in the check
     And it says to change a match glob or to give one kind a higher priority
     And the docs are still checked, with the value of the kind defined later
 
-  Scenario: A higher priority fixes the clash
-    Given the two kinds above, and "priority = 1" on "doc_kinds.entry"
+  Scenario: A higher priority settles the conflict
+    Given "[doc_kinds.log]" with match = ["experiments/**"], index_entry = "none" and priority = 1
+    And "[doc_kinds.entry]" with match = ["experiments/*/log/**"] and index_entry = "folder"
+    And a doc "docs/experiments/a/log/one.md" that both match
     When I run the check
     Then the check reports no kind conflict
+    And the doc needs no entry in its directory's "index.md"
 
-  Scenario: A changed match glob fixes the clash
-    Given the two kinds above, and "doc_kinds.log" now matching "experiments/*/notes/**" only
+  Scenario: Two kinds that declare different fields are in conflict
+    Given two kinds of equal priority that match the same doc and declare the fields "started" and "outcome"
     When I run the check
-    Then the check reports no kind conflict
-
-  Scenario: Kinds that declare different fields do not clash
-    Given two kinds that match the same doc and declare the fields "started" and "outcome"
-    When I run the check
-    Then the check reports no kind conflict
-
-  Scenario: Two kinds that declare one field differently clash
-    Given two kinds of equal priority that match the same doc and declare "fields.outcome" with different "values"
-    When I run the check
-    Then the check reports one problem that names both kinds and the option "fields.outcome"
-
-  Scenario: A kind of lower priority is not looked at
-    Given "doc_kinds.a" with priority 2, "doc_kinds.b" with priority 2 and the same value, and "doc_kinds.c" with priority 0 and another value
-    When I run the check
-    Then the check reports no kind conflict
+    Then the check reports one problem that names both kinds and the option "fields"
 
   Scenario Outline: A wrong value of a declared field
     Given a kind that declares the field "outcome" as text with values ["accepted", "rejected"] and the field "started" as a date
-    And a doc of the kind with <field> set to <value>
+    And a doc of the kind whose front matter has the line <line>
     When I run the check
     Then the check reports a problem on the doc that names "<field>", the value and what the field takes
 
     Examples:
-      | field   | value        |
-      | outcome | rejectd      |
-      | outcome | 3            |
-      | started | 2026-13-01   |
-      | started | next week    |
+      | field   | line                  |
+      | outcome | "outcome: rejectd"    |
+      | outcome | "outcome: 3"          |
+      | outcome | "outcome:"            |
+      | started | "started: 2026-13-01" |
+      | started | "started: next week"  |
 
-  Scenario: A declared field that is absent is not checked
-    Given the same kind and a doc of it without "outcome" and without "started"
+  Scenario Outline: A declared field is checked only where it is declared and present
+    Given a kind that declares the field "outcome" as text with values ["accepted", "rejected"] and the field "started" as a date
+    And <doc>
     When I run the check
-    Then the check reports no problem about those fields
+    Then the check reports no problem about "outcome" and "started"
 
-  Scenario: A declared field is unknown in other docs
-    Given the same kind and a doc of another kind with the field "outcome" set to "rejectd"
+    Examples:
+      | doc                                                           |
+      | a doc of it without "outcome" and without "started"           |
+      | a doc of another kind with the field "outcome" set to "rejectd" |
+
+  Scenario: A declared field that is also required
+    Given a kind that declares the field "started" as a date and lists it in required_fields
+    And a doc of the kind without "started"
     When I run the check
-    Then the check reports no problem about "outcome"
+    Then the check reports that the required field "started" is missing
+    And a doc of the kind with "started: 2026-12-01" passes
 
   Scenario Outline: An invalid table is a settings problem
     Given a "docspecsite.toml" with <setting>
@@ -307,38 +291,11 @@ Feature: Layers and doc kinds in the check
     And the exit code is 1
 
     Examples:
-      | setting                                                          | path                              |
-      | "layers" set to the text "experiments"                           | layers                            |
-      | "[layers.experiments]" with the key "code_link"                  | layers.experiments.code_link      |
-      | "[layers.experiments]" with the key "code-links"                 | layers.experiments.code-links    |
-      | "[layers.experiments]" with a "match" list                       | layers.experiments.match          |
-      | "[layers.experiments]" with code_links = "off"                   | layers.experiments.code_links     |
-      | "[layers.experiments]" with build_tracked = "no"                 | layers.experiments.build_tracked  |
-      | "[layers.Experiments]", a name with a capital letter             | layers                            |
-      | "[layers.experiments]" with statuses ["Running"]                 | layers.experiments.statuses[0]    |
-      | "[layers.experiments]" with related_owners ["nowhere"]           | layers.experiments.related_owners[0] |
-      | "[layers.experiments]" with build_tracked = false and statuses ["specified"] | layers.experiments.statuses |
-      | "[doc_kinds.log]" without "match"                                | doc_kinds.log.match               |
-      | "[doc_kinds.log]" with match = "experiments/**" as text          | doc_kinds.log.match               |
-      | "[doc_kinds.log]" with match = [""]                              | doc_kinds.log.match[0]            |
-      | "[doc_kinds.log]" with match = ["/experiments/**"]               | doc_kinds.log.match[0]            |
-      | "[doc_kinds.log]" with match = ["../a/**"]                       | doc_kinds.log.match[0]            |
-      | "[doc_kinds.log]" with priority = "high"                         | doc_kinds.log.priority            |
-      | "[doc_kinds.log.fields.title]", a method field                   | doc_kinds.log.fields.title        |
-      | "[doc_kinds.log.fields.outcome]" with type = "number"            | doc_kinds.log.fields.outcome.type |
-      | "[doc_kinds.log.fields.outcome]" with values = []                | doc_kinds.log.fields.outcome.values |
-      | "[doc_kinds.log.fields.started]" with type = "date" and values   | doc_kinds.log.fields.started.values |
-
-  Scenario: A project without tables gets the built-in definitions
-    Given a "docspecsite.toml" with no "[layers.<name>]" and no "[doc_kinds.<name>]" table
-    And docs that follow the method
-    When I run the check
-    Then the check reports no problem about layers or doc kinds, and exits with 0
-
-  Scenario: A layer with no directory is not a problem
-    Given a "[layers.experiments]" table and no "docs/experiments/" directory
-    When I run the check
-    Then the check reports no problem about the table
+      | setting                                                | path                                 |
+      | "[layers.experiments]" with the key "code_link"        | layers.experiments.code_link         |
+      | "[layers.experiments]" with code_links = "off"         | layers.experiments.code_links        |
+      | "[layers.experiments]" with related_owners ["nowhere"] | layers.experiments.related_owners[0] |
+      | "[doc_kinds.log]" without "match"                      | doc_kinds.log.match                  |
 ```
 
 ## See also

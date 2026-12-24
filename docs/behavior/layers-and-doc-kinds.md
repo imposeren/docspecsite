@@ -2,7 +2,7 @@
 title: Layers and doc kinds
 summary: How a project chooses which of docspecsite's rules apply to the docs of a folder or of a kind of doc, in `docspecsite.toml`.
 layer: behavior
-status: implemented
+status: [implemented, changed]
 milestone: hardening
 priority: should
 code: [docspecsite.rules, docspecsite.config]
@@ -81,6 +81,8 @@ type = "date"
 
 ## The rule options
 
+> **Changed, not built yet.** Three settings are still refused: a build status in the `statuses` of a table with `build_tracked = false`, a declared field with the name of a method field, and a `values` list on a date field.
+
 Every option is optional.
 The default is the method default, which a doc gets when neither its layer nor any of its kinds sets the option.
 
@@ -100,9 +102,8 @@ More on the options:
 
 - `statuses`: a name is lowercase words joined by hyphens, since it becomes a `--status` value and a CSS class.
   Which values `status` may then hold is [DSR-44](status-notes.md#requirements).
-  A table that sets `build_tracked = false` must not name a build status in its own `statuses` list: such a table is an invalid setting, since the status would be allowed and then ignored.
-  A build status that reaches a doc that is not build-tracked from another table, or from the method default, is ignored without a settings problem.
-- `build_tracked`: with `false`, the doc is a [doc that is not build-tracked](glossary.md): everything [DSR-53](docs-format.md#docs-without-a-build-status) says applies, the warning `front_matter.ignored_build_status` for `implemented` included.
+  A build status in the list has no effect in a doc that is not build-tracked, where it is ignored.
+- `build_tracked`: with `false`, the doc is a [doc that is not build-tracked](glossary.md), read as [DSR-53](docs-format.md#docs-without-a-build-status) says.
   The option does not remove `status` from `required_fields`: a definition that turns it off sets `required_fields` too.
 - `required_fields`: any field name is accepted, also one declared under `fields`, and it is not checked against a list ([DSS-0012](../architecture/decisions/DSS-0012-layers-and-doc-kinds-as-tables.md#consequences)).
   A field that is present is checked for its type whether or not it is required.
@@ -125,15 +126,18 @@ More on the options:
   - A directory that has an `index.md` anyway is listed and checked as any directory.
   - A doc with `"folder"` in a directory that needs no `index.md` and has none needs no entry, since there is no index to list it in.
   - In both site renderers the children of a folder's page are the list of its `index.md`, so a doc with `"none"` shows there only when it is listed by hand.
-- `fields`: `[<table>.fields.<field>]` has the key `type`, which is `"text"` (the default) or `"date"`, and for a text field an optional `values` list of the allowed texts.
+- `fields`: `[<table>.fields.<field>]` has the key `type`, which is `"text"` (the default) or `"date"`, and an optional `values` list of the texts a text field may hold.
   - The value is checked only when the field is present.
   - A text field takes text. With `values`, it takes one of the listed texts.
-  - A date field takes a calendar date, by the same test as an ADR's `date` field.
+  - A date field takes a calendar date, by the same test as an ADR's `date` field. `values` has no effect on it.
   - A field is declared for the docs of the table. In other docs it is an unknown field, which the method allows.
-  - The fields the method defines ([meta/front-matter.md](../meta/front-matter.md#fields)) cannot be declared again.
+  - A declared field may have the name of a field the method defines ([meta/front-matter.md](../meta/front-matter.md#fields)).
+    The declared rule then checks the field as written, next to the method's own rules.
   - The problem for a wrong value is in [check.md](commands/check.md#problems-from-layers-and-doc-kinds).
 
 ## How a doc's rule set is worked out
+
+> **Changed, not built yet.** The fields that a layer and kinds declare under `fields` are still merged by field name.
 
 Only the doc's path, relative to `docs/`, is read, whatever its `layer` field and tags say.
 
@@ -143,24 +147,8 @@ Only the doc's path, relative to `docs/`, is read, whatever its `layer` field an
    A doc may have several, or none.
 3. **Rule set.** Start from the method defaults, and apply the options the layer sets.
    Then apply the options of each matching kind, from the lowest value of its `priority` to the highest, and among kinds of equal priority in the order they are defined: the built-in kinds first, then the project's in the order of the file.
-   The last one to set an option gives its value.
-   The field definitions under `fields` merge by field name in the same order.
-
-```mermaid
-flowchart TD
-    path["Doc path, relative to docs/"] --> segment["First path segment, or root"]
-    segment --> known{"Is there a layer definition of that name?"}
-    known -- yes --> layer["Method defaults, then the options the layer sets"]
-    known -- no --> nolayer["Method defaults only. The layer field gets its problem, with the hint"]
-    layer --> kinds["Kinds whose match globs match the path"]
-    nolayer --> kinds
-    kinds --> order["Order them: lowest priority first, then order of definition"]
-    order --> apply["Apply each kind's options in that order. The last one to set an option gives its value"]
-    apply --> tie{"Did kinds of equal priority give the winning value of an option differently?"}
-    tie -- no --> ruleset["Rule set"]
-    tie -- yes --> conflict["check: a problem on docspecsite.toml. The kind defined later gives the value"]
-    conflict --> ruleset
-```
+   The last one to set an option gives its whole value.
+   This holds for the `fields` option too: field definitions are not merged.
 
 When two definitions set the same option for a doc:
 
@@ -173,11 +161,11 @@ An old version of a doc is read with the rule set of the path it had in that ver
 
 ## Kind conflicts
 
+> **Changed, not built yet.** Kinds that declare different fields are still merged, and only a field that two of them define differently is a conflict.
+
 - **What a conflict is.** For one doc and one option, take the matching kinds that set the option, and of those the ones with the highest priority.
   When they give two or more different values, each pair of them with different values is in conflict.
   Kinds of a lower priority are not looked at, since their value is replaced anyway.
-- **For `fields`**, a conflict is one field declared by two such kinds with different definitions.
-  Two kinds that declare different fields are not in conflict: the fields merge.
 - **Built-in kinds take part** like any kind.
   A project table with a built-in kind's name changes that kind and keeps its place in the order of definition, and its priority unless the table sets one.
 - **How it is reported.** `check` gives one problem on `docspecsite.toml` per pair of kinds and option ([check.md](commands/check.md#problems-from-layers-and-doc-kinds)).
@@ -187,6 +175,8 @@ An old version of a doc is read with the rule set of the path it had in that ver
 
 ## What each problem names
 
+> **Changed, not built yet.** The settings that the status note under [The rule options](#the-rule-options) names still give a problem.
+
 What an invalid table does in each command, and how a problem gets its dotted path, is the rule of every setting ([configuration.md](configuration.md#what-an-invalid-setting-does)): in `check`, each problem below fails the check, and no doc is checked.
 The keys of both table groups are snake_case, as every key is ([configuration.md](configuration.md#key-names-and-where-settings-come-from)).
 
@@ -195,13 +185,14 @@ The keys of both table groups are snake_case, as every key is ([configuration.md
 - **A wrong value**, such as `code_links = "off"`, `build_tracked = "no"` or a `match` that is text and not a list: the path and what the key takes.
 - **A layer name or status name of the wrong form**: the path and the form.
 - **An unknown layer in `related_owners`**: the path, the name, and the known layers.
-- **A build status in the `statuses` list of a table that sets `build_tracked = false`**: the path of the list, the status, and that the table is not build-tracked.
 - **A new kind without `match`**, or a glob in `match` that is empty text, absolute, or holds `..`: the path and what `match` takes.
-- **A field definition** that declares a method field again, has an unknown `type`, an empty `values` list, or `values` next to `type = "date"`: the path and the reason.
+- **A field definition** that has an unknown `type` or an empty `values` list: the path and the reason.
 
 The problems that the docs give, from the rule set of each doc, are in [check.md](commands/check.md#problems-from-layers-and-doc-kinds).
 
 ## Built-in definitions
+
+> **Changed, not built yet.** The `glossary` kind still sets `related_owners = []`.
 
 docspecsite ships definitions for the method's layers and for glossaries, written with the same options a project uses.
 They are checked by the same rules as a project's tables, so they cannot use anything a project's file cannot say.
@@ -228,19 +219,15 @@ match = ["**/glossary.md", "**/glossary/**"]
 priority = -1
 build_tracked = false
 required_fields = ["title", "summary", "layer", "components", "tags", "related"]
-related_owners = []
 ```
 
 How they give the method's rules:
 
 - **The layer list**: the layer tables. The `layer` field must name a defined layer and match the directory.
-- **Layers without a build status**: `scenarios`, owned by `behavior` and `ui`, by `build_tracked = false` and `related_owners` ([docs-format.md](docs-format.md#docs-without-a-build-status)).
-- **`status` not required in a doc without a build status**: the `required_fields` lists without `status`.
-- **Glossaries**: a file named `glossary.md`, or any doc below a directory named `glossary`, by the two globs.
-  `glossary-old.md` matches neither.
+- **Docs without a build status** ([DSR-53](docs-format.md#docs-without-a-build-status)): `build_tracked = false` on the `scenarios` layer and the `glossary` kind, with `required_fields` lists without `status`.
+- **The docs a scenario doc gives cases for**: `related_owners` on the `scenarios` layer.
+- **Glossaries**: the two globs of the `glossary` kind.
   A project that writes its docs in another language sets `match` on `[doc_kinds.glossary]`.
-- **A glossary in `scenarios/` is not a scenario doc**: the kind is applied after the layer, and its `related_owners = []` turns off the `related_owners` rule that the scenarios layer sets.
-- **A glossary named in `related` is not an owner** ([DSR-53](docs-format.md#docs-without-a-build-status)).
 
 The `glossary` kind has the priority -1, below the 0 of a project kind that sets none.
 So a project kind that matches a glossary too wins over the built-in kind without a conflict.
@@ -277,24 +264,19 @@ No rule option changes these, each for its reason:
 
 ## Custom statuses
 
+> **Changed, not built yet.** The `related_owners` rule still skips a doc with a custom status.
+
 A definition may allow statuses outside the method's, such as `planned`, `running`, `paused` and `concluded`.
 Each place that reads a status treats such a custom status this way:
 
-- **The `status` check ([DSR-44](status-notes.md#requirements)).** The value is checked against the doc's `statuses` option, and a custom status is never combined with another status, once the build statuses are left out.
-- **Build-status ignoring ([DSR-53](docs-format.md#docs-without-a-build-status)).** In a doc that is not build-tracked, the build statuses are left out first.
-  When nothing is left, the doc is read as having no status, as DSR-53 says.
-  Otherwise what is left must be exactly one status that the doc's `statuses` option allows, or the check reports a problem about the doc's status.
-  So `status: [running, specified]` and `status: [running]` read as `running`, with no problem and no ignored-status warning, and `status: [running, paused]` is a problem.
-  `status: implemented` alone gives no status and the ignored-status warning.
+- **The `status` check.** [DSR-44](status-notes.md#requirements) says where a custom status is allowed.
+  In a doc that is not build-tracked, `status: [running, specified]` reads as `running` ([DSR-53](docs-format.md#docs-without-a-build-status)).
 - **Drafts and retired docs.** A custom status is neither. The `related_owners` rule treats such a doc as current.
-- **Milestone and priority.** Read only in a build-tracked doc.
-- **Status notes and the `[status_notes]` setting.** They belong to the three build statuses only, and are plain notes in a doc that is not build-tracked.
 - **`list --status`.** It matches any value a doc has, so `--status running` works. The output carries the value as written.
 - **`llms.txt`, and the entries on tag and component pages.** They show a doc's statuses as text ([DSR-48](status-notes.md#requirements)).
 - **The page badge ([DSR-49](status-notes.md#requirements)).** A custom status gets a neutral badge.
 - **The status board ([DSR-48](status-notes.md#requirements)).** A doc whose statuses are all custom is not on it.
 - **The task list of the method.** A custom status matches none of `specified`, `changed` and `draft`, so a doc with one never shows as spec or build work.
-- **Owners in `related_owners`.** A doc that is not build-tracked is never an owner ([DSR-53](docs-format.md#docs-without-a-build-status)).
 
 ## Limits
 
@@ -302,7 +284,7 @@ A need that no rule option covers, such as a file-name pattern for a kind, a con
 
 ## See also
 
-- [Scenarios](../scenarios/docs-format.md) — exact cases for a project's layer and kind, a kind conflict and the docs that are not build-tracked, also [status-notes.md](../scenarios/status-notes.md) and [commands/check.md](../scenarios/commands/check.md).
+- [Scenarios](../scenarios/docs-format.md) — exact cases for a project's layer and kind and the docs that are not build-tracked, also [status-notes.md](../scenarios/status-notes.md) for statuses and [commands/check.md](../scenarios/commands/check.md) for wrong tables, kind conflicts and declared fields.
 - [configuration.md](configuration.md) — the settings file, and what an invalid setting does.
 - [check.md](commands/check.md#problems-from-layers-and-doc-kinds) — the problems that the rule sets give.
 - [Architecture](../architecture/statuses.md) — how statuses and the rule set are read.

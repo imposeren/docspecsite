@@ -2,7 +2,7 @@
 title: Partly built docs
 summary: A doc that is only partly built lists several statuses and gives the sections that differ a status note; docspecsite checks that the list and the status notes agree, finds such a doc under each of its statuses, and shows all of them on the site.
 layer: behavior
-status: implemented
+status: [implemented, changed]
 code: [docspecsite.docs.DocStatus, docspecsite.check.StatusNoteCheck, docspecsite.markdown.MarkdownText.get_section_notes, docspecsite.problems.Problem]
 milestone: later
 priority: should
@@ -26,7 +26,7 @@ A doc can be partly built: some of its sections are true in the code, others are
 Its [status](../meta/glossary.md#status) in the [front matter](../meta/glossary.md#front-matter) is then a list, such as `status: [implemented, specified]`, and each section that differs from the first value carries a [status note](../meta/glossary.md#status-note) such as `> **Not built yet.**` among its [section notes](../meta/glossary.md#section-note).
 `docspecsite check` checks that the list and the status notes agree, `docspecsite list` finds the doc under each of its statuses, and the site shows all of them.
 On the site, as on GitHub and in an editor, a status note reads like any other note.
-[Docs without a build status](../meta/lifecycle.md#docs-without-a-build-status) are never partly built: docspecsite ignores their [build status](../meta/glossary.md#build-status) and status notes ([DSR-53](docs-format.md#docs-without-a-build-status) says which docs these are).
+[Docs without a build status](../meta/lifecycle.md#docs-without-a-build-status) are never partly built: docspecsite ignores their [build status](../meta/glossary.md#build-status) and status notes ([docs-format.md](docs-format.md#docs-without-a-build-status), which also says which docs these are).
 
 ## Statuses
 
@@ -52,19 +52,21 @@ Text may follow the status note on the same line, such as what still works the o
 
 ## Requirements
 
+> **Changed, not built yet.** Combined method statuses in a doc that is not build-tracked still get the problems of [DSR-46](#requirements).
+
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
-- **DSR-44** `status` is a single value that the doc's `statuses` option allows, or `redirect`, or a list of distinct values from `implemented`, `specified` and `changed`.
+- **DSR-44** `status` is a single value that the doc's `statuses` option allows, or `redirect`, or, in a build-tracked doc, a list of distinct values from `implemented`, `specified` and `changed`.
   Each item of a list must also be in the doc's `statuses` option.
-  A list of several values is only for a build-tracked doc, and a custom status is never combined with another status, in each case once [DSR-53](docs-format.md#docs-without-a-build-status) has left out the build statuses of a doc that is not build-tracked.
+  A custom status is never combined with another status.
   A list with one value, such as `status: [specified]`, means the same as that single value and is not a problem.
   `draft`, `parked-draft`, `deprecated` and `redirect` are never combined with other statuses: each may be written as a single value or as a one-value list (`status: [draft]`, `status: [parked-draft]`).
   Any other `status`, such as one with an unknown value (`[implemented, done]`), a number (`5`) or an empty list (`[]`), is a problem on the doc's first line.
   The problem names the statuses the doc allows.
   It has no hint, and the doc's status notes are then not checked.
-  A list item that the doc does not allow gets a problem of its own, which names the value and lists what is allowed.
+  In a build-tracked doc, a list item that the doc does not allow gets a problem of its own ([check.md](commands/check.md#problems-from-layers-and-doc-kinds)).
 
-  In a doc that is not build-tracked, this rule applies to what is left of the `status` field once [DSR-53](docs-format.md#docs-without-a-build-status) has ignored the build statuses, and a `status` of build statuses only reads as no status.
+  In a doc that is not build-tracked, the build statuses are left out first, and [DSR-53](docs-format.md#docs-without-a-build-status) says what may be left.
 
 - **DSR-45** A section's notes are the note lines (lines starting with `>`) that come right after its heading, before any other content: a paragraph, list, table, code block or subheading.
   Each note line is one note, also when several follow each other without a blank line between them.
@@ -77,8 +79,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   The title stays the title when text comes before it, and the check reports that text; each later level-1 heading is a section like any other heading, and the check reports it ([DSR-52](docs-format.md#requirements)).
   A section note with any other bold label, or with none, is ordinary text, not a problem, so new kinds of section notes do not break existing docs.
 
-- **DSR-46** The check reports a problem in each case below.
-  None of these concerns a status note or a build status that [DSR-53](docs-format.md#docs-without-a-build-status) ignores.
+- **DSR-46** In a build-tracked doc, the check reports a problem in each case below.
   Each problem names the statuses involved and carries a hint ([DSR-51](commands/check.md#requirements)).
   A problem about a status note is reported on the status note's line, a problem about the `status` list on the doc's first line, where the front matter starts.
   Problems and hints name a section by its heading quoted with its `#` marks, exactly as written in the file (`"## Import"`), so a heading with the same words at another level is not mistaken for it, and the quoted text can be searched for in the file.

@@ -2,7 +2,7 @@
 title: How docspecsite works
 summary: Overview of docspecsite's design — a Python package that checks docs, reads per-doc history through a versioning backend, renders every version to a static site through a site renderer (Sphinx by default) and generates the code reference — with its repository layout, dependencies, modules, configuration and error reporting, and links to the docs of each part.
 layer: architecture
-status: implemented
+status: [implemented, changed]
 code: [docspecsite]
 milestone: first-release
 priority: must
@@ -81,6 +81,8 @@ The parts with a doc of their own:
 - [Output into a pipe that closes early](../behavior/commands/index.md#output-into-a-pipe-that-closes-early): [Closed output pipe](#closed-output-pipe).
 
 ### Layers and doc kinds
+
+> **Changed, not built yet.**
 
 - [Requirements (DSR-56)](../behavior/layers-and-doc-kinds.md#requirements): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
 - [The `[layers.<name>]` and `[doc_kinds.<name>]` tables](../behavior/layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
@@ -186,6 +188,8 @@ When that validation fails only on unknown keys, they validate the file a second
 
 ### Layers, doc kinds and rule options
 
+> **Changed, not built yet.** The resolver still merges declared fields and keeps the first path of a conflict, and the table models still refuse the settings that the status note of [The rule options](../behavior/layers-and-doc-kinds.md#the-rule-options) names.
+
 Every doc is checked and rendered by a rule set: the values of the rule options for that doc, worked out from its layer and the doc kinds its path matches.
 The module `docspecsite.rules` holds the three parts that do this, which `ProjectConfig` ties to the settings.
 The layers and doc kinds are declarative `[layers.<name>]` and `[doc_kinds.<name>]` tables in `docspecsite.toml` ([DSS-0012](decisions/DSS-0012-layers-and-doc-kinds-as-tables.md)).
@@ -197,7 +201,7 @@ The layers and doc kinds are declarative `[layers.<name>]` and `[doc_kinds.<name
   The model of a layer table is built from the registry with pydantic's `create_model`, on the settings base model of `docspecsite.settings`: one optional field per option.
   The model of a doc kind table adds the keys `match` and `priority`.
   So an unknown key, a wrong type and a value outside the allowed ones are errors of the settings models, with no code of their own, and an option a table leaves out is unset, which the models' set of given fields tells apart from any value.
-  The rules that span keys or tables are written with the models: a build status in the `statuses` list of a table that is not build-tracked, an unknown layer in `related_owners`, a new kind without `match`, and the rules of a field definition ([what each problem names](../behavior/layers-and-doc-kinds.md#what-each-problem-names)).
+  The rules that span keys or tables are written with the models: an unknown layer in `related_owners` and a new kind without `match` ([what each problem names](../behavior/layers-and-doc-kinds.md#what-each-problem-names)).
   A rule set holds one value per registered option and is read by option.
 - **The rule resolver (`RuleResolver`).**
   Given a doc's path relative to `docs/`, it works out the doc's layer, the doc kinds the path matches and the rule set they give.
@@ -207,6 +211,7 @@ The layers and doc kinds are declarative `[layers.<name>]` and `[doc_kinds.<name
   The resolver keeps its answers by the doc's path, since the site asks once per version of a doc.
   It works the rule set out as [the behavior doc](../behavior/layers-and-doc-kinds.md#how-a-docs-rule-set-is-worked-out) says.
   It also gives the defined layers in order, for the `layer` check and `llms.txt`, and the conflicts between kinds it met, for `check` to report as problems on `docspecsite.toml` ([kind conflicts](../behavior/layers-and-doc-kinds.md#kind-conflicts)).
+  `check` reads the conflicts right after the docs are loaded, so the doc that a conflict names exists.
   An old version of a doc is read with the rule set of the path it had in that version and the current definitions.
 - **The built-in definitions.**
   They are the method's layers and the `glossary` kind, as [built-in definitions](../behavior/layers-and-doc-kinds.md#built-in-definitions) gives them.
@@ -216,9 +221,9 @@ The layers and doc kinds are declarative `[layers.<name>]` and `[doc_kinds.<name
 The declared fields of the `fields` option are a model of their own, the field definition, with the key `type` and the optional `values` list.
 The field model of a doc is built with `create_model` from the field definitions of the doc's rule set, one optional field per declared field: a text field is text, a text field with `values` is a `Literal` of those texts, and a date field accepts what the calendar-date test of `FrontMatterValidator` accepts ([DSS-0012](decisions/DSS-0012-layers-and-doc-kinds-as-tables.md#consequences)).
 It ignores other keys, since the method allows a field nobody declared, and it validates strictly, so a number is not read as text.
-A declared field may be left out but does not take `null`: a `null` value is an error of the field model, which becomes a problem on that field.
+A declared field may be left out but does not take `null`.
 One model is built per distinct set of field definitions and kept for the run, so the docs of one kind share it.
-An error becomes a problem on the doc, named by the field.
+Each error, a `null` value's included, becomes the same form of problem on the doc, named by the field.
 
 Where the rule set is read:
 
