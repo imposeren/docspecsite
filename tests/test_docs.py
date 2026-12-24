@@ -178,24 +178,12 @@ def test_doc_status_is_hashable():
 
 
 def test_doc_status_edits_keep_other_fields():
-    status = DocStatus.from_front_matter(
-        {"status": ["draft", "specified"], "milestone": "m"}, _resolve_rule_set("scenarios/x.md")
-    )
-    assert status.remove_value("draft").ignored_values == ("specified",)
     assert (
         DocStatus.from_front_matter({"status": "draft", "milestone": "m"}, _resolve_rule_set("meta/x.md"))
         .remove_value("draft")
         .milestone
         == "m"
     )
-
-
-def test_doc_status_edits_keep_ignored_values_in_place():
-    status = DocStatus.from_front_matter(
-        {"status": ["implemented", "draft", "draft", "implemented"]}, _resolve_rule_set("scenarios/x.md")
-    )
-    assert status.remove_duplicates().format_yaml() == "[implemented, draft, implemented]"
-    assert status.remove_value("draft").format_yaml() == "[implemented, implemented]"
 
 
 def test_doc_status_edits() -> None:
@@ -240,20 +228,6 @@ def test_status_yaml_and_json_forms() -> None:
 @pytest.mark.parametrize(("values", "expected"), [(("deprecated",), True), (("redirect",), True), (("draft",), False)])
 def test_retired_status(values: tuple[str, ...], expected: bool) -> None:
     assert DocStatus(values).is_retired is expected
-
-
-@pytest.mark.parametrize(
-    ("values", "expected"),
-    [
-        (("draft",), True),
-        (("parked-draft",), True),
-        (("draft", "specified"), False),
-        (("specified",), False),
-        ((), False),
-    ],
-)
-def test_draft_status_is_draft_or_parked_draft_alone(values: tuple[str, ...], expected: bool):
-    assert DocStatus(values).is_draft is expected
 
 
 @pytest.mark.parametrize(

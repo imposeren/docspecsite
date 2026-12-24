@@ -2,7 +2,7 @@
 title: Statuses, status notes and ADR IDs
 summary: How docspecsite reads a doc's status and status notes into one type, checks them against the method's rules, and names ADR files.
 layer: architecture
-status: [implemented, changed]
+status: implemented
 code: [docspecsite.docs, docspecsite.schema, docspecsite.check, docspecsite.markdown]
 milestone: first-release
 priority: must
@@ -29,8 +29,6 @@ Requirements are cited as `DSR-N` (docs system requirement), defined in [behavio
 
 ## Requirements fulfilled
 
-> **Changed, not built yet.**
-
 - [A `status` of one value or a list, and its status notes](../behavior/status-notes.md#requirements) (DSR-44 to DSR-46): the parsed status, the front-matter check and the status note check, in [Statuses and status notes](#statuses-and-status-notes).
 - [`list --status`, the listing's status column and `llms.txt`](../behavior/status-notes.md#requirements) (DSR-47): the parsed status, in [Statuses and status notes](#statuses-and-status-notes).
 - [The status board, index entries and page badges](../behavior/status-notes.md#requirements) (DSR-48, DSR-49): the parsed status and rendering, in [Statuses and status notes](#statuses-and-status-notes).
@@ -43,8 +41,6 @@ Requirements are cited as `DSR-N` (docs system requirement), defined in [behavio
 ## Building blocks
 
 ### Statuses and status notes
-
-> **Changed, not built yet.** The code still has extra branches in the front-matter check, the related check and the title check for the cases that the behavior docs mark as changed.
 
 A doc's `status` is one value or, for a partly built doc, a list ([behavior/status-notes.md](../behavior/status-notes.md), DSR-44 to DSR-49).
 The status is parsed once into one type that every reader uses.
@@ -67,13 +63,13 @@ flowchart TD
 
 Whether a doc has a build status, and which rules apply to its status, fields and related list, is decided by its rule set, which the resolver works out from the doc's path ([the resolver](docs-tooling.md#layers-doc-kinds-and-rule-options)).
 
-- **Vocabulary.** `docspecsite.docs` holds the closed vocabularies as enums: the statuses (`Status`, in the status board's order, with the build statuses and the draft statuses, `draft` and `parked-draft`, as named subsets), the priorities (`Priority`, also the status board's order) and the roadmap fields (`RoadmapField`).
+- **Vocabulary.** The closed vocabularies are enums: `docspecsite.statuses` holds the statuses (`Status`, in the status board's order, with the build statuses as a named subset), and `docspecsite.docs` the priorities (`Priority`, also the status board's order) and the roadmap fields (`RoadmapField`).
   The layers are definitions that the resolver holds, with the method's own as built-in ones ([docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options)).
   A doc's `status` may also hold a custom status that its rule set's `statuses` option allows ([behavior/layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md#custom-statuses)).
   A custom status is an opaque text outside `Status`.
   `docspecsite.schema` builds on it and holds the default status note texts by status and the one rule for a valid `status` front-matter field.
   The project's `status_notes` setting, held by `ProjectConfig`, replaces default texts.
-- **Docs without a build status.** `DocStatus` reads the `build_tracked` option of the doc's rule set once, when it is built, and keeps the answer as `is_build_tracked`, which every other reader uses.
+- **Docs without a build status.** `DocStatus` gives the `build_tracked` option of the doc's rule set as `is_build_tracked`, which every other reader uses.
   The scenarios layer and the `glossary` kind are [built-in definitions](../behavior/layers-and-doc-kinds.md#built-in-definitions), so another layer or kind without a build status is one more table in `docspecsite.toml`.
 - **Parsed status.** `docspecsite.docs.DocStatus` is the parsed `status` with the `milestone` and `priority` fields, built once per doc from its front matter and its rule set (by `Doc`, and once per version for the site's pages), and every reader of them goes through it instead of reading the front matter: the front-matter check, the `list` filters and output, `llms.txt`, index entries, the status board and the page badges (parse, don't validate).
   This is the one place where the ignoring of [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) happens: for a doc that is not build-tracked, `DocStatus` first leaves out the build statuses, the milestone and the priority, so every reader sees the doc as if they were not written, in every version.

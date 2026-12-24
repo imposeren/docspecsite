@@ -2,7 +2,7 @@
 title: Layers and doc kinds
 summary: How a project chooses which of docspecsite's rules apply to the docs of a folder or of a kind of doc, in `docspecsite.toml`.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: hardening
 priority: should
 code: [docspecsite.rules, docspecsite.config]
@@ -81,8 +81,6 @@ type = "date"
 
 ## The rule options
 
-> **Changed, not built yet.** Three settings are still refused: a build status in the `statuses` of a table with `build_tracked = false`, a declared field with the name of a method field, and a `values` list on a date field.
-
 Every option is optional.
 The default is the method default, which a doc gets when neither its layer nor any of its kinds sets the option.
 
@@ -137,8 +135,6 @@ More on the options:
 
 ## How a doc's rule set is worked out
 
-> **Changed, not built yet.** The fields that a layer and kinds declare under `fields` are still merged by field name.
-
 Only the doc's path, relative to `docs/`, is read, whatever its `layer` field and tags say.
 
 1. **Layer.** The first path segment, or `root` for a file directly in `docs/`.
@@ -161,8 +157,6 @@ An old version of a doc is read with the rule set of the path it had in that ver
 
 ## Kind conflicts
 
-> **Changed, not built yet.** Kinds that declare different fields are still merged, and only a field that two of them define differently is a conflict.
-
 - **What a conflict is.** For one doc and one option, take the matching kinds that set the option, and of those the ones with the highest priority.
   When they give two or more different values, each pair of them with different values is in conflict.
   Kinds of a lower priority are not looked at, since their value is replaced anyway.
@@ -174,8 +168,6 @@ An old version of a doc is read with the rule set of the path it had in that ver
 - **Until it is fixed**, the kind defined later gives the value, in `check`, `list` and `build` alike.
 
 ## What each problem names
-
-> **Changed, not built yet.** The settings that the status note under [The rule options](#the-rule-options) names still give a problem.
 
 What an invalid table does in each command, and how a problem gets its dotted path, is the rule of every setting ([configuration.md](configuration.md#what-an-invalid-setting-does)): in `check`, each problem below fails the check, and no doc is checked.
 The keys of both table groups are snake_case, as every key is ([configuration.md](configuration.md#key-names-and-where-settings-come-from)).
@@ -191,8 +183,6 @@ The keys of both table groups are snake_case, as every key is ([configuration.md
 The problems that the docs give, from the rule set of each doc, are in [check.md](commands/check.md#problems-from-layers-and-doc-kinds).
 
 ## Built-in definitions
-
-> **Changed, not built yet.** The `glossary` kind still sets `related_owners = []`.
 
 docspecsite ships definitions for the method's layers and for glossaries, written with the same options a project uses.
 They are checked by the same rules as a project's tables, so they cannot use anything a project's file cannot say.
@@ -263,8 +253,6 @@ No rule option changes these, each for its reason:
 - **A front-matter block that does not load is a problem**, also where front matter is optional.
 
 ## Custom statuses
-
-> **Changed, not built yet.** The `related_owners` rule still skips a doc with a custom status.
 
 A definition may allow statuses outside the method's, such as `planned`, `running`, `paused` and `concluded`.
 Each place that reads a status treats such a custom status this way:

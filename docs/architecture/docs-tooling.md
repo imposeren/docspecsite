@@ -2,7 +2,7 @@
 title: How docspecsite works
 summary: Overview of docspecsite's design — a Python package that checks docs, reads per-doc history through a versioning backend, renders every version to a static site through a site renderer (Sphinx by default) and generates the code reference — with its repository layout, dependencies, modules, configuration and error reporting, and links to the docs of each part.
 layer: architecture
-status: [implemented, changed]
+status: implemented
 code: [docspecsite]
 milestone: first-release
 priority: must
@@ -81,8 +81,6 @@ The parts with a doc of their own:
 - [Output into a pipe that closes early](../behavior/commands/index.md#output-into-a-pipe-that-closes-early): [Closed output pipe](#closed-output-pipe).
 
 ### Layers and doc kinds
-
-> **Changed, not built yet.**
 
 - [Requirements (DSR-56)](../behavior/layers-and-doc-kinds.md#requirements): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
 - [The `[layers.<name>]` and `[doc_kinds.<name>]` tables](../behavior/layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
@@ -187,8 +185,6 @@ When that validation fails only on unknown keys, they validate the file a second
 `check` reports the unknown entries on `docspecsite.toml`, `SiteBuilder` warns about them when it builds the `code` part, and `ProjectConfig`'s lookup of a module's components reads only the checked mapping, so no code page gets an unknown component (the problem: [behavior/configuration.md](../behavior/configuration.md#settings); the warning: [behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does)).
 
 ### Layers, doc kinds and rule options
-
-> **Changed, not built yet.** The resolver still merges declared fields and keeps the first path of a conflict, and the table models still refuse the settings that the status note of [The rule options](../behavior/layers-and-doc-kinds.md#the-rule-options) names.
 
 Every doc is checked and rendered by a rule set: the values of the rule options for that doc, worked out from its layer and the doc kinds its path matches.
 The module `docspecsite.rules` holds the three parts that do this, which `ProjectConfig` ties to the settings.

@@ -23,12 +23,3 @@ BUILD_STATUSES = (Status.IMPLEMENTED, Status.SPECIFIED, Status.CHANGED)
 
 Docs: behavior/status-notes.md#requirements
 """
-
-DRAFT_STATUSES = (Status.DRAFT, Status.PARKED_DRAFT)
-"""The draft statuses: ``draft`` for a draft under work and ``parked-draft`` for one set aside.
-
-Both are checked and listed alike.
-
-Docs: meta/lifecycle.md#drafts
-Docs: architecture/statuses.md
-"""

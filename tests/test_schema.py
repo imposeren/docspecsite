@@ -10,13 +10,17 @@ from docspecsite.schema import FrontMatterValidator, is_valid_status, make_statu
 from docspecsite.vocabulary import Vocabulary
 from docspecsite.warning_kinds import WarningKindName
 
+ADR = "architecture/decisions/DSS-0001-x.md"
+ADR_NAME_MESSAGE_TEMPLATE = (
+    "ADR file name must be <PREFIX>-NNNN-<slug>.md, with a PREFIX set by adr_prefix or external_adr_prefixes "
+    "in docspecsite.toml (set now: {})"
+)
+ADR_PREFIXES = ("BASE", "DSS")
+
 VOCAB = Vocabulary(
     components=frozenset({"docs-system", "core"}),
     milestones=("foundation", "first-release"),
 )
-
-ADR = "architecture/decisions/DSS-0001-x.md"
-ADR_PREFIXES = ("BASE", "DSS")
 
 
 def collect_problems(checked: Doc, config: ProjectConfig = DEFAULT_CONFIG) -> list[Problem]:
@@ -260,10 +264,10 @@ def test_adr_names_with_known_prefixes(path: str) -> None:
         "notes.md",
     ],
 )
-def test_adr_names_need_known_prefix(name: str) -> None:
+def test_adr_names_need_known_prefix(name: str):
     assert_one(
         make_doc(f"architecture/decisions/{name}", decision="accepted", date="2026-11-18"),
-        "ADR file name must be <PREFIX>-NNNN-<slug>.md with PREFIX one of: BASE, DSS",
+        ADR_NAME_MESSAGE_TEMPLATE.format("BASE, DSS"),
     )
 
 
@@ -290,15 +294,12 @@ def test_adr_name_rule_runs_without_front_matter():
     found = FrontMatterValidator(VOCAB, ADR_PREFIXES, layer_names).check(adr)
     assert [p.message for p in found] == [
         "no front matter",
-        "ADR file name must be <PREFIX>-NNNN-<slug>.md with PREFIX one of: BASE, DSS",
+        ADR_NAME_MESSAGE_TEMPLATE.format("BASE, DSS"),
     ]
     found = FrontMatterValidator(VOCAB, (), layer_names).check(adr)
     assert [p.message for p in found] == [
         "no front matter",
-        (
-            "ADR file name must be <PREFIX>-NNNN-<slug>.md, and no ADR prefix is configured: "
-            "set adr_prefix or external_adr_prefixes in docspecsite.toml"
-        ),
+        ADR_NAME_MESSAGE_TEMPLATE.format("none"),
     ]
 
 
@@ -407,30 +408,16 @@ def test_redirect_scenario_doc_passes() -> None:
 
 
 @pytest.mark.parametrize(
-    ("status", "hints"),
-    [
-        (
-            ["draft", "deprecated", "implemented"],
-            [
-                (
-                    'write "status: draft", or remove "draft" from "status" so it reads '
-                    '"status: [deprecated, implemented]"'
-                ),
-                (
-                    'write "status: deprecated", or remove "deprecated" from "status" so it reads '
-                    '"status: [draft, implemented]"'
-                ),
-            ],
-        ),
-        (
-            ["draft", "draft", "implemented"],
-            ['remove the duplicate "draft" from "status" so it reads "status: [draft, implemented]"'],
-        ),
-    ],
+    "status",
+    [["draft", "deprecated"], ["draft", "draft"], ["draft", "deprecated", "specified"]],
 )
-def test_status_hint_in_scenario_doc_keeps_ignored_values(status: list[str], hints: list[str]) -> None:
-    problems = collect_problems(make_scenario_doc(status=status))
-    assert [p.hint for p in problems if not p.is_warning] == hints
+def test_more_than_one_status_left_in_scenario_doc_is_one_problem_without_hint(status: list[str]):
+    assert [(p.message, p.hint) for p in collect_problems(make_scenario_doc(status=status))] == [
+        (
+            '"status" must be one of: draft, parked-draft, specified, changed, implemented, deprecated, redirect',
+            None,
+        )
+    ]
 
 
 def test_implemented_status_gives_one_warning() -> None:
@@ -687,6 +674,14 @@ def test_declared_field_is_checked_when_present(field: str, value: object, probl
     assert collect_problems(make_doc("behavior/a.md", "", 1, config, **{field: value}), config) == []
 
 
+def test_declared_rule_of_method_field_applies_next_to_method_rule():
+    config = ProjectConfig.model_validate({"layers": {"lab": {"fields": {"summary": {"values": ["Short."]}}}}})
+    assert [p.message for p in collect_problems(make_doc("lab/a.md", "", 1, config, summary=""), config)] == [
+        '"summary" must be a non-empty string',
+        '"summary" must be one of: Short., not ""',
+    ]
+
+
 def test_declared_field_without_value_is_problem():
     config = ProjectConfig.model_validate(
         {
@@ -705,7 +700,7 @@ def test_declared_field_without_value_is_problem():
     )
     problems = collect_file_problems("lab/a.md", "---\nstarted:\noutcome: null\nnote: ~\n---\n\n# A\n", config)
     assert [(p.line_number, p.message) for p in problems] == [
-        (1, '"started" must be a date (YYYY-MM-DD), but has no value'),
-        (1, '"outcome" must be one of: adopted, rejected, inconclusive, but has no value'),
-        (1, '"note" must be text, but has no value'),
+        (1, '"started" must be a date (YYYY-MM-DD), not "None"'),
+        (1, '"outcome" must be one of: adopted, rejected, inconclusive, not "None"'),
+        (1, '"note" must be text, not "None"'),
     ]

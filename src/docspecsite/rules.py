@@ -8,14 +8,15 @@ import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
+from itertools import combinations
 from pathlib import PurePosixPath
 from types import MappingProxyType
-from typing import Annotated, Any, ClassVar, NamedTuple, Self, cast
+from typing import Annotated, Any, Self, cast
 
-from pydantic import Field, StringConstraints, create_model, model_validator
+from pydantic import Field, StringConstraints, create_model
 
-from .settings import RelativeGlob, SettingsModel, make_rule_error
-from .statuses import BUILD_STATUSES, Status
+from .settings import RelativeGlob, SettingsModel
+from .statuses import Status
 
 type StatusName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
 """The name of a status: lowercase words joined by hyphens, since it becomes a ``--status`` value and a CSS class."""
@@ -103,18 +104,7 @@ class FieldDefinition(SettingsModel):
     """The type of the field's value."""
 
     values: list[str] | None = Field(default=None, min_length=1)
-    """The texts a text field may take. None means any text."""
-
-    @model_validator(mode="after")
-    def _check_values_type(self) -> Self:
-        """Return the definition when it gives ``values`` only to a text field.
-
-        Raises:
-            PydanticCustomError: A date field has ``values``.
-        """
-        if self.values is not None and self.type is FieldType.DATE:
-            raise make_rule_error(("values",), f'not allowed with type = "{FieldType.DATE}"')
-        return self
+    """The texts a text field may take. None means any text. They have no effect on a date field."""
 
 
 # in the order of the design's table of rule options
@@ -130,9 +120,10 @@ REQUIRED_FIELDS_OPTION: RuleOption[tuple[str, ...]] = RuleOption("required_field
 """The front-matter fields a doc must have."""
 
 RELATED_OWNERS_OPTION: RuleOption[tuple[str, ...]] = RuleOption("related_owners", list[str], ())
-"""The layers of which a current doc must name a current build-tracked doc in ``related``.
+"""The layers of which a doc must name a build-tracked doc in ``related``.
 
-An empty list means no such rule.
+Neither of the two docs may be ``deprecated`` or a ``redirect``: the rule skips such a doc, and naming one does not
+count. An empty list means no such rule.
 """
 
 CODE_LINKS_OPTION: RuleOption[CodeLinksRule] = RuleOption(
@@ -181,63 +172,12 @@ Docs: behavior/layers-and-doc-kinds.md#the-rule-options
 
 
 class RuleTable(SettingsModel):
-    """The rules that span the options of a layer or doc kind table, the base of both table models.
+    """The base of the models of layer and doc kind tables.
 
     Each model adds one optional field per rule option, unset when the table leaves the option out.
 
-    Docs: behavior/layers-and-doc-kinds.md#what-each-problem-names
+    Docs: behavior/layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables
     """
-
-    _BUILT_IN_FIELDS: ClassVar[tuple[str, ...]] = (
-        *_METHOD_REQUIRED_FIELDS,
-        "milestone",
-        "priority",
-        "code",
-        "redirect_kind",
-        "redirect_to",
-        "reason",
-        "decision",
-        "superseded_by",
-        "date",
-    )
-    """The front-matter fields the method defines, which a ``fields`` option cannot declare again.
-
-    Docs: behavior/layers-and-doc-kinds.md#the-rule-options
-    """
-
-    @model_validator(mode="after")
-    def _check_statuses_are_not_ignored(self) -> Self:
-        """Return the table unless it sets ``build_tracked = false`` and names a build status in ``statuses``.
-
-        Such a status would be allowed and then ignored.
-
-        Raises:
-            PydanticCustomError: The first build status in ``statuses``, named by its index.
-        """
-        if getattr(self, BUILD_TRACKED_OPTION.key) is not False:
-            return self
-        statuses = cast(list[str] | None, getattr(self, STATUSES_OPTION.key))
-        for index, status in enumerate(statuses or ()):
-            if status in BUILD_STATUSES:
-                raise make_rule_error(
-                    (STATUSES_OPTION.key, index), f'"{status}" is a build status, and the table is not build-tracked'
-                )
-        return self
-
-    @model_validator(mode="after")
-    def _check_fields_are_not_built_in(self) -> Self:
-        """Return the table unless it declares under ``fields`` a field the method defines.
-
-        Raises:
-            PydanticCustomError: The first such field, named by its key.
-        """
-        fields = cast(dict[str, FieldDefinition] | None, getattr(self, FIELDS_OPTION.key))
-        for name in fields or ():
-            if name in self._BUILT_IN_FIELDS:
-                raise make_rule_error(
-                    (FIELDS_OPTION.key, name), f'"{name}" is a field of the method and cannot be declared'
-                )
-        return self
 
     @property
     def explicit_values(self) -> Mapping[str, object]:
@@ -339,7 +279,6 @@ BUILT_IN_KINDS: Mapping[str, KindTable] = MappingProxyType(
                 "priority": -1,
                 BUILD_TRACKED_OPTION.key: False,
                 REQUIRED_FIELDS_OPTION.key: _REQUIRED_FIELDS_WITHOUT_STATUS,
-                RELATED_OWNERS_OPTION.key: [],
             }
         ),
     }
@@ -401,34 +340,13 @@ class KindConflict:
     """The two kinds, in the order of definition. The later one gives the value."""
 
     option_key: str
-    """The option's key, or ``fields.<field>`` for a field both kinds declare."""
+    """The option's key."""
 
     values: tuple[str, str]
     """The two values as text, in the order of :attr:`kind_names`."""
 
     first_path: str
-    """The smallest doc path, relative to ``docs/``, seen so far that both kinds match."""
-
-
-class _KindValue(NamedTuple):
-    """The value that one matching doc kind gives one option or one declared field."""
-
-    kind_name: str
-    priority: int
-    value: object
-
-
-class _KindClash(NamedTuple):
-    """Two kinds of the highest priority among those that give one doc an option, with different values."""
-
-    option_key: str
-    """The option's key, or ``fields.<field>`` for a declared field."""
-
-    first: _KindValue
-    """The value of the kind defined first."""
-
-    second: _KindValue
-    """The value of the kind defined later."""
+    """The first doc path, relative to ``docs/``, that the conflict was met in."""
 
 
 class RuleResolver:
@@ -453,7 +371,7 @@ class RuleResolver:
         # since sorting is stable.
         self._kinds_in_order = tuple(sorted(kind_tables.items(), key=lambda item: item[1].priority))
         self._rules_by_path: dict[str, PathRules] = {}
-        # Each conflict by its two kinds and option, with the smallest path seen.
+        # Each conflict by its two kinds and option.
         self._conflicts_by_key: dict[tuple[tuple[str, str], str], KindConflict] = {}
 
     @classmethod
@@ -500,7 +418,7 @@ class RuleResolver:
 
         The rule set starts from the method defaults, takes the options the layer sets, then those of each matching
         kind, from the lowest priority to the highest and, among equal priorities, in the order of definition. The
-        declared fields merge by field name in the same order. The answer is kept for the next call with the path.
+        answer is kept for the next call with the path.
 
         Args:
             path: The doc path relative to ``docs/``.
@@ -513,98 +431,58 @@ class RuleResolver:
         if layer_table is not None:
             values.update(layer_table.explicit_values)
         kinds = tuple((name, kind) for name, kind in self._kinds_in_order if kind.matches(path))
-        kind_values, clashes = self._pick_kind_values(kinds, values)
-        values.update(kind_values)
-        for clash in clashes:
-            self._note_conflict(path, clash)
+        kind_names: list[str] = []
+        for name, kind in kinds:
+            kind_names.append(name)
+            values.update(kind.explicit_values)
+        self._note_conflicts(path, kinds)
         path_rules = PathRules(
             layer,
             is_layer_defined=layer_table is not None,
-            kind_names=tuple(name for name, _ in kinds),
+            kind_names=tuple(kind_names),
             rule_set=RuleSet(MappingProxyType(values)),
         )
         self._rules_by_path[path] = path_rules
         return path_rules
 
-    @classmethod
-    def _pick_kind_values(
-        cls, kinds: Sequence[tuple[str, KindTable]], layer_values: Mapping[str, object]
-    ) -> tuple[dict[str, object], list[_KindClash]]:
-        """Return the values that a doc's kinds give its rule options, and the clashes between those kinds.
+    def _note_conflicts(self, path: str, kinds: Sequence[tuple[str, KindTable]]) -> None:
+        """Keep the conflicts between the kinds of a doc, each with the first path it was met in.
+
+        For each option, only the kinds of the highest priority among those that set it are compared, since a lower
+        one's value is replaced anyway.
 
         Args:
-            kinds: The kinds that match the path, by name, in the order their options apply.
-            layer_values: The rule set before the kinds, whose declared fields the kinds' fields merge into.
+            path: The doc path relative to ``docs/`` that the kinds match.
+            kinds: The kinds, by name, in the order their options apply.
         """
-        values_by_key: dict[str, list[_KindValue]] = {}
-        values_by_field: dict[str, list[_KindValue]] = {}
-        for name, kind in kinds:
-            for key, value in kind.explicit_values.items():
-                if key == FIELDS_OPTION.key:
-                    for field_name, definition in cast(Mapping[str, FieldDefinition], value).items():
-                        values_by_field.setdefault(field_name, []).append(_KindValue(name, kind.priority, definition))
-                else:
-                    values_by_key.setdefault(key, []).append(_KindValue(name, kind.priority, value))
-        values: dict[str, object] = {}
-        clashes: list[_KindClash] = []
-        for key, kind_values in values_by_key.items():
-            values[key], option_clashes = cls._pick_value(key, kind_values)
-            clashes.extend(option_clashes)
-        if values_by_field:
-            fields = dict(cast(Mapping[str, FieldDefinition], layer_values[FIELDS_OPTION.key]))
-            for field_name, kind_values in values_by_field.items():
-                definition, field_clashes = cls._pick_value(f"{FIELDS_OPTION.key}.{field_name}", kind_values)
-                fields[field_name] = cast(FieldDefinition, definition)
-                clashes.extend(field_clashes)
-            values[FIELDS_OPTION.key] = MappingProxyType(fields)
-        return values, clashes
+        for option_key in RULE_OPTIONS:
+            kinds_with_option = [(name, kind) for name, kind in kinds if option_key in kind.model_fields_set]
+            if not kinds_with_option:
+                continue
+            # The kinds come lowest priority first, so the last one has the highest.
+            _, last_kind = kinds_with_option[-1]
+            top_kinds = [(name, kind) for name, kind in kinds_with_option if kind.priority == last_kind.priority]
+            for (first_name, first_kind), (second_name, second_kind) in combinations(top_kinds, 2):
+                if getattr(first_kind, option_key) == getattr(second_kind, option_key):
+                    continue
+                kind_names = (first_name, second_name)
+                self._conflicts_by_key.setdefault(
+                    (kind_names, option_key),
+                    KindConflict(
+                        kind_names,
+                        option_key,
+                        (self._describe_value(first_kind, option_key), self._describe_value(second_kind, option_key)),
+                        path,
+                    ),
+                )
 
     @staticmethod
-    def _pick_value(option_key: str, kind_values: Sequence[_KindValue]) -> tuple[object, list[_KindClash]]:
-        """Return the value of the last of the kinds that give an option, with the clashes among those kinds.
-
-        Only the kinds of the highest priority are compared, since a lower one's value is replaced anyway.
+    def _describe_value(kind: KindTable, option_key: str) -> str:
+        """Return the value a kind gives an option as a conflict names it: text as it is, anything else as JSON.
 
         Args:
-            option_key: The option's key, or ``fields.<field>`` for a declared field.
-            kind_values: The kinds that give the option a value, in the order their options apply.
+            kind: The kind, which sets the option.
+            option_key: The option's key.
         """
-        winner = kind_values[-1]
-        top_values = [kind_value for kind_value in kind_values if kind_value.priority == winner.priority]
-        clashes: list[_KindClash] = []
-        for index, first in enumerate(top_values):
-            for second in top_values[index + 1 :]:
-                if first.value != second.value:
-                    clashes.append(_KindClash(option_key, first, second))
-        return winner.value, clashes
-
-    def _note_conflict(self, path: str, clash: _KindClash) -> None:
-        """Keep the conflict of a clash between two kinds, with the smallest path seen.
-
-        Args:
-            path: The doc path relative to ``docs/`` that both kinds match.
-            clash: The two kinds' values of one option for that doc.
-        """
-        kind_names = (clash.first.kind_name, clash.second.kind_name)
-        known_conflict = self._conflicts_by_key.get((kind_names, clash.option_key))
-        if known_conflict is not None and known_conflict.first_path <= path:
-            return
-        self._conflicts_by_key[(kind_names, clash.option_key)] = KindConflict(
-            kind_names,
-            clash.option_key,
-            (self._describe_value(clash.first.value), self._describe_value(clash.second.value)),
-            path,
-        )
-
-    @staticmethod
-    def _describe_value(value: object) -> str:
-        """Return an option's value as a conflict names it: text as it is, anything else as JSON.
-
-        Args:
-            value: The value as a rule set holds it.
-        """
-        if isinstance(value, str):
-            return value
-        if isinstance(value, FieldDefinition):
-            return json.dumps(value.model_dump(mode="json", exclude_none=True))
-        return json.dumps(value)
+        value = kind.model_dump(mode="json", exclude_none=True)[option_key]
+        return value if isinstance(value, str) else json.dumps(value)

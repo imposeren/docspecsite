@@ -26,8 +26,9 @@ def test_text_before_title() -> None:
     ]
 
 
-def test_line_of_unicode_spaces_before_title_is_text() -> None:
-    assert check_doc("\u00a0\n\n# Import\n") == [(8, _NOT_TITLE, 'move this text below "# Import", or remove it')]
+@pytest.mark.parametrize("title", ["\n# Import\n", "Import\n===\n"])
+def test_line_of_unicode_spaces_before_title_is_blank(title: str):
+    assert check_doc(f"\u00a0\n{title}") == []
 
 
 @pytest.mark.parametrize("text", ["<!-- generated -->", "[ref]: https://example.com"])
@@ -45,11 +46,6 @@ def test_doc_without_title_offers_front_matter_title() -> None:
     assert check_doc("\n## Details\n") == [
         (9, _NOT_TITLE, 'add the title "# Import" right after the front matter'),
     ]
-
-
-def test_doc_without_title_offers_multi_line_front_matter_title_on_one_line() -> None:
-    doc = make_doc("import.md", "\n## Details\n", 8, title="Import\n  data")
-    assert [p.hint for p in TitleCheck().check(doc)] == ['add the title "# Import data" right after the front matter']
 
 
 def test_doc_without_title_or_front_matter_title() -> None:
@@ -75,9 +71,9 @@ def test_second_level_one_heading(heading: str, quoted: str) -> None:
     ]
 
 
-def test_empty_second_level_one_heading() -> None:
+def test_empty_second_level_one_heading():
     assert check_doc("# Import\n\n#\n") == [
-        (10, '"#" is a second level-1 heading; a doc has one, its title', 'make it a "##" heading or remove it'),
+        (10, '"#" is a second level-1 heading; a doc has one, its title', 'write it as "## "'),
     ]
 
 

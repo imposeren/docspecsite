@@ -512,7 +512,7 @@ def test_check_names_clean_tree(docs_tree: Path) -> None:
     assert Checker(docs_tree).check_names() == []
 
 
-def test_run_takes_adr_prefix_from_config(docs_tree: Path) -> None:
+def test_run_takes_adr_prefix_from_config(docs_tree: Path):
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr_prefix = "DSS"\nexternal_adr_prefixes = ["BASE", "PYRF"]\n')
     for name in ("BASE-0001-a.md", "DSS-0001-b.md", "APP-0001-c.md", "PYRF-0001-d.md"):
         write_doc(docs_tree, f"architecture/decisions/{name}", decision="accepted", date="2026-11-18")
@@ -520,7 +520,10 @@ def test_run_takes_adr_prefix_from_config(docs_tree: Path) -> None:
     assert [(p.path, p.message) for p in found] == [
         (
             "architecture/decisions/APP-0001-c.md",
-            "ADR file name must be <PREFIX>-NNNN-<slug>.md with PREFIX one of: BASE, PYRF, DSS",
+            (
+                "ADR file name must be <PREFIX>-NNNN-<slug>.md, with a PREFIX set by adr_prefix or "
+                "external_adr_prefixes in docspecsite.toml (set now: BASE, PYRF, DSS)"
+            ),
         )
     ]
 
@@ -720,12 +723,10 @@ def test_related_list_with_glossary_only(docs_tree: Path, glossary_status: str |
     assert problems == [f"{RELATED_PROBLEM}\n{RELATED_HINT}"]
 
 
-def test_related_list_with_deprecated_behavior_doc_only(docs_tree: Path) -> None:
+def test_related_list_with_deprecated_behavior_doc_only(docs_tree: Path):
     write_scenario_docs(docs_tree, related=["behavior/old.md"])
     write_doc(docs_tree, "behavior/old.md", "# Old\n", status="deprecated")
-    assert find_scenario_problems(docs_tree) == [
-        f'{RELATED_PROBLEM}\n{RELATED_HINT}, or write "status: deprecated" if they are all deprecated'
-    ]
+    assert find_scenario_problems(docs_tree) == [f"{RELATED_PROBLEM}\n{RELATED_HINT}"]
 
 
 def test_related_list_with_redirect_behavior_doc_only(docs_tree: Path) -> None:
@@ -751,20 +752,41 @@ def test_related_field_that_is_not_list(docs_tree: Path) -> None:
     assert find_scenario_problems(docs_tree) == ['docs/scenarios/import.md:1: "related" must be a list of strings']
 
 
-@pytest.mark.parametrize("case", ["deprecated", "redirect", "index", "behavior", "rejected status"])
-def test_docs_rule_does_not_apply_to(docs_tree: Path, case: str) -> None:
+@pytest.mark.parametrize("case", ["deprecated", "redirect", "index", "behavior"])
+def test_docs_rule_does_not_apply_to(docs_tree: Path, case: str):
     write_scenario_docs(docs_tree)
     path = {"index": "scenarios/index.md", "behavior": "behavior/import.md"}.get(case, "scenarios/import.md")
     front_matter_by_case = {
         "deprecated": {"status": "deprecated"},
         "redirect": {"status": "redirect", "redirect_kind": "removed", "reason": "Gone."},
-        "rejected status": {"status": ["draft", "deprecated"]},
     }
     front_matter = front_matter_by_case.get(case, {})
     file = write_doc(docs_tree, path, "# Doc\n", related=[], **front_matter)
     if case == "index":
         edit_text(file, lambda text: text + "\n## Docs in this folder\n\n- [import.md](import.md) — Import.\n")
     assert not any('"related" names' in p for p in find_problems_at(docs_tree, path))
+
+
+def test_scenario_doc_with_wrong_status_gets_related_problem_too(docs_tree: Path):
+    write_scenario_docs(docs_tree, status="done", related=[])
+    assert find_scenario_problems(docs_tree) == [
+        f"{RELATED_PROBLEM}\n{RELATED_HINT}",
+        (
+            'docs/scenarios/import.md:1: "status" must be one of: draft, parked-draft, specified, changed, '
+            "implemented, deprecated, redirect"
+        ),
+    ]
+
+
+def test_doc_with_custom_status_must_name_doc_of_its_owner_layers(docs_tree: Path):
+    write_config(docs_tree, '[layers.lab]\nrelated_owners = ["behavior"]\nstatuses = ["running"]\n')
+    write_doc(docs_tree, "lab/a.md", "# A\n", status="running", related=[])
+    assert find_problems_at(docs_tree, "lab/a.md") == [
+        (
+            'docs/lab/a.md:1: "related" names no behavior doc with a build status that is neither deprecated '
+            'nor redirect\n  hint: add to "related" the behavior docs whose rules this doc gives cases for'
+        ),
+    ]
 
 
 @pytest.mark.parametrize("related", [["behavior/"], ["../README.md"]])
@@ -778,7 +800,7 @@ def test_related_entry_naming_directory_or_path_outside_docs_does_not_count(
 
 def test_glossary_in_scenarios_directory_is_read_as_glossary(docs_tree: Path):
     write_scenario_docs(docs_tree)
-    write_doc(docs_tree, "scenarios/glossary.md", "# Glossary\n", status="implemented", related=[])
+    write_doc(docs_tree, "scenarios/glossary.md", "# Glossary\n", status="implemented", related=["behavior/import.md"])
     problems = find_problems_at(docs_tree, "scenarios/glossary.md")
     assert problems == [
         "warning(level=2): front_matter.ignored_build_status: docs/scenarios/glossary.md:1: "
@@ -787,11 +809,13 @@ def test_glossary_in_scenarios_directory_is_read_as_glossary(docs_tree: Path):
 
 
 @pytest.mark.parametrize("related", [[], ["architecture/components.md"]])
-def test_glossary_below_scenarios_need_not_name_docs_it_gives_cases_for(docs_tree: Path, related: list[str]):
+def test_glossary_below_scenarios_must_name_docs_it_gives_cases_for(docs_tree: Path, related: list[str]):
     write_scenario_docs(docs_tree)
     write_doc(docs_tree, "scenarios/glossary/terms.md", "# Terms\n", status=None, related=related)
     problems = find_problems_at(docs_tree, "scenarios/glossary/terms.md")
-    assert problems == []
+    assert problems == [
+        f"{RELATED_PROBLEM}\n{RELATED_HINT}".replace("scenarios/import.md", "scenarios/glossary/terms.md")
+    ]
 
 
 def test_scenario_doc_whose_front_matter_does_not_load_gets_only_its_loading_problem(docs_tree: Path) -> None:
@@ -810,14 +834,14 @@ def test_is_failing_result_refuses_warning_whose_level_is_not_resolved():
 
 def test_custom_status_listed_with_build_status_in_untracked_doc_gets_no_problem(docs_tree: Path):
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(
-        '[layers.lab]\nstatuses = ["running"]\nbuild_tracked = false\n'
+        '[layers.lab]\nstatuses = ["running", "specified"]\nbuild_tracked = false\n'
         'required_fields = ["title", "summary", "layer"]\n',
         encoding="utf-8",
     )
     write_doc(docs_tree, "index.md", ROOT_INDEX_WITH_LAB)
     write_doc(docs_tree, "lab/index.md", "# Lab\n\n## Docs in this folder\n\n- [a.md](a.md) — A.\n", status="running")
     write_doc(docs_tree, "lab/a.md", "# A\n", status=["running", "specified"])
-    assert find_problems_at(docs_tree, "lab") == []
+    assert [str(p) for p in Checker(docs_tree).run()] == []
 
 
 def test_unchecked_code_links_give_no_problem(code_tree: Path):

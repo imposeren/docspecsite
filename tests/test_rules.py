@@ -13,7 +13,6 @@ from docspecsite.rules import (
     REQUIRED_FIELDS_OPTION,
     CodeLinksRule,
     FieldDefinition,
-    FieldType,
     IndexEntryRule,
     KindConflict,
 )
@@ -27,7 +26,7 @@ def test_without_tables_scenarios_and_glossaries_are_not_build_tracked():
     assert resolver.resolve("behavior/x.md").rule_set.get(BUILD_TRACKED_OPTION) is True
     assert resolver.resolve("behavior/glossary.md").kind_names == ("glossary",)
     assert resolver.resolve("behavior/glossary.md").rule_set.get(BUILD_TRACKED_OPTION) is False
-    assert resolver.resolve("scenarios/glossary/a.md").rule_set.get(RELATED_OWNERS_OPTION) == ()
+    assert resolver.resolve("scenarios/glossary/a.md").rule_set.get(RELATED_OWNERS_OPTION) == ("behavior", "ui")
     assert resolver.resolve("behavior/glossary-old.md").kind_names == ()
     assert resolver.resolve("index.md").layer == "root"
     assert resolver.layers == (
@@ -71,38 +70,34 @@ def test_kind_wins_over_layer_and_higher_priority_over_lower(tmp_path: Path):
 def test_kinds_of_equal_priority_with_different_values_conflict_and_later_one_wins(tmp_path: Path):
     write_config(
         tmp_path,
-        '[doc_kinds.a]\nmatch = ["x/**"]\nindex_entry = "none"\n\n'
-        '[doc_kinds.b]\nmatch = ["x/**"]\nindex_entry = "folder"\n\n'
+        '[doc_kinds.a]\nmatch = ["x/**"]\nindex_entry = "none"\ncode_links = "unchecked"\n\n'
+        '[doc_kinds.b]\nmatch = ["x/**"]\nindex_entry = "folder"\ncode_links = "unchecked"\n\n'
         '[doc_kinds.c]\nmatch = ["x/**"]\npriority = -1\nindex_entry = "none"\n',
     )
     resolver = ProjectConfig.load(tmp_path).resolver
     assert resolver.resolve("x/b.md").rule_set.get(INDEX_ENTRY_OPTION) is IndexEntryRule.FOLDER
     assert resolver.resolve("x/a.md").rule_set.get(INDEX_ENTRY_OPTION) is IndexEntryRule.FOLDER
-    assert resolver.conflicts == (KindConflict(("a", "b"), "index_entry", ("none", "folder"), "x/a.md"),)
+    assert resolver.conflicts == (KindConflict(("a", "b"), "index_entry", ("none", "folder"), "x/b.md"),)
 
 
-def test_two_kinds_declaring_different_fields_merge_and_one_field_twice_conflicts(tmp_path: Path):
+def test_last_table_to_set_fields_gives_them_all_and_different_fields_conflict(tmp_path: Path):
     write_config(
         tmp_path,
         '[layers.x.fields.owner]\nvalues = ["me"]\n\n'
         '[doc_kinds.a]\nmatch = ["x/**"]\n\n'
         '[doc_kinds.a.fields.started]\ntype = "date"\n\n'
-        '[doc_kinds.a.fields.outcome]\ntype = "date"\n\n'
         '[doc_kinds.b]\nmatch = ["x/**"]\n\n'
-        '[doc_kinds.b.fields.outcome]\nvalues = ["confirmed", "rejected"]\n\n'
-        '[doc_kinds.b.fields.started]\ntype = "date"\n',
+        '[doc_kinds.b.fields.outcome]\nvalues = ["confirmed", "rejected"]\n',
     )
     resolver = ProjectConfig.load(tmp_path).resolver
     assert resolver.resolve("x/y.md").rule_set.get(FIELDS_OPTION) == {
-        "owner": FieldDefinition(values=["me"]),
-        "started": FieldDefinition(type=FieldType.DATE),
-        "outcome": FieldDefinition(values=["confirmed", "rejected"]),
+        "outcome": FieldDefinition(values=["confirmed", "rejected"])
     }
     assert resolver.conflicts == (
         KindConflict(
             ("a", "b"),
-            "fields.outcome",
-            ('{"type": "date"}', '{"type": "text", "values": ["confirmed", "rejected"]}'),
+            "fields",
+            ('{"started": {"type": "date"}}', '{"outcome": {"type": "text", "values": ["confirmed", "rejected"]}}'),
             "x/y.md",
         ),
     )
@@ -188,11 +183,6 @@ def test_definitions_key_changes_only_when_set_option_differs_from_default(tmp_p
     ("text", "problem"),
     [
         pytest.param(
-            '[layers.x]\nstatuses = ["running", "specified"]\nbuild_tracked = false\n',
-            'layers.x.statuses[1]: "specified" is a build status, and the table is not build-tracked',
-            id="build-status-in-a-table-not-build-tracked",
-        ),
-        pytest.param(
             '[layers.x]\nrelated_owners = ["behavior", "nope"]\n',
             'layers.x.related_owners[1]: unknown layer "nope", known layers: '
             "root, meta, behavior, scenarios, architecture, ui, guides, agents, reference, x",
@@ -208,16 +198,6 @@ def test_definitions_key_changes_only_when_set_option_differs_from_default(tmp_p
             '[doc_kinds.k]\nindex_entry = "none"\n',
             "doc_kinds.k.match: required for a new kind: a list of globs relative to docs/",
             id="new-kind-without-match",
-        ),
-        pytest.param(
-            '[layers.x.fields.date]\ntype = "date"\n',
-            'layers.x.fields.date: "date" is a field of the method and cannot be declared',
-            id="method-field-declared",
-        ),
-        pytest.param(
-            '[layers.x.fields.f]\ntype = "date"\nvalues = ["a"]\n',
-            'layers.x.fields.f.values: not allowed with type = "date"',
-            id="values-of-a-date-field",
         ),
     ],
 )

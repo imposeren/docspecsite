@@ -47,7 +47,7 @@ from .schema import (
     make_status_edit_hint,
 )
 from .symlinks import DOCS_SYMLINK_RULE, DiskFiles, SymlinkFollower
-from .text import NON_UTF8_NAME_MESSAGE, UnreadableTextError, collapse_to_one_line, is_utf8_name, read_text
+from .text import NON_UTF8_NAME_MESSAGE, UnreadableTextError, is_utf8_name, read_text
 from .text_checks import DocSizeCheck, DocumentTextBlockChecks
 from .urls import RESERVED_PATH_MESSAGE, map_reserved_owners
 from .vocabulary import Vocabulary
@@ -455,15 +455,15 @@ class TitleCheck(DocCheck):
         text = doc.body_markdown
         title = text.get_title()
         problems: list[Problem] = []
-        # Lines, not tokens: markdown-it makes no token of a link reference definition. A blank line has only spaces
-        # and tabs, as in CommonMark; other Unicode spaces are text.
+        # Lines, not tokens: markdown-it makes no token of a link reference definition.
         text_line_number = next(
-            (number for number, line in enumerate(text.source_lines, start=1) if line.strip(" \t")), None
+            (number for number, line in enumerate(text.source_lines, start=1) if line.strip()), None
         )
         if title is None:
             line_number = doc.get_file_line_number(text_line_number) if text_line_number is not None else 1
             problems.append(Problem(doc.path, line_number, self.NOT_TITLE_MESSAGE, hint=self.make_add_hint(doc)))
-        elif text_line_number is not None and text_line_number != title.line_number:
+        # An underlined title starts at a line of Unicode spaces right above it, so its text can come after its line.
+        elif text_line_number is not None and text_line_number < title.line_number:
             hint = f'move this text below "{title.first_line}", or remove it'
             line_number = doc.get_file_line_number(text_line_number)
             problems.append(Problem(doc.path, line_number, self.NOT_TITLE_MESSAGE, hint=hint))
@@ -471,20 +471,24 @@ class TitleCheck(DocCheck):
             if heading == title:
                 continue
             message = f'"{heading.first_line}" is a second level-1 heading; a doc has one, its title'
-            hint = f'write it as "## {heading.content}"' if heading.content else 'make it a "##" heading or remove it'
-            problems.append(Problem(doc.path, doc.get_file_line_number(heading.line_number), message, hint=hint))
+            problems.append(
+                Problem(
+                    doc.path,
+                    doc.get_file_line_number(heading.line_number),
+                    message,
+                    hint=f'write it as "## {heading.content}"',
+                )
+            )
         return problems
 
     @staticmethod
     def make_add_hint(doc: Doc) -> str:
         """Return the hint for a doc without a title: add one, with the front matter's ``title`` when it has one.
 
-        The ``title`` is put on one line, its whitespace runs collapsed to single spaces.
-
         Args:
             doc: Doc with loaded front matter and no title heading.
         """
-        title = collapse_to_one_line(doc.front_matter_title)
+        title = doc.front_matter_title
         if title:
             return f'add the title "# {title}" right after the front matter'
         return 'add a "#" title heading right after the front matter'
@@ -507,7 +511,6 @@ class RelatedOwnersCheck(DocCheck):
         '"related" names no {layers} doc with a build status that is neither deprecated nor redirect'
     )
     ADD_OWNERS_HINT = 'add to "related" the {layers} docs whose rules this doc gives cases for'
-    DEPRECATE_DOC_HINT = ', or write "status: deprecated" if they are all deprecated'
 
     # Arguments of __init__
     doc_set: DocSet
@@ -524,38 +527,29 @@ class RelatedOwnersCheck(DocCheck):
     def check(self, doc: Doc) -> list[Problem]:
         """Return the problems of a doc's ``related`` list: one if it names no current doc it gives cases for.
 
-        Only a doc whose rule set lists layers in ``related_owners`` is checked, and only when it is current or a
-        draft. An ``index.md``, a ``deprecated`` or ``redirect`` doc, a doc whose ``status`` the front-matter check
-        rejects and a doc without a ``related`` list of strings are not. A ``related`` entry counts when it names a
-        doc of the loaded docs in one of those layers that has a build status and is neither ``deprecated`` nor
-        ``redirect``. The problem is on the doc's first line. Its hint offers deprecating the doc when a named doc of
-        those layers is ``deprecated``.
+        Only a doc whose rule set lists layers in ``related_owners`` is checked. An ``index.md``, a ``deprecated`` or
+        ``redirect`` doc and a doc without a ``related`` list of strings are not. A ``related`` entry counts when it
+        names a doc of the loaded docs in one of those layers that has a build status and is neither ``deprecated``
+        nor ``redirect``. The problem is on the doc's first line.
 
         Args:
             doc: Parsed doc whose ``related`` list is checked.
         """
         owner_layers = doc.get_rule(RELATED_OWNERS_OPTION)
-        if not owner_layers or is_dir_index(doc.path) or not self._should_check(doc):
+        related = (doc.front_matter or {}).get("related")
+        if not owner_layers or doc.status.is_retired or is_dir_index(doc.path) or not is_str_list(related):
             return []
-        owners = self.find_named_owners(doc, owner_layers)
-        if any(not owner.status.is_retired for owner in owners):
+        if any(not owner.status.is_retired for owner in self.find_named_owners(doc, owner_layers)):
             return []
         layers = " or ".join(owner_layers)
-        hint = self.ADD_OWNERS_HINT.format(layers=layers)
-        if any(owner.status.is_deprecated for owner in owners):
-            hint += self.DEPRECATE_DOC_HINT
-        return [Problem(doc.path, 1, self.NO_CURRENT_OWNER_MESSAGE.format(layers=layers), hint=hint)]
-
-    @staticmethod
-    def _should_check(doc: Doc) -> bool:
-        """Return whether the rule applies to a doc: it has a ``related`` list of strings and is current or a draft.
-
-        Args:
-            doc: Doc whose rule set lists layers in ``related_owners``.
-        """
-        if doc.front_matter is None or not is_str_list(doc.front_matter.get("related")):
-            return False
-        return not doc.status.is_written or doc.status.is_draft
+        return [
+            Problem(
+                doc.path,
+                1,
+                self.NO_CURRENT_OWNER_MESSAGE.format(layers=layers),
+                hint=self.ADD_OWNERS_HINT.format(layers=layers),
+            )
+        ]
 
     def find_named_owners(self, doc: Doc, owner_layers: tuple[str, ...]) -> list[Doc]:
         """Return the docs with a build status of the given layers that a doc's ``related`` list names, in list order.
@@ -810,9 +804,8 @@ class Checker:
             # The docs would be checked against settings the project did not write, so none is checked.
             return [Problem(ProjectConfig.CONFIG_FILE, None, message, under_docs=False) for message in error.problems]
         doc_checks = self.make_doc_checks()
-        # Before the index check resolves the paths of index docs that may not exist: a conflict names the first doc
-        # that both kinds match.
-        problems = self.check_kind_conflicts(self.doc_set)
+        # make_doc_checks has loaded the docs, which this needs.
+        problems = self.check_kind_conflicts()
         for doc in self.doc_set:
             if not is_utf8_name(doc.path):
                 continue  # its name is a problem of its own, and no link can name it
@@ -876,25 +869,19 @@ class Checker:
                 return True
         return False
 
-    def check_kind_conflicts(self, doc_set: DocSet) -> list[Problem]:
-        """Return a problem on ``docspecsite.toml`` for each conflict between doc kinds in the paths of the docs.
+    def check_kind_conflicts(self) -> list[Problem]:
+        """Return a problem on ``docspecsite.toml`` for each conflict between doc kinds in the paths resolved so far.
 
-        There is one problem per pair of kinds and option. It names both kinds, the option, the two values and the
-        first path that both kinds match, and its hint says how to fix the conflict. Until the conflict is fixed, the
-        kind defined later gives the value. The resolver keeps the conflicts of every path it has resolved, so a call
-        after other paths were resolved, such as those of index docs that do not exist, reports theirs too.
+        There is one problem per pair of kinds and option. It names both kinds, the option, the two values and a doc
+        that both kinds match, and its hint says how to fix the conflict. Until the conflict is fixed, the kind
+        defined later gives the value.
+
+        Call it after :attr:`doc_set` is loaded, which resolves the docs' paths, and before :meth:`check_indexes`, which
+        resolves paths of index docs that may not exist.
 
         Docs: behavior/commands/check.md#problems-from-layers-and-doc-kinds
         Docs: behavior/layers-and-doc-kinds.md#kind-conflicts
-
-        Args:
-            doc_set: The loaded docs, whose paths are checked.
         """
-        resolver = self.config.resolver
-        for path in doc_set.by_path:
-            # Resolving a path notes its conflicts. Loading the docs resolved their paths already, so this only reads
-            # the answers the resolver kept, but it makes sure every doc's conflicts are in, whatever ran before.
-            resolver.resolve(path)
         return [
             Problem(
                 ProjectConfig.CONFIG_FILE,
@@ -910,7 +897,7 @@ class Checker:
                 under_docs=False,
                 hint=self.KIND_CONFLICT_HINT,
             )
-            for conflict in resolver.conflicts
+            for conflict in self.config.resolver.conflicts
         ]
 
     def check_code_components(self) -> list[Problem]:

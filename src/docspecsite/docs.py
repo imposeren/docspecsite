@@ -12,7 +12,7 @@ import yaml
 
 from .markdown import FrontMatterSplit, MarkdownText, split_source_lines
 from .rules import BUILD_TRACKED_OPTION, METHOD_RULE_SET, STATUSES_OPTION, PathRules, RuleOption, RuleSet
-from .statuses import BUILD_STATUSES, DRAFT_STATUSES, Status
+from .statuses import BUILD_STATUSES, Status
 
 DOCS_DIR = "docs/"
 """Directory of the docs, as a prefix of repository-relative POSIX paths."""
@@ -175,19 +175,9 @@ class DocStatus:
         return self.values == (Status.REDIRECT,)
 
     @property
-    def is_deprecated(self) -> bool:
-        """Whether the doc is deprecated: its status is ``deprecated`` alone."""
-        return self.values == (Status.DEPRECATED,)
-
-    @property
-    def is_draft(self) -> bool:
-        """Whether the doc is a draft: its status is ``draft`` or ``parked-draft`` alone."""
-        return self.is_single and self.values[0] in DRAFT_STATUSES
-
-    @property
     def is_retired(self) -> bool:
         """Whether the doc is ``deprecated`` or a ``redirect``: it no longer describes the system."""
-        return self.is_deprecated or self.is_redirect
+        return self.is_redirect or self.values == (Status.DEPRECATED,)
 
     @property
     def milestone(self) -> str | None:
@@ -215,13 +205,10 @@ class DocStatus:
         return list(self.values) if self.values else None
 
     def format_yaml(self) -> str:
-        """Return the YAML value of the field as written.
-
-        It is ``implemented`` for one value and ``[implemented, specified]`` for more; left-out build statuses are kept.
-        """
-        if len(self.written_values) == 1:
-            return self.written_values[0]
-        return f"[{', '.join(self.written_values)}]"
+        """Return the YAML value of the status: ``implemented`` for one value, ``[implemented, specified]`` for more."""
+        if self.is_single:
+            return self.values[0]
+        return f"[{', '.join(self.values)}]"
 
     def add_value(self, value: str) -> Self:
         """Return the status with one more value at the end.
@@ -240,14 +227,8 @@ class DocStatus:
         return replace(self, written_values=tuple(kept for kept in self.written_values if kept != value))
 
     def remove_duplicates(self) -> Self:
-        """Return the status with each of its values once, at its first place; left-out values stay as written."""
-        seen: set[str] = set()
-        written_values: list[str] = []
-        for value in self.written_values:
-            if self.is_ignored(value) or value not in seen:
-                written_values.append(value)
-                seen.add(value)
-        return replace(self, written_values=tuple(written_values))
+        """Return the status with each of its values once, at its first place."""
+        return replace(self, written_values=tuple(dict.fromkeys(self.written_values)))
 
 
 @dataclass(frozen=True)

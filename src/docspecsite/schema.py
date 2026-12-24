@@ -169,7 +169,7 @@ class FrontMatterValidator(DocCheck):
     def _find_declared_field_problems(self, doc: Doc, front_matter: Mapping[str, object]) -> list[Problem]:
         """Return a problem on line 1 for each field the doc's rule set declares whose value the field does not take.
 
-        A field is checked only when it is present. One written with no value (YAML null) is a problem that says so.
+        A field is checked only when it is present.
 
         Args:
             doc: Doc whose declared fields are checked.
@@ -186,9 +186,9 @@ class FrontMatterValidator(DocCheck):
             for details in error.errors():
                 # loc is (alias,): the model is flat and validates by alias, the field's front-matter name.
                 name = str(details["loc"][0])
-                value = details["input"]
-                value_text = "but has no value" if value is None else f'not "{value}"'
-                problems.append(Problem(doc.path, 1, f'"{name}" must be {field_model.rule_texts[name]}, {value_text}'))
+                problems.append(
+                    Problem(doc.path, 1, f'"{name}" must be {field_model.rule_texts[name]}, not "{details["input"]}"')
+                )
             return problems
         return []
 
@@ -257,11 +257,9 @@ class FrontMatterValidator(DocCheck):
         name_match = ADR_NAME_PATTERN.match(path.removeprefix(ADR_DIR))
         if name_match is not None and name_match["prefix"] in self.adr_prefixes:
             return None
-        if self.adr_prefixes:
-            return f"ADR file name must be <PREFIX>-NNNN-<slug>.md with PREFIX one of: {', '.join(self.adr_prefixes)}"
         return (
-            "ADR file name must be <PREFIX>-NNNN-<slug>.md, and no ADR prefix is configured: "
-            "set adr_prefix or external_adr_prefixes in docspecsite.toml"
+            "ADR file name must be <PREFIX>-NNNN-<slug>.md, with a PREFIX set by adr_prefix or external_adr_prefixes "
+            f"in docspecsite.toml (set now: {', '.join(self.adr_prefixes) or 'none'})"
         )
 
 
@@ -455,6 +453,7 @@ class FrontMatterCheck:
         combined with other values is one violation, then each value listed more than once, in doc order.
 
         Docs: behavior/status-notes.md#requirements
+        Docs: behavior/docs-format.md#docs-without-a-build-status
         """
         status = self.doc.status
         if not status.is_written or is_valid_status(status):
@@ -489,22 +488,14 @@ class FrontMatterCheck:
     def _is_status_wrong_as_a_whole(status: DocStatus) -> bool:
         """Return whether a status that is not valid gets one violation that lists the allowed values.
 
-        That is a single value, no value, and a value the method does not define that the doc does not allow either.
-        In a doc without a build status, only one value is left to it, so it is also any value the doc does not allow,
-        and several distinct values of which one is not a method status, such as ``[running, paused]``. Method
-        statuses combined there, such as ``[draft, deprecated]``, get one violation each, with a hint, as in any doc.
+        That is any such status in a doc without a build status. In other docs it is a single value, no value, and a
+        list with a value that neither the method defines nor the doc allows.
 
         Args:
             status: A written status that is not valid.
         """
-        if status.is_single or not status.values:
+        if not status.is_build_tracked or status.is_single or not status.values:
             return True
-        if not status.is_build_tracked:
-            has_several_values = len(set(status.values)) > 1
-            return any(
-                value not in status.allowed_values or (has_several_values and value not in Status)
-                for value in status.values
-            )
         return any(value not in status.allowed_values and value not in Status for value in status.values)
 
     def check_ignored_statuses(self) -> None:

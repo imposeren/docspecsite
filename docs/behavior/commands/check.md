@@ -67,8 +67,6 @@ How projects run the check before each commit and in CI is in [distribution.md](
 
 ## What the check reports
 
-> **Changed, not built yet.** The hint for an empty second level-1 heading still offers to remove it, and the hint for a missing title puts the front matter's `title` on one line.
-
 Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/` (such as a `Docs:` line in code found by the `code` check).
 The line number, with its colon, is left out only when the problem concerns the whole file, such as an invalid `docspecsite.toml` (`docspecsite.toml: <message>`).
 Equal problems, and equal warnings, are printed once.
@@ -171,12 +169,6 @@ The exit code is 0 when there is no problem and no warning at or above the run's
 
 ### Problems from layers and doc kinds
 
-> **Changed, not built yet.** The code still differs in these points:
->
-> - In a doc that is not build-tracked, combined method statuses get a problem for each value.
-> - A declared field with no value gets a problem that says it has no value.
-> - A kind conflict on the `fields` option is reported per field, and a conflict always names the first doc by path.
-
 Each doc is checked against the rule set of its layer and doc kinds ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#how-a-docs-rule-set-is-worked-out)).
 With the built-in definitions, the results are those of the method.
 Where a project's `[layers.<name>]` and `[doc_kinds.<name>]` tables or the built-in ones change a rule, these are the cases, in the order of the doc's front matter and then of its text:
@@ -202,8 +194,6 @@ A wrong table is an invalid setting: `check` reports its problems and checks no 
 A kind conflict is not an invalid setting, since it is found while the docs are read.
 
 ### Docs without a build status
-
-> **Changed, not built yet.** The hint still offers `status: deprecated` when `related` names a deprecated doc.
 
 [DSR-53](../docs-format.md#docs-without-a-build-status) says what the check ignores in a doc without a build status, and which docs a doc must name in `related`.
 It gives a warning and a problem, each on the doc's first line:

@@ -2,7 +2,7 @@
 title: Docs format
 summary: What docspecsite takes as a doc — the files and their front matter, where a doc's title is, how ADR files are named, and which docs have no build status.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: first-release
 priority: must
 components: [checks, site]
@@ -28,9 +28,6 @@ This doc says what docspecsite takes as a doc: the files and how they are conver
 The check reports what breaks these rules; its problem lines and hints are in [check.md](commands/check.md#what-the-check-reports).
 
 ## Requirements
-
-> **Changed, not built yet.** A line before the title that holds other whitespace than spaces and tabs still counts as text ([DSR-52](#requirements)).
-> The problem of an ADR's file name still has two forms ([DSR-33](#requirements)).
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
@@ -58,11 +55,6 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   The problem names this form, the configured prefixes or that there are none, and the two settings.
 
 ### Docs without a build status
-
-> **Changed, not built yet.** The code still differs in these points:
->
-> - Combined method statuses, such as `[draft, deprecated]`, get a problem with a hint for each value.
-> - The `related_owners` rule skips a doc with a custom or a wrong `status`, and a glossary in the scenarios directory.
 
 A doc's [build status](../meta/glossary.md#build-status) says how far the code has caught up with it: `specified`, `changed` or `implemented`.
 Some docs have none ([meta/lifecycle.md](../meta/lifecycle.md#docs-without-a-build-status)): each is a [doc that is not build-tracked](glossary.md).
