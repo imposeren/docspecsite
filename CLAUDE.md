@@ -76,3 +76,5 @@ Status: check, list, backlinks, build, the code reference, the Docker image and 
 - `task-collector` agent — the task brief that starts a plan: the docs to build, acceptance criteria, ADRs, open questions and a reading list (docs only, no code).
 
 - `/new-doc` — scaffold a doc at the right mirrored path with valid front matter.
+
+- `grammar-check` skill — before documents are handed to the user, run it on them.
