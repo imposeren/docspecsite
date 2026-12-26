@@ -20,7 +20,8 @@ These scenarios pin down parts of `docspecsite build` in [The build command](../
 The first is which [revision](../../behavior/glossary.md) a build shows when no `--ref` is given, with or without a preview of the working tree (the files as they are now on disk), built with `--include-worktree`.
 The second is which code pages of such a preview link to their source.
 The third is which link targets count as found, and how a body link (a link in a doc's text) whose target is not found is shown.
-A case pins where an old version's link leads when its target was deleted then and added again later.
+A case pins where an old version's link leads when its target was deleted at the time of that version and added again later.
+Links to a sibling repo have cases of their own.
 Further cases cover a symlink inside a code directory, unknown components in the `[code_components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and which [renderer](../../behavior/site.md#renderers) draws the site.
 With the standard renderer, further cases cover rebuilds that leave no page stale, what its [archive pages](../../behavior/site.md#archive-pages) show, the documentation tool's warnings and a failure inside that tool.
 
@@ -202,6 +203,74 @@ Feature: Warnings about links for the latest version only
     And the latest version of the doc does not link to it
     When I build the site
     Then the build gives no warning for that link
+```
+
+## Links to a sibling repo
+
+A link to a listed repo beside the checked one becomes a link to that repo's web address, in every version of a doc ([build.md](../../behavior/commands/build.md#what-the-build-does), [configuration.md](../../behavior/configuration.md#sibling-repos)).
+
+```gherkin
+Feature: Links to a sibling repo on the site
+  As a reader
+  I want a link to a doc of a related repo to open that doc on the web
+  So that I can follow it without a copy of that repo
+
+  Scenario Outline: A link to a listed repo leads to its web address
+    Given "[sibling_repos]" gives "example-core" the address "<address>"
+    And the project has no "source_url"
+    And the text of the latest version of "docs/import.md" links to "<link>"
+    When I build the site
+    Then that link leads to "<target>", with no marker
+    And the build gives no warning about that link
+
+    Examples:
+      | address                                             | link                                             | target                                                                           |
+      | https://github.com/example/example-core/blob/main   | ../../example-core/docs/setup.md#install         | https://github.com/example/example-core/blob/main/docs/setup.md#install          |
+      | https://github.com/example/example-core/blob/main/  | ../../example-core/docs/setup.md#install         | https://github.com/example/example-core/blob/main/docs/setup.md#install          |
+      | https://github.com/example/example-core/blob/main   | ../../example-core/docs/setup.md?plain=1#install | https://github.com/example/example-core/blob/main/docs/setup.md?plain=1#install  |
+      | https://github.com/example/example-core/blob/main   | ../../example-core                               | https://github.com/example/example-core/blob/main                                |
+
+  Scenario: An embedded image
+    Given "[sibling_repos]" gives "example-core" the address "https://files.example.com/example-core"
+    And the text of the latest version of "docs/import.md" embeds the image "../../example-core/docs/flow.png"
+    When I build the site
+    Then the page embeds the image from "https://files.example.com/example-core/docs/flow.png"
+    And the build gives no warning about that image
+
+  Scenario: A front-matter path to a listed repo
+    Given "[sibling_repos]" lists "example-core"
+    And the "related" field of the latest version of a doc names "../../example-core/docs/setup.md"
+    When I build the site
+    Then the doc's page does not list that path among its related docs
+
+  Scenario: A target missing in the sibling repo gives no warning
+    Given "[sibling_repos]" lists "example-core"
+    And "example-core" is cloned, without a file "docs/gone.md"
+    And the text of the latest version of a doc links to "docs/gone.md" of "example-core"
+    When I build the site
+    Then that link leads to the web address of "docs/gone.md"
+    And the build gives no warning about that link
+
+  Scenario: An old version uses today's setting
+    Given the text of an old version of a doc links to "docs/setup.md" of "example-core"
+    And "[sibling_repos]" lists "example-core" only since a later commit
+    When I build the site
+    Then that link on the old version's page leads to the web address of "docs/setup.md"
+
+  Scenario: A link to a repo that is not listed
+    Given "[sibling_repos]" does not list "example-core"
+    And the text of the latest version of a doc links to "docs/setup.md" of "example-core"
+    When I build the site
+    Then the doc's page shows the link's text, with no link and no marker
+    And the build warns that the link points outside the repository
+
+  Scenario: An old version's link to a repo that is no longer listed
+    Given the text of an old version of a doc links to "docs/setup.md" of "example-core"
+    And the latest version of the doc does not link to it
+    And "example-core" was removed from "[sibling_repos]"
+    When I build the site
+    Then that version's page shows the link's text, with no link and no marker
+    And the build gives no warning about that link
 ```
 
 ## A symlink inside a code directory

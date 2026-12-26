@@ -18,6 +18,7 @@ related:
 
 These scenarios pin down parts of `docspecsite check` in [The check command](../../behavior/commands/check.md#what-the-check-reports).
 The first are the check's rules on which characters file and directory names under `docs/` may not contain, and how it takes a link to a directory ([DSR-20](../../behavior/commands/check.md#requirements)).
+Links to a sibling repo follow ([DSR-57](../../behavior/commands/check.md#requirements)).
 Then come a warning in the check, the problems in `docspecsite.toml` that stop the check, an unknown component in the `[code_components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and docs whose page would take the address of a generated page.
 The check's rules on a doc's title and on symlinks have scenarios of their own ([docs-format.md](../docs-format.md), [doc-symlinks.md](../doc-symlinks.md)).
 
@@ -80,6 +81,103 @@ Feature: Checking links to a directory
       | link             |
       | guides/#install  |
       | guides#install   |
+```
+
+## Links to a sibling repo
+
+A link to a repo beside the checked one is accepted when the project lists that repo, and its target is looked up only where that repo is cloned ([check.md](../../behavior/commands/check.md#links-to-a-sibling-repo), [configuration.md](../../behavior/configuration.md#sibling-repos)).
+
+```gherkin
+Feature: Checking links to a sibling repo
+  As a docs author
+  I want to link to the docs of a repo cloned beside mine
+  So that I can follow the link in my editor, and a mistyped one is reported where it can be looked up
+
+  Background:
+    Given the doc "docs/import.md" has one link that leaves the repo, on line 7
+    And no doc has another problem or warning
+
+  Scenario Outline: A target that is there passes
+    Given "[sibling_repos]" lists "example-core"
+    And "example-core" is cloned, with the folder "src" and the doc "docs/setup.md" that has the heading "## Install"
+    And the link on line 7 is "<link>"
+    When I run the check
+    Then the check reports no problem and no warning
+
+    Examples:
+      | link                                      |
+      | ../../example-core/docs/setup.md          |
+      | ../../example-core/docs/setup.md#install  |
+      | ../../example-core/src                    |
+      | ../../example-core/docs#anything          |
+      | ../../example-core                        |
+      | ../../example-core/                       |
+
+  Scenario Outline: A target that is not there is a warning
+    Given "[sibling_repos]" lists "example-core"
+    And "example-core" is cloned, with the doc "docs/setup.md" that has no heading "Remove"
+    And the link on line 7 is "<link>"
+    When I run the check
+    Then the output is one warning line that starts with "warning(level=1): link.sibling_target: docs/import.md:7: "
+    And its message names <named>
+    And the exit code is 0
+
+    Examples:
+      | link                                     | named                                               |
+      | ../../example-core/docs/gone.md          | "example-core" and "docs/gone.md"                   |
+      | ../../example-core/docs/setup.md#remove  | "#remove", "example-core" and "docs/setup.md"       |
+
+  Scenario Outline: A Markdown file whose headings cannot be read
+    Given "[sibling_repos]" lists "example-core"
+    And "example-core" is cloned, with a doc "docs/setup.md" that is not valid UTF-8
+    And the link on line 7 is "<link>"
+    When I run the check
+    Then <result>
+
+    Examples:
+      | link                                      | result                                                                                                    |
+      | ../../example-core/docs/setup.md#install  | the output is one "link.sibling_target" warning that names "example-core", "docs/setup.md" and the reason |
+      | ../../example-core/docs/setup.md          | the check reports no problem and no warning                                                               |
+
+  Scenario: A listed repo that is not cloned
+    Given "[sibling_repos]" lists "example-core"
+    And there is no folder "example-core" beside the checked repo's folder
+    And the link on line 7 is "../../example-core/docs/gone.md"
+    When I run the check
+    Then the check reports no problem and no warning
+
+  Scenario Outline: A repo that is not listed
+    Given "[sibling_repos]" does not list "example-core"
+    And "example-core" <state>
+    And the link on line 7 is "<link>"
+    When I run the check
+    Then the check reports a problem on "docs/import.md:7" saying that the link points outside the repository
+    And its hint names the setting "sibling_repos"
+    And the exit code is 1
+
+    Examples:
+      | state                            | link                              |
+      | is cloned, with "docs/setup.md"  | ../../example-core/docs/setup.md  |
+      | is not cloned                    | ../../example-core/docs/setup.md  |
+      | is cloned                        | ../../example-core                |
+
+  Scenario Outline: A link that leads out of the repo but not to a sibling repo
+    Given "[sibling_repos]" lists "example-core"
+    And the link on line 7 is "<link>"
+    When I run the check
+    Then the check reports a problem on "docs/import.md:7" saying that the link points outside the repository
+    And the problem has no hint
+
+    Examples:
+      | link                                  |
+      | ../..                                 |
+      | ../../../example-core/docs/setup.md   |
+
+  Scenario: An address that is not text
+    Given "[sibling_repos]" gives "example-core" the number 1
+    When I run the check
+    Then the check reports a problem on "docspecsite.toml" that names "sibling_repos.example-core"
+    And the exit code is 1
 ```
 
 ## Warnings in the check

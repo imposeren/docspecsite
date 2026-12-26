@@ -128,7 +128,7 @@ Feature: Output into a pipe that closes early
 
 - [check.md](check.md) — Exact cases for what `docspecsite check` reports and how the project's settings change the result.
 - [build.md](build.md) — Exact cases for `docspecsite build` — which revision and files it shows, what it warns about, and how the choice of renderer changes the site.
-- [backlinks.md](backlinks.md) — The backlinks of a doc template.
+- [backlinks.md](backlinks.md) — Exact cases for which links `backlinks` lists and how it treats its input.
 
 ## See also
 

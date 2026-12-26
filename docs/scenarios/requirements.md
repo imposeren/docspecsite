@@ -1,6 +1,6 @@
 ---
 title: Docs system requirements — scenarios index
-summary: The index of the scenarios of the docs system requirements — each is in the scenarios doc at the same path as its behavior doc — a doc's title and docs without a build status in docs-format.md, file and directory names and links to a directory in commands/check.md, roles in docstrings in code-reference.md.
+summary: "The index of the scenarios of the docs system requirements: which scenarios doc holds the cases of each requirement."
 layer: scenarios
 components: [checks]
 tags: [checks]
@@ -32,6 +32,10 @@ This page lists each feature and the doc that holds it.
 ## Links to a directory
 
 - "Checking links to a directory" ([DSR-20](../behavior/commands/check.md#requirements)): [check.md](commands/check.md#links-to-a-directory).
+
+## Links to a sibling repo
+
+- "Checking links to a sibling repo" ([DSR-57](../behavior/commands/check.md#requirements)): [check.md](commands/check.md#links-to-a-sibling-repo).
 
 ## Roles in docstrings
 

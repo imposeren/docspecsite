@@ -2,7 +2,7 @@
 title: Configuration — docspecsite.toml
 summary: The optional `docspecsite.toml` at the root of a checked repo, with every setting of docspecsite's commands and the project's own layers and doc kinds.
 layer: behavior
-status: [implemented, changed]
+status: [implemented, changed, specified]
 milestone: first-release
 priority: must
 code: [docspecsite.config, docspecsite.settings]
@@ -33,6 +33,7 @@ Every command reads the file as it is on disk in the checked-out files, never a 
 ## Requirements
 
 > **Changed, not built yet.** There is no `[versioning]` table: where versions come from is not a setting yet.
+> There is no `[sibling_repos]` table either.
 
 This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
@@ -45,6 +46,7 @@ This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering lis
   - which site renderer draws the site ([site.md](site.md#renderers));
   - which inherited members the code reference lists ([code-reference.md](code-reference.md#requirements));
   - where versions come from ([versioning-backends.md](versioning-backends.md));
+  - the sibling repos that docs may link to ([Sibling repos](#sibling-repos));
   - the levels and limits of the check's warnings, with the level that fails the check ([check-warnings.md](check-warnings.md#requirements));
   - the project's own layers and doc kinds, in the `[layers.<name>]` and `[doc_kinds.<name>]` tables, with the rules that apply to their docs ([layers-and-doc-kinds.md](layers-and-doc-kinds.md)).
 
@@ -245,6 +247,32 @@ The problems for the `[code_reference]` section, as `check` reports them and as 
 - any other value of the `inherited_members` key: the problem names `code_reference.inherited_members` and its two allowed values;
 - a key the section does not have, such as `private_members`: an unknown setting, named by its dotted path `code_reference.private_members`, in the same form as for an unknown key at the top level;
 - a `code_reference` key with a value that is not a table: the problem says that `code_reference` must be a table.
+
+## Sibling repos
+
+> **Not built yet.**
+
+The `[sibling_repos]` table lists the [sibling repos](glossary.md) that the text of a doc may link to, each with its web address.
+It is optional, and without it no doc may link to a sibling repo.
+Which links these are, and what `check` says about them, is in [check.md](commands/check.md#links-to-a-sibling-repo).
+
+```toml
+[sibling_repos]
+example-core = "https://github.com/example/example-core/blob/main"
+```
+
+| Key | Default | Meaning |
+| -- | -- | -- |
+| the folder name of a sibling repo | none | The web address under which the repo's files are found, with the branch in it. |
+
+More on the keys and values above:
+
+- A folder name that holds a `.` is written in double quotes, such as `"example.docs"`.
+- The address decides the host and the branch, such as `https://gitlab.example.com/group/example-core/-/blob/main`.
+  How `build` makes a link from it is in [build.md](commands/build.md#what-the-build-does).
+  A `/` at the end of the address makes no difference.
+- A value that is not text is an invalid setting ([What an invalid setting does](#what-an-invalid-setting-does)).
+  Nothing else in the table is checked: a key that is no folder name matches no link, and a wrong address gives broken links on the site.
 
 ## Versioning
 

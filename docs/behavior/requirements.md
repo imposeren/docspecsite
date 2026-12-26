@@ -62,7 +62,10 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 
 ## Checks
 
+> **Changed, not built yet.** DSR-57 is not built: [check.md](commands/check.md#links-to-a-sibling-repo).
+
 - **DSR-20**, **DSR-51**, **DSR-36** What the check validates, hints under problems, and the code check: [check.md](commands/check.md#requirements).
+- **DSR-57** Links to files of sibling repos: [check.md](commands/check.md#requirements).
 - **DSR-52**, **DSR-33** A doc's title, and how ADR files are named: [docs-format.md](docs-format.md#requirements).
 - **DSR-53** Docs that are not build-tracked: their build status, milestone, priority and status notes ignored, a warning for `implemented`, and the docs that a doc with `related_owners` must name in `related`: [docs-format.md](docs-format.md#docs-without-a-build-status).
 - **DSR-54**, **DSR-55** The kinds and levels of the check's warnings, the threshold that fails the check, and the warnings on the text of the docs: [check-warnings.md](check-warnings.md#requirements).

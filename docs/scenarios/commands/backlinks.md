@@ -1,6 +1,6 @@
 ---
 title: The backlinks command — scenarios
-summary: "Exact cases for the `backlinks` command's input: the paths it takes and the project's settings."
+summary: Exact cases for which links `docspecsite backlinks` lists and how it treats its input.
 layer: scenarios
 components: [queries]
 tags: [cli]
@@ -12,7 +12,7 @@ related:
 
 # The backlinks command — scenarios
 
-These scenarios pin down cases of `docspecsite backlinks` in [The backlinks command](../../behavior/commands/backlinks.md#options-and-output): a path that names a doc template, which is not a doc, and the project's settings.
+These scenarios pin down cases of `docspecsite backlinks` in [The backlinks command](../../behavior/commands/backlinks.md#options-and-output): a path that names a doc template (a template is not a doc), links to a sibling repo, and the project's settings.
 Output into a pipe that closes early has its cases with what all commands share ([index.md](index.md#output-into-a-pipe-that-closes-early)).
 
 ## Backlinks of a doc template
@@ -30,6 +30,24 @@ Feature: Backlinks of a path that is not a doc
     When I ask for the backlinks of "docs/meta/templates/behavior-doc.md"
     Then the command says that "docs/meta/templates/behavior-doc.md" is not a doc
     And the exit code is 2
+```
+
+## Links to a sibling repo
+
+A link to a doc of another repo is not a link to the doc at the same path in this one ([backlinks.md](../../behavior/commands/backlinks.md#options-and-output)).
+
+```gherkin
+Feature: Backlinks leave out links to a sibling repo
+  As a docs author
+  I want backlinks to list only links to the doc I ask about
+  So that a doc of another repo at the same path is not taken for it
+
+  Scenario: A link to the same path in a sibling repo
+    Given the text of "docs/import.md" links to "../../example-core/docs/setup.md"
+    And no other doc links to "docs/setup.md"
+    When I ask for the backlinks of "docs/setup.md"
+    Then no doc is listed
+    And the exit code is 0
 ```
 
 ## Settings of the project

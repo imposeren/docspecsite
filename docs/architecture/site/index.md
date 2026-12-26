@@ -204,8 +204,10 @@ Each cache is best-effort: a failing cache directory (read-only, full) only disa
 ### Settings not built yet
 
 > **Changed, not built yet.** There are no versioning backends or link patterns yet: a link to a repo file comes from `source_url` alone.
+> There is no `[sibling_repos]` setting yet.
 
 - **The backend's link patterns**: part of how a link is drawn, so part of every cache key ([Incremental builds](#incremental-builds)).
+- **`[sibling_repos]`**: the same, for links to sibling repos ([history.md](../history.md#links-to-sibling-repos)).
 
 ## Interfaces
 

@@ -93,7 +93,7 @@ When the program that reads the output of `list` or `backlinks` stops reading ea
 
 ## Docs in this folder
 
-- [check.md](check.md) — The `check` command: what it validates, its problems, hints and warnings, its optional checks and exit codes (DSR-20, DSR-51, DSR-36).
+- [check.md](check.md) — The `check` command: what it validates in a project's docs, what it reports, and what makes it fail.
 - [list.md](list.md) — The `list` command: its filters, text and JSON output and exit codes (DSR-17).
 - [backlinks.md](backlinks.md) — The `backlinks` command: which paths it takes, its output and exit codes (DSR-28).
 - [build.md](build.md) — The `build` command: its options, docs-only and code-only builds, symlinks, links whose target is not found, its warnings and exit codes.

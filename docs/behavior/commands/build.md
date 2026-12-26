@@ -119,6 +119,15 @@ Such a file is:
 
 A symlink or other file under `docs/` that the build leaves out is not found, so a link to it shows the marker.
 
+A [sibling link](../glossary.md) to a repo listed in `[sibling_repos]` becomes a link to the web address set there, followed by the path in the sibling repo and the link's query (`?…`) and anchor, as written in the doc ([configuration.md](../configuration.md#sibling-repos)).
+A link to the sibling repo's folder itself leads to the address as it is set.
+The link is the same in every version of a doc, has no marker and needs no `source_url`.
+An embedded image gets its address in the same way, so the site shows the picture only when the address in `[sibling_repos]` serves the files themselves, not a web page about each file.
+The build never looks into the sibling repo, so it does not warn about a target that is missing there.
+A sibling link to a repo that is not listed is shown as its text, without a marker.
+For the latest version of the doc, the build warns about it with the message of [the check's problem](check.md#links-to-a-sibling-repo).
+A `related` or `redirect_to` path that leaves the repo is left out of the page's links, also when it leads to a listed sibling repo.
+
 [Code that cannot be loaded](index.md#code-that-cannot-be-loaded) is one warning, and the code reference is then built without modules.
 Other input the build cannot use, such as a file name that is not valid UTF-8, is one warning each, and the build leaves it out ([Input that cannot be used](index.md#input-that-cannot-be-used)).
 
@@ -138,6 +147,6 @@ An unknown setting in `docspecsite.toml` is a warning ([configuration.md](../con
 
 ## See also
 
-- [Scenarios](../../scenarios/commands/build.md) — exact cases for the revision a build shows, source links, links whose target is not found and unknown components.
+- [Scenarios](../../scenarios/commands/build.md) — exact cases for what the build shows and warns about.
 - [site.md](../site.md) — what the site shows, and [code-reference.md](../code-reference.md) — the code reference it renders.
 - [architecture/history.md](../../architecture/history.md) — how the history, the working copy and link markers are built.

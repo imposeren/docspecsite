@@ -46,6 +46,7 @@ Not here:
 - The printed form of a warning and the exit code: [behavior/commands/check.md](../behavior/commands/check.md#warnings).
 - The warnings of `build`, which are Python warnings with their own `--strict`: [docs-tooling.md](docs-tooling.md#errors-and-warnings).
 - How the [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) warning is detected: [statuses.md](statuses.md#statuses-and-status-notes).
+- How the `link.sibling_target` warning is detected: [history.md](history.md#links-to-sibling-repos).
 
 ## Requirements fulfilled
 

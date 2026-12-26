@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail_on` threshold decide whether a warning fails the check.
 layer: behavior
-status: implemented
+status: [implemented, changed, specified]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -25,7 +25,8 @@ Besides problems, which always fail the check, `docspecsite check` prints warnin
 Every warning belongs to a [warning kind](glossary.md), and every kind has a [warning level](glossary.md), a whole number that says how serious its warnings are.
 A project picks a threshold, [fail-on](glossary.md): warnings at that level or above fail the check, and the others are only printed.
 Five kinds read the text of the docs and report what makes a doc hard to read, by the writing rules of [meta/authoring.md](../meta/authoring.md).
-One more kind reports an ignored front-matter value.
+The other kinds report single things outside the text, such as an ignored front-matter value or a link to a [sibling repo](glossary.md) whose target is not found there.
+All kinds are in [The warning kinds](#the-warning-kinds).
 Each kind's level, and the limit of each kind that has one, is a project setting ([configuration.md](configuration.md#check)).
 
 ## Requirements
@@ -64,6 +65,8 @@ So `--fail-on 0` lets a run pass with warnings even when the settings file sets 
 
 ## The warning kinds
 
+> **Changed, not built yet.** There is no kind `link.sibling_target`.
+
 A kind's name has two parts joined by `.`: an area, such as `text`, and a name within it.
 The area only groups the names: no setting or behavior belongs to an area.
 
@@ -71,6 +74,7 @@ The area only groups the names: no setting or behavior belongs to an area.
 | -- | -- | -- | -- |
 | `text.table_cell_length` | 1 | 200 characters | A table cell longer than the limit. |
 | `code.ambiguous_role` | 1 | none | A role in a docstring whose target matches several code elements, with the code check only. |
+| `link.sibling_target` | 1 | none | A link to a file, folder or heading that is not found in a cloned sibling repo ([DSR-57](commands/check.md#requirements)). |
 | `front_matter.ignored_build_status` | 2 | none | `implemented` in the `status` field of a doc without a build status ([DSR-53](docs-format.md#docs-without-a-build-status)). |
 | `text.line_length` | 2 | 800 characters | A line longer than the limit. |
 | `text.sentences_per_line` | 2 | 120 characters | A line longer than the limit that holds more than one sentence. |
@@ -79,6 +83,7 @@ The area only groups the names: no setting or behavior belongs to an area.
 
 `text.sentences_per_line` is at level 2 so that a misread sentence end never fails a project whose fail-on is 3.
 `doc.size` is at level 2 for the same reason: a big doc never fails there, and whether to split it stays advice.
+`link.sibling_target` is at level 1 because nobody needs a clone of the sibling repo, and a clone may be on another branch, so a miss does not have to mean that the link is wrong.
 
 How a warning is printed, with its level and kind, is in [check.md](commands/check.md#warnings).
 Each section below says what its kind's message tells.
@@ -230,6 +235,15 @@ The warning is on the doc's first line, and what its message tells, the same for
 
 With the code check ([check.md](commands/check.md#what-the-check-reports)), a role in a docstring whose target matches several code elements by the end of their dotted paths gets this warning, on its code file and line.
 What its message tells is in [check.md](commands/check.md#what-the-check-reports).
+
+## `link.sibling_target`
+
+> **Not built yet.**
+
+A link to a listed sibling repo that is cloned gets this warning, on the line of the link, when its target is not found there ([check.md](commands/check.md#links-to-a-sibling-repo)).
+The message names the sibling repo and the path in it that is not found, or, when the file is there but the heading is not, the anchor, the sibling repo and the file.
+When a link has an anchor and the headings of the Markdown file it names cannot be read, the message names the sibling repo, the path and the reason.
+A link without an anchor to such a file gets no warning.
 
 ## What it does not do
 

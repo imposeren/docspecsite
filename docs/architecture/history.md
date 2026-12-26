@@ -3,7 +3,7 @@ title: History model
 summary: How docspecsite builds its model of the docs and their versions from the history that a versioning backend returns.
 layer: architecture
 status: changed
-code: [docspecsite.history, docspecsite.docs, docspecsite.symlinks, docspecsite.urls, docspecsite.query]
+code: [docspecsite.history, docspecsite.docs, docspecsite.links, docspecsite.symlinks, docspecsite.urls, docspecsite.query]
 milestone: first-release
 priority: must
 components: [site, versioning, checks, queries]
@@ -13,6 +13,7 @@ related:
   - behavior/versioning-backends.md
   - behavior/doc-symlinks.md
   - behavior/commands/build.md
+  - behavior/commands/check.md
   - behavior/site.md
   - scenarios/commands/build.md
   - architecture/versioning-backends.md
@@ -39,8 +40,9 @@ The backend contract keeps the same rules in its **capabilities**, **history**, 
 - [Versions per doc from the main line of history](../behavior/versioning-backends.md#versions-of-a-doc) (DSR-4, DSR-5, DSR-6): [Versions of a doc](#versions-of-a-doc).
 - [Names that are not valid UTF-8](../behavior/commands/index.md#input-that-cannot-be-used): [Versions of a doc](#versions-of-a-doc), paths kept as bytes.
 - [Links in old versions](../behavior/site.md#rendering) (DSR-11): [Version-aware links](#version-aware-links).
-- [Links whose target is not found, and their marker](../behavior/commands/build.md#what-the-build-does): [Version-aware links](#version-aware-links).
-- [The working copy and the default revision](../behavior/commands/build.md#what-the-build-does): [Working copy](#working-copy).
+- [What the build does](../behavior/commands/build.md#what-the-build-does): [Version-aware links](#version-aware-links), [Links to sibling repos](#links-to-sibling-repos) and [Working copy](#working-copy).
+- [Requirements](../behavior/commands/check.md#requirements) (DSR-57): [Links to sibling repos](#links-to-sibling-repos).
+- [Links to a sibling repo](../behavior/commands/check.md#links-to-a-sibling-repo): [Links to sibling repos](#links-to-sibling-repos).
 - [Requirements](../behavior/doc-symlinks.md#requirements) (DSR-39): [Symlinks in the history](#symlinks-in-the-history), [What a doc is](#what-a-doc-is) and [Following a symlink](#following-a-symlink).
 - [How a symlink is followed](../behavior/doc-symlinks.md#how-a-symlink-is-followed): [Following a symlink](#following-a-symlink).
 - [What the check reports](../behavior/doc-symlinks.md#what-the-check-reports): [Following a symlink](#following-a-symlink).
@@ -72,6 +74,23 @@ With git commits mode the position is the commit's place in the first-parent lis
 - `SiteBuilder` puts the found repo file paths together and gives them to the `Resolver` (`docspecsite.urls`): the files of the built revision's tree and, with `--include-worktree`, the non-Markdown files under `docs/` that git sees in the working tree, both read by `Git`.
   The paths of symlinks and other files under `docs/` left out of the site are not among them ([site/index.md](site/index.md#output-layout)).
 - The `Resolver` gives the marker in every version, and the warning only for the latest version of the linking doc.
+
+### Links to sibling repos
+
+`docspecsite.links` classifies every body link by its form alone, without the settings, so it gives a `SiblingRef` for a [sibling link](../behavior/glossary.md) whether or not the repo is listed.
+`DocLinks` hands these out apart from the local links, so `DocSet` and `backlinks` never see them.
+The `[sibling_repos]` setting is applied in two places:
+
+- `LinkCheck` looks the target up on disk, in the folder beside the checked repo's root.
+  It first tests whether the sibling repo's folder exists and skips the link when it does not.
+  It reads headings only when the target is a Markdown file.
+  It follows symlinks there as the file system does, without the rule of `docspecsite.symlinks` ([Following a symlink](#following-a-symlink)).
+  A miss is a warning of the kind `link.sibling_target`.
+  It is the only part that reads a sibling repo, and it reads only the listed ones.
+- `PageLinks` turns the link into a web address from the setting alone, for every version, so a build needs no clone.
+  It is told whether a path comes from the doc's text or its front matter, and gives a sibling repo's web address only to links in the text ([What the build does](../behavior/commands/build.md#what-the-build-does)).
+
+The message for a repo that is not listed is written once, in `docspecsite.links`, for both.
 
 ### Working copy
 

@@ -1,8 +1,8 @@
 ---
 title: The check command
-summary: The `check` command — what it validates (DSR-20), hints under problems (DSR-51), the code check (DSR-36), warnings with their levels, `--fail-on`, `--strict` and exit codes.
+summary: The `check` command — what it validates in a project's docs, what it reports, and what makes it fail.
 layer: behavior
-status: [implemented, changed]
+status: [implemented, changed, specified]
 milestone: first-release
 priority: must
 code: [docspecsite.cli, docspecsite.check.Checker.check_kind_conflicts]
@@ -25,6 +25,7 @@ related:
   - behavior/requirements.md
   - behavior/check-warnings.md
   - architecture/docs-tooling.md
+  - architecture/history.md
 ---
 
 # The check command
@@ -36,6 +37,7 @@ The exit code says whether there were problems, or warnings at a level that the 
 ## Requirements
 
 > **Changed, not built yet.** Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
+> Every link to a sibling repo is a problem too: [DSR-57](#requirements) is not built.
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
 
@@ -44,7 +46,11 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
   - front-matter schema, by the rule set of the doc's layer and doc kinds ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md));
   - `layer` names a defined layer and matches the directory;
   - every directory whose rule set asks for an `index.md` has one that lists each direct child doc whose `index_entry` is `folder`, and each child directory, with a description in its `## Docs in this folder` section ([meta/structure.md](../../meta/structure.md#every-directory-has-an-indexmd), [layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options));
-  - all links (body, `related`, `redirect_to`, `code:`, `web-api:`) resolve, except `code:` links in a doc with `code_links = "unchecked"` ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options)), where a `code:` link resolves by the lookup rules of [DSR-34](../code-reference.md#requirements), which count the inherited members that the `inherited_members` setting lists ([configuration.md](../configuration.md#code-reference)), where a body link to a directory is a link to its `index.md`, and an anchor in it names a heading there ([check](#what-the-check-reports));
+  - all links (body, `related`, `redirect_to`, `code:`, `web-api:`) resolve:
+    - A `code:` link resolves by the lookup rules of [DSR-34](../code-reference.md#requirements), which count the inherited members that the `inherited_members` setting lists ([configuration.md](../configuration.md#code-reference)).
+    - A `code:` link in a doc with `code_links = "unchecked"` is an exception: it need not resolve ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options)).
+    - A body link to a directory is a link to its `index.md`, and an anchor in it names a heading there ([check](#what-the-check-reports)).
+    - A link to a sibling repo is an exception: it follows DSR-57 below.
   - components are in the project's component list or the shared ones ([meta/vocabulary.md](../../meta/vocabulary.md));
   - no `#`, `%` or `?` in file or directory names under `docs/` ([meta/structure.md](../../meta/structure.md#naming)) and no file name under `docs/` that is not valid UTF-8 ([Input that cannot be used](index.md#input-that-cannot-be-used));
   - only allowed symlinks under `docs/` ([DSR-39](../doc-symlinks.md#requirements));
@@ -62,6 +68,10 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
   In problems and hints, every piece of exact text (a value, a field name, a status note text, a heading, text to write, a path to create) is in double quotes; the path that says where the problem is stays unquoted.
 
 - **DSR-36** A **code check**, run on demand once an implementation is done, validates the code's references: `Docs:` docstring lines point at existing docs (and headings, with an anchor), Sphinx roles in docstrings point at code the code reference shows, and docstrings hold no `code:` links, since docstrings refer to code with roles only ([DSR-34](../code-reference.md#requirements)).
+
+- **DSR-57** The text of a doc may link to a file or folder of a [sibling repo](../glossary.md) that the project lists in `[sibling_repos]` ([configuration.md](../configuration.md#sibling-repos)).
+  Such a link never fails the check as a problem: a target that is not found is a warning, and only where the sibling repo is cloned ([Links to a sibling repo](#links-to-a-sibling-repo)).
+  A link to a sibling repo that is not listed is a problem.
 
 How projects run the check before each commit and in CI is in [distribution.md](../distribution.md) ([DSR-21](../distribution.md#requirements)).
 
@@ -124,6 +134,29 @@ The hint is the same for every such link: refer to code with a role, such as `` 
 Without `code_dirs` the code check adds nothing.
 
 The problems in `docspecsite.toml` are given with each setting in [configuration.md](../configuration.md#settings); an unknown component in `[code_components]` is reported by every `check` whose settings are valid, with or without the `code` check.
+
+### Links to a sibling repo
+
+> **Not built yet.** Every link that leaves the repo is a problem, without a hint.
+
+A [sibling link](../glossary.md) is a link in a doc's text whose path leads exactly one level above the checked repo's folder, then into another folder there.
+In `docs/guides/setup.md`, `../../../example-core/docs/index.md#install` is a link to the sibling repo `example-core`.
+It may name any file or folder of that repo, not only its docs, or the repo's folder itself, as `../../../example-core` does.
+An embedded image is treated like any other link.
+The paths in the front matter, such as those in the `related` field, name only docs of the checked repo.
+
+What the check says depends on the sibling repo:
+
+- **Not listed in `[sibling_repos]`**: a problem, which says that the link points outside the repository.
+  Its hint names the `sibling_repos` setting.
+- **Listed and cloned**, that is, its folder is there beside the checked repo's folder: the check looks up the file or folder and, for a Markdown file, the heading that the link's anchor names.
+  An anchor in a link to a folder is not looked up.
+  What is not found is a warning of the kind [`link.sibling_target`](../check-warnings.md#linksibling_target).
+- **Listed and not cloned**, as is usual in CI: nothing is looked up and nothing is printed.
+
+A symlink in the sibling repo is followed wherever it leads: the rules of [doc-symlinks.md](../doc-symlinks.md) are for the checked repo only.
+Any other link that leaves the repo is the same problem as a link to a repo that is not listed, without the hint.
+Examples are a link to the parent folder itself, such as `../../..` in `docs/guides/setup.md`, and one that leads two or more levels above the checked repo's folder.
 
 ### Problems in the settings
 
@@ -192,7 +225,7 @@ It gives a warning and a problem, each on the doc's first line:
 
 ## See also
 
-- [Scenarios](../../scenarios/commands/check.md) — exact cases for file names, links to a directory, warnings and unknown components in the check.
+- [Scenarios](../../scenarios/commands/check.md) — exact cases for what the check reports.
 - [check-warnings.md](../check-warnings.md) — the warning kinds, their levels and limits, and what each one measures.
 - [docs-format.md](../docs-format.md) — the rules on a doc's title and on docs without a build status that the check enforces.
 - [doc-symlinks.md](../doc-symlinks.md) — which symlinks are allowed under `docs/`.

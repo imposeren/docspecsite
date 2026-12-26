@@ -27,7 +27,7 @@ Scenarios use these actor phrasings consistently:
 
 - [versioning-backends.md](versioning-backends.md) — Choosing where versions come from, building without version control, deleted and renamed docs, versions from tags only and link patterns.
 - [status-notes.md](status-notes.md) — Partly built docs: status lists and status notes in the check, `list` and on the site, and how a doc without a status is listed and shown.
-- [requirements.md](requirements.md) — The index of the requirements' scenarios: a doc's title and docs without a build status in docs-format.md, file names and links to a directory in commands/check.md, and roles in docstrings in code-reference.md.
+- [requirements.md](requirements.md) — The index of the requirements' scenarios: which scenarios doc holds the cases of each requirement.
 - [docs-format.md](docs-format.md) — Exact cases for the format of a doc and for how its place in `docs/` decides the rules it is checked by.
 - [code-reference.md](code-reference.md) — Exact cases for how the code reference links docs and code and shows docstrings, on the site and in the code check.
 - [check-warnings.md](check-warnings.md) — The levels of the check's warnings and the fail-on threshold, `--fail-on` over the settings, and what the text warnings measure: line length, sentences per line, parentheses in parentheses, table cells and doc size.

@@ -33,6 +33,8 @@ Documentation terms (layer, status, redirect doc, version of a doc…) are in [m
   `docspecsite build` renders the history of one ref; without version control there is none.
 - **revision**: One saved state of the project in its version control: a commit, with git.
 - **rule option**: One of the fixed keys, such as `statuses` or `code_links`, that a layer definition or doc kind sets to choose how a rule applies to its docs ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#the-rule-options)).
+- **sibling link**: A link in a doc's text to a sibling repo's folder, or to a file or folder in it, by a relative path that leads one level above the checked repo's folder ([check.md](commands/check.md#links-to-a-sibling-repo)).
+- **sibling repo**: A repo whose folder lies beside the checked repo's folder, in the same parent folder ([configuration.md](configuration.md#sibling-repos)).
 - **site**: The static HTML files `docspecsite build` writes: one page per doc version, diffs, index pages and a machine listing.
 - **site renderer**: The part of docspecsite that draws the site's pages, called "renderer" for short: `sphinx`, the standard one, or `internal`, docspecsite's older one, kept only while projects move to the standard one.
 - **symlink**: A file that only points to another file or directory.

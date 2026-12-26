@@ -31,6 +31,10 @@ Every doc should let a reader move **up** (more general), **down** (more detaile
 ## Syntax rules
 
 - **Body links are relative to the current file** (standard Markdown), so they work on GitHub, in editors and for agents reading raw files.
+  On GitHub they work only between files of the same repo.
+- A **sibling repo** is a repo cloned beside this one, in the same parent folder.
+  A doc of a sibling repo may be linked by a path above the repo root, when the project lists that repo in `[sibling_repos]` of `docspecsite.toml`.
+  From `docs/architecture/index.md`, such a link is `[refunds](../../../shop-payments/docs/behavior/refunds.md)`.
 - **Front-matter paths are relative to `docs/`** (stable regardless of where the doc sits).
 - Link to a section with `#anchor` (GitHub-style heading slugs).
 - A link whose text is a path shows the target's path from `docs/` (`[meta/lifecycle.md](../meta/lifecycle.md)`), or from the current directory when the target is in it or below it (`[orders/checkout.md](orders/checkout.md)`).
@@ -38,6 +42,7 @@ Every doc should let a reader move **up** (more general), **down** (more detaile
   An inline link from a doc directly in that directory to its `index.md` (or an anchor in it) reads `[index.md](index.md)`; the up link itself is still never written.
 - Every link must resolve.
   Broken links are errors, not warnings.
+  The exception is a link to a listed sibling repo: it is looked up only where that repo is cloned, and a miss is a warning.
 - Prefer linking to the **shallowest doc that answers the question**; let the reader go deeper themselves.
 
 ## Code links
