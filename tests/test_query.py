@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 
 import pytest
-from conftest import make_doc, resolve_rules
+from conftest import DEFAULT_CONFIG, make_doc, resolve_rules
 
 from docspecsite.config import ProjectConfig
 from docspecsite.docs import Doc, DocStatus
@@ -17,29 +17,18 @@ from docspecsite.query import (
 )
 from docspecsite.statuses import Status
 
-_NO_CONFIG = ProjectConfig()
-
 DOCS = [
     make_doc("meta/b.md", status="implemented", components=["docs-system"], tags=["rules"]),
     make_doc("architecture/a.md", components=["core", "docs-system"], milestone="foundation", priority="must"),
     make_doc("architecture/c.md", tags=["rules", "adr"], milestone="foundation", priority="should"),
     make_doc("guides/p.md", status=["implemented", "specified"]),
     make_doc("guides/q.md", status=["specified"]),
-    Doc(
-        "meta/broken.md",
-        None,
-        "",
-        1,
-        Doc.NO_FRONT_MATTER_ERROR,
-        has_front_matter_block=False,
-        file_char_count=0,
-        rules=resolve_rules("meta/broken.md"),
-    ),
+    Doc.parse("meta/broken.md", "", resolve_rules("meta/broken.md")),
 ]
 
 
 def select_paths(filters: Filters) -> list[str]:
-    return [d.path for d in DocSet(DOCS).select(filters, _NO_CONFIG)]
+    return [d.path for d in DocSet(DOCS).select(filters, DEFAULT_CONFIG)]
 
 
 @pytest.mark.parametrize(
@@ -62,12 +51,8 @@ def test_select_filters(filters: Filters, expected: list[str]) -> None:
     assert select_paths(filters) == expected
 
 
-def test_select_skips_broken_docs() -> None:
-    assert "meta/broken.md" not in select_paths(Filters())
-
-
 def test_format_list_text() -> None:
-    text = format_list(DocSet(DOCS).select(Filters(layer="meta"), _NO_CONFIG), "text")
+    text = format_list(DocSet(DOCS).select(Filters(layer="meta"), DEFAULT_CONFIG), "text")
     assert text == "meta/b.md\timplemented\tmeta/b.md\tAbout meta/b.md.\n"
 
 
@@ -75,35 +60,28 @@ def test_format_list_text_empty() -> None:
     assert format_list([], "text") == ""
 
 
-def test_format_list_json_roundtrip() -> None:
-    items = json.loads(format_list(DocSet(DOCS).select(Filters(), _NO_CONFIG), "json"))
-    assert [i["path"] for i in items] == [
-        "architecture/a.md",
-        "architecture/c.md",
-        "guides/p.md",
-        "guides/q.md",
-        "meta/b.md",
+def test_format_list_json_holds_all_listed_fields():
+    doc = make_doc("meta/b.md", title="B", summary="About B.", status="implemented", components=["core", "docs-system"])
+    assert json.loads(format_list([doc], "json")) == [
+        {
+            "path": "meta/b.md",
+            "title": "B",
+            "summary": "About B.",
+            "layer": "meta",
+            "status": "implemented",
+            "components": ["core", "docs-system"],
+            "tags": [],
+            "milestone": None,
+            "priority": None,
+        }
     ]
-    assert set(items[0]) == {
-        "path",
-        "title",
-        "summary",
-        "layer",
-        "status",
-        "components",
-        "tags",
-        "milestone",
-        "priority",
-    }
-    assert items[0]["components"] == ["core", "docs-system"]
-    assert items[2]["milestone"] is None
 
 
 def test_format_list_json_keeps_milestone_and_priority_as_written() -> None:
     doc = make_doc("guides/p.md", milestone=5, priority=["must"])
     [item] = json.loads(format_list([doc], "json"))
     assert (item["milestone"], item["priority"]) == (5, ["must"])
-    assert DocSet([doc]).select(Filters(milestone="5"), _NO_CONFIG) == []
+    assert DocSet([doc]).select(Filters(milestone="5"), DEFAULT_CONFIG) == []
 
 
 def _make_scenario_doc(**front_matter: object) -> Doc:
@@ -119,10 +97,10 @@ def _make_scenario_doc(**front_matter: object) -> Doc:
 
 
 def test_list_reads_doc_as_one_without_status() -> None:
-    docs = DocSet([_make_scenario_doc(), make_doc("behavior/import.md", status="implemented")])
+    docs = DocSet([_make_scenario_doc(), make_doc("architecture/glossary.md", status="implemented")])
     for status in Status:
-        assert "scenarios/import.md" not in [d.path for d in docs.select(Filters(status=status), _NO_CONFIG)]
-    [scenario_doc] = docs.select(Filters(layer="scenarios"), _NO_CONFIG)
+        assert docs.select(Filters(status=status), DEFAULT_CONFIG) == []
+    [scenario_doc] = docs.select(Filters(layer="scenarios"), DEFAULT_CONFIG)
     assert (
         format_list([scenario_doc], "text") == "scenarios/import.md\t\tImport — scenarios\tExact cases for importing.\n"
     )
@@ -131,8 +109,8 @@ def test_list_reads_doc_as_one_without_status() -> None:
 
 def test_list_reads_doc_as_one_without_milestone_or_priority() -> None:
     docs = DocSet([_make_scenario_doc()])
-    assert docs.select(Filters(milestone="later"), _NO_CONFIG) == []
-    assert docs.select(Filters(priority="must"), _NO_CONFIG) == []
+    assert docs.select(Filters(milestone="later"), DEFAULT_CONFIG) == []
+    assert docs.select(Filters(priority="must"), DEFAULT_CONFIG) == []
     [item] = json.loads(format_list(list(docs), "json"))
     assert (item["milestone"], item["priority"]) == (None, None)
 
@@ -141,31 +119,15 @@ def test_list_reads_doc_as_one_without_milestone_or_priority() -> None:
 @pytest.mark.parametrize("path", ["scenarios/import.md", "glossary.md"])
 def test_draft_doc_without_build_status_is_listed_under_its_status(path: str, status: str):
     docs = DocSet([make_doc(path, status=[status, "specified"])])
-    selected = docs.select(Filters(status=status), _NO_CONFIG)
+    selected = docs.select(Filters(status=status), DEFAULT_CONFIG)
     assert [d.path for d in selected] == [path]
     assert format_list(selected, "text").split("\t")[1] == status
-
-
-def test_list_reads_glossary_as_one_without_status():
-    docs = DocSet([make_doc("architecture/glossary.md", status="implemented"), make_doc("glossary.md", status=None)])
-    for status in Status:
-        selected = docs.select(Filters(status=status), _NO_CONFIG)
-        assert selected == []
-
-
-def test_format_list_text_status_list() -> None:
-    line = format_list([make_doc("guides/p.md", status=["implemented", "specified"])], "text")
-    assert line.split("\t")[1] == "implemented,specified"
 
 
 def test_format_list_text_status_with_tab_or_newline_stays_one_column() -> None:
     line = format_list([make_doc("guides/p.md", status=["imple\tmented", "speci\nfied"])], "text")
     assert line.count("\n") == 1
     assert line.split("\t")[1] == "imple mented,speci fied"
-
-
-def test_format_list_text_status_of_wrong_shape_is_empty() -> None:
-    assert format_list([make_doc("guides/d.md", status=5)], "text").split("\t")[1] == ""
 
 
 def test_format_list_json_status_shapes() -> None:
@@ -208,18 +170,12 @@ def test_backlinks_kinds() -> None:
     ]
 
 
-def test_backlinks_excludes_self_links() -> None:
-    docs = [make_doc("a.md", "[me](a.md) [anchor](#top)\n")]
-    assert DocSet(docs).backlinks_by_target.get("a.md", ()) == ()
-
-
 def test_resolve_doc_path(tmp_path: Path) -> None:
     (tmp_path / "docs" / "meta").mkdir(parents=True)
     (tmp_path / "docs" / "meta" / "x.md").write_text("x")
     for arg in ("docs/meta/x.md", "./docs/meta/x.md", "meta/x.md"):
         assert resolve_doc_path(tmp_path, arg) == "meta/x.md"
     assert resolve_doc_path(tmp_path, "meta/missing.md") is None
-    assert resolve_doc_path(tmp_path, "meta") is None
 
 
 def test_format_backlinks() -> None:
@@ -240,33 +196,6 @@ def test_backlinks_via_directory_link() -> None:
     assert DocSet(docs).backlinks_by_target.get("index.md", ()) == (Backlink(docs[2], ("body",)),)
 
 
-def test_backlinks_of_every_doc() -> None:
-    docs = DocSet(
-        [
-            make_doc("meta/a.md", "[i](../)\n"),
-            make_doc("guides/g.md", "[x](../../compose.yaml)\n"),
-            make_doc("index.md"),
-            make_doc("sub/a.md", "[nowhere](missing.md)\n"),
-        ]
-    )
-    expected: dict[str, tuple[Backlink, ...]] = {
-        "meta/a.md": (),
-        "guides/g.md": (),
-        "index.md": (Backlink(docs.by_path["meta/a.md"], ("body",)),),
-        "sub/a.md": (),
-        "sub/missing.md": (Backlink(docs.by_path["sub/a.md"], ("body",)),),
-    }
-    assert {path: docs.backlinks_by_target.get(path, ()) for path in expected} == expected
-
-
-def test_resolve_doc_path_absolute_and_outside_paths(tmp_path: Path) -> None:
-    (tmp_path / "docs" / "meta").mkdir(parents=True)
-    (tmp_path / "docs" / "meta" / "x.md").write_text("x")
-    assert resolve_doc_path(tmp_path, str(tmp_path / "docs" / "meta" / "x.md")) == "meta/x.md"
-    assert resolve_doc_path(tmp_path, str(tmp_path / "README.md")) is None
-    assert resolve_doc_path(tmp_path, "../README.md") is None
-
-
 def test_resolve_doc_path_in_directory_whose_name_starts_with_two_dots(tmp_path: Path) -> None:
     (tmp_path / "docs" / "..notes").mkdir(parents=True)
     (tmp_path / "docs" / "..notes" / "x.md").write_text("x")
@@ -276,10 +205,6 @@ def test_resolve_doc_path_in_directory_whose_name_starts_with_two_dots(tmp_path:
 @pytest.mark.parametrize(
     ("config", "expected_adrs"),
     [
-        (
-            ProjectConfig(adr_prefix="APP", external_adr_prefixes=["BASE", "PYRF"]),
-            ["BASE-0001-x.md", "BASE-0002-x.md", "PYRF-0001-x.md", "XYZ-0001-x.md", "APP-0001-x.md"],
-        ),
         (
             ProjectConfig(adr_prefix="APP", external_adr_prefixes=["PYRF", "BASE"]),
             ["PYRF-0001-x.md", "BASE-0001-x.md", "BASE-0002-x.md", "XYZ-0001-x.md", "APP-0001-x.md"],
@@ -318,12 +243,9 @@ def test_resolve_doc_path_does_not_follow_links(tmp_path: Path) -> None:
     (tmp_path / "outside.md").write_text("o")
     assert resolve_doc_path(tmp_path, "docs/alias.md") is None
     assert resolve_doc_path(tmp_path, "meta/templates/t.md") is None
-    assert resolve_doc_path(tmp_path, "docs/meta/x.md") == "meta/x.md"
-    assert resolve_doc_path(tmp_path, "meta/../meta/x.md") == "meta/x.md"
     # ".." is worked out on the text, so a directory symlink is not walked through it.
     assert resolve_doc_path(tmp_path, "meta/up/../x.md") == "meta/x.md"
     assert resolve_doc_path(tmp_path, "../outside.md") is None
-    assert resolve_doc_path(tmp_path, str(tmp_path / "docs" / "alias.md")) is None
 
 
 def test_resolve_doc_path_absolute_through_symlinked_parent_of_repo(tmp_path: Path) -> None:

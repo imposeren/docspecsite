@@ -170,7 +170,7 @@ class History:
         """Return whether the contents of a version are valid UTF-8, so that the ``read_text`` method can return them.
 
         Args:
-            version: Version whose blob is looked up among the ones that failed to decode.
+            version: Version of a doc in this history.
         """
         return version.blob_sha not in self.decode_errors_by_sha
 
@@ -178,7 +178,7 @@ class History:
         """Return the contents of a version.
 
         Args:
-            version: Version whose blob's decoded text is returned.
+            version: Version of a doc in this history.
 
         Raises:
             NotUtf8Error: The contents are not valid UTF-8.

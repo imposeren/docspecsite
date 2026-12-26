@@ -51,13 +51,10 @@ Docs: behavior/status-notes.md#requirements
 def is_valid_status(status: DocStatus) -> bool:
     """Return whether a status is one allowed value, or a list of two or more distinct values that may be combined.
 
-    The allowed values are the status's :attr:`~docspecsite.docs.DocStatus.allowed_values`, those that may be combined
-    its :attr:`~docspecsite.docs.DocStatus.allowed_list_values`.
-
     Docs: behavior/status-notes.md#requirements
 
     Args:
-        status: Status of a doc to validate.
+        status: Status of a doc to validate. It knows which values the doc allows.
     """
     values = status.values
     if status.is_single:
@@ -195,8 +192,8 @@ class FrontMatterValidator(DocCheck):
     def _make_field_model(self, field_definitions: Mapping[str, FieldDefinition]) -> _FieldModel:
         """Return the model of a set of declared fields, built once per distinct set in a run and then reused.
 
-        Each field is optional and named by its alias, so any field name works. A text field takes text, one of its
-        ``values`` when it has them, and a date field what the calendar-date test of ADR dates accepts.
+        A text field takes text, one of its ``values`` when it has them. A date field takes what the calendar-date test
+        of ADR dates accepts.
 
         Args:
             field_definitions: The declared fields, by name.

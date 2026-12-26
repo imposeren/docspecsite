@@ -51,13 +51,8 @@ class Filters:
     def matches(self, doc: Doc) -> bool:
         """Return whether a doc matches every filter that is set.
 
-        :attr:`component` and :attr:`tag` match when the value is among the doc's components or tags. Any other
-        filter matches the field's value as :func:`read_list_field` reads it, or one of its items when that is a list,
-        so :attr:`status` matches any of the doc's status values.
-
         Args:
-            doc: Doc to check; ``components`` and ``tags`` must be lists to match a membership filter. A doc whose
-                front matter did not load matches no filters, even when none is set.
+            doc: Doc to check. One whose front matter did not load matches no filters, even when none is set.
         """
         if doc.front_matter is None:
             return False
@@ -109,14 +104,13 @@ def format_text_field(value: object) -> str:
 
 
 def format_list(docs: list[Doc], fmt: Format) -> str:
-    """Format docs as a listing, one entry per doc in the given order.
+    """Return docs as a listing, one entry per doc in the given order.
 
-    The result is tab-separated lines, or a JSON list with the ``json`` format. A path that is not valid UTF-8
-    shows each invalid byte as ``\\x`` and two hex digits.
+    A path that is not valid UTF-8 shows each invalid byte as ``\\x`` and two hex digits.
 
     Args:
-        docs: Docs to print in the given order, one line or JSON item each.
-        fmt: ``json`` for a JSON list with the listed fields, else tab-separated path, status, title and summary.
+        docs: Docs to list.
+        fmt: ``json`` for a JSON list, else one line per doc: tab-separated path, status, title and summary.
     """
     if fmt == "json":
         items = [{"path": show_name_bytes(d.path), **{k: read_list_field(d, k) for k in LIST_FIELDS}} for d in docs]
@@ -180,14 +174,13 @@ def resolve_doc_path(root: Path, path: str) -> str | None:
 
 
 def format_backlinks(links: Sequence[Backlink], fmt: Format) -> str:
-    """Format backlinks as a listing, one entry per backlink in the given order.
+    """Return backlinks as a listing, one entry per backlink in the given order.
 
-    The result is tab-separated lines, or a JSON list with the ``json`` format. A source path that is not valid UTF-8
-    shows each invalid byte as ``\\x`` and two hex digits.
+    A source path that is not valid UTF-8 shows each invalid byte as ``\\x`` and two hex digits.
 
     Args:
-        links: Backlinks to print in the given order.
-        fmt: ``json`` for a JSON list, else tab-separated source, kinds and title.
+        links: Backlinks to list.
+        fmt: ``json`` for a JSON list, else one line per backlink: tab-separated source, kinds and title.
     """
     if fmt == "json":
         items = [{"source": show_name_bytes(b.doc.path), "title": b.title, "kinds": list(b.kinds)} for b in links]

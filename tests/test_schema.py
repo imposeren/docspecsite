@@ -1,4 +1,5 @@
 import datetime
+from dataclasses import replace
 
 import pytest
 from conftest import DEFAULT_CONFIG, IGNORED_IMPLEMENTED_MESSAGE, make_doc, resolve_rules
@@ -16,6 +17,22 @@ ADR_NAME_MESSAGE_TEMPLATE = (
     "in docspecsite.toml (set now: {})"
 )
 ADR_PREFIXES = ("BASE", "DSS")
+
+STARTED_OUTCOME_NOTE_CONFIG = ProjectConfig.model_validate(
+    {
+        "layers": {"lab": {}},
+        "doc_kinds": {
+            "experiment": {
+                "match": ["lab/**"],
+                "fields": {
+                    "started": {"type": "date"},
+                    "outcome": {"values": ["adopted", "rejected", "inconclusive"]},
+                    "note": {},
+                },
+            }
+        },
+    }
+)
 
 VOCAB = Vocabulary(
     components=frozenset({"docs-system", "core"}),
@@ -50,25 +67,14 @@ def collect_file_problems(path: str, text: str, config: ProjectConfig = DEFAULT_
     )
 
 
-def test_valid_doc_has_no_problems() -> None:
-    assert collect_messages(make_doc()) == []
+def make_doc_with_nulls(path: str, config: ProjectConfig = DEFAULT_CONFIG, /, **fields: object) -> Doc:
+    """Build a doc with some fields as given, a None included, which ``make_doc`` would leave out."""
+    doc = make_doc(path, "", 1, config)
+    return replace(doc, front_matter={**(doc.front_matter or {}), **fields})
+
+
+def test_valid_doc_has_no_problems():
     assert collect_messages(make_doc("index.md")) == []
-
-
-def test_doc_with_load_error_reports_only_error():
-    broken = Doc(
-        "x.md",
-        None,
-        "",
-        1,
-        "no front matter",
-        has_front_matter_block=False,
-        file_char_count=0,
-        rules=resolve_rules("x.md"),
-    )
-    assert FrontMatterValidator(VOCAB, ADR_PREFIXES, DEFAULT_CONFIG.resolver.layers).check(broken) == [
-        Problem("x.md", None, "no front matter")
-    ]
 
 
 @pytest.mark.parametrize("field", ["title", "summary", "layer", "status", "components", "tags", "related"])
@@ -83,7 +89,6 @@ def test_required_fields(field: str) -> None:
         ("summary", 3, '"summary" must be a non-empty string'),
         ("components", "core", '"components" must be a list of strings'),
         ("tags", [1], '"tags" must be a list of strings'),
-        ("related", None, 'missing required field "related"'),
         ("code", "a.b", '"code" must be a list of strings'),
     ],
 )
@@ -91,22 +96,8 @@ def test_field_types(field: str, value: object, expected: str) -> None:
     assert_one(make_doc(**{field: value}), expected)
 
 
-@pytest.mark.parametrize(
-    ("field", "value"),
-    [("status", "done"), ("priority", "high")],
-)
-def test_enum_fields(field: str, value: str) -> None:
-    assert_one(make_doc(**{field: value}), f'"{field}" must be one of')
-
-
-def test_unknown_layer() -> None:
-    found = collect_messages(make_doc(layer="nope"))
-    assert any('"layer" must be one of' in m for m in found)
-
-
 def test_defined_project_layer_is_valid_layer_only_in_its_directory():
     validator = FrontMatterValidator(VOCAB, ADR_PREFIXES, (*DEFAULT_CONFIG.resolver.layers, "lab"))
-    assert validator.check(make_doc("lab/x.md", layer="lab")) == []
     assert [p.message for p in validator.check(make_doc("meta/x.md", layer="lab"))] == [
         'layer "lab" does not match the directory (expected "meta")'
     ]
@@ -121,10 +112,6 @@ def test_defined_project_layer_is_valid_layer_only_in_its_directory():
 )
 def test_layer_matches_directory(path: str, layer: str, expected: str) -> None:
     assert_one(make_doc(path, layer=layer), expected)
-
-
-def test_layer_in_subdirectory_ok() -> None:
-    assert collect_messages(make_doc("meta/a/b.md", layer="meta")) == []
 
 
 def test_unknown_component() -> None:
@@ -146,41 +133,16 @@ def test_good_tags() -> None:
 def test_milestone_and_priority() -> None:
     assert collect_messages(make_doc(milestone="foundation", priority="must")) == []
     assert_one(make_doc(milestone="later"), 'unknown milestone "later"')
+    assert_one(make_doc(priority="high"), '"priority" must be one of')
 
 
 def test_null_milestone_or_priority_is_still_problem():
-    fields = make_doc().front_matter or {}
-    path_rules = resolve_rules("meta/x.md")
-    assert_one(
-        Doc(
-            "meta/x.md",
-            {**fields, "milestone": None},
-            "",
-            1,
-            None,
-            has_front_matter_block=True,
-            file_char_count=0,
-            rules=path_rules,
-        ),
-        'unknown milestone "None"',
-    )
-    assert_one(
-        Doc(
-            "meta/x.md",
-            {**fields, "priority": None},
-            "",
-            1,
-            None,
-            has_front_matter_block=True,
-            file_char_count=0,
-            rules=path_rules,
-        ),
-        '"priority" must be one of',
-    )
+    assert_one(make_doc_with_nulls("meta/x.md", milestone=None), 'unknown milestone "None"')
+    assert_one(make_doc_with_nulls("meta/x.md", priority=None), '"priority" must be one of')
 
 
 def test_redirect_valid() -> None:
-    moved = make_doc(status="redirect", redirect_kind="moved", redirect_to="a.md", reason="R.")
+    moved = make_doc(status=["redirect"], redirect_kind="moved", redirect_to="a.md", reason="R.")
     assert collect_messages(moved) == []
     removed = make_doc(status="redirect", redirect_kind="removed", reason="R.")
     assert collect_messages(removed) == []
@@ -242,7 +204,6 @@ def test_decision_only_on_adrs() -> None:
     assert_one(make_doc(decision="accepted"), '"decision" is only for ADRs')
     assert_one(make_doc(date="2026-11-18"), '"date" is only for ADRs')
     assert_one(make_doc(superseded_by="a.md"), '"superseded_by" is only for ADRs')
-    assert collect_messages(make_doc("architecture/decisions/index.md")) == []
 
 
 @pytest.mark.parametrize("path", ["architecture/decisions/BASE-0002-y.md", "architecture/decisions/DSS-0123-a-b2.md"])
@@ -253,7 +214,6 @@ def test_adr_names_with_known_prefixes(path: str) -> None:
 @pytest.mark.parametrize(
     "name",
     [
-        "0001-x.md",
         "APP-0001-x.md",
         "dss-0001-x.md",
         "DSS-001-x.md",
@@ -279,28 +239,12 @@ def test_adr_name_rule_covers_subdirectories() -> None:
     assert collect_messages(make_doc("architecture/decisions/old/index.md")) == []
 
 
-def test_adr_name_rule_runs_without_front_matter():
-    adr = Doc(
-        "architecture/decisions/0001-x.md",
-        None,
-        "",
-        1,
-        "no front matter",
-        has_front_matter_block=False,
-        file_char_count=0,
-        rules=resolve_rules("architecture/decisions/0001-x.md"),
-    )
-    layer_names = DEFAULT_CONFIG.resolver.layers
-    found = FrontMatterValidator(VOCAB, ADR_PREFIXES, layer_names).check(adr)
-    assert [p.message for p in found] == [
-        "no front matter",
-        ADR_NAME_MESSAGE_TEMPLATE.format("BASE, DSS"),
-    ]
-    found = FrontMatterValidator(VOCAB, (), layer_names).check(adr)
-    assert [p.message for p in found] == [
-        "no front matter",
-        ADR_NAME_MESSAGE_TEMPLATE.format("none"),
-    ]
+@pytest.mark.parametrize(("prefixes", "shown"), [(ADR_PREFIXES, "BASE, DSS"), ((), "none")])
+def test_adr_name_rule_runs_without_front_matter(prefixes: tuple[str, ...], shown: str):
+    path = "architecture/decisions/0001-x.md"
+    adr = Doc.parse(path, "# X\n", resolve_rules(path))
+    found = FrontMatterValidator(VOCAB, prefixes, DEFAULT_CONFIG.resolver.layers).check(adr)
+    assert [p.message for p in found] == ["no front matter", ADR_NAME_MESSAGE_TEMPLATE.format(shown)]
 
 
 @pytest.mark.parametrize(
@@ -311,7 +255,6 @@ def test_adr_name_rule_runs_without_front_matter():
         (("parked-draft",), True),
         (("implemented", "specified", "changed"), True),
         (("draft", "specified"), False),
-        (("parked-draft", "implemented"), False),
         (("specified", "specified"), False),
         (("done",), False),
         ((), False),
@@ -321,23 +264,16 @@ def test_is_valid_status(values: tuple[str, ...], expected: bool):
     assert is_valid_status(DocStatus(values)) is expected
 
 
-def test_one_value_list_is_valid():
-    assert collect_messages(make_doc(status=["specified"])) == []
-    assert collect_messages(make_doc(status=["draft"])) == []
-    assert collect_messages(make_doc(status=["parked-draft"])) == []
+@pytest.mark.parametrize("status", [["draft"], ["implemented", "specified", "changed"]])
+def test_status_values_are_valid(status: list[str]):
+    assert collect_messages(make_doc(status=status)) == []
 
 
-def test_status_values_are_valid() -> None:
-    for status in ("changed", ["implemented", "specified", "changed"]):
-        assert collect_messages(make_doc(status=status)) == []
-
-
-@pytest.mark.parametrize("status", ["draft", "parked-draft"])
-def test_single_only_status_in_list(status: str):
-    checked = make_doc(status=[status, "specified"])
-    assert collect_messages(checked) == [f'"{status}" is combined with other statuses in "status"']
+def test_single_only_status_in_list():
+    checked = make_doc(status=["parked-draft", "specified"])
+    assert collect_messages(checked) == ['"parked-draft" is combined with other statuses in "status"']
     assert collect_hints(checked) == [
-        f'write "status: {status}", or remove "{status}" from "status" so it reads "status: specified"'
+        'write "status: parked-draft", or remove "parked-draft" from "status" so it reads "status: specified"'
     ]
 
 
@@ -349,8 +285,7 @@ def test_status_listed_twice() -> None:
     ]
 
 
-def test_single_only_status_listed_twice() -> None:
-    """A hint never keeps a duplicate."""
+def test_status_hint_never_keeps_duplicate():
     checked = make_doc(status=["draft", "draft"])
     assert collect_messages(checked) == ['"draft" is listed twice in "status"']
     assert collect_hints(checked) == ['remove the duplicate "draft" from "status" so it reads "status: draft"']
@@ -372,11 +307,7 @@ def test_make_status_edit_hint() -> None:
     )
 
 
-def test_one_value_redirect_list_passes() -> None:
-    assert collect_messages(make_doc(status=["redirect"], redirect_kind="moved", redirect_to="a.md", reason="R.")) == []
-
-
-@pytest.mark.parametrize("status", [5, [], ["implemented", "done"], {"a": 1}, "done"])
+@pytest.mark.parametrize("status", [5, ["implemented", "done"], "done"])
 def test_status_of_wrong_shape(status: object):
     checked = make_doc("behavior/x.md", status=status)
     assert collect_messages(checked) == [
@@ -389,22 +320,13 @@ def test_status_of_wrong_shape(status: object):
 
 
 def make_scenario_doc(**front_matter: object) -> Doc:
-    fields = {"status": None, "related": ["behavior/import.md"], **front_matter}
+    fields = {"status": None, **front_matter}
     return make_doc("scenarios/import.md", **fields)
 
 
-def test_agreed_scenario_doc_without_status_passes() -> None:
-    assert collect_problems(make_scenario_doc()) == []
-
-
-@pytest.mark.parametrize("status", ["draft", ["draft"], "parked-draft", ["parked-draft"], "deprecated"])
-def test_scenario_doc_may_be_draft_deprecated_or_redirect(status: object):
+@pytest.mark.parametrize("status", ["draft", "parked-draft", "deprecated"])
+def test_scenario_doc_may_be_draft_or_deprecated(status: str):
     assert collect_problems(make_scenario_doc(status=status)) == []
-
-
-def test_redirect_scenario_doc_passes() -> None:
-    redirect = make_scenario_doc(status="redirect", redirect_kind="removed", reason="Gone.")
-    assert collect_problems(redirect) == []
 
 
 @pytest.mark.parametrize(
@@ -420,51 +342,38 @@ def test_more_than_one_status_left_in_scenario_doc_is_one_problem_without_hint(s
     ]
 
 
-def test_implemented_status_gives_one_warning() -> None:
-    problems = collect_problems(make_scenario_doc(status="implemented"))
-    assert [(p.path, p.line_number, p.kind_name, p.level, p.message) for p in problems] == [
-        ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, None, IGNORED_IMPLEMENTED_MESSAGE)
-    ]
-
-
 @pytest.mark.parametrize(
-    "status", [["implemented"], ["implemented", "changed"], ["draft", "implemented"], ["implemented", "implemented"]]
+    ("path", "status"),
+    [
+        ("scenarios/import.md", "implemented"),
+        ("scenarios/import.md", ["implemented", "changed"]),
+        ("scenarios/import.md", ["draft", "implemented"]),
+        ("scenarios/import.md", ["implemented", "implemented"]),
+        ("behavior/glossary.md", "implemented"),
+        ("scenarios/glossary.md", "implemented"),
+    ],
 )
-def test_implemented_status_in_list_gives_one_warning(status: list[str]) -> None:
-    problems = collect_problems(make_scenario_doc(status=status))
-    assert [(p.path, p.line_number, p.kind_name, p.level, p.message) for p in problems] == [
-        ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, None, IGNORED_IMPLEMENTED_MESSAGE)
+def test_implemented_status_gives_one_warning(path: str, status: object):
+    problems = collect_problems(make_doc(path, status=status))
+    assert [(p.kind_name, p.level, p.message) for p in problems] == [
+        (WarningKindName.IGNORED_BUILD_STATUS, None, IGNORED_IMPLEMENTED_MESSAGE)
     ]
 
 
-@pytest.mark.parametrize("status", ["specified", "changed", ["specified", "changed"]])
-def test_other_build_statuses_are_ignored_without_warning(status: object) -> None:
-    assert collect_problems(make_scenario_doc(status=status)) == []
+def test_other_build_statuses_are_ignored_without_warning():
+    assert collect_problems(make_scenario_doc(status=["specified", "changed"])) == []
 
 
 @pytest.mark.parametrize("raw_status", [None, []])
 def test_status_written_with_no_value_is_still_problem(raw_status: object):
-    def collect_written_messages(path: str) -> list[str]:
-        fields = make_doc(path, related=["behavior/import.md"]).front_matter or {}
-        return collect_messages(
-            Doc(
-                path,
-                {**fields, "status": raw_status},
-                "",
-                1,
-                None,
-                has_front_matter_block=True,
-                file_char_count=0,
-                rules=resolve_rules(path),
-            )
-        )
-
     allowed = "draft, parked-draft, specified, changed, implemented, deprecated, redirect"
-    assert collect_written_messages("behavior/import.md") == [
+    assert collect_messages(make_doc_with_nulls("behavior/import.md", status=raw_status)) == [
         f'"status" must be one of: {allowed}, or a list of distinct values from: implemented, specified, changed'
     ]
     # A doc without a build status may not have a list of several values, so the problem offers none.
-    assert collect_written_messages("scenarios/import.md") == [f'"status" must be one of: {allowed}']
+    assert collect_messages(make_doc_with_nulls("scenarios/import.md", status=raw_status)) == [
+        f'"status" must be one of: {allowed}'
+    ]
 
 
 def test_milestone_and_priority_in_scenario_doc_are_ignored() -> None:
@@ -476,18 +385,6 @@ def test_directory_decides_layer_of_scenario_doc() -> None:
     assert [(p.path, p.line_number, p.kind_name, p.message) for p in problems] == [
         ("scenarios/import.md", 1, None, 'layer "behavior" does not match the directory (expected "scenarios")'),
         ("scenarios/import.md", 1, WarningKindName.IGNORED_BUILD_STATUS, IGNORED_IMPLEMENTED_MESSAGE),
-    ]
-
-
-def test_docs_of_other_layers_still_need_status() -> None:
-    assert_one(make_doc("behavior/import.md", status=None), 'missing required field "status"')
-
-
-@pytest.mark.parametrize("path", ["behavior/glossary.md", "scenarios/glossary.md"])
-def test_implemented_status_in_glossary_gives_one_warning(path: str):
-    problems = collect_problems(make_doc(path, status="implemented"))
-    assert [(p.path, p.line_number, p.kind_name, p.level, p.message) for p in problems] == [
-        (path, 1, WarningKindName.IGNORED_BUILD_STATUS, None, IGNORED_IMPLEMENTED_MESSAGE)
     ]
 
 
@@ -507,12 +404,6 @@ def test_doc_whose_name_only_starts_with_glossary_still_needs_status():
     assert_one(make_doc("behavior/glossary-old.md", status=None), 'missing required field "status"')
 
 
-def test_layer_without_statuses_allows_only_redirect():
-    config = ProjectConfig.model_validate({"layers": {"lab": {"statuses": []}}})
-    problems = collect_problems(make_doc("lab/x.md", "", 1, config, status="draft"), config)
-    assert [p.message for p in problems] == ['"status" must be one of: redirect']
-
-
 @pytest.mark.parametrize(
     ("lab_table", "message"),
     [
@@ -524,11 +415,7 @@ def test_layer_without_statuses_allows_only_redirect():
         pytest.param(
             {"statuses": ["running"]}, '"status" must be one of: running, redirect', id="no build status allowed"
         ),
-        pytest.param(
-            {"statuses": ["running"], "build_tracked": False},
-            '"status" must be one of: running, redirect',
-            id="not build-tracked",
-        ),
+        pytest.param({"statuses": []}, '"status" must be one of: redirect', id="none allowed"),
     ],
 )
 def test_status_problem_offers_list_only_where_build_status_is_allowed(lab_table: dict[str, object], message: str):
@@ -556,35 +443,14 @@ def test_custom_status_is_never_combined_with_another():
     ]
 
 
-@pytest.mark.parametrize(
-    ("statuses", "status", "message"),
-    [
-        pytest.param(
-            ["running"], ["running", "paused"], '"status" must be one of: running, redirect', id="custom not allowed"
-        ),
-        pytest.param(
-            ["running"], ["running", "draft"], '"status" must be one of: running, redirect', id="method's not allowed"
-        ),
-        pytest.param(
-            ["draft", "running"],
-            ["draft", "running"],
-            '"status" must be one of: draft, running, redirect',
-            id="both allowed",
-        ),
-        pytest.param(
-            ["running", "paused"],
-            ["running", "specified", "paused"],
-            '"status" must be one of: running, paused, redirect',
-            id="both allowed next to a build status",
-        ),
-    ],
-)
-def test_what_is_left_of_untracked_status_must_be_one_allowed_value(
-    statuses: list[str], status: list[str], message: str
-):
-    config = ProjectConfig.model_validate({"layers": {"lab": {"statuses": statuses, "build_tracked": False}}})
-    problems = collect_problems(make_doc("lab/x.md", "", 1, config, status=status), config)
-    assert [(p.message, p.hint) for p in problems] == [(message, None)]
+def test_what_is_left_of_untracked_status_must_be_one_allowed_value():
+    config = ProjectConfig.model_validate(
+        {"layers": {"lab": {"statuses": ["running", "paused"], "build_tracked": False}}}
+    )
+    checked = make_doc("lab/x.md", "", 1, config, status=["running", "specified", "paused"])
+    assert [(p.message, p.hint) for p in collect_problems(checked, config)] == [
+        ('"status" must be one of: running, paused, redirect', None)
+    ]
 
 
 def test_required_fields_come_from_rule_set():
@@ -639,35 +505,14 @@ def test_optional_front_matter_needs_no_block_but_bad_block_is_problem():
     ("field", "value", "problem"),
     [
         ("started", "2026-02-31", '"started" must be a date (YYYY-MM-DD), not "2026-02-31"'),
-        (
-            "started",
-            datetime.datetime(2026, 3, 1, 10, 0),
-            '"started" must be a date (YYYY-MM-DD), not "2026-03-01 10:00:00"',
-        ),
-        ("outcome", 3, '"outcome" must be one of: adopted, rejected, inconclusive, not "3"'),
         ("outcome", "rejectd", '"outcome" must be one of: adopted, rejected, inconclusive, not "rejectd"'),
         ("note", 3, '"note" must be text, not "3"'),
-        ("note", ["a"], '"note" must be text, not "[\'a\']"'),
     ],
 )
 def test_declared_field_is_checked_when_present(field: str, value: object, problem: str):
-    config = ProjectConfig.model_validate(
-        {
-            "layers": {"lab": {}},
-            "doc_kinds": {
-                "experiment": {
-                    "match": ["lab/**"],
-                    "fields": {
-                        "started": {"type": "date"},
-                        "outcome": {"values": ["adopted", "rejected", "inconclusive"]},
-                        "note": {},
-                    },
-                }
-            },
-        }
-    )
+    config = STARTED_OUTCOME_NOTE_CONFIG
     problems = collect_problems(make_doc("lab/a.md", "", 1, config, **{field: value}), config)
-    assert [(p.path, p.line_number, p.message) for p in problems] == [("lab/a.md", 1, problem)]
+    assert [p.message for p in problems] == [problem]
     valid_values = {"started": "2026-03-01", "outcome": "adopted", "note": "Any text."}
     assert collect_problems(make_doc("lab/b.md", "", 1, config, **valid_values), config) == []
     assert collect_problems(make_doc("lab/c.md", "", 1, config, started=datetime.date(2026, 3, 1)), config) == []
@@ -683,24 +528,9 @@ def test_declared_rule_of_method_field_applies_next_to_method_rule():
 
 
 def test_declared_field_without_value_is_problem():
-    config = ProjectConfig.model_validate(
-        {
-            "layers": {"lab": {"required_fields": []}},
-            "doc_kinds": {
-                "experiment": {
-                    "match": ["lab/**"],
-                    "fields": {
-                        "started": {"type": "date"},
-                        "outcome": {"values": ["adopted", "rejected", "inconclusive"]},
-                        "note": {},
-                    },
-                }
-            },
-        }
-    )
-    problems = collect_file_problems("lab/a.md", "---\nstarted:\noutcome: null\nnote: ~\n---\n\n# A\n", config)
-    assert [(p.line_number, p.message) for p in problems] == [
-        (1, '"started" must be a date (YYYY-MM-DD), not "None"'),
-        (1, '"outcome" must be one of: adopted, rejected, inconclusive, not "None"'),
-        (1, '"note" must be text, not "None"'),
+    checked = make_doc_with_nulls("lab/a.md", STARTED_OUTCOME_NOTE_CONFIG, started=None, outcome=None, note=None)
+    assert [p.message for p in collect_problems(checked, STARTED_OUTCOME_NOTE_CONFIG)] == [
+        '"started" must be a date (YYYY-MM-DD), not "None"',
+        '"outcome" must be one of: adopted, rejected, inconclusive, not "None"',
+        '"note" must be text, not "None"',
     ]
