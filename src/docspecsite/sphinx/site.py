@@ -326,7 +326,8 @@ class SphinxPageMaker:
     def make_front_matter_links(self, key: Literal["related", "redirect_to"]) -> tuple[ChromeLink, ...]:
         """Return the chrome links of a front-matter entry of the version; those that go nowhere are left out.
 
-        Each path is resolved as a body link of the version is.
+        Each path is resolved as a body link of the version is, except that a path to a listed sibling repo is left
+        out, while a body link gets the repo's web address.
 
         Args:
             key: Field holding a path or a list of paths.

@@ -2,7 +2,7 @@
 title: The check command
 summary: The `check` command — what it validates in a project's docs, what it reports, and what makes it fail.
 layer: behavior
-status: [implemented, changed, specified]
+status: [implemented, changed]
 milestone: first-release
 priority: must
 code: [docspecsite.cli, docspecsite.check.Checker.check_kind_conflicts]
@@ -37,7 +37,6 @@ The exit code says whether there were problems, or warnings at a level that the 
 ## Requirements
 
 > **Changed, not built yet.** Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
-> Every link to a sibling repo is a problem too: [DSR-57](#requirements) is not built.
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
 
@@ -136,8 +135,6 @@ Without `code_dirs` the code check adds nothing.
 The problems in `docspecsite.toml` are given with each setting in [configuration.md](../configuration.md#settings); an unknown component in `[code_components]` is reported by every `check` whose settings are valid, with or without the `code` check.
 
 ### Links to a sibling repo
-
-> **Not built yet.** Every link that leaves the repo is a problem, without a hint.
 
 A [sibling link](../glossary.md) is a link in a doc's text whose path leads exactly one level above the checked repo's folder, then into another folder there.
 In `docs/guides/setup.md`, `../../../example-core/docs/index.md#install` is a link to the sibling repo `example-core`.

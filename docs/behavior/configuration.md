@@ -2,7 +2,7 @@
 title: Configuration — docspecsite.toml
 summary: The optional `docspecsite.toml` at the root of a checked repo, with every setting of docspecsite's commands and the project's own layers and doc kinds.
 layer: behavior
-status: [implemented, changed, specified]
+status: [implemented, changed]
 milestone: first-release
 priority: must
 code: [docspecsite.config, docspecsite.settings]
@@ -33,7 +33,6 @@ Every command reads the file as it is on disk in the checked-out files, never a 
 ## Requirements
 
 > **Changed, not built yet.** There is no `[versioning]` table: where versions come from is not a setting yet.
-> There is no `[sibling_repos]` table either.
 
 This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
@@ -249,8 +248,6 @@ The problems for the `[code_reference]` section, as `check` reports them and as 
 - a `code_reference` key with a value that is not a table: the problem says that `code_reference` must be a table.
 
 ## Sibling repos
-
-> **Not built yet.**
 
 The `[sibling_repos]` table lists the [sibling repos](glossary.md) that the text of a doc may link to, each with its web address.
 It is optional, and without it no doc may link to a sibling repo.

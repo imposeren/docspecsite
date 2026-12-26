@@ -205,6 +205,18 @@ def test_source_url_without_trailing_slash(tmp_path: Path):
     assert ProjectConfig.load(tmp_path).source_url == "https://example.org/r"
 
 
+def test_sibling_repo_address_loses_trailing_slash(tmp_path: Path):
+    write_config(
+        tmp_path,
+        '[sibling_repos]\nexample-core = "https://example.org/core/"\n"example.docs" = "https://example.org/docs"\n',
+    )
+    config = ProjectConfig.load(tmp_path)
+    assert config.sibling_repos == {
+        "example-core": "https://example.org/core",
+        "example.docs": "https://example.org/docs",
+    }
+
+
 def test_check_code_components_splits_known_and_unknown():
     config = ProjectConfig(code_components={"a": ["core", "nope"], "b": ["core"], "c": ["gone", "nope"]})
     checked = config.check_code_components({"core"})
@@ -238,6 +250,11 @@ def test_sentence_end_that_is_no_regular_expression_is_invalid(tmp_path: Path):
             "[layers.Experiments]\n",
             "layers: name \"Experiments\": String should match pattern '^[a-z0-9-]+$'",
             id="a-wrong-mapping-key-is-named-up-to-the-key",
+        ),
+        pytest.param(
+            "[sibling_repos]\nexample-core = 1\n",
+            "sibling_repos.example-core: Input should be a valid string",
+            id="a-wrong-mapping-value-is-named-by-its-key",
         ),
     ],
 )

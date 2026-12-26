@@ -44,6 +44,28 @@ def find_index_problems(root: Path) -> list[str]:
     return [str(p) for p in Checker(root).check_indexes()]
 
 
+def add_link(root: Path, href: str) -> str:
+    """Add a link to the end of ``docs/roadmap.md`` and return its place as the check prints it."""
+    doc_path = root / "docs/roadmap.md"
+    text = f"{doc_path.read_text(encoding='utf-8')}\n[link]({href})\n"
+    doc_path.write_text(text, encoding="utf-8")
+    return f"docs/roadmap.md:{len(text.splitlines())}"
+
+
+def make_sibling_repo(root: Path) -> Path:
+    """Make a repo folder beside a repo root, with ``src/a.py`` and ``docs/setup.md``, and return it.
+
+    It is named after the root's folder, as the temporary folders of all tests share one parent.
+    """
+    sibling_root = root.parent / f"{root.name}-core"
+    add_files(sibling_root, {"docs/setup.md": b"# Setup\n\n## Install\n", "src/a.py": b""})
+    return sibling_root
+
+
+def write_sibling_repo_config(root: Path, repo_name: str) -> None:
+    write_config(root, f'[sibling_repos]\n{repo_name} = "https://example.org/core"\n')
+
+
 def test_fixture_tree_is_clean(docs_tree: Path) -> None:
     assert find_link_problems(docs_tree) == []
     assert find_index_problems(docs_tree) == []
@@ -894,4 +916,134 @@ def test_kind_conflict_is_reported_once_per_pair_and_option_and_check_goes_on(do
         # The kind defined later gives the value: the docs of log/ need an index.
         "docs/experiments/a/log: directory has no index.md",
         'docs/experiments/a/log/two.md:1: missing required field "summary"',
+    ]
+
+
+@pytest.mark.parametrize(
+    "href_end",
+    [
+        "/docs/setup.md",
+        "/docs/setup.md#install",
+        "/src",
+        "/src/",
+        "/docs#anything",
+        "",
+        "/",
+        "/src/a.py#L10",
+    ],
+)
+def test_link_to_target_in_listed_sibling_repo_passes(docs_tree: Path, href_end: str):
+    repo_name = make_sibling_repo(docs_tree).name
+    write_sibling_repo_config(docs_tree, repo_name)
+    add_link(docs_tree, f"../../{repo_name}{href_end}")
+    problems = Checker(docs_tree).run()
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    ("href_end", "message"),
+    [
+        ("/docs/gone.md", "not found in sibling repo {repo_name}: docs/gone.md"),
+        ("/docs/gone.md#install", "not found in sibling repo {repo_name}: docs/gone.md"),
+        ("/docs/setup.md#remove", 'no heading "#remove" in sibling repo {repo_name}: docs/setup.md'),
+    ],
+)
+def test_link_to_missing_target_in_listed_sibling_repo_warns(
+    docs_tree: Path, monkeypatch: pytest.MonkeyPatch, href_end: str, message: str
+):
+    repo_name = make_sibling_repo(docs_tree).name
+    write_sibling_repo_config(docs_tree, repo_name)
+    place = add_link(docs_tree, f"../../{repo_name}{href_end}")
+    expected_problems = [f"warning(level=1): link.sibling_target: {place}: {message.format(repo_name=repo_name)}"]
+    problems = [str(p) for p in Checker(docs_tree).run()]
+    assert problems == expected_problems
+    # The sibling repo is found from a relative root too.
+    monkeypatch.chdir(docs_tree)
+    problems_from_relative_root = [str(p) for p in Checker(Path(".")).run()]
+    assert problems_from_relative_root == expected_problems
+
+
+def test_link_to_undecodable_doc_of_sibling_repo_warns_only_with_anchor(docs_tree: Path):
+    sibling_root = make_sibling_repo(docs_tree)
+    (sibling_root / "docs/setup.md").write_bytes(b"# T\xff\n")
+    write_sibling_repo_config(docs_tree, sibling_root.name)
+    add_link(docs_tree, f"../../{sibling_root.name}/docs/setup.md")
+    problems_without_anchor = Checker(docs_tree).run()
+    assert problems_without_anchor == []
+    place = add_link(docs_tree, f"../../{sibling_root.name}/docs/setup.md#install")
+    problems_with_anchor = [str(p) for p in Checker(docs_tree).run()]
+    assert problems_with_anchor == [
+        (
+            f"warning(level=1): link.sibling_target: {place}: cannot read in sibling repo {sibling_root.name}: "
+            "docs/setup.md: not valid UTF-8 (invalid start byte at byte 3)"
+        )
+    ]
+
+
+def test_link_with_anchor_to_sibling_repo_folder_named_like_doc_passes(docs_tree: Path):
+    sibling_root = make_sibling_repo(docs_tree)
+    (sibling_root / "docs/old.md").mkdir()
+    write_sibling_repo_config(docs_tree, sibling_root.name)
+    add_link(docs_tree, f"../../{sibling_root.name}/docs/old.md#anything")
+    problems = Checker(docs_tree).run()
+    assert problems == []
+
+
+def test_link_to_listed_sibling_repo_that_is_not_cloned_passes(docs_tree: Path):
+    write_sibling_repo_config(docs_tree, "example-core")
+    add_link(docs_tree, "../../example-core/docs/gone.md")
+    problems = Checker(docs_tree).run()
+    assert problems == []
+
+
+@pytest.mark.parametrize("href_end", ["/docs/setup.md", ""])
+@pytest.mark.parametrize("is_cloned", [True, False])
+def test_link_to_unlisted_sibling_repo_is_problem_with_hint(docs_tree: Path, href_end: str, *, is_cloned: bool):
+    repo_name = make_sibling_repo(docs_tree).name if is_cloned else "example-core"
+    href = f"../../{repo_name}{href_end}"
+    place = add_link(docs_tree, href)
+    problems = [str(p) for p in Checker(docs_tree).run()]
+    assert problems == [
+        (
+            f"{place}: link points outside the repository: {href}\n"
+            f'  hint: to link to the sibling repo "{repo_name}", add it with its web address to "[sibling_repos]" in '
+            '"docspecsite.toml"'
+        )
+    ]
+
+
+@pytest.mark.parametrize("href", ["../..", "../../..", "../../../example-core/docs/setup.md"])
+def test_link_out_of_repo_that_names_no_sibling_repo_has_no_hint(docs_tree: Path, href: str):
+    write_sibling_repo_config(docs_tree, "example-core")
+    place = add_link(docs_tree, href)
+    problems = [str(p) for p in Checker(docs_tree).run()]
+    assert problems == [f"{place}: link points outside the repository: {href}"]
+
+
+def test_link_to_file_with_space_in_sibling_repo_passes(docs_tree: Path):
+    sibling_root = make_sibling_repo(docs_tree)
+    (sibling_root / "docs/my setup.md").write_text("# Setup\n", encoding="utf-8")
+    write_sibling_repo_config(docs_tree, sibling_root.name)
+    add_link(docs_tree, f"../../{sibling_root.name}/docs/my%20setup.md#setup")
+    problems = Checker(docs_tree).run()
+    assert problems == []
+
+
+def test_symlink_in_sibling_repo_is_followed_out_of_it(docs_tree: Path):
+    sibling_root = make_sibling_repo(docs_tree)
+    (sibling_root / "docs/alias.md").symlink_to(docs_tree / "docs/roadmap.md")
+    write_sibling_repo_config(docs_tree, sibling_root.name)
+    add_link(docs_tree, f"../../{sibling_root.name}/docs/alias.md")
+    problems = Checker(docs_tree).run()
+    assert problems == []
+
+
+def test_link_to_symlink_to_nothing_in_sibling_repo_warns(docs_tree: Path):
+    sibling_root = make_sibling_repo(docs_tree)
+    (sibling_root / "docs/old.md").symlink_to("gone.md")
+    write_sibling_repo_config(docs_tree, sibling_root.name)
+    place = add_link(docs_tree, f"../../{sibling_root.name}/docs/old.md#setup")
+    problems = [str(p) for p in Checker(docs_tree).run()]
+    assert problems == [
+        f"warning(level=1): link.sibling_target: {place}: not found in sibling repo {sibling_root.name}: docs/old.md"
     ]

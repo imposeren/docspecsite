@@ -1,12 +1,14 @@
 """The links of a doc and what they point at.
 
 Docs: meta/linking.md
+Docs: architecture/history.md#links-to-sibling-repos
 """
 
 import posixpath
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import cached_property
 from typing import Literal
 
 from .docs import Doc, make_string_tuple
@@ -14,9 +16,15 @@ from .problems import Problem
 
 type RefKind = Literal["body", "related", "redirect_to", "superseded_by"]
 
+# Link schemes
 SCHEME_PATTERN = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*):")
 WEB_SCHEMES = {"http", "https", "mailto"}
+
+# Message texts
 EMPTY_CODE_TARGET_MESSAGE = "empty code: target"
+OUTSIDE_REPO_MESSAGE = "link points outside the repository: {href}"
+"""The problem with a link that leaves the repository and leads to no listed sibling repo."""
+
 UNKNOWN_CODE_LINK_WARNING = "unknown code element: code:%s"
 """The build's warning about a ``code:`` link in a doc to no shown code element: a ``%``-style template of the
 target."""
@@ -66,6 +74,26 @@ class Ref:
         return self.kind == "body"
 
 
+@dataclass(frozen=True)
+class SiblingRef:
+    """Link from a doc's text to a sibling repo: a repo whose folder lies beside this repo's folder."""
+
+    repo_name: str
+    """Name of the sibling repo's folder, which the settings may not list."""
+
+    path: str
+    """Normalized POSIX path of the target relative to the sibling repo's root, empty for the repo's folder itself."""
+
+    line_number: int
+    """Line of the link in the doc file, from 1."""
+
+    anchor: str | None
+    """Heading anchor of the link, without ``#``, or None when it has none."""
+
+    href: str
+    """The link's target as written in the doc, with its ``?query`` and ``#anchor``."""
+
+
 def parse_code_target(href: str) -> str | None:
     """Return the dotted path a ``code:`` link names (empty when the link has no path), or None for any other link.
 
@@ -87,11 +115,12 @@ def is_empty_code_target(href: str) -> bool:
     return parse_code_target(href) == ""
 
 
-def parse_body_ref(doc_path: str, href: str, line_number: int) -> Ref | CodeRef | Problem | None:  # noqa: C901 - one classification of a body link by its form; the cases read as one table
+def parse_body_ref(doc_path: str, href: str, line_number: int) -> Ref | CodeRef | SiblingRef | Problem | None:  # noqa: C901 - one classification by form, read as a table
     """Classify a link found in the body of a doc.
 
-    Returns a :class:`Ref` for a local link, a :class:`CodeRef` for a ``code:`` link, a
-    :class:`~docspecsite.problems.Problem` for a malformed or unsupported link, and None for web links and bare anchors.
+    Returns a :class:`Ref` for a local link, a :class:`CodeRef` for a ``code:`` link, a :class:`SiblingRef` for a link
+    to a sibling repo, whether or not the settings list it, a :class:`~docspecsite.problems.Problem` for a malformed or
+    unsupported link, and None for web links and bare anchors.
 
     Args:
         doc_path: Path of the doc holding the link, relative to ``docs/``; relative hrefs are resolved against its
@@ -125,8 +154,11 @@ def parse_body_ref(doc_path: str, href: str, line_number: int) -> Ref | CodeRef 
             return None
         return Ref(f"docs/{doc_path}", "body", line_number, anchor)
     target = posixpath.normpath(posixpath.join("docs", posixpath.dirname(doc_path), path))
-    if target == ".." or target.startswith("../"):
-        return Problem(doc_path, line_number, f"link points outside the repository: {href}")
+    if target in ("..", "../..") or target.startswith("../../"):
+        return Problem(doc_path, line_number, OUTSIDE_REPO_MESSAGE.format(href=href))
+    if target.startswith("../"):
+        repo_name, _, sibling_path = target.removeprefix("../").partition("/")
+        return SiblingRef(repo_name, sibling_path, line_number, anchor or None, href)
     return Ref(target, "body", line_number, anchor or None)
 
 
@@ -168,7 +200,7 @@ def list_front_matter_paths(front_matter: Mapping[str, object], key: str) -> lis
 
 
 class DocLinks:
-    """The links of one doc: its local links, its links to code elements and the problems found in them."""
+    """The links of one doc: its links to files, code elements and sibling repos, and the problems found in them."""
 
     # Constants
     FRONT_MATTER_LINE_NUMBER = 1
@@ -189,15 +221,13 @@ class DocLinks:
         """
         self.doc = doc
 
-    def parse_body_links(self) -> list[Ref | CodeRef | Problem | None]:
-        """Classify each link in the body of the doc, in order.
-
-        Each link is classified as :func:`parse_body_ref` does.
-        """
-        return [
+    @cached_property
+    def body_links(self) -> tuple[Ref | CodeRef | SiblingRef | Problem | None, ...]:
+        """The links in the body of the doc, in order, each classified by :func:`parse_body_ref` on first use."""
+        return tuple(
             parse_body_ref(self.doc.path, link.target, self.doc.get_file_line_number(link.line_number))
             for link in self.doc.body_markdown.extract_links()
-        ]
+        )
 
     def build_front_matter_refs(self) -> list[Ref]:
         """Return the local links in the ``related``, ``redirect_to`` and ``superseded_by`` fields, by field.
@@ -216,19 +246,23 @@ class DocLinks:
     def collect_outgoing_refs(self) -> tuple[list[Ref], list[Problem]]:
         """Return the local links of the doc and the problems found in its links.
 
-        Body links come first, then front-matter links. Web links and ``code:`` links are not local links.
+        Body links come first, then front-matter links. Web links, ``code:`` links and links to
+        sibling repos are not local links.
         """
-        parsed_links = self.parse_body_links()
-        refs = [parsed_link for parsed_link in parsed_links if isinstance(parsed_link, Ref)]
-        problems = [parsed_link for parsed_link in parsed_links if isinstance(parsed_link, Problem)]
+        refs = [body_link for body_link in self.body_links if isinstance(body_link, Ref)]
+        problems = [body_link for body_link in self.body_links if isinstance(body_link, Problem)]
         return [*refs, *self.build_front_matter_refs()], problems
+
+    def collect_sibling_refs(self) -> list[SiblingRef]:
+        """Return the links of the doc's text to sibling repos, in order, whether or not the settings list the repos."""
+        return [body_link for body_link in self.body_links if isinstance(body_link, SiblingRef)]
 
     def collect_code_refs(self) -> list[CodeRef]:
         """Return the code elements that the doc points at.
 
         Body ``code:`` links come first, in order, then the string entries of the front-matter ``code`` list.
         """
-        code_refs = [parsed_link for parsed_link in self.parse_body_links() if isinstance(parsed_link, CodeRef)]
+        code_refs = [body_link for body_link in self.body_links if isinstance(body_link, CodeRef)]
         dotted_paths = make_string_tuple((self.doc.front_matter or {}).get("code"), strings_only=True)
         code_refs.extend(CodeRef(dotted_path, "code", self.FRONT_MATTER_LINE_NUMBER) for dotted_path in dotted_paths)
         return code_refs

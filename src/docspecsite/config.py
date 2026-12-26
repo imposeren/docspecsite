@@ -16,7 +16,7 @@ from pathlib import Path, PurePosixPath
 from types import MappingProxyType
 from typing import Annotated, ClassVar, Self, cast, override
 
-from pydantic import Field, StringConstraints, ValidationError, field_validator, model_validator
+from pydantic import AfterValidator, Field, StringConstraints, ValidationError, field_validator, model_validator
 from pydantic_settings import (
     BaseSettings,
     PydanticBaseSettingsSource,
@@ -36,6 +36,19 @@ type AdrPrefix = Annotated[str, StringConstraints(pattern=r"^[A-Z]+$")]
 
 type LayerName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9-]+$")]
 """The name of a layer, which is its directory's name: lowercase letters, digits and hyphens."""
+
+
+def _strip_trailing_slashes(url: str) -> str:
+    """Return a URL without its trailing slashes.
+
+    Args:
+        url: The URL as the settings give it.
+    """
+    return url.rstrip("/")
+
+
+type BaseUrl = Annotated[str, AfterValidator(_strip_trailing_slashes)]
+"""A URL that links are made from, without its trailing slashes, so a path can be joined to it with one ``/``."""
 
 
 class SiteRendererName(StrEnum):
@@ -196,8 +209,12 @@ class ProjectConfig(SettingsModel):
     external_adr_prefixes: list[AdrPrefix] = Field(default_factory=list)
     """Prefixes of ADRs taken from elsewhere, in the order listings show them."""
 
-    source_url: str = ""
+    source_url: BaseUrl = ""
     """Base URL of the repository host, without a trailing ``/``, empty when unset."""
+
+    sibling_repos: dict[str, BaseUrl] = Field(default_factory=dict)
+    """Web address of each repo beside this one that the text of a doc may link to, without a trailing ``/``, by the
+    name of the repo's folder (``[sibling_repos]``)."""
 
     code_dirs: list[RelativeGlob] = Field(default_factory=list)
     """Globs of the directories holding the Python packages, relative to the repository root."""
@@ -226,16 +243,6 @@ class ProjectConfig(SettingsModel):
 
     doc_kinds: dict[str, KindTable] = Field(default_factory=dict)
     """The project's doc kind definitions (``[doc_kinds.<name>]``), by kind name, in the file's order."""
-
-    @field_validator("source_url")
-    @classmethod
-    def _strip_trailing_slashes(cls, source_url: str) -> str:
-        """Return the URL without its trailing slashes, so links can be joined to it with one ``/``.
-
-        Args:
-            source_url: The URL as the settings give it.
-        """
-        return source_url.rstrip("/")
 
     @model_validator(mode="after")
     def _check_external_adr_prefixes(self) -> Self:

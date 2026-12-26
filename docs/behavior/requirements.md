@@ -62,8 +62,6 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 
 ## Checks
 
-> **Changed, not built yet.** DSR-57 is not built: [check.md](commands/check.md#links-to-a-sibling-repo).
-
 - **DSR-20**, **DSR-51**, **DSR-36** What the check validates, hints under problems, and the code check: [check.md](commands/check.md#requirements).
 - **DSR-57** Links to files of sibling repos: [check.md](commands/check.md#requirements).
 - **DSR-52**, **DSR-33** A doc's title, and how ADR files are named: [docs-format.md](docs-format.md#requirements).

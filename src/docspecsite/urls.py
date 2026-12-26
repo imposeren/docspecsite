@@ -23,7 +23,15 @@ from .config import ProjectConfig, SiteRendererName
 from .docs import DOCS_DIR, derive_doc_path, is_redirect, is_template, make_dir_index_path
 from .errors import DocspecsiteWarning
 from .history import History, Version
-from .links import UNKNOWN_CODE_LINK_WARNING, CodeRef, FrontMatterPath, Ref, parse_body_ref
+from .links import (
+    OUTSIDE_REPO_MESSAGE,
+    UNKNOWN_CODE_LINK_WARNING,
+    CodeRef,
+    FrontMatterPath,
+    Ref,
+    SiblingRef,
+    parse_body_ref,
+)
 from .markdown import Marker
 from .problems import Problem
 from .rules import CODE_LINKS_OPTION, RuleSet
@@ -113,7 +121,10 @@ class FileTarget:
 
 @dataclass(frozen=True)
 class UrlTarget:
-    """A link's target every renderer uses as it is: a web link, a bare anchor, or a page on the repository host."""
+    """A link's target every renderer uses as it is.
+
+    It is a web link, a bare anchor, a page on the repository host, or a file at a sibling repo's web address.
+    """
 
     url: str
     """The URL, absolute or as written in the doc."""
@@ -424,7 +435,8 @@ class Resolver:
                 code part is not built: ``code:`` links are then code-styled plain text, without a warning.
             config: Settings whose ``source_url`` is the base URL of the repository on its host, to which
                 ``tree/<commit>/...`` or ``blob/<commit>/...`` is appended for links to repo files outside the site;
-                without it such links are plain text.
+                without it such links are plain text. Its ``sibling_repos`` give the web addresses for links to
+                sibling repos.
             front_matter_of: Gives the front matter of a link's target version, to mark links to redirect docs; None
                 when it did not load.
             doc_pages: Tells which docs have their pages built and which have only a latest page, and where a link
@@ -560,6 +572,31 @@ class PageLinks:
             href: Link target as written in the version's body (as
                 :meth:`~docspecsite.markdown.MarkdownText.extract_links` returns it).
         """
+        return self._resolve_href(href, may_lead_to_sibling=True)
+
+    def resolve_front_matter_path(self, front_matter_path: FrontMatterPath) -> ResolvedLink:
+        """Return the target and markers of a path in the version's front matter, as for a body link to it.
+
+        So the target version and the markers match a body link's, and an old version's entry goes to the version
+        current then. Unlike a body link, a path to a sibling repo has no target, whether or not the repo is listed.
+
+        Args:
+            front_matter_path: A path in ``related`` or ``redirect_to``.
+        """
+        doc_dir = posixpath.dirname(self.version.path) or "."
+        return self._resolve_href(
+            posixpath.relpath(front_matter_path.path, doc_dir) + front_matter_path.anchor_suffix,
+            may_lead_to_sibling=False,
+        )
+
+    def _resolve_href(self, href: str, *, may_lead_to_sibling: bool) -> ResolvedLink:
+        """Return the target and markers of a link, as :meth:`resolve_link` says.
+
+        Args:
+            href: Link target relative to the version's doc.
+            may_lead_to_sibling: Whether a link to a listed sibling repo goes to the repo's web address. When false,
+                it is a link that points outside the repository.
+        """
         if self.WEB_API_SCHEME_PATTERN.match(href):
             return ResolvedLink(None)
         ref = parse_body_ref(self.version.path, href, 0)
@@ -568,21 +605,32 @@ class PageLinks:
         if isinstance(ref, Problem):
             self.resolver.warn(self.version, "%s", ref.message)
             return ResolvedLink(None)
+        if isinstance(ref, SiblingRef):
+            address = self.resolver.config.sibling_repos.get(ref.repo_name) if may_lead_to_sibling else None
+            return self._resolve_sibling_link(ref, address)
         if isinstance(ref, CodeRef):
             return self.resolve_code_link(ref)
         return self.resolve_path_link(ref, href)
 
-    def resolve_front_matter_path(self, front_matter_path: FrontMatterPath) -> ResolvedLink:
-        """Return the target and markers of a path in the version's front matter, as for a body link to it.
+    def _resolve_sibling_link(self, ref: SiblingRef, address: str | None) -> ResolvedLink:
+        """Resolve a link to a sibling repo by the repo's web address, without reading that repo.
 
-        So the target version and the markers match a body link's, and an old version's entry goes to the version
-        current then.
+        It goes to the address, followed by the path in the repo and the link's ``?query`` and ``#anchor``, with no
+        marker. A link without an address is plain text, with a warning if the version is the latest.
+
+        Docs: architecture/history.md#links-to-sibling-repos
 
         Args:
-            front_matter_path: A path in ``related`` or ``redirect_to``.
+            ref: Parsed link to a sibling repo.
+            address: Web address of the repo in today's ``sibling_repos`` setting, or None when the link may not lead
+                there: the repo is not listed, or the link is a front-matter path.
         """
-        doc_dir = posixpath.dirname(self.version.path) or "."
-        return self.resolve_link(posixpath.relpath(front_matter_path.path, doc_dir) + front_matter_path.anchor_suffix)
+        if address is None:
+            self.resolver.warn(self.version, "%s", OUTSIDE_REPO_MESSAGE.format(href=ref.href))
+            return ResolvedLink(None)
+        url = f"{address}/{ref.path}" if ref.path else address
+        _, suffix = split_suffix(ref.href)
+        return ResolvedLink(UrlTarget(url + suffix))
 
     def resolve_code_link(self, ref: CodeRef) -> ResolvedLink:
         """Resolve a ``code:`` link to its code element, or to plain text with a marker if unknown.

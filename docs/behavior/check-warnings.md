@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail_on` threshold decide whether a warning fails the check.
 layer: behavior
-status: [implemented, changed, specified]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -64,8 +64,6 @@ The command line comes first so that continuous integration (CI) can be stricter
 So `--fail-on 0` lets a run pass with warnings even when the settings file sets a threshold.
 
 ## The warning kinds
-
-> **Changed, not built yet.** There is no kind `link.sibling_target`.
 
 A kind's name has two parts joined by `.`: an area, such as `text`, and a name within it.
 The area only groups the names: no setting or behavior belongs to an area.
@@ -237,8 +235,6 @@ With the code check ([check.md](commands/check.md#what-the-check-reports)), a ro
 What its message tells is in [check.md](commands/check.md#what-the-check-reports).
 
 ## `link.sibling_target`
-
-> **Not built yet.**
 
 A link to a listed sibling repo that is cloned gets this warning, on the line of the link, when its target is not found there ([check.md](commands/check.md#links-to-a-sibling-repo)).
 The message names the sibling repo and the path in it that is not found, or, when the file is there but the heading is not, the anchor, the sibling repo and the file.

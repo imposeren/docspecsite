@@ -31,7 +31,7 @@ from .docs import (
     make_dir_index_path,
 )
 from .docset import DocSet
-from .links import DocLinks, Ref
+from .links import OUTSIDE_REPO_MESSAGE, DocLinks, Ref, SiblingRef
 from .markdown import MarkdownText, SectionNote
 from .problems import DocCheck, Problem
 from .rules import (
@@ -75,16 +75,29 @@ class LinkCheck(DocCheck):
     """The check that a doc's links resolve, with the heading anchors of the link targets read once per run.
 
     Docs: behavior/commands/check.md#what-the-check-reports
+    Docs: behavior/commands/check.md#links-to-a-sibling-repo
     """
 
     # Problem texts
-    MISSING_HEADING_MESSAGE = 'no heading "#{anchor}" in {target}'
+    MISSING_HEADING_MESSAGE: str = 'no heading "#{anchor}" in {target}'
 
-    MISSING_MESSAGE = "broken link: {target} does not exist"
+    MISSING_MESSAGE: str = "broken link: {target} does not exist"
 
-    NOT_A_DOC_MESSAGE = '"{kind}" must be a doc (path relative to docs/): {target}'
+    NOT_A_DOC_MESSAGE: str = '"{kind}" must be a doc (path relative to docs/): {target}'
 
-    UNREADABLE_HEADINGS_MESSAGE = 'cannot check heading "#{anchor}": {target}: {error}'
+    UNLISTED_SIBLING_HINT: str = (
+        'to link to the sibling repo "{repo_name}", add it with its web address to "[sibling_repos]" in '
+        '"docspecsite.toml"'
+    )
+
+    UNREADABLE_HEADINGS_MESSAGE: str = 'cannot check heading "#{anchor}": {target}: {error}'
+
+    # Warning texts of links to sibling repos
+    MISSING_SIBLING_HEADING_MESSAGE: str = 'no heading "#{anchor}" in sibling repo {repo_name}: {path}'
+
+    MISSING_SIBLING_TARGET_MESSAGE: str = "not found in sibling repo {repo_name}: {path}"
+
+    UNREADABLE_SIBLING_HEADINGS_MESSAGE: str = "cannot read in sibling repo {repo_name}: {path}: {error}"
 
     # State
     heading_anchors_by_target: dict[str, set[str]]
@@ -94,13 +107,19 @@ class LinkCheck(DocCheck):
     root: Path
     """See :meth:`__init__`."""
 
-    def __init__(self, root: Path) -> None:
+    sibling_repos: Mapping[str, str]
+    """See :meth:`__init__`."""
+
+    def __init__(self, root: Path, sibling_repos: Mapping[str, str]) -> None:
         """Prepare the check of the links of a repository's docs.
 
         Args:
-            root: Repository root under which link targets are looked up as files.
+            root: Repository root under which link targets are looked up as files. The sibling repos lie beside it.
+            sibling_repos: The ``[sibling_repos]`` setting, by the names of the repos' folders: the repos that the
+                text of a doc may link to.
         """
         self.root = root
+        self.sibling_repos = sibling_repos
         self.heading_anchors_by_target = {}
 
     def check(self, doc: Doc) -> list[Problem]:
@@ -109,16 +128,74 @@ class LinkCheck(DocCheck):
         Body and front-matter links count; a missing target or heading anchor is a problem. Link targets are looked
         up as files under :attr:`root`, and anchors among the headings of the target docs, read through
         :meth:`read_heading_anchors`. A body link to a directory under ``docs/`` is a link to its ``index.md``.
+        A body link to a sibling repo is checked by :meth:`find_sibling_problem`.
 
         Args:
             doc: Working-tree doc whose links are checked.
         """
-        refs, problems = DocLinks(doc).collect_outgoing_refs()
+        doc_links = DocLinks(doc)
+        refs, problems = doc_links.collect_outgoing_refs()
         for ref in refs:
             message = self.describe_problem(ref)
             if message is not None:
                 problems.append(Problem(doc.path, ref.line_number, message))
+        for sibling_ref in doc_links.collect_sibling_refs():
+            sibling_problem = self.find_sibling_problem(doc.path, sibling_ref)
+            if sibling_problem is not None:
+                problems.append(sibling_problem)
         return problems
+
+    def find_sibling_problem(self, doc_path: str, ref: SiblingRef) -> Problem | None:
+        """Return what is wrong with a link to a sibling repo, or None when nothing is.
+
+        A link to a repo that the settings do not list is a problem. In a listed repo, a missing target, a missing
+        heading or a file whose headings cannot be read is a warning.
+
+        Args:
+            doc_path: Path of the doc holding the link, relative to ``docs/``.
+            ref: Link of the doc's text to a sibling repo.
+        """
+        if ref.repo_name not in self.sibling_repos:
+            return Problem(
+                doc_path,
+                ref.line_number,
+                OUTSIDE_REPO_MESSAGE.format(href=ref.href),
+                hint=self.UNLISTED_SIBLING_HINT.format(repo_name=ref.repo_name),
+            )
+        message = self.describe_sibling_target_problem(ref)
+        if message is None:
+            return None
+        return Problem(doc_path, ref.line_number, message, kind_name=WarningKindName.SIBLING_TARGET)
+
+    def describe_sibling_target_problem(self, ref: SiblingRef) -> str | None:
+        """Return the warning message of a link to a listed sibling repo, or None when nothing is wrong.
+
+        The message says that the target is missing, that it has no heading for the link's anchor, or that its headings
+        cannot be read. Nothing is looked up, and the result is None, when the repo is not cloned beside :attr:`root`.
+        Only the anchor of a link to a Markdown file is looked up. Symlinks are followed wherever they lead.
+
+        Docs: architecture/history.md#links-to-sibling-repos
+
+        Args:
+            ref: Link of a doc's text to a sibling repo that the settings list.
+        """
+        if not (self.root / f"../{ref.repo_name}").is_dir():
+            return None
+        target = f"../{ref.repo_name}/{ref.path}"
+        target_path = self.root / target
+        if not target_path.exists():
+            return self.MISSING_SIBLING_TARGET_MESSAGE.format(repo_name=ref.repo_name, path=ref.path)
+        if not ref.anchor or not ref.path.endswith(DOC_SUFFIX) or not target_path.is_file():
+            return None
+        try:
+            heading_anchors = self.read_heading_anchors(target)
+        except UnreadableTextError as error:
+            return self.UNREADABLE_SIBLING_HEADINGS_MESSAGE.format(repo_name=ref.repo_name, path=ref.path, error=error)
+        if ref.anchor not in heading_anchors:
+            return self.MISSING_SIBLING_HEADING_MESSAGE.format(
+                anchor=ref.anchor, repo_name=ref.repo_name, path=ref.path
+            )
+        return None
 
     def describe_problem(self, ref: Ref) -> str | None:
         """Return the problem message of a local link; None when it resolves.
@@ -126,10 +203,10 @@ class LinkCheck(DocCheck):
         Args:
             ref: Link of a doc, from its body or its front matter.
         """
-        file = self.root / ref.target
-        if not file.exists():
+        target_path = self.root / ref.target
+        if not target_path.exists():
             return self.MISSING_MESSAGE.format(target=ref.target)
-        is_doc_target = ref.target.startswith(DOCS_DIR) and ref.target.endswith(DOC_SUFFIX) and file.is_file()
+        is_doc_target = ref.target.startswith(DOCS_DIR) and ref.target.endswith(DOC_SUFFIX) and target_path.is_file()
         if not ref.is_body and not is_doc_target:
             return self.NOT_A_DOC_MESSAGE.format(kind=ref.kind, target=ref.target)
         if not ref.anchor:
@@ -713,7 +790,7 @@ class Checker:
     @cached_property
     def link_check(self) -> LinkCheck:
         """The check of the docs' links, with the heading anchors of each target read once for all checks."""
-        return LinkCheck(self.root)
+        return LinkCheck(self.root, self.config.sibling_repos)
 
     @cached_property
     def status_note_check(self) -> StatusNoteCheck:

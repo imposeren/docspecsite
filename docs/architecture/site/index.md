@@ -198,16 +198,15 @@ Each cache is best-effort: a failing cache directory (read-only, full) only disa
 - **`[site] renderer` and `build --renderer`**: read by `ProjectConfig` and `docspecsite.cli`, and resolved into the renderer name of the prepared input ([The renderer seam](#the-renderer-seam)).
 - **`[code_reference] inherited_members`** ([behavior/configuration.md](../../behavior/configuration.md#code-reference)): read by `ProjectConfig`, carried in the prepared input, applied by each renderer's code reader ([The renderer seam](#the-renderer-seam)).
 - **`source_url`**: part of how a link is drawn, so part of every cache key ([Incremental builds](#incremental-builds)).
+- **`[sibling_repos]`**: the same, for links to sibling repos ([history.md](../history.md#links-to-sibling-repos)).
 - **`toc_min_headings`**: read only by the `internal` renderer, for its Contents list and its body cache key ([internal.md](internal.md#contents)), never by the `sphinx` renderer.
 - **`--parts`, `--strict` and `--include-worktree`**: read by the build front and carried in the prepared input ([Build front](#build-front), [Parts](#parts)).
 
 ### Settings not built yet
 
 > **Changed, not built yet.** There are no versioning backends or link patterns yet: a link to a repo file comes from `source_url` alone.
-> There is no `[sibling_repos]` setting yet.
 
 - **The backend's link patterns**: part of how a link is drawn, so part of every cache key ([Incremental builds](#incremental-builds)).
-- **`[sibling_repos]`**: the same, for links to sibling repos ([history.md](../history.md#links-to-sibling-repos)).
 
 ## Interfaces
 

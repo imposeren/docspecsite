@@ -36,6 +36,7 @@ class WarningKindName(StrEnum):
     LINE_LENGTH = "text.line_length"
     NESTED_PARENTHESES = "text.nested_parentheses"
     SENTENCES_PER_LINE = "text.sentences_per_line"
+    SIBLING_TARGET = "link.sibling_target"
     TABLE_CELL_LENGTH = "text.table_cell_length"
 
     @property
@@ -158,6 +159,7 @@ WARNING_KINDS: Mapping[WarningKindName, WarningKind] = {
     for kind in (
         WarningKind(WarningKindName.TABLE_CELL_LENGTH, default_level=1, default_limit=200),
         WarningKind(WarningKindName.CODE_AMBIGUOUS_ROLE, default_level=1),
+        WarningKind(WarningKindName.SIBLING_TARGET, default_level=1),
         WarningKind(WarningKindName.IGNORED_BUILD_STATUS, default_level=2),
         WarningKind(WarningKindName.LINE_LENGTH, default_level=2, default_limit=800),
         WarningKind(

@@ -124,9 +124,10 @@ A link to the sibling repo's folder itself leads to the address as it is set.
 The link is the same in every version of a doc, has no marker and needs no `source_url`.
 An embedded image gets its address in the same way, so the site shows the picture only when the address in `[sibling_repos]` serves the files themselves, not a web page about each file.
 The build never looks into the sibling repo, so it does not warn about a target that is missing there.
-A sibling link to a repo that is not listed is shown as its text, without a marker.
+A sibling link to a repo that is not listed is shown as its text, without a marker, and an embedded image keeps its address as written in the doc.
 For the latest version of the doc, the build warns about it with the message of [the check's problem](check.md#links-to-a-sibling-repo).
 A `related` or `redirect_to` path that leaves the repo is left out of the page's links, also when it leads to a listed sibling repo.
+For the latest version of the doc, the build warns that it points outside the repository.
 
 [Code that cannot be loaded](index.md#code-that-cannot-be-loaded) is one warning, and the code reference is then built without modules.
 Other input the build cannot use, such as a file name that is not valid UTF-8, is one warning each, and the build leaves it out ([Input that cannot be used](index.md#input-that-cannot-be-used)).

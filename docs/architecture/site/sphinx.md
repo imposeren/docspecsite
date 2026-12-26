@@ -96,7 +96,7 @@ The extension, `docspecsite.sphinx`, is a package split by concern:
 - archive pages, `docspecsite.sphinx.archive`: it takes the body and the Contents that Sphinx renders for each version it parses and stores them in the cache, fills the archive template around a version's body and Contents, from Sphinx or from the cache, or around a diff it highlights with Pygments, and writes each archive page's file itself, not through Sphinx's page writer ([Archive pages](archive-pages.md#archive-pages));
 - `llms.txt`, the shared text, written at the end of the build;
 - Mermaid stays docspecsite's own: a `mermaid` fence becomes a diagram, and the bundle that the image vendors is copied and loaded on pages with a diagram, archive pages too ([Ways not taken](#ways-not-taken));
-- embedded images: an image embedded in a doc, also on a version page, points at the front's copy of the file at its own path, so Sphinx collects nothing into `_images/` and gives no warning about it;
+- embedded images: an image embedded in a doc, also on a version page, points at the front's copy of the file at its own path, or at its web address when the site has no copy, so Sphinx collects nothing into `_images/` and gives no warning about it;
 - links: each is placed by the `MystParser` subclass's renderer as the table under [Source tree](#source-tree) says.
 
 ### Theme

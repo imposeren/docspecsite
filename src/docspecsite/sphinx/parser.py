@@ -130,8 +130,9 @@ class DocspecsiteMystRenderer(SphinxRenderer):
         """Render an embedded image that docspecsite resolved as an HTML image at its placed address.
 
         Sphinx would collect a local image into ``_images/``; as an HTML element it points at the site's copy of the
-        file at the file's own path, or at its target as written when that is not found. Fallback: Sphinx's own
-        collection of images, with ``_images/`` added to the output layout and to the reserved paths.
+        file at the file's own path, at the web address of an image in a listed sibling repo, or at its target as
+        written when that is not found. Fallback: Sphinx's own collection of images, with ``_images/`` added to the
+        output layout and to the reserved paths.
 
         Args:
             token: The image's token.

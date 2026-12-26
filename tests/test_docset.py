@@ -92,3 +92,10 @@ def test_custom_status_listed_with_build_status_in_untracked_doc_reads_as_custom
     write_doc(docs_tree, "lab/a.md", status=["running", "specified"])
     status = DocSet.load(docs_tree, ProjectConfig.load(docs_tree).resolver).by_path["lab/a.md"].status
     assert (status.values, status.ignored_values, status.is_written) == (("running",), ("specified",), True)
+
+
+def test_link_to_same_path_in_sibling_repo_is_no_backlink(docs_tree: Path):
+    write_doc(docs_tree, "setup.md", "# Setup\n")
+    write_doc(docs_tree, "import.md", "# Import\n\n[s](../../example-core/docs/setup.md)\n")
+    backlinks_by_target = DocSet.load(docs_tree, ProjectConfig().resolver).backlinks_by_target
+    assert "setup.md" not in backlinks_by_target

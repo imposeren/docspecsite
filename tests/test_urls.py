@@ -10,6 +10,7 @@ from docspecsite.config import ProjectConfig, SiteRendererName
 from docspecsite.errors import DocspecsiteWarning
 from docspecsite.git import Git
 from docspecsite.history import History, Version
+from docspecsite.links import FrontMatterPath
 from docspecsite.urls import (
     MARKERS,
     CodeElementTarget,
@@ -24,13 +25,19 @@ from docspecsite.urls import (
     make_relative_url,
 )
 
-SOURCE = "https://github.com/o/r"
-CONFIG = ProjectConfig(source_url=SOURCE)
-NO_SOURCE_CONFIG = ProjectConfig()
 CODE = {
     "pkg.mod": CodeTarget("pkg.mod", None),
     "pkg.mod.C": CodeTarget("pkg.mod", "pkg.mod.C"),
 }
+
+# Web addresses
+SIBLING_URL = "https://github.com/example/example-core/blob/main"
+"""Web address of the sibling repo ``example-core``."""
+SOURCE = "https://github.com/o/r"
+
+# Project configs
+CONFIG = ProjectConfig(source_url=SOURCE)
+NO_SOURCE_CONFIG = ProjectConfig()
 
 
 class HistoryAndVersions(NamedTuple):
@@ -294,6 +301,60 @@ def test_repo_links_use_version_commit(history_repo: HistoryRepo) -> None:
     assert PageLinks(link_resolver, working).resolve_link("../../compose.yaml") == ResolvedLink(
         UrlTarget(f"{SOURCE}/blob/{head}/compose.yaml")
     )
+
+
+@pytest.mark.parametrize(
+    ("address", "href", "expected_url"),
+    [
+        (f"{SIBLING_URL}/", "../../../example-core/docs/setup.md#install", f"{SIBLING_URL}/docs/setup.md#install"),
+        (SIBLING_URL, "../../../example-core/docs/setup.md#install", f"{SIBLING_URL}/docs/setup.md#install"),
+        (SIBLING_URL, "../../../example-core/docs/s.md?plain=1#install", f"{SIBLING_URL}/docs/s.md?plain=1#install"),
+        (SIBLING_URL, "../../../example-core/src/", f"{SIBLING_URL}/src"),
+        (SIBLING_URL, "../../../example-core", SIBLING_URL),
+        (SIBLING_URL, "../../../example-core/", SIBLING_URL),
+    ],
+)
+def test_link_to_listed_sibling_repo_leads_to_its_address(
+    history_repo: HistoryRepo, recwarn: pytest.WarningsRecorder, address: str, href: str, expected_url: str
+):
+    history, versions, _ = load_history_and_versions(history_repo)
+    link_resolver = make_resolver(history, config=ProjectConfig(sibling_repos={"example-core": address}))
+    latest_link = PageLinks(link_resolver, versions["a@c5"]).resolve_link(href)
+    old_link = PageLinks(link_resolver, versions["a@c1"]).resolve_link(href)
+    assert latest_link == old_link == ResolvedLink(UrlTarget(expected_url))
+    assert not recwarn.list
+
+
+def test_link_to_unlisted_sibling_repo_is_text_and_warns_for_latest_version(
+    history_repo: HistoryRepo, recwarn: pytest.WarningsRecorder
+):
+    history, versions, _ = load_history_and_versions(history_repo)
+    link_resolver = make_resolver(history)
+    href = "../../../example-core/docs/setup.md"
+    old_link = PageLinks(link_resolver, versions["a@c1"]).resolve_link(href)
+    assert old_link == ResolvedLink(None)
+    assert not recwarn.list
+    latest_link = PageLinks(link_resolver, versions["a@c5"]).resolve_link(href)
+    assert latest_link == ResolvedLink(None)
+    assert [str(w.message) for w in recwarn] == [
+        f"docs/meta/a.md@{versions['a@c5'].short_id}: link points outside the repository: {href}"
+    ]
+
+
+def test_front_matter_path_to_listed_sibling_repo_leads_nowhere_and_warns(
+    history_repo: HistoryRepo, recwarn: pytest.WarningsRecorder
+):
+    history, versions, _ = load_history_and_versions(history_repo)
+    link_resolver = make_resolver(history, config=ProjectConfig(sibling_repos={"example-core": SIBLING_URL}))
+    front_matter_path = FrontMatterPath.parse("../../example-core/docs/setup.md")
+    link = PageLinks(link_resolver, versions["a@c5"]).resolve_front_matter_path(front_matter_path)
+    assert link == ResolvedLink(None)
+    assert [str(w.message) for w in recwarn] == [
+        (
+            f"docs/meta/a.md@{versions['a@c5'].short_id}: link points outside the repository: "
+            "../../../example-core/docs/setup.md"
+        )
+    ]
 
 
 def test_link_to_unbuilt_doc(history_repo: HistoryRepo, recwarn: pytest.WarningsRecorder) -> None:

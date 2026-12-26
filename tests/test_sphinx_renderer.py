@@ -38,6 +38,7 @@ from conftest import (
     read_site_file,
     set_inherited_members,
     shorten_sha,
+    write_config,
     write_doc,
     write_example_ui,
     write_run_docstring,
@@ -465,6 +466,15 @@ def test_embedded_image_address_is_percent_encoded(git_repo: Path, site_dir: Pat
     _commit_doc(git_repo, "meta/x.md", "# X\n\n![A pic](my%20pic.png)\n")
     _build(git_repo, site_dir)
     assert '<img src="my%20pic.png" alt="A pic">' in read_site_file(site_dir, "meta/x.html")
+
+
+def test_embedded_image_of_sibling_repo_has_web_address(git_repo: Path, site_dir: Path):
+    write_config(git_repo, '[sibling_repos]\nexample-core = "https://files.example.com/example-core"\n')
+    _commit_doc(git_repo, "meta/x.md", "# X\n\n![The flow](../../../example-core/docs/my%20flow.png)\n")
+    _, messages = _build(git_repo, site_dir)
+    page = read_site_file(site_dir, "meta/x.html")
+    assert '<img src="https://files.example.com/example-core/docs/my%20flow.png" alt="The flow">' in page
+    assert messages == []
 
 
 def _find_line_number(root: Path, path: str, start: str) -> int:
