@@ -65,7 +65,7 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 - **DSR-20**, **DSR-51**, **DSR-36** What the check validates, hints under problems, and the code check: [check.md](commands/check.md#requirements).
 - **DSR-57** Links to files of sibling repos: [check.md](commands/check.md#requirements).
 - **DSR-52**, **DSR-33** A doc's title, and how ADR files are named: [docs-format.md](docs-format.md#requirements).
-- **DSR-53** Docs that are not build-tracked: their build status, milestone, priority and status notes ignored, a warning for `implemented`, and the docs that a doc with `related_owners` must name in `related`: [docs-format.md](docs-format.md#docs-without-a-build-status).
+- **DSR-53** Docs that are not build-tracked: their build status, milestone, priority, status notes and milestone notes ignored, a warning for `implemented`, and the docs that a doc with `related_owners` must name in `related`: [docs-format.md](docs-format.md#docs-without-a-build-status).
 - **DSR-54**, **DSR-55** The kinds and levels of the check's warnings, the threshold that fails the check, and the warnings on the text of the docs and the length of their summaries: [check-warnings.md](check-warnings.md#requirements).
 - **DSR-21** The `docs-check` prek hook: [distribution.md](distribution.md#requirements).
 
@@ -86,8 +86,10 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 
 ## Other subjects
 
+> **Changed, not built yet.** DSR-58 is new: [status-notes.md](status-notes.md#requirements).
+
 - **DSR-37** Retired and not reused: docspecsite works only on a repo's top level ([commands/](commands/index.md#running-a-command)).
 - **DSR-38**, **DSR-40** to **DSR-42** Where versions come from, versions from tags only and link patterns: [versioning-backends.md](versioning-backends.md).
 - **DSR-43** Retired and not reused: a versioning backend offers no checks of its own ([versioning-backends.md](versioning-backends.md#rules-and-limits)).
 - **DSR-39** Symlinks under `docs/`: [doc-symlinks.md](doc-symlinks.md#requirements).
-- **DSR-44** to **DSR-50** Partly built docs: [status-notes.md](status-notes.md#requirements).
+- **DSR-44** to **DSR-50**, **DSR-58** Partly built docs, and sections due in another milestone than their doc: [status-notes.md](status-notes.md#requirements).

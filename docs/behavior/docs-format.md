@@ -2,7 +2,7 @@
 title: Docs format
 summary: What docspecsite takes as a doc — the files and their front matter, where a doc's title is, how ADR files are named, and which docs have no build status.
 layer: behavior
-status: implemented
+status: [implemented, changed]
 milestone: first-release
 priority: must
 components: [checks, site]
@@ -56,6 +56,8 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 ### Docs without a build status
 
+> **Changed, not built yet.** Milestone notes are new.
+
 A doc's [build status](../meta/glossary.md#build-status) says how far the code has caught up with it: `specified`, `changed` or `implemented`.
 Some docs have none ([meta/lifecycle.md](../meta/lifecycle.md#docs-without-a-build-status)): each is a [doc that is not build-tracked](glossary.md).
 The `build_tracked` option of a doc's layer and doc kinds sets which docs these are ([layers-and-doc-kinds.md](layers-and-doc-kinds.md)).
@@ -69,9 +71,9 @@ The built-in definitions turn it off for two groups of docs, and a project may t
 
 The doc's path decides, whatever its `layer` field or its tags say.
 
-- **DSR-53** A doc that is not build-tracked has no build status in its `status` field, no `milestone` field, no `priority` field and no [status notes](../meta/glossary.md#status-note).
+- **DSR-53** A doc that is not build-tracked has no build status in its `status` field, no `milestone` field, no `priority` field, no [status notes](../meta/glossary.md#status-note) and no [milestone notes](status-notes.md#milestone-notes).
   docspecsite ignores them where they appear: the check, `list` and the site read the doc as if they were not there, in every version of the doc.
-  Status notes read as ordinary notes.
+  Status notes and milestone notes read as ordinary notes.
 
   The build statuses are left out of the `status` field first:
 

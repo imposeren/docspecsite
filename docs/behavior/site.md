@@ -19,6 +19,7 @@ related:
   - scenarios/commands/build.md
   - architecture/docs-tooling.md
   - architecture/site/index.md
+  - architecture/statuses.md
   - architecture/history.md
   - architecture/decisions/DSS-0009-sphinx-site-renderer.md
   - meta/versioning.md
@@ -59,13 +60,17 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 ### Navigation and indexes
 
+> **Changed, not built yet.** The status board groups a doc by the milestone and the priority of its front matter only.
+
 - **DSR-14** Each page shows: breadcrumb (up, ending with the page itself), children (down), `related` and computed **backlinks** (across), status (every status of a partly built doc and none for a doc without a status: [DSR-49](status-notes.md#requirements)), components and tags.
   On the page of a folder's `index.md`, the children are the list in the doc's own "Docs in this folder" section.
   A code page also lists its submodules.
 
-- **DSR-15** Generated index pages: per tag, per component, and a **status board** grouping docs by `status`, then by `milestone` (in roadmap order) and `priority`; a partly built doc is listed under each of its statuses ([DSR-48](status-notes.md#requirements)).
+- **DSR-15** Generated index pages: per tag, per component, and a **status board** grouping docs by `status`, then by `milestone` (in roadmap order) and `priority`.
+  A doc may be in several groups, and [DSR-48](status-notes.md#requirements) says in which.
   The milestone groups come in roadmap order, then each other milestone by the code points of its name, then the docs without a milestone.
-  Within a milestone, the priority groups come in the order `must`, `should`, `could`, then each other value (one that `check` reports, [meta/front-matter.md](../meta/front-matter.md#fields), such as `Must` with a capital or `high`) in a group of its own named by that value, by code point (so `Must` before `high`), and last the docs without a priority.
+  Within a milestone, the priority groups come in the order `must`, `should`, `could`, then each other value (such as `Must` with a capital or `high`) in a group of its own named by that value, by code point (so `Must` before `high`), and last the docs without a priority.
+  Such a value comes from the front matter, where `check` reports it ([meta/front-matter.md](../meta/front-matter.md#fields)), or from a milestone note ([DSR-58](status-notes.md#requirements)).
   A doc with such a value is still listed, so that it never drops off the board while its front matter is being fixed.
 
 - **DSR-16** A plain-text machine listing of all docs (path, title, summary, status, components) for agents.

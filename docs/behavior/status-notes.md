@@ -1,8 +1,8 @@
 ---
 title: Partly built docs
-summary: A doc that is only partly built lists several statuses and gives the sections that differ a status note; docspecsite checks that the list and the status notes agree, finds such a doc under each of its statuses, and shows all of them on the site.
+summary: How a doc says that its sections differ in build status or milestone, and how docspecsite checks, lists and shows such a doc.
 layer: behavior
-status: implemented
+status: [implemented, changed, specified]
 code: [docspecsite.docs.DocStatus, docspecsite.check.StatusNoteCheck, docspecsite.markdown.MarkdownText.get_section_notes, docspecsite.problems.Problem]
 milestone: later
 priority: should
@@ -24,9 +24,10 @@ related:
 
 A doc can be partly built: some of its sections are true in the code, others are not yet ([meta/lifecycle.md](../meta/lifecycle.md#partly-built-docs)).
 Its [status](../meta/glossary.md#status) in the [front matter](../meta/glossary.md#front-matter) is then a list, such as `status: [implemented, specified]`, and each section that differs from the first value carries a [status note](../meta/glossary.md#status-note) such as `> **Not built yet.**` among its [section notes](../meta/glossary.md#section-note).
-`docspecsite check` checks that the list and the status notes agree, `docspecsite list` finds the doc under each of its statuses, and the site shows all of them.
+A section that is due in another milestone than its doc says so in a [milestone note](#milestone-notes).
+`docspecsite check` checks that the list and the status notes agree, `docspecsite list` finds the doc under each of its statuses and milestones, and the site shows all its statuses.
 On the site, as on GitHub and in an editor, a status note reads like any other note.
-[Docs without a build status](../meta/lifecycle.md#docs-without-a-build-status) are never partly built: docspecsite ignores their [build status](../meta/glossary.md#build-status) and status notes ([docs-format.md](docs-format.md#docs-without-a-build-status), which also says which docs these are).
+[Docs without a build status](../meta/lifecycle.md#docs-without-a-build-status) are never partly built: docspecsite ignores their [build status](../meta/glossary.md#build-status), status notes and milestone notes ([docs-format.md](docs-format.md#docs-without-a-build-status), which also says which docs these are).
 
 ## Statuses
 
@@ -46,7 +47,20 @@ A project can set its own texts in its settings file, `docspecsite.toml`, for ex
 
 Text may follow the status note on the same line, such as what still works the old way.
 
+## Milestone notes
+
+> **Not built yet.**
+
+A section has the values of its doc's `milestone` and `priority` fields, except for what its own milestone note gives.
+A **milestone note** is a section note that names the [milestone](../meta/glossary.md#milestone) its section is due in, such as `` > **Milestone:** `hardening` ``.
+It may also give the section's [priority](../meta/glossary.md#priority): `` > **Milestone:** `hardening`, `should` ``.
+Like a status note, it covers its own section only, not the sections under deeper headings.
+A section may have a milestone note with or without a status note.
+How docspecsite reads it is [DSR-58](#requirements).
+
 ## Requirements
+
+> **Changed, not built yet.** DSR-58 is new, and DSR-45, DSR-47, DSR-48 and the closing sentence on milestones are reworded.
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
@@ -64,18 +78,19 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 - **DSR-45** A section's notes are the note lines (lines starting with `>`) that come right after its heading, before any other content: a paragraph, list, table, code block or subheading.
   Each note line is one note, also when several follow each other without a blank line between them.
-  Their order does not matter.
+  The order of notes of different kinds does not matter.
   A status note is a section note that starts with one of the project's status note texts in bold, exactly as written: the [defaults](#statuses), or the ones the project sets.
 
   Every heading but the doc's title ([DSR-52](docs-format.md#requirements)) starts a section of its own, whatever its level, also a heading before the title and a later level-1 heading.
   A heading inside a block quote or a list starts no section.
   A section is the heading and its text up to the next heading of any level, so a `##` section does not include the `###` sections below it.
-  A section with a status note has that note's status.
+  A section with a status note has that note's status, the first one's when it has several.
   Every other section has the doc's first status, whatever the status of any heading above it.
 
   The title and its text up to the next heading, the doc's [document brief](../meta/glossary.md#document-brief), belong to no section and carry no status note.
   The doc's whole `status` describes them, so the brief may mention built and unbuilt parts alike.
 
+  A milestone note is a section note too ([DSR-58](#requirements)).
   A section note with any other bold label, or with none, is ordinary text, not a problem, so new kinds of section notes do not break existing docs.
 
 - **DSR-46** In a build-tracked doc, the check reports a problem in each case below.
@@ -102,12 +117,13 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
     This is the only problem reported for that status note.
 
 - **DSR-47** `list --status S` lists a doc whose `status` has `S` anywhere in it.
+  Together with `--milestone` or `--priority`, it asks for `S` in that milestone or with that priority ([DSR-17](commands/list.md#requirements)).
   A doc without a `status`, also one whose `status` [DSR-53](docs-format.md#docs-without-a-build-status) ignores as a whole, matches no `--status`.
   The text output shows a list of statuses comma-separated, in the doc's order and without spaces (`implemented,specified`), and so does `llms.txt`, the plain-text listing of all docs for agents ([DSR-16](site.md#navigation-and-indexes)).
   In `--format json` (JSON, a data format for scripts), `status` stays a string (`"implemented"`) for a single status and is a list of strings (`["implemented", "specified"]`) for a list; a list with one value is shown as that single value, as a string.
   For a doc without a `status`, the text output leaves the status column empty (two tabs follow its path), `--format json` gives `"status": null` (`null` is JSON's word for no value), and `llms.txt` leaves out the doc's `status:` part ([DSR-16](site.md#navigation-and-indexes)).
 
-- **DSR-48** The status board ([DSR-15](site.md#navigation-and-indexes)) lists a doc under each method status it has, in that status's [milestone](../meta/glossary.md#milestone) and [priority](../meta/glossary.md#priority) groups.
+- **DSR-48** The status board ([DSR-15](site.md#navigation-and-indexes)) lists a doc once for each of its scheduled statuses ([DSR-58](#requirements)) that has a method status: under that status, in the group of its milestone and of its priority.
   Its status groups come in the order of the list in [Statuses](#statuses), so `parked-draft` comes right after `draft`.
   Entries on the index pages (the status board, tag and component pages) show all of a doc's statuses.
   A doc without a `status` is not on the status board, and its entries on the tag and component pages show no status.
@@ -120,7 +136,34 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 - **DSR-50** A project can replace the default text of each status note in `docspecsite.toml`; the texts must differ from each other, and the default text of a status the project replaced no longer counts as a status note, while the defaults of the other statuses still do.
 
-A milestone counts as reached only when all its docs with priority `must` have the single status `implemented` ([meta/lifecycle.md](../meta/lifecycle.md#using-status-as-a-task-list)); docspecsite does not compute it.
+- **DSR-58** A milestone note is a section note with the bold label `Milestone:` and, right after it, a milestone written as code (between backticks).
+  The label is the same in every project.
+  When exactly a comma and a space follow the milestone, and then another text written as code, that text is the section's priority.
+  Anything else after the milestone is free text.
+
+  These lines are ordinary text:
+
+  - A line with the label `Milestone:` and no code right after it.
+  - Each milestone note after the first in one section.
+  - A milestone note right under the doc's title, since the doc's `milestone` covers the title and the brief.
+  - Any milestone note in a doc that is not build-tracked ([DSR-53](docs-format.md#docs-without-a-build-status)).
+
+  The check reports no problem for any `Milestone:` line, also when it names a milestone that the roadmap does not list or an unknown priority.
+  Such a value shows on the status board as a group of that name.
+
+  A **scheduled status** is a milestone and a priority together with the status that a part of the doc has there, or with no status when the doc has none.
+  A doc's scheduled statuses are:
+
+  - For the title and the brief, the doc's first status with the doc's `milestone` and `priority`.
+  - For each section, its status ([DSR-45](#requirements)) with the milestone and the priority of its milestone note.
+    Where no note gives one, the doc's `milestone` or `priority` counts.
+    When the doc's `status` does not list the section's status, the doc's first status counts.
+  - For each status in the doc's `status` that no section has, that status with the doc's `milestone` and `priority`.
+
+  Equal ones count once.
+
+A milestone is reached when nothing due in it with priority `must` is left to agree or to build ([meta/lifecycle.md](../meta/lifecycle.md#using-status-as-a-task-list)).
+docspecsite does not compute it.
 
 ## See also
 

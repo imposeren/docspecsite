@@ -1,6 +1,6 @@
 ---
 title: Partly built docs — scenarios
-summary: Exact cases for partly built docs — a status list with status notes that the check accepts or reports with hints, `list` filtering and output, and the statuses shown on the site — and how a doc without a status, such as an agreed scenario doc, is listed and shown.
+summary: Exact cases for how docspecsite checks, lists and shows docs by their statuses and section notes, including partly built docs and docs without a status.
 layer: scenarios
 components: [checks, queries, site]
 tags: [status, checks]
@@ -8,6 +8,7 @@ related:
   - scenarios/requirements.md
   - behavior/status-notes.md
   - behavior/site.md
+  - behavior/commands/list.md
   - scenarios/docs-format.md
   - behavior/layers-and-doc-kinds.md
   - architecture/statuses.md
@@ -56,6 +57,10 @@ Feature: Checking partly built docs
       | one of its sections starts with a code block whose first line is "> **Not built yet.**" |
       | the note line "> **Not built yet.**" is in the middle of one of its sections |
       | one of its sections starts with the note line "> **Deprecated soon.** Use the new import." |
+      | one of its sections starts with the note line "> **Milestone:** `hardening`" |
+      | one of its sections starts with the note line "> **Milestone:** `someday`, `high`", and the roadmap does not list "someday" |
+      | one of its sections starts with the note line "> **Milestone:** hardening" |
+      | the first note line right after its title is "> **Milestone:** `hardening`" |
 
   Scenario Outline: A listed status without a status note
     Given a doc "docs/import.md" with status <status>
@@ -238,6 +243,81 @@ Feature: Partly built docs on the site
     Given a scenario doc without "status"
     When the site is built
     Then its entry on its component's page shows no status
+```
+
+## Sections due in another milestone
+
+These cases pin down how [milestone notes](../behavior/status-notes.md#milestone-notes) and a doc's scheduled statuses are read, [DSR-58](../behavior/status-notes.md#requirements), as the status board, [DSR-48](../behavior/status-notes.md#requirements), and the filters of `list`, [DSR-17](../behavior/commands/list.md#requirements), show them.
+That the check reports no problem for a `Milestone:` line is in [Checking partly built docs](#checking-partly-built-docs).
+
+```gherkin
+Feature: Sections due in another milestone
+  As a docs author
+  I want a section to name the milestone it is due in
+  So that unfinished work shows under the milestone it is planned for
+
+  Scenario Outline: The status board lists a doc under the milestones of its sections
+    Given a doc with status <status>, milestone "first-release" and priority "must"
+    And <notes>
+    When the site is built
+    Then the status board lists the doc once in each of these groups and in no other: <groups>
+
+    Examples:
+      | status                   | notes | groups |
+      | [implemented, specified] | its section "## Import" starts with "> **Not built yet.**" and "> **Milestone:** `hardening`" | implemented, first-release, must; specified, hardening, must |
+      | [implemented, changed]   | its section "## Import" starts with "> **Changed, not built yet.**" and "> **Milestone:** `hardening`, `should`" | implemented, first-release, must; changed, hardening, should |
+      | [implemented, specified] | its section "## Import" starts with "> **Not built yet.**", and its section "## Export" with "> **Not built yet.**" and "> **Milestone:** `hardening`" | implemented, first-release, must; specified, first-release, must; specified, hardening, must |
+      | specified                | its sections "## Import" and "## Export" both start with "> **Milestone:** `hardening`" | specified, first-release, must; specified, hardening, must |
+      | [specified, implemented] | its section "## Import" starts with "> **Milestone:** `hardening`", and the subsection "### Backend checks" of "## Import" with "> **Built.**" | specified, first-release, must; specified, hardening, must; implemented, first-release, must |
+      | specified                | its section "## Import" starts with "> **Milestone:** `hardening` or `later`" | specified, first-release, must; specified, hardening, must |
+      | specified                | its section "## Import" starts with "> **Milestone:** `hardening`" and "> **Milestone:** `later`" | specified, first-release, must; specified, hardening, must |
+      | [implemented, specified] | it has no status notes and no milestone notes | implemented, first-release, must; specified, first-release, must |
+
+  Scenario Outline: A line that is not a milestone note
+    Given a doc with status specified, milestone "first-release" and priority "must"
+    And <text>
+    When the site is built
+    Then the status board lists the doc only under specified, in the first-release milestone's must group
+
+    Examples:
+      | text |
+      | its section "## Import" starts with "> **Milestone:** hardening" |
+      | its section "## Import" starts with "> **Milestone:** after `hardening`" |
+      | its section "## Import" starts with a paragraph, followed by "> **Milestone:** `hardening`" |
+      | the first note line right after its title is "> **Milestone:** `hardening`" |
+
+  Scenario Outline: Filters match one status with its milestone and priority
+    Given a doc with status [implemented, specified], milestone "first-release" and priority "must"
+    And its section "## Import" starts with "> **Not built yet.**" and "> **Milestone:** `hardening`, `should`"
+    When I list the docs with <filters>
+    Then the doc is <result>
+
+    Examples:
+      | filters                                          | result     |
+      | milestone "hardening"                            | listed     |
+      | status specified and milestone "hardening"       | listed     |
+      | status specified and milestone "first-release"   | not listed |
+      | status implemented and milestone "first-release" | listed     |
+      | status implemented and milestone "hardening"     | not listed |
+      | milestone "hardening" and priority "should"      | listed     |
+      | milestone "hardening" and priority "must"        | not listed |
+
+  Scenario: JSON output shows the milestone and the priority of the front matter
+    Given a doc with status specified, milestone "first-release" and priority "must"
+    And its section "## Import" starts with "> **Milestone:** `hardening`, `should`"
+    When I list the docs with milestone "hardening" as JSON
+    Then the doc's "milestone" is "first-release" and its "priority" is "must"
+
+  Scenario: A doc without a status is found by its milestone
+    Given a behavior doc without "status", with milestone "first-release"
+    When I list the docs with milestone "first-release"
+    Then the doc is listed
+
+  Scenario: A milestone note in a doc without a build status
+    Given a scenario doc without "status"
+    And one of its sections starts with "> **Milestone:** `hardening`"
+    When I list the docs with milestone "hardening"
+    Then the doc is not listed
 ```
 
 ## Statuses a layer or doc kind allows

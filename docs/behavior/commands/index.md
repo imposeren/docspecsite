@@ -29,7 +29,7 @@ Each command's options, output and exit codes are in a doc of its own.
 
 ## Running a command
 
-> **Changed, not built yet.** Git is the only version control.
+> **Changed, not built yet.** Git is the only version control, and the milestone and priority filters of `list` read the front matter only.
 
 `docspecsite [--repo DIR] <command> [options]` works on the docs of one repo: the current directory, or `DIR` given with `--repo` (the [checked repo](../glossary.md)).
 docspecsite works only on a repo's top level: `docs/` and `docspecsite.toml` are at the top of the checked repo, never in a subdirectory of a larger repo.
@@ -54,7 +54,7 @@ A command-line error (an unknown option, or an option value that is not valid, s
 
 - `check [--optional-checks C,…] [--no-hints] [--fail-on N | --strict]`: Runs every check ([DSR-20](check.md#requirements), [DSR-33](../docs-format.md#requirements)) on the working tree (the files as they are now on disk).
   Its options are listed below the list.
-- `list [--layer L] [--status S] [--component C] [--tag T] [--milestone M] [--priority P] [--format text|json]`: Prints the docs whose front matter matches every given filter, from the working tree ([DSR-17](list.md#requirements)).
+- `list [--layer L] [--status S] [--component C] [--tag T] [--milestone M] [--priority P] [--format text|json]`: Prints the docs that match every given filter, from the working tree ([DSR-17](list.md#requirements)).
 - `backlinks <path> [--format text|json]`: Prints the docs that link to `<path>` through body links, `related`, `redirect_to` or `superseded_by`, from the working tree ([DSR-28](backlinks.md#requirements)).
 - `build [--ref REF] [--out site] [--parts P,…] [--renderer R] [--include-worktree] [--strict]`: Renders the static site with the chosen [renderer](../site.md#renderers); with version control, from the history of a [ref](../glossary.md), by default the commit that is checked out ([DSR-7](../site.md#rendering) … [DSR-19](../code-reference.md#requirements)).
 

@@ -1,8 +1,8 @@
 ---
 title: Statuses, status notes and ADR IDs
-summary: How docspecsite reads a doc's status and status notes into one type, checks them against the method's rules, and names ADR files.
+summary: How docspecsite reads, checks and uses the statuses and section notes of docs, and how it checks ADR file names.
 layer: architecture
-status: implemented
+status: [implemented, changed]
 code: [docspecsite.docs, docspecsite.schema, docspecsite.check, docspecsite.markdown]
 milestone: first-release
 priority: must
@@ -10,6 +10,8 @@ components: [docs-system, checks, queries, site]
 tags: [status, status-notes, adr, checks]
 related:
   - behavior/status-notes.md
+  - behavior/commands/list.md
+  - behavior/site.md
   - behavior/docs-format.md
   - behavior/layers-and-doc-kinds.md
   - scenarios/status-notes.md
@@ -24,6 +26,7 @@ related:
 
 A doc's `status` is parsed once, from its front matter and its rule set, into one type that every reader uses (the checks, `list`, `llms.txt`, index entries, the status board and the page badges).
 Its section notes are read from the Markdown parser's block structure, and the checks compare both with the rules of [meta/lifecycle.md](../meta/lifecycle.md).
+`list` and the status board take from both which status a doc has in which milestone.
 ADR (architecture decision record) file names are checked against the repo's own prefix and the external ones.
 Requirements are cited as `DSR-N` (docs system requirement), defined in [behavior/status-notes.md](../behavior/status-notes.md) and [behavior/docs-format.md](../behavior/docs-format.md).
 
@@ -38,11 +41,23 @@ Requirements are cited as `DSR-N` (docs system requirement), defined in [behavio
 - [Custom statuses](../behavior/layers-and-doc-kinds.md#custom-statuses): the parsed status, the front-matter check, the related check and the rendering, in [Statuses and status notes](#statuses-and-status-notes).
 - [Requirements (DSR-56)](../behavior/layers-and-doc-kinds.md#requirements): [Statuses and status notes](#statuses-and-status-notes), and the resolver in [docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options).
 
+### Sections due in another milestone
+
+> **Changed, not built yet.**
+
+- [Milestone notes](../behavior/status-notes.md#milestone-notes): the section notes and the note kinds, in [Statuses and status notes](#statuses-and-status-notes).
+- [Scheduled statuses](../behavior/status-notes.md#requirements) (DSR-47, DSR-48, DSR-58): the scheduled statuses, in [Statuses and status notes](#statuses-and-status-notes).
+- [Docs without a build status](../behavior/docs-format.md#docs-without-a-build-status) (DSR-53): the scheduled statuses, which read no notes there, in [Statuses and status notes](#statuses-and-status-notes).
+- [Requirements](../behavior/commands/list.md#requirements) of `list` (DSR-17) and its [Options and output](../behavior/commands/list.md#options-and-output): the parsed status and the scheduled statuses, in [Statuses and status notes](#statuses-and-status-notes).
+- [Navigation and indexes](../behavior/site.md#navigation-and-indexes) (DSR-15): the scheduled statuses, in [Statuses and status notes](#statuses-and-status-notes).
+
 ## Building blocks
 
 ### Statuses and status notes
 
-A doc's `status` is one value or, for a partly built doc, a list ([behavior/status-notes.md](../behavior/status-notes.md), DSR-44 to DSR-49).
+> **Changed, not built yet.** The registry of note kinds is part of `StatusNoteCheck`, and milestone notes are not read.
+
+A doc's `status` is one value or, for a partly built doc, a list ([behavior/status-notes.md](../behavior/status-notes.md), DSR-44 to DSR-49 and DSR-58).
 The status is parsed once into one type that every reader uses.
 The section notes are read from the Markdown parser's block structure.
 The checks compare them with the rules:
@@ -81,9 +96,16 @@ Whether a doc has a build status, and which rules apply to its status, fields an
 - **Section notes.** `MarkdownText` reads each note line with a bold label from the block quotes right after a heading and gives it as a `SectionNote`, with its heading as written in the file (`#` marks included, so problems quote it as it is).
   It reads the tokens of markdown-it, which docspecsite already uses for links and headings, so code blocks and notes after other content are left out without rules of their own ([DSR-45](../behavior/status-notes.md#requirements)).
   It does not filter labels.
-- **Note kinds.** `docspecsite.check` keeps a registry of note kinds in `StatusNoteCheck`, from label to kind; `StatusNote` (a label and its status) is the only kind, and a later kind (such as a warning) is a new entry.
-  It ignores a label that is not in the registry, and nothing relies on the order of the notes in a block.
-- **Status note check.** `StatusNoteCheck`, a `DocCheck`, compares a doc's `DocStatus` with its status notes and reports the cases of [DSR-46](../behavior/status-notes.md#requirements), except a value listed twice and a value that cannot be combined with others, which `FrontMatterCheck` reports.
+  A `SectionNote` also carries the values written as code after its label, from which `MilestoneNote` takes its milestone and priority ([DSR-58](../behavior/status-notes.md#requirements)).
+- **Note kinds.** `docspecsite.section_notes.SectionNoteKinds` holds the one registry of note kinds, from label to kind, built from the project's status note texts.
+  The kinds are `StatusNote` (a label and its status) and `MilestoneNote` (the fixed label `Milestone:`), and a later kind (such as a warning) is a new entry.
+  It ignores a label that is not in the registry, and nothing relies on the order of notes of different kinds in a block.
+- **Scheduled statuses.** `SectionNoteKinds` also works out a doc's scheduled statuses ([DSR-58](../behavior/status-notes.md#requirements)) from its `DocStatus` and its section notes, each as a `ScheduledStatus` (status, milestone, priority).
+  - A section without notes adds nothing to what the title gives, so the section notes are all it reads of the body.
+  - For a doc that is not build-tracked it reads no notes ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)).
+  - The `list` filters and the status board's entries use the scheduled statuses.
+  - `list` parses a doc's body only when `--milestone` or `--priority` is given, since `DocStatus` alone answers `--status`.
+- **Status note check.** `StatusNoteCheck`, a `DocCheck`, compares a doc's `DocStatus` with its status notes, which it recognizes through `SectionNoteKinds`, and reports the cases of [DSR-46](../behavior/status-notes.md#requirements), except a value listed twice and a value that cannot be combined with others, which `FrontMatterCheck` reports.
   It skips a doc whose `status` the front-matter check rejects, so one mistake gives one problem, and a doc that is not build-tracked ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)).
   Its hints are built from the `DocStatus` with a value added or removed, and offer adding a value only when the result is a valid `status`.
 - **Related check.** `RelatedOwnersCheck`, a `DocCheck` in `docspecsite.check` built by `Checker` with the loaded `DocSet`, enforces the `related_owners` rule of [DSR-53](../behavior/docs-format.md#docs-without-a-build-status).
@@ -92,7 +114,8 @@ Whether a doc has a build status, and which rules apply to its status, fields an
 - **Title check.** `TitleCheck`, a `DocCheck` in `docspecsite.check`, enforces [DSR-52](../behavior/docs-format.md#requirements), unless the rule set has `body_checks` false.
   It takes the headings from `MarkdownText`.
 - **Rendering** does not touch status notes: they are ordinary block quotes in the body.
-  The badges, index entries and status board entries of [DSR-48](../behavior/status-notes.md#requirements) and [DSR-49](../behavior/status-notes.md#requirements) are drawn from the values of `DocStatus`.
+  The badges and the statuses that index entries show ([DSR-48](../behavior/status-notes.md#requirements), [DSR-49](../behavior/status-notes.md#requirements)) are drawn from the values of `DocStatus`.
+  The status board's groups come from the scheduled statuses.
   The status board groups only members of `Status`, so a doc whose statuses are all custom is not on it.
   A badge for a value outside `Status` takes the neutral colour, which the renderers' style sheets give ([Page anatomy](site/index.md#page-anatomy)).
 
