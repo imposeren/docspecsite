@@ -149,7 +149,7 @@ wheels = [
 
 [[package]]
 name = "docspecsite"
-version = "0.3.0"
+version = "0.11.0"
 source = { editable = "." }
 dependencies = [
     { name = "astroid" },

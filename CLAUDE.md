@@ -16,6 +16,8 @@ docspecsite checks a repo's docs against the docs-driven method and renders ever
   Spell out or link terms on first use.
 - Step-by-step procedures: `docs/guides/`. Milestones: `docs/roadmap.md` (docs carry `milestone` + `priority`, except scenario docs and glossaries). Its last row, `later`, holds what is not prioritized.
   Nothing is built from a `draft` or `parked-draft` doc (`docs/meta/lifecycle.md#drafts`).
+- Releases: before you make a release tag, do the steps of `docs/architecture/versioning.md#releasing` in order.
+  Do not copy how an earlier tag was made: some of them skipped the step that sets `version`.
 - How docs are written: `docs/meta/index.md`. Templates: `docs/meta/templates/`.
   `docs/meta/` and `docs/agents/` are a copy of the template's; change them in the template first, then sync them here.
 - ADRs are numbered `<PREFIX>-NNNN`; this repo's prefix is `DSS` (`adr_prefix` in `docspecsite.toml`), and `BASE-*` ADRs come from the template (`external_adr_prefixes = ["BASE"]`) (`docs/meta/structure.md#adr-ids`).
