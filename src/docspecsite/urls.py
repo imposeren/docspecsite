@@ -583,9 +583,10 @@ class PageLinks:
         Args:
             front_matter_path: A path in ``related`` or ``redirect_to``.
         """
-        doc_dir = posixpath.dirname(self.version.path) or "."
+        # posixpath.relpath would resolve a path that leaves the repo against the working directory.
+        way_up_to_docs = "../" * self.version.path.count("/")
         return self._resolve_href(
-            posixpath.relpath(front_matter_path.path, doc_dir) + front_matter_path.anchor_suffix,
+            way_up_to_docs + front_matter_path.path + front_matter_path.anchor_suffix,
             may_lead_to_sibling=False,
         )
 

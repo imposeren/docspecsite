@@ -342,9 +342,11 @@ def test_link_to_unlisted_sibling_repo_is_text_and_warns_for_latest_version(
 
 
 def test_front_matter_path_to_listed_sibling_repo_leads_nowhere_and_warns(
-    history_repo: HistoryRepo, recwarn: pytest.WarningsRecorder
+    history_repo: HistoryRepo, recwarn: pytest.WarningsRecorder, monkeypatch: pytest.MonkeyPatch
 ):
     history, versions, _ = load_history_and_versions(history_repo)
+    # The result must not depend on how deep the working directory is; the Docker image runs in /repo.
+    monkeypatch.chdir("/")
     link_resolver = make_resolver(history, config=ProjectConfig(sibling_repos={"example-core": SIBLING_URL}))
     front_matter_path = FrontMatterPath.parse("../../example-core/docs/setup.md")
     link = PageLinks(link_resolver, versions["a@c5"]).resolve_front_matter_path(front_matter_path)
