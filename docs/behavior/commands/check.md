@@ -37,6 +37,7 @@ The exit code says whether there were problems, or warnings at a level that the 
 ## Requirements
 
 > **Changed, not built yet.** Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
+> There is no `index_must_list_drafts` setting either.
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
 
@@ -44,7 +45,8 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
 
   - front-matter schema, by the rule set of the doc's layer and doc kinds ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md));
   - `layer` names a defined layer and matches the directory;
-  - every directory whose rule set asks for an `index.md` has one that lists each direct child doc whose `index_entry` is `folder`, and each child directory, with a description in its `## Docs in this folder` section ([meta/structure.md](../../meta/structure.md#every-directory-has-an-indexmd), [layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options));
+  - every directory whose rule set asks for an `index.md` has one that lists each direct child doc whose `index_entry` is `folder`, and each child directory, with a description in its `## Docs in this folder` section ([meta/structure.md](../../meta/structure.md#every-directory-has-an-indexmd), [layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options)):
+    - A draft need not be listed when the project sets `index_must_list_drafts = false` ([configuration.md](../configuration.md#check)).
   - all links (body, `related`, `redirect_to`, `code:`, `web-api:`) resolve:
     - A `code:` link resolves by the lookup rules of [DSR-34](../code-reference.md#requirements), which count the inherited members that the `inherited_members` setting lists ([configuration.md](../configuration.md#code-reference)).
     - A `code:` link in a doc with `code_links = "unchecked"` is an exception: it need not resolve ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options)).
@@ -204,6 +206,7 @@ Where a project's `[layers.<name>]` and `[doc_kinds.<name>]` tables or the built
   A block that does not load is a problem under both values.
 - **Code links.** A `code:` link or a `code` entry that names no code element is a problem, unless the rule set has `code_links = "unchecked"`.
 - **Indexes.** A doc must be listed in its directory's `index.md`, unless its rule set has `index_entry = "none"`.
+  A project may also let an index leave out its drafts ([configuration.md](../configuration.md#check)).
   A directory needs an `index.md` only when the rule set of the path `<directory>/index.md` has `index_entry = "folder"` ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options)).
 - **A declared field.** A value of a field declared under `fields` that the field does not take, or a field given with no value, is a problem on the doc that names the field, the value and what the field takes.
 - **A kind conflict.** Two doc kinds that give one option different values for a doc, with the same priority, are one problem on `docspecsite.toml` that names both kinds, the option, the two values and a doc that both match, and says to change a glob or to give one kind a higher `priority`.

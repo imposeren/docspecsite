@@ -20,6 +20,7 @@ These scenarios pin down parts of `docspecsite check` in [The check command](../
 The first are the check's rules on which characters file and directory names under `docs/` may not contain, and how it takes a link to a directory ([DSR-20](../../behavior/commands/check.md#requirements)).
 Links to a sibling repo follow ([DSR-57](../../behavior/commands/check.md#requirements)).
 Then come a warning in the check, the problems in `docspecsite.toml` that stop the check, an unknown component in the `[code_components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and docs whose page would take the address of a generated page.
+The last are the drafts that an index may leave out.
 The check's rules on a doc's title and on symlinks have scenarios of their own ([docs-format.md](../docs-format.md), [doc-symlinks.md](../doc-symlinks.md)).
 
 ## File and directory names
@@ -394,6 +395,50 @@ Feature: Layers and doc kinds in the check
       | "[layers.experiments]" with code_links = "off"         | layers.experiments.code_links        |
       | "[layers.experiments]" with related_owners ["nowhere"] | layers.experiments.related_owners[0] |
       | "[doc_kinds.log]" without "match"                      | doc_kinds.log.match                  |
+```
+
+## Drafts in an index
+
+These cases pin down which drafts a folder's `index.md` may leave out ([configuration.md](../../behavior/configuration.md#check)).
+
+```gherkin
+Feature: Drafts that an index leaves out
+  As a docs author
+  I want to choose whether an index must list its drafts
+  So that an index can hold only the docs that are agreed
+
+  Scenario Outline: The setting decides whether a draft needs an entry
+    Given "index_must_list_drafts" is <setting> in the "[check]" table
+    And a doc "docs/guides/plan.md" with status <status> that "docs/guides/index.md" does not list
+    When I run the check
+    Then the check <result>
+
+    Examples:
+      | setting | status       | result                                                                  |
+      | not set | draft        | reports on "docs/guides/index.md" that the child "plan.md" is not listed |
+      | not set | parked-draft | reports on "docs/guides/index.md" that the child "plan.md" is not listed |
+      | true    | draft        | reports on "docs/guides/index.md" that the child "plan.md" is not listed |
+      | false   | draft        | reports no problem                                                      |
+      | false   | parked-draft | reports no problem                                                      |
+      | false   | specified    | reports on "docs/guides/index.md" that the child "plan.md" is not listed |
+
+  Scenario Outline: A draft may still be listed
+    Given "index_must_list_drafts" is false in the "[check]" table
+    And a doc "docs/guides/plan.md" with status draft that "docs/guides/index.md" lists <entry>
+    When I run the check
+    Then the check reports no problem
+
+    Examples:
+      | entry                 |
+      | with a description    |
+      | without a description |
+
+  Scenario: A folder whose index is a draft still needs its entry
+    Given "index_must_list_drafts" is false in the "[check]" table
+    And a doc "docs/guides/setup/index.md" with status draft
+    And "docs/guides/index.md" does not list the folder "setup/"
+    When I run the check
+    Then the check reports on "docs/guides/index.md" that the child "setup/" is not listed
 ```
 
 ## See also

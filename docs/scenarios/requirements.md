@@ -29,6 +29,10 @@ This page lists each feature and the doc that holds it.
 
 - "Checking file and directory names" ([DSR-20](../behavior/commands/check.md#requirements)): [check.md](commands/check.md#file-and-directory-names).
 
+## Drafts in an index
+
+- "Drafts that an index leaves out" ([DSR-20](../behavior/commands/check.md#requirements)): [check.md](commands/check.md#drafts-in-an-index).
+
 ## Links to a directory
 
 - "Checking links to a directory" ([DSR-20](../behavior/commands/check.md#requirements)): [check.md](commands/check.md#links-to-a-directory).

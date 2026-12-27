@@ -33,6 +33,7 @@ Every command reads the file as it is on disk in the checked-out files, never a 
 ## Requirements
 
 > **Changed, not built yet.** There is no `[versioning]` table: where versions come from is not a setting yet.
+> There is no `index_must_list_drafts` setting either.
 
 This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
@@ -47,6 +48,7 @@ This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering lis
   - where versions come from ([versioning-backends.md](versioning-backends.md));
   - the sibling repos that docs may link to ([Sibling repos](#sibling-repos));
   - the levels and limits of the check's warnings, with the level that fails the check ([check-warnings.md](check-warnings.md#requirements));
+  - whether a folder's `index.md` must list its drafts ([Check](#check));
   - the project's own layers and doc kinds, in the `[layers.<name>]` and `[doc_kinds.<name>]` tables, with the rules that apply to their docs ([layers-and-doc-kinds.md](layers-and-doc-kinds.md)).
 
   The file is always read from disk, never through the version control.
@@ -165,13 +167,20 @@ The problem `check` reports for an unknown component in `code_components` names 
 
 ## Check
 
-The `[check]` table holds the settings of the check's warnings: the threshold that makes a warning fail the check, and each warning kind's settings, such as its level, its limit and the paths it is off for ([check-warnings.md](check-warnings.md)).
+> **Changed, not built yet.** There is no `index_must_list_drafts` key: an index must list its drafts.
+
+The `[check]` table holds the settings that only the check has:
+
+- the settings of its warnings: the threshold that makes a warning fail the check, and each warning kind's settings, such as its level, its limit and the paths it is off for ([check-warnings.md](check-warnings.md));
+- whether an index must list its drafts.
+
 Only `check` reads it.
 `list`, `build` and `backlinks` skip the whole table, as they skip the section of a backend not in use ([Versioning](#versioning)), so nothing in it stops them or gets a warning from them.
 
 ```toml
 [check]
 fail_on = 3
+index_must_list_drafts = false
 
 [check.warnings.text.line_length]
 level = 2
@@ -187,6 +196,16 @@ off_for_paths = ["docs/scenarios/**"]
 | Key | Default | Meaning |
 | -- | -- | -- |
 | `fail_on` | `0` | A whole number of 0 or more. A warning whose level is at or above it fails the check, and `0` fails on no warning. For one run, `--fail-on` or `--strict` takes its place ([check-warnings.md](check-warnings.md#levels-and-fail-on)). |
+| `index_must_list_drafts` | `true` | `true` or `false`: whether a folder's `index.md` must list the drafts in the folder. |
+
+More on `index_must_list_drafts`:
+
+- A draft is a doc whose status is `draft` or `parked-draft` ([meta/lifecycle.md](../meta/lifecycle.md#drafts)).
+- With `false`, a draft needs no entry, as a redirect doc needs none, and an entry it has is not checked for a description.
+  Listing a draft stays allowed.
+- A subfolder whose own `index.md` is a draft still needs its entry, since the entry stands for the whole folder.
+- A draft that no index lists still has its page on the site, and the status board and the tag and component pages still list it.
+  The draft is missing only from the "Docs in this folder" list on its folder's page ([site.md](site.md#navigation-and-indexes)).
 
 Each warning kind has a table of its own, `[check.warnings.<name>]`, where `<name>` is the kind's name.
 The table is plain nested TOML, written without quotes: its path below `check.warnings`, joined with `.`, is the kind's name.

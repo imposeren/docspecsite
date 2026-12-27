@@ -117,6 +117,7 @@ More on the options:
 - `body_checks`: the link, name, symlink and reserved-path checks are not body checks and always run.
 - `index_entry`:
   - `"folder"`: the doc is listed in the `index.md` of its own directory.
+    A project may let an index leave out its drafts, but not a folder whose `index.md` is a draft ([configuration.md](configuration.md#check)).
   - `"none"`: the doc needs no entry.
     It may still be linked or listed by hand, as any doc may.
   - A directory needs an `index.md`, and an entry in its parent's index, only when the rule set of the path `<directory>/index.md` has `index_entry = "folder"`.

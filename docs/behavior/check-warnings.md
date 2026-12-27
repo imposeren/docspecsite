@@ -290,6 +290,6 @@ A link without an anchor to such a file gets no warning.
 ## See also
 
 - [check.md](commands/check.md#warnings) — how the check prints warnings, `--fail-on` and `--strict`, and the exit code.
-- [configuration.md](configuration.md#check) — the `[check]` settings: fail_on, and each kind's settings, such as its level, its limit and the paths it is off for.
+- [configuration.md](configuration.md#check) — the `[check]` settings of the warnings: fail_on, and each kind's settings, such as its level, its limit and the paths it is off for.
 - [meta/authoring.md](../meta/authoring.md#line-breaks) — the writing rules the text warnings report on.
 - [architecture/check-warnings.md](../architecture/check-warnings.md) — how the warnings, their levels and the text measures are built.
