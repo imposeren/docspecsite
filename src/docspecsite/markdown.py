@@ -204,6 +204,10 @@ class SectionNote:
     line_number: int
     """Line of the note in the text, from 1."""
 
+    codes_after_label: tuple[str, ...]
+    """Texts of the code spans after the label, as :meth:`MarkdownText.extract_codes_after_label` finds them, such as
+    ``hardening`` and ``should``. Empty when no code comes right after the label."""
+
 
 class SegmentMark(StrEnum):
     """What a piece of visible text is in the Markdown, which decides how the text checks read it."""
@@ -536,7 +540,15 @@ class MarkdownText:
             for inline in self.iter_quote_paragraphs(token_index + 3):
                 for line_number, line_children in self.split_inline_lines(inline):
                     if self.is_note_line(self.source_lines[line_number - 1], line_children):
-                        notes.append(SectionNote(line_children[1].content, heading, is_title, line_number))
+                        notes.append(
+                            SectionNote(
+                                line_children[1].content,
+                                heading,
+                                is_title=is_title,
+                                line_number=line_number,
+                                codes_after_label=self.extract_codes_after_label(line_children),
+                            )
+                        )
         return notes
 
     @staticmethod
@@ -554,6 +566,30 @@ class MarkdownText:
             and [child.type for child in line_children[:3]] == ["strong_open", "text", "strong_close"]
             and line_children[0].markup == "**"
         )
+
+    @staticmethod
+    def extract_codes_after_label(line_children: Sequence[Token]) -> tuple[str, ...]:
+        """Return the texts of the code spans that follow the bold label of a note line.
+
+        The first counts only right after the label, with nothing but whitespace between them, and each next one only
+        when exactly a comma and a space separate it from the one before. What follows them is free text.
+
+        Docs: behavior/status-notes.md#requirements
+
+        Args:
+            line_children: Child tokens of a note line, as :meth:`is_note_line` accepts them.
+        """
+        # The label's tokens are strong_open, text and strong_close.
+        remaining_tokens = line_children[3:]
+        if remaining_tokens and remaining_tokens[0].type == "text" and remaining_tokens[0].content.isspace():
+            remaining_tokens = remaining_tokens[1:]
+        codes: list[str] = []
+        while remaining_tokens and remaining_tokens[0].type == "code_inline":
+            codes.append(remaining_tokens[0].content)
+            if len(remaining_tokens) == 1 or remaining_tokens[1].type != "text" or remaining_tokens[1].content != ", ":
+                break
+            remaining_tokens = remaining_tokens[2:]
+        return tuple(codes)
 
     def iter_quote_paragraphs(self, start_token_index: int) -> Iterator[Token]:
         """Return the inline tokens of the paragraphs in the block quotes that follow one another from a position.

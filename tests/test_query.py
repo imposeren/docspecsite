@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from conftest import DEFAULT_CONFIG, make_doc, resolve_rules
 
-from docspecsite.config import ProjectConfig
+from docspecsite.config import ProjectConfig, StatusNotesSettings
 from docspecsite.docs import Doc, DocStatus
 from docspecsite.docset import DocSet
 from docspecsite.query import (
@@ -77,11 +77,78 @@ def test_format_list_json_holds_all_listed_fields():
     ]
 
 
-def test_format_list_json_keeps_milestone_and_priority_as_written() -> None:
+def test_format_list_json_keeps_milestone_and_priority_as_written():
     doc = make_doc("guides/p.md", milestone=5, priority=["must"])
     [item] = json.loads(format_list([doc], "json"))
     assert (item["milestone"], item["priority"]) == (5, ["must"])
-    assert DocSet([doc]).select(Filters(milestone="5"), DEFAULT_CONFIG) == []
+
+
+def test_milestone_filter_reads_front_matter_value_as_text():
+    doc = make_doc("guides/p.md", milestone=5)
+    selected = DocSet([doc]).select(Filters(milestone="5"), DEFAULT_CONFIG)
+    assert selected == [doc]
+
+
+@pytest.mark.parametrize(
+    ("filters", "is_listed"),
+    [
+        (Filters(milestone="hardening"), True),
+        (Filters(status="specified", milestone="hardening"), True),
+        (Filters(status="specified", milestone="first-release"), False),
+        (Filters(status="implemented", milestone="first-release"), True),
+        (Filters(status="implemented", milestone="hardening"), False),
+        (Filters(milestone="hardening", priority="should"), True),
+        (Filters(milestone="hardening", priority="must"), False),
+        (Filters(status="specified", priority="must"), False),
+        (Filters(milestone="hardening", layer="meta"), False),
+    ],
+)
+def test_filters_match_one_status_with_its_milestone_and_priority(filters: Filters, is_listed: bool):
+    doc = make_doc(
+        "behavior/import.md",
+        "# Import\n\n## Import\n\n> **Not built yet.**\n> **Milestone:** `hardening`, `should`\n",
+        status=["implemented", "specified"],
+        milestone="first-release",
+        priority="must",
+    )
+    selected = DocSet([doc]).select(filters, DEFAULT_CONFIG)
+    assert selected == ([doc] if is_listed else [])
+
+
+def test_filters_read_status_notes_with_texts_of_project():
+    config = ProjectConfig(status_notes=StatusNotesSettings(specified="Ще не зроблено."))
+    doc = make_doc(
+        "behavior/import.md",
+        "# Import\n\n## Import\n\n> **Ще не зроблено.**\n> **Milestone:** `hardening`\n",
+        status=["implemented", "specified"],
+        milestone="first-release",
+    )
+    selected = DocSet([doc]).select(Filters(status="specified", milestone="hardening"), config)
+    assert selected == [doc]
+
+
+def test_json_listing_shows_front_matter_milestone_of_doc_found_by_milestone_note():
+    doc = make_doc(
+        "behavior/import.md",
+        "# Import\n\n## Import\n\n> **Milestone:** `hardening`, `should`\n",
+        milestone="first-release",
+        priority="must",
+    )
+    selected = DocSet([doc]).select(Filters(milestone="hardening"), DEFAULT_CONFIG)
+    [item] = json.loads(format_list(selected, "json"))
+    assert (item["milestone"], item["priority"]) == ("first-release", "must")
+
+
+def test_doc_without_status_is_found_by_its_milestone():
+    doc = make_doc("behavior/import.md", status=None, milestone="first-release")
+    selected = DocSet([doc]).select(Filters(milestone="first-release"), DEFAULT_CONFIG)
+    assert selected == [doc]
+
+
+def test_milestone_note_in_doc_without_build_status_is_not_found():
+    doc = make_doc("scenarios/import.md", "# Import\n\n## Export\n\n> **Milestone:** `hardening`\n", status=None)
+    selected = DocSet([doc]).select(Filters(milestone="hardening"), DEFAULT_CONFIG)
+    assert selected == []
 
 
 def _make_scenario_doc(**front_matter: object) -> Doc:

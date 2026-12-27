@@ -17,7 +17,7 @@ docspecsite is the tool behind the [docs-driven template](https://github.com/imp
 - It **checks** the docs on every commit: front matter, links, indexes and file names.
 - It **renders** a static site in which every doc has its own history: every commit that changed a doc is a version with its own page, a diff and a loud warning when it is not the latest.
   The history comes from the project's version control, git by default; a project without one gets a site with only the current version of each doc.
-- It **answers questions** about the docs without rendering: which docs match some front-matter values, and which docs link to a given doc.
+- It **answers questions** about the docs without rendering: which docs match given values, such as a status or a milestone, and which docs link to a given doc.
 - It **generates a code reference** from a project's Python code and links docs and code both ways.
 
 It implements the rules of the method's `docs/meta/` layer ([meta/](../meta/index.md)) as built-in definitions of layers and doc kinds.

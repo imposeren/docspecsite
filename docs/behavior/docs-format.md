@@ -2,7 +2,7 @@
 title: Docs format
 summary: What docspecsite takes as a doc — the files and their front matter, where a doc's title is, how ADR files are named, and which docs have no build status.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: first-release
 priority: must
 components: [checks, site]
@@ -55,8 +55,6 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   The problem names this form, the configured prefixes or that there are none, and the two settings.
 
 ### Docs without a build status
-
-> **Changed, not built yet.** Milestone notes are new.
 
 A doc's [build status](../meta/glossary.md#build-status) says how far the code has caught up with it: `specified`, `changed` or `implemented`.
 Some docs have none ([meta/lifecycle.md](../meta/lifecycle.md#docs-without-a-build-status)): each is a [doc that is not build-tracked](glossary.md).

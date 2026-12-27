@@ -1,4 +1,4 @@
-"""Front-matter filters for docs, and the text and JSON formats of doc listings and backlinks.
+"""Filters for docs, and the text and JSON formats of doc listings and backlinks.
 
 Docs: architecture/docs-tooling.md
 """
@@ -12,6 +12,7 @@ from pathlib import Path, PurePosixPath
 from typing import ClassVar, Literal
 
 from .docs import Doc, RoadmapField, is_doc
+from .section_notes import ScheduledStatus, SectionNoteKinds
 from .text import collapse_to_one_line, show_name_bytes
 
 type Format = Literal["text", "json"]
@@ -25,7 +26,13 @@ TEXT_LIST_FIELDS = ("status", "title", "summary")
 
 @dataclass(frozen=True)
 class Filters:
-    """Front-matter values a doc must have to be listed; a field left None is not filtered on."""
+    """Values a doc must have to be listed. A field left None is not filtered on.
+
+    The status, the milestone and the priority must be those of one scheduled status of the doc. The other values are
+    the front matter's.
+
+    Docs: behavior/commands/list.md#requirements
+    """
 
     LIST_FIELD_BY_FILTER: ClassVar[dict[str, str]] = {"component": "components", "tag": "tags"}
     """Front-matter list field of each membership filter; the filter matches when its value is among the items."""
@@ -34,7 +41,7 @@ class Filters:
     """Value the ``layer`` field must have."""
 
     status: str | None = None
-    """Value the ``status`` field must have, or list among its values."""
+    """Status the doc must have, in the milestone and with the priority given, if any."""
 
     component: str | None = None
     """Component the ``components`` field must list."""
@@ -43,22 +50,25 @@ class Filters:
     """Tag the ``tags`` field must list."""
 
     milestone: str | None = None
-    """Value the ``milestone`` field must have."""
+    """Milestone, as text, that the doc or one of its sections must be due in."""
 
     priority: str | None = None
-    """Value the ``priority`` field must have."""
+    """Priority, as text, that the doc or one of its sections must have."""
 
-    def matches(self, doc: Doc) -> bool:
+    def matches(self, doc: Doc, note_kinds: SectionNoteKinds) -> bool:
         """Return whether a doc matches every filter that is set.
 
         Args:
             doc: Doc to check. One whose front matter did not load matches no filters, even when none is set.
+            note_kinds: The project's kinds of section notes, which give the milestones and priorities of sections.
         """
         if doc.front_matter is None:
             return False
         for f in fields(self):
             wanted = getattr(self, f.name)
-            if wanted is None:
+            # The milestone and the priority are matched after the loop, against the scheduled statuses, so the doc's
+            # body is parsed only when one of them is asked for and the other filters match.
+            if wanted is None or f.name in RoadmapField:
                 continue
             if f.name in self.LIST_FIELD_BY_FILTER:
                 member_values = read_list_field(doc, self.LIST_FIELD_BY_FILTER[f.name])
@@ -68,11 +78,27 @@ class Filters:
             value = read_list_field(doc, f.name)
             if value != wanted and not (isinstance(value, list) and wanted in value):
                 return False
-        return True
+        if self.milestone is None and self.priority is None:
+            return True
+        return any(self.matches_scheduled_status(scheduled) for scheduled in note_kinds.list_scheduled_statuses(doc))
+
+    def matches_scheduled_status(self, scheduled: ScheduledStatus) -> bool:
+        """Return whether a scheduled status has every status, milestone and priority that is set.
+
+        Args:
+            scheduled: One scheduled status of a doc.
+        """
+        return (
+            self.status in (None, scheduled.status)
+            and self.milestone in (None, scheduled.milestone)
+            and self.priority in (None, scheduled.priority)
+        )
 
 
 def read_list_field(doc: Doc, field: str) -> object:
-    """Return a doc's value of a front-matter field as listings show it and filters match it.
+    """Return a doc's value of a front-matter field as listings show it.
+
+    The filters match it too, except for the milestone and the priority (:meth:`Filters.matches`).
 
     ``status`` is read as the doc's status: a string for one value, a list for more, None for none. ``milestone`` and
     ``priority`` are the values as written, None in a doc without a build status. Any other field is the value as

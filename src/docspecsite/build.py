@@ -25,6 +25,7 @@ from .git import Git, TreeEntry, WorktreeFile
 from .history import History
 from .indexes import IndexEntry, SiteIndex
 from .parts import Part
+from .section_notes import SectionNoteKinds
 from .site_renderers import VENDOR_ENV, PageCount, PreparedSite, SiteRenderer, stage_file
 from .sitedocs import SiteDocs
 from .statuses import Status
@@ -741,8 +742,9 @@ class SiteBuilder:
 
     def collect_index_entries(self) -> list[IndexEntry]:
         """Return the index entries of the built latest docs that have front matter, ordered by doc path."""
+        note_kinds = SectionNoteKinds.from_config(self.config)
         return [
-            IndexEntry.from_front_matter(doc.path, doc.front_matter, doc.rules.rule_set)
+            IndexEntry.from_doc(doc, note_kinds)
             for doc in sorted(self.docs.latest_docs, key=lambda doc: doc.path)
             if doc.front_matter is not None and self.docs.is_built_doc(doc.path)
         ]

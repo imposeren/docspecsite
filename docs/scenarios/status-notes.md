@@ -248,7 +248,7 @@ Feature: Partly built docs on the site
 ## Sections due in another milestone
 
 These cases pin down how [milestone notes](../behavior/status-notes.md#milestone-notes) and a doc's scheduled statuses are read, [DSR-58](../behavior/status-notes.md#requirements), as the status board, [DSR-48](../behavior/status-notes.md#requirements), and the filters of `list`, [DSR-17](../behavior/commands/list.md#requirements), show them.
-That the check reports no problem for a `Milestone:` line is in [Checking partly built docs](#checking-partly-built-docs).
+The check reports no problem for a `Milestone:` line, which [Checking partly built docs](#checking-partly-built-docs) covers.
 
 ```gherkin
 Feature: Sections due in another milestone

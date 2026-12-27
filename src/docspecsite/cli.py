@@ -152,7 +152,7 @@ class CommandParser:
         check_parser.set_defaults(handler=run_check_command, needs_docs_on_disk=True)
 
         list_parser = commands.add_parser(
-            "list", help="list docs, filtered by front matter", formatter_class=CommandParser.HelpFormatter
+            "list", help="list the docs that match every filter", formatter_class=CommandParser.HelpFormatter
         )
         for name in ("layer", "status", "component", "tag", "milestone", "priority"):
             list_parser.add_argument(f"--{name}", metavar=name[0].upper())

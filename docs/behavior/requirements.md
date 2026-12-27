@@ -86,8 +86,6 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 
 ## Other subjects
 
-> **Changed, not built yet.** DSR-58 is new: [status-notes.md](status-notes.md#requirements).
-
 - **DSR-37** Retired and not reused: docspecsite works only on a repo's top level ([commands/](commands/index.md#running-a-command)).
 - **DSR-38**, **DSR-40** to **DSR-42** Where versions come from, versions from tags only and link patterns: [versioning-backends.md](versioning-backends.md).
 - **DSR-43** Retired and not reused: a versioning backend offers no checks of its own ([versioning-backends.md](versioning-backends.md#rules-and-limits)).

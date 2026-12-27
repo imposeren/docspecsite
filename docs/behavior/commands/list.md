@@ -2,7 +2,7 @@
 title: The list command
 summary: The `list` command (DSR-17) — its filters, its text and JSON output, its order and its exit codes.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: first-release
 priority: must
 code: [docspecsite.cli]
@@ -29,17 +29,14 @@ It is a query command for agents: its output is one line per doc, or JSON with `
 
 ## Requirements
 
-> **Changed, not built yet.** The milestone and priority filters read the front matter only.
-
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
 
 - **DSR-17** A query command for agents: list docs filtered by tag / component / status / layer / milestone / priority, without rendering; a partly built doc matches each of its statuses ([DSR-47](../status-notes.md#requirements)).
   The status, milestone and priority filters match a doc when one of its scheduled statuses has every value given ([DSR-58](../status-notes.md#requirements)).
+  Milestones and priorities are compared as text, so `--milestone 5` finds a doc with `milestone: 5`.
   So a section with a [milestone note](../status-notes.md#milestone-notes) is found under the milestone it is due in.
 
 ## Options and output
-
-> **Changed, not built yet.** The milestone and priority filters read the front matter only.
 
 Without `--milestone` and `--priority`, `--status S` matches a doc that has `S` anywhere in its `status`, so a partly built doc is found under each of its statuses ([DSR-47](../status-notes.md#requirements)).
 Together with them, the filters match as [DSR-17](#requirements) says.

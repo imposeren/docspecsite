@@ -212,6 +212,31 @@ def test_get_section_notes_lines_after_code_span_over_two_lines() -> None:
     assert [(n.label, n.line_number) for n in notes] == [("Built.", 3), ("Changed.", 5)]
 
 
+@pytest.mark.parametrize(
+    ("text_after_label", "codes"),
+    [
+        (" `hardening`", ("hardening",)),
+        ("`hardening`", ("hardening",)),
+        (" `hardening`, `should`", ("hardening", "should")),
+        (" `hardening`, `should`, `x` and `y`", ("hardening", "should", "x")),
+        (" `hardening` or `later`", ("hardening",)),
+        (" `hardening`,`should`", ("hardening",)),
+        (" `hardening`,  `should`", ("hardening",)),
+        (" `hardening` `should`", ("hardening",)),
+        (" `hardening`, *soon*, `should`", ("hardening",)),
+        (" `hardening`,\n> `should`", ("hardening",)),
+        (" after `hardening`", ()),
+        (", `hardening`", ()),
+        (" *`hardening`*", ()),
+        (" hardening", ()),
+        ("", ()),
+    ],
+)
+def test_get_section_notes_reads_only_codes_right_after_label(text_after_label: str, codes: tuple[str, ...]):
+    [note] = MarkdownText(f"## A\n\n> **Milestone:**{text_after_label}\n").get_section_notes()
+    assert note.codes_after_label == codes
+
+
 def test_get_section_notes_only_asterisk_bold() -> None:
     assert MarkdownText("## A\n\n> __Not built yet.__\n").get_section_notes() == []
 

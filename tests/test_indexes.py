@@ -3,21 +3,27 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
-from conftest import write_config
+from conftest import make_doc, resolve_rules, write_config
 
 from docspecsite.config import ProjectConfig
+from docspecsite.docs import Doc
 from docspecsite.index_pages import IndexRenderer
-from docspecsite.indexes import IndexEntry, IndexGroup, SiteIndex
+from docspecsite.indexes import IndexEntry, IndexGroup, SiteIndex, UnloadedFrontMatterError
 from docspecsite.pages import Page
+from docspecsite.schema import STATUS_NOTES
+from docspecsite.section_notes import SectionNoteKinds
 from docspecsite.vocabulary import Vocabulary
 
 _NO_CONFIG = ProjectConfig()
 _NO_VOCABULARY = Vocabulary(frozenset(), ())
+_NOTE_KINDS = SectionNoteKinds(STATUS_NOTES)
 
 
-def _make_entry(path: str, **front_matter: object) -> IndexEntry:
+def _make_entry(path: str, body: str = "", /, **front_matter: object) -> IndexEntry:
     base: dict[str, object] = {"title": path, "summary": "S", "status": "specified", "layer": "meta"}
-    return IndexEntry.from_front_matter(path, {**base, **front_matter}, _NO_CONFIG.resolver.resolve(path).rule_set)
+    # Unlike make_doc, a field given as None stays in the front matter, as null.
+    doc = replace(make_doc(path, body), front_matter={**base, **front_matter})
+    return IndexEntry.from_doc(doc, _NOTE_KINDS)
 
 
 def _build_index_pages(
@@ -31,6 +37,12 @@ def _build_index_pages(
     vocabulary = Vocabulary(frozenset(), milestones)
     makers = IndexRenderer(SiteIndex(entries, code_entries, config, site_title, vocabulary)).make_page_makers()
     return [make() for make in makers.values()]
+
+
+def test_doc_whose_front_matter_did_not_load_gets_no_index_entry():
+    doc = Doc.parse("meta/broken.md", "", resolve_rules("meta/broken.md"))
+    with pytest.raises(UnloadedFrontMatterError, match=r"meta/broken\.md"):
+        IndexEntry.from_doc(doc, _NOTE_KINDS)
 
 
 def test_tag_and_component_htmls() -> None:
@@ -95,6 +107,35 @@ def test_status_board_groups_by_status_milestone_and_priority() -> None:
             (IndexGroup("foundation", (), (IndexGroup("must", (a,)), IndexGroup("should", (b,)))),),
         ),
         IndexGroup("implemented", (), (IndexGroup("foundation", (), (IndexGroup("must", (a,)),)),)),
+    ]
+
+
+def test_status_board_lists_doc_under_milestones_of_its_sections():
+    body = (
+        "# Import\n\n## Import\n\n> **Not built yet.**\n> **Milestone:** `hardening`, `should`\n\n"
+        "## Export\n\n> **Not built yet.**\n> **Milestone:** `someday`, `high`\n"
+    )
+    entry = _make_entry("a.md", body, status=["implemented", "specified"], milestone="first-release", priority="must")
+    vocabulary = Vocabulary(frozenset(), ("first-release", "hardening"))
+    groups = SiteIndex([entry], [], _NO_CONFIG, "Docs", vocabulary).group_status_board()
+    assert groups == [
+        IndexGroup(
+            "specified",
+            (),
+            (
+                IndexGroup("hardening", (), (IndexGroup("should", (entry,)),)),
+                IndexGroup("someday", (), (IndexGroup("high", (entry,)),)),
+            ),
+        ),
+        IndexGroup("implemented", (), (IndexGroup("first-release", (), (IndexGroup("must", (entry,)),)),)),
+    ]
+
+
+def test_status_board_lists_doc_once_when_milestone_is_named_like_group_of_none():
+    entry = _make_entry("a.md", "# A\n\n## B\n\n> **Milestone:** `no milestone`\n", status="specified")
+    groups = SiteIndex([entry], [], _NO_CONFIG, "Docs", _NO_VOCABULARY).group_status_board()
+    assert groups == [
+        IndexGroup("specified", (), (IndexGroup("no milestone", (), (IndexGroup("none", (entry,)),)),)),
     ]
 
 
@@ -216,11 +257,7 @@ def test_draft_scenario_doc_is_on_status_board(status: str):
 
 
 def test_llms_txt_escapes_url_and_title():
-    entry = IndexEntry.from_front_matter(
-        "meta/a (b)é.md",
-        {"title": "T [x] \\ y", "summary": "S", "status": "specified", "layer": "meta"},
-        _NO_CONFIG.resolver.resolve("meta/a (b)é.md").rule_set,
-    )
+    entry = _make_entry("meta/a (b)é.md", title="T [x] \\ y")
     text = SiteIndex([entry], [], _NO_CONFIG, "Docs", _NO_VOCABULARY).make_llms_txt("All.")
     assert "- [T \\[x\\] \\\\ y](meta/a%20%28b%29%C3%A9.html): S (" in text
     assert "source: docs/meta/a (b)é.md)" in text
@@ -245,15 +282,11 @@ def test_project_layer_is_listed_in_llms_txt_after_built_in_ones(tmp_path: Path)
     write_config(tmp_path, "[layers.lab]\n")
     config = ProjectConfig.load(tmp_path)
     entries = [
-        IndexEntry.from_front_matter(
-            "lab/a.md",
-            {"title": "A", "summary": "S", "status": "specified", "layer": "lab"},
-            config.resolver.resolve("lab/a.md").rule_set,
+        IndexEntry.from_doc(
+            make_doc("lab/a.md", "", 1, config, title="A", summary="S", status="specified"), _NOTE_KINDS
         ),
-        IndexEntry.from_front_matter(
-            "meta/b.md",
-            {"title": "B", "summary": "S", "status": "specified", "layer": "meta"},
-            config.resolver.resolve("meta/b.md").rule_set,
+        IndexEntry.from_doc(
+            make_doc("meta/b.md", "", 1, config, title="B", summary="S", status="specified"), _NOTE_KINDS
         ),
     ]
     assert SiteIndex(entries, [], config, "Docs", _NO_VOCABULARY).make_llms_txt("All.") == (

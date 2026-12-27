@@ -60,8 +60,6 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 ### Navigation and indexes
 
-> **Changed, not built yet.** The status board groups a doc by the milestone and the priority of its front matter only.
-
 - **DSR-14** Each page shows: breadcrumb (up, ending with the page itself), children (down), `related` and computed **backlinks** (across), status (every status of a partly built doc and none for a doc without a status: [DSR-49](status-notes.md#requirements)), components and tags.
   On the page of a folder's `index.md`, the children are the list in the doc's own "Docs in this folder" section.
   A code page also lists its submodules.

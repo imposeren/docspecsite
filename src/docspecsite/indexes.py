@@ -6,18 +6,23 @@ Docs: architecture/site/index.md#the-renderer-seam
 """
 
 import re
-from collections.abc import Callable, Collection, Iterable, Mapping
+from collections.abc import Callable, Collection, Iterable
 from dataclasses import dataclass
 from typing import Self
 
 from .config import ProjectConfig
-from .docs import DocStatus, Priority, make_string_tuple
+from .docs import Doc, DocStatus, Priority, make_string_tuple
+from .errors import MessageWithValues
 from .query import format_text_field
-from .rules import RuleSet
+from .section_notes import ScheduledStatus, SectionNoteKinds
 from .statuses import Status
 from .text import collapse_to_one_line
 from .urls import encode_href_path, is_usable_tag, make_component_url, make_doc_url, make_tag_url
 from .vocabulary import Vocabulary
+
+
+class UnloadedFrontMatterError(MessageWithValues, ValueError):
+    """Error for listing a doc whose front matter did not load, a bug in the caller."""
 
 
 @dataclass(frozen=True)
@@ -34,8 +39,7 @@ class IndexEntry:
     """One-line summary shown in the listings; empty when the doc has none."""
 
     status: DocStatus
-    """Status of the doc, with the milestone and the priority that group it on the status board; the board lists the
-    entry under each of its values from :class:`~docspecsite.statuses.Status` and leaves out other values."""
+    """Status of the doc, whose values the entry shows wherever it is listed."""
 
     layer: str
     """The ``layer`` field: a defined layer, or another value ``llms.txt`` leaves out, empty when the doc has none."""
@@ -46,27 +50,38 @@ class IndexEntry:
     components: tuple[str, ...]
     """Component ids whose index pages list the entry."""
 
+    scheduled_statuses: tuple[ScheduledStatus, ...] = ()
+    """Scheduled statuses of the doc, each giving a group of the status board that lists the entry. Empty for a module
+    of the code reference, which is not on the board."""
+
     is_code_module: bool = False
     """Whether the entry is a module of the code reference; else it is a doc."""
 
     @classmethod
-    def from_front_matter(cls, path: str, front_matter: Mapping[str, object], rule_set: RuleSet) -> Self:
-        """Return the entry of a doc, with its fields read from its front matter.
+    def from_doc(cls, doc: Doc, note_kinds: SectionNoteKinds) -> Self:
+        """Return the entry of a doc, with its fields read from its front matter and its section notes.
 
         Args:
-            path: Doc path relative to ``docs/``; the title when the front matter has none.
-            front_matter: Parsed front matter of the doc; values that are not text are converted to text, list
-                fields that are not lists give no values.
-            rule_set: The doc's rule set, by which its status is read.
+            doc: Doc to list, whose front matter must have loaded. Its path is the title when the front matter has
+                none. Front-matter values that are not text are converted to text, and list fields that are not lists
+                give no values.
+            note_kinds: The project's kinds of section notes, which give the doc's scheduled statuses.
+
+        Raises:
+            UnloadedFrontMatterError: The doc's front matter did not load.
         """
+        front_matter = doc.front_matter
+        if front_matter is None:
+            raise UnloadedFrontMatterError("the front matter of %s did not load, so it has no index entry", doc.path)
         return cls(
-            path=path,
-            title=str(front_matter.get("title", path)),
+            path=doc.path,
+            title=str(front_matter.get("title", doc.path)),
             summary=str(front_matter.get("summary", "")),
-            status=DocStatus.from_front_matter(front_matter, rule_set),
+            status=doc.status,
             layer=str(front_matter.get("layer", "")),
             tags=make_string_tuple(front_matter.get("tags")),
             components=make_string_tuple(front_matter.get("components")),
+            scheduled_statuses=note_kinds.list_scheduled_statuses(doc),
         )
 
 
@@ -210,26 +225,26 @@ class SiteIndex:
         ]
         return tag_pages + component_pages
 
-    def find_milestone_group(self, entry: IndexEntry) -> str:
-        """Return the name of the status board's milestone group of an entry, a fixed name without one.
+    def find_milestone_group(self, scheduled: ScheduledStatus) -> str:
+        """Return the name of the status board's milestone group of a scheduled status.
 
-        An entry without a milestone goes in the :attr:`NO_MILESTONE` group.
+        One without a milestone goes in the :attr:`NO_MILESTONE` group.
 
         Args:
-            entry: Doc listed on the status board.
+            scheduled: Scheduled status of a doc listed on the status board.
         """
-        milestone = entry.status.milestone
+        milestone = scheduled.milestone
         return self.NO_MILESTONE if milestone is None else milestone
 
-    def find_priority_group(self, entry: IndexEntry) -> str:
-        """Return the name of the status board's priority group of an entry, a fixed name without one.
+    def find_priority_group(self, scheduled: ScheduledStatus) -> str:
+        """Return the name of the status board's priority group of a scheduled status.
 
-        An entry without a priority goes in the :attr:`NO_PRIORITY` group.
+        One without a priority goes in the :attr:`NO_PRIORITY` group.
 
         Args:
-            entry: Doc listed on the status board.
+            scheduled: Scheduled status of a doc listed on the status board.
         """
-        priority = entry.status.priority
+        priority = scheduled.priority
         return self.NO_PRIORITY if priority is None else priority
 
     @staticmethod
@@ -247,27 +262,36 @@ class SiteIndex:
     def group_status_board(self) -> list[IndexGroup]:
         """Return the status board's groups: docs by status, then milestone (roadmap order), then priority.
 
-        A doc is listed under each of its status values; values outside :class:`~docspecsite.statuses.Status` are left
-        out. Milestones used by docs but not in the roadmap follow the roadmap's by code point, then docs without one.
-        Priorities come as :class:`~docspecsite.docs.Priority`, then other values by code point, then docs without
-        one. Groups without entries are left out.
+        A doc is listed once for each of its scheduled statuses. Those whose status is outside
+        :class:`~docspecsite.statuses.Status` are left out. Milestones used by docs but not in the roadmap follow the
+        roadmap's by code point, then docs without one. Priorities come as :class:`~docspecsite.docs.Priority`, then
+        other values by code point, then docs without one. Groups without entries are left out.
+
+        Docs: behavior/status-notes.md#requirements
         """
-        milestone_order = self.order_groups(
-            {self.find_milestone_group(e) for e in self.entries}, self.vocabulary.milestones, self.NO_MILESTONE
-        )
-        priority_order = self.order_groups(
-            {self.find_priority_group(e) for e in self.entries}, Priority, self.NO_PRIORITY
-        )
+        # By status, name of the milestone group and name of the priority group.
+        entries_by_group: dict[tuple[str | None, str, str], list[IndexEntry]] = {}
+        milestone_group_names: set[str] = set()
+        priority_group_names: set[str] = set()
+        for entry in self.entries:
+            # A set: no milestone and a milestone named like the group of none give one group.
+            for status, milestone, priority in {
+                (scheduled.status, self.find_milestone_group(scheduled), self.find_priority_group(scheduled))
+                for scheduled in entry.scheduled_statuses
+            }:
+                entries_by_group.setdefault((status, milestone, priority), []).append(entry)
+                milestone_group_names.add(milestone)
+                priority_group_names.add(priority)
+        milestone_order = self.order_groups(milestone_group_names, self.vocabulary.milestones, self.NO_MILESTONE)
+        priority_order = self.order_groups(priority_group_names, Priority, self.NO_PRIORITY)
         status_groups: list[IndexGroup] = []
         for status in Status:
-            status_entries = [e for e in self.entries if status in e.status.values]
             milestone_groups: list[IndexGroup] = []
             for milestone in milestone_order:
-                milestone_entries = [e for e in status_entries if self.find_milestone_group(e) == milestone]
                 priority_groups = tuple(
                     IndexGroup(priority, tuple(priority_entries))
                     for priority in priority_order
-                    if (priority_entries := [e for e in milestone_entries if self.find_priority_group(e) == priority])
+                    if (priority_entries := entries_by_group.get((status, milestone, priority)))
                 )
                 if priority_groups:
                     milestone_groups.append(IndexGroup(milestone, (), priority_groups))

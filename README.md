@@ -4,7 +4,7 @@ docspecsite checks a repo's docs and renders every version of every doc from git
 It is the tool behind the [docs-driven template](https://github.com/imposeren/docs-driven-template): projects keep their spec as Markdown docs with front matter in `docs/`, and docspecsite enforces the template's rules and shows each doc with its own history.
 
 - `docspecsite check` — front matter, ADR file names, links, `index.md` children lists and file names.
-- `docspecsite list` / `docspecsite backlinks` — find docs by front matter, and the docs that link to a doc, without rendering.
+- `docspecsite list` / `docspecsite backlinks` — find docs by values such as a status or a milestone, and the docs that link to a doc, without rendering.
 - `docspecsite build` — a static site with a page, a diff and a version picker for every version of every doc, loud old-version warnings, version-aware links, tag, component and status indexes, and a code reference generated from Python code.
 
 Before its `v1.0.0`, any release of docspecsite can break things without giving upgrade steps.

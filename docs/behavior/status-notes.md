@@ -2,8 +2,8 @@
 title: Partly built docs
 summary: How a doc says that its sections differ in build status or milestone, and how docspecsite checks, lists and shows such a doc.
 layer: behavior
-status: [implemented, changed, specified]
-code: [docspecsite.docs.DocStatus, docspecsite.check.StatusNoteCheck, docspecsite.markdown.MarkdownText.get_section_notes, docspecsite.problems.Problem]
+status: implemented
+code: [docspecsite.docs.DocStatus, docspecsite.check.StatusNoteCheck, docspecsite.markdown.MarkdownText.get_section_notes, docspecsite.problems.Problem, docspecsite.section_notes]
 milestone: later
 priority: should
 components: [checks, queries, site]
@@ -49,8 +49,6 @@ Text may follow the status note on the same line, such as what still works the o
 
 ## Milestone notes
 
-> **Not built yet.**
-
 A section has the values of its doc's `milestone` and `priority` fields, except for what its own milestone note gives.
 A **milestone note** is a section note that names the [milestone](../meta/glossary.md#milestone) its section is due in, such as `` > **Milestone:** `hardening` ``.
 It may also give the section's [priority](../meta/glossary.md#priority): `` > **Milestone:** `hardening`, `should` ``.
@@ -59,8 +57,6 @@ A section may have a milestone note with or without a status note.
 How docspecsite reads it is [DSR-58](#requirements).
 
 ## Requirements
-
-> **Changed, not built yet.** DSR-58 is new, and DSR-45, DSR-47, DSR-48 and the closing sentence on milestones are reworded.
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 

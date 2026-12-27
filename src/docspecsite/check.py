@@ -47,6 +47,7 @@ from .schema import (
     is_valid_status,
     make_status_edit_hint,
 )
+from .section_notes import SectionNoteKinds, StatusNoteKind
 from .symlinks import DOCS_SYMLINK_RULE, DiskFiles, SymlinkFollower
 from .text import NON_UTF8_NAME_MESSAGE, UnreadableTextError, is_utf8_name, read_text
 from .text_checks import DocSizeCheck, DocumentTextBlockChecks, SummaryLengthCheck
@@ -295,51 +296,22 @@ class CodeLinkCheck(DocCheck):
         return problems
 
 
-@dataclass(frozen=True)
-class StatusNote:
-    """The kind of section note that gives its section a status, such as ``> **Not built yet.**``.
-
-    Docs: behavior/status-notes.md#requirements
-    """
-
-    label: str
-    """The bold text that opens the note, such as ``Not built yet.``."""
-
-    status: str
-    """The status the note gives its section, such as ``specified``."""
-
-    @property
-    def markdown(self) -> str:
-        """The note line as written in a doc, such as ``> **Not built yet.**``."""
-        return f"> **{self.label}**"
-
-
-# A kind of section note, by what its bold label means.
-type SectionNoteKind = StatusNote
-
-
 class StatusNoteCheck(DocCheck):
     """The check that a doc's ``status`` and the status notes of its sections agree.
 
     Docs: behavior/status-notes.md#requirements
     """
 
-    # Registries
-    note_kinds_by_label: dict[str, SectionNoteKind]
-    """The known kinds of section notes, by label; a note with another label is ordinary text."""
+    note_kinds: SectionNoteKinds
+    """See :meth:`__init__`."""
 
-    status_note_kinds_by_status: dict[str, StatusNote]
-    """The status note kinds, by the status they give."""
-
-    def __init__(self, status_by_label: Mapping[str, str]) -> None:
+    def __init__(self, note_kinds: SectionNoteKinds) -> None:
         """Prepare the check of status notes.
 
         Args:
-            status_by_label: The project's status note labels, each with the status it gives a section.
+            note_kinds: The project's kinds of section notes, which tell the status notes.
         """
-        kinds = [StatusNote(label, status) for label, status in status_by_label.items()]
-        self.note_kinds_by_label = {kind.label: kind for kind in kinds}
-        self.status_note_kinds_by_status = {kind.status: kind for kind in kinds}
+        self.note_kinds = note_kinds
 
     def check(self, doc: Doc) -> list[Problem]:
         """Check that a doc's status notes agree with its ``status`` and return the problems found.
@@ -361,7 +333,7 @@ class StatusNoteCheck(DocCheck):
         """
         if not doc.status.is_build_tracked or not is_valid_status(doc.status):
             return []
-        return DocStatusNotes(doc, self).find_problems()
+        return DocStatusNotes(doc, self.note_kinds).find_problems()
 
 
 class DocStatusNotes:
@@ -374,7 +346,7 @@ class DocStatusNotes:
     problems: list[Problem]
     """Problems found so far, in the order they were found."""
 
-    status_kind_by_heading_line: dict[int, StatusNote]
+    status_kind_by_heading_line: dict[int, StatusNoteKind]
     """The kind of the status note of each section found so far that has one, by the line of the section's
     heading."""
 
@@ -382,18 +354,18 @@ class DocStatusNotes:
     doc: Doc
     """See :meth:`__init__`."""
 
-    note_check: StatusNoteCheck
+    note_kinds: SectionNoteKinds
     """See :meth:`__init__`."""
 
-    def __init__(self, doc: Doc, note_check: StatusNoteCheck) -> None:
+    def __init__(self, doc: Doc, note_kinds: SectionNoteKinds) -> None:
         """Prepare the check of a doc's status notes.
 
         Args:
             doc: Doc with a valid ``status`` whose body holds the notes; problems are located in its file.
-            note_check: The run's check whose registries tell the kinds of notes.
+            note_kinds: The project's kinds of section notes, which tell the status notes.
         """
         self.doc = doc
-        self.note_check = note_check
+        self.note_kinds = note_kinds
         self.given_statuses = set()
         self.problems = []
         self.status_kind_by_heading_line = {}
@@ -404,13 +376,13 @@ class DocStatusNotes:
         A check covers one doc once: call this a single time per :class:`DocStatusNotes`.
         """
         for note in self.doc.body_markdown.get_section_notes():
-            kind = self.note_check.note_kinds_by_label.get(note.label)
-            if isinstance(kind, StatusNote):
+            kind = self.note_kinds.kinds_by_label.get(note.label)
+            if isinstance(kind, StatusNoteKind):
                 self.check_status_note(note, kind)
         self.check_listed_statuses()
         return self.problems
 
-    def check_status_note(self, note: SectionNote, kind: StatusNote) -> None:
+    def check_status_note(self, note: SectionNote, kind: StatusNoteKind) -> None:
         """Record the status a status note gives and a problem when it breaks a rule.
 
         A status note under the title gives no status. A later status note of a section gives only the problem of a
@@ -438,7 +410,7 @@ class DocStatusNotes:
         self.status_kind_by_heading_line[note.heading.line_number] = kind
         self.check_section_status(note, kind)
 
-    def check_section_status(self, note: SectionNote, kind: StatusNote) -> None:
+    def check_section_status(self, note: SectionNote, kind: StatusNoteKind) -> None:
         """Record a problem unless a section's status note gives a listed status other than the doc's first one.
 
         Args:
@@ -474,7 +446,7 @@ class DocStatusNotes:
         for value in status.values[1:]:
             if value in self.given_statuses:
                 continue
-            kind = self.note_check.status_note_kinds_by_status[value]
+            kind = self.note_kinds.status_note_kinds_by_status[value]
             message = f'"{value}" is in "status", but no section has a "{kind.label}" status note'
             addition_hint = f'add a "{kind.markdown}" status note to a section'
             removal_hint = make_status_edit_hint(f'remove "{value}" from', status.remove_value(value))
@@ -492,7 +464,7 @@ class DocStatusNotes:
         self.problems.append(Problem(self.doc.path, line_number, message, hint=hint))
 
     @staticmethod
-    def describe_note(kind: StatusNote) -> str:
+    def describe_note(kind: StatusNoteKind) -> str:
         """Return how problems name a status note: its label and the status it gives.
 
         Args:
@@ -800,7 +772,7 @@ class Checker:
         Raises:
             ConfigError: The settings are invalid.
         """
-        return StatusNoteCheck(self.config.status_notes.statuses_by_label)
+        return StatusNoteCheck(SectionNoteKinds.from_config(self.config))
 
     @cached_property
     def codebase(self) -> Codebase | None:

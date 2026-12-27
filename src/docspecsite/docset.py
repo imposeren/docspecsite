@@ -14,6 +14,7 @@ from .docs import DOCS_DIR, Doc, derive_doc_path, is_doc
 from .links import DocLinks
 from .query import Backlink, Filters
 from .rules import RuleResolver
+from .section_notes import SectionNoteKinds
 from .text import UnreadableTextError, read_text
 
 
@@ -100,11 +101,12 @@ class DocSet:
         Docs whose front matter did not load are skipped.
 
         Args:
-            filters: Front-matter values a doc must have to be selected; fields left None are not checked.
-            config: Settings whose ADR prefixes order the ADRs.
+            filters: Values a doc must have to be selected. Fields left None are not checked.
+            config: Settings whose ADR prefixes order the ADRs and whose status note texts tell the status notes.
         """
+        note_kinds = SectionNoteKinds.from_config(config)
         return sorted(
-            (d for d in self if filters.matches(d)),
+            (d for d in self if filters.matches(d, note_kinds)),
             key=lambda d: config.make_sort_key(d.path),
         )
 

@@ -2,8 +2,8 @@
 title: Statuses, status notes and ADR IDs
 summary: How docspecsite reads, checks and uses the statuses and section notes of docs, and how it checks ADR file names.
 layer: architecture
-status: [implemented, changed]
-code: [docspecsite.docs, docspecsite.schema, docspecsite.check, docspecsite.markdown]
+status: implemented
+code: [docspecsite.docs, docspecsite.schema, docspecsite.check, docspecsite.markdown, docspecsite.section_notes]
 milestone: first-release
 priority: must
 components: [docs-system, checks, queries, site]
@@ -26,36 +26,28 @@ related:
 
 A doc's `status` is parsed once, from its front matter and its rule set, into one type that every reader uses (the checks, `list`, `llms.txt`, index entries, the status board and the page badges).
 Its section notes are read from the Markdown parser's block structure, and the checks compare both with the rules of [meta/lifecycle.md](../meta/lifecycle.md).
-`list` and the status board take from both which status a doc has in which milestone.
+`list` and the status board work out from both which status a doc has in which milestone.
 ADR (architecture decision record) file names are checked against the repo's own prefix and the external ones.
 Requirements are cited as `DSR-N` (docs system requirement), defined in [behavior/status-notes.md](../behavior/status-notes.md) and [behavior/docs-format.md](../behavior/docs-format.md).
 
 ## Requirements fulfilled
 
 - [A `status` of one value or a list, and its status notes](../behavior/status-notes.md#requirements) (DSR-44 to DSR-46): the parsed status, the front-matter check and the status note check, in [Statuses and status notes](#statuses-and-status-notes).
-- [`list --status`, the listing's status column and `llms.txt`](../behavior/status-notes.md#requirements) (DSR-47): the parsed status, in [Statuses and status notes](#statuses-and-status-notes).
-- [The status board, index entries and page badges](../behavior/status-notes.md#requirements) (DSR-48, DSR-49): the parsed status and rendering, in [Statuses and status notes](#statuses-and-status-notes).
+- [`list --status`, the listing's status column and `llms.txt`](../behavior/status-notes.md#requirements) (DSR-47): the parsed status and the scheduled statuses, in [Statuses and status notes](#statuses-and-status-notes).
+- [The status board, index entries and page badges](../behavior/status-notes.md#requirements) (DSR-48, DSR-49): the parsed status, the scheduled statuses and the rendering, in [Statuses and status notes](#statuses-and-status-notes).
 - [The title in its place, and ADR file names](../behavior/docs-format.md#requirements) (DSR-52, DSR-33): the title check, in [Statuses and status notes](#statuses-and-status-notes), and [ADR IDs](#adr-ids).
-- [Docs without a build status](../behavior/docs-format.md#docs-without-a-build-status) (DSR-53): the parsed status, the front-matter check and the related check, in [Statuses and status notes](#statuses-and-status-notes).
+- [Docs without a build status](../behavior/docs-format.md#docs-without-a-build-status) (DSR-53): the parsed status, the scheduled statuses, the front-matter check and the related check, in [Statuses and status notes](#statuses-and-status-notes).
 - [The rule options](../behavior/layers-and-doc-kinds.md#the-rule-options): the parsed status, the front-matter check, the related check and the title check, in [Statuses and status notes](#statuses-and-status-notes).
 - [Custom statuses](../behavior/layers-and-doc-kinds.md#custom-statuses): the parsed status, the front-matter check, the related check and the rendering, in [Statuses and status notes](#statuses-and-status-notes).
 - [Requirements (DSR-56)](../behavior/layers-and-doc-kinds.md#requirements): [Statuses and status notes](#statuses-and-status-notes), and the resolver in [docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options).
-
-### Sections due in another milestone
-
-> **Changed, not built yet.**
-
 - [Milestone notes](../behavior/status-notes.md#milestone-notes): the section notes and the note kinds, in [Statuses and status notes](#statuses-and-status-notes).
-- [Scheduled statuses](../behavior/status-notes.md#requirements) (DSR-47, DSR-48, DSR-58): the scheduled statuses, in [Statuses and status notes](#statuses-and-status-notes).
-- [Docs without a build status](../behavior/docs-format.md#docs-without-a-build-status) (DSR-53): the scheduled statuses, which read no notes there, in [Statuses and status notes](#statuses-and-status-notes).
+- [Scheduled statuses](../behavior/status-notes.md#requirements) (DSR-58): the scheduled statuses, in [Statuses and status notes](#statuses-and-status-notes).
 - [Requirements](../behavior/commands/list.md#requirements) of `list` (DSR-17) and its [Options and output](../behavior/commands/list.md#options-and-output): the parsed status and the scheduled statuses, in [Statuses and status notes](#statuses-and-status-notes).
 - [Navigation and indexes](../behavior/site.md#navigation-and-indexes) (DSR-15): the scheduled statuses, in [Statuses and status notes](#statuses-and-status-notes).
 
 ## Building blocks
 
 ### Statuses and status notes
-
-> **Changed, not built yet.** The registry of note kinds is part of `StatusNoteCheck`, and milestone notes are not read.
 
 A doc's `status` is one value or, for a partly built doc, a list ([behavior/status-notes.md](../behavior/status-notes.md), DSR-44 to DSR-49 and DSR-58).
 The status is parsed once into one type that every reader uses.
@@ -96,13 +88,13 @@ Whether a doc has a build status, and which rules apply to its status, fields an
 - **Section notes.** `MarkdownText` reads each note line with a bold label from the block quotes right after a heading and gives it as a `SectionNote`, with its heading as written in the file (`#` marks included, so problems quote it as it is).
   It reads the tokens of markdown-it, which docspecsite already uses for links and headings, so code blocks and notes after other content are left out without rules of their own ([DSR-45](../behavior/status-notes.md#requirements)).
   It does not filter labels.
-  A `SectionNote` also carries the values written as code after its label, from which `MilestoneNote` takes its milestone and priority ([DSR-58](../behavior/status-notes.md#requirements)).
+  A `SectionNote` also carries the values written as code after its label, from which `MilestoneNoteKind` takes its milestone and priority ([DSR-58](../behavior/status-notes.md#requirements)).
 - **Note kinds.** `docspecsite.section_notes.SectionNoteKinds` holds the one registry of note kinds, from label to kind, built from the project's status note texts.
-  The kinds are `StatusNote` (a label and its status) and `MilestoneNote` (the fixed label `Milestone:`), and a later kind (such as a warning) is a new entry.
+  The kinds are `StatusNoteKind` (a label and its status) and `MilestoneNoteKind` (the fixed label `Milestone:`), and a later kind (such as a warning) is a new entry.
   It ignores a label that is not in the registry, and nothing relies on the order of notes of different kinds in a block.
 - **Scheduled statuses.** `SectionNoteKinds` also works out a doc's scheduled statuses ([DSR-58](../behavior/status-notes.md#requirements)) from its `DocStatus` and its section notes, each as a `ScheduledStatus` (status, milestone, priority).
   - A section without notes adds nothing to what the title gives, so the section notes are all it reads of the body.
-  - For a doc that is not build-tracked it reads no notes ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)).
+  - For a doc that is not build-tracked, it reads no notes ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)).
   - The `list` filters and the status board's entries use the scheduled statuses.
   - `list` parses a doc's body only when `--milestone` or `--priority` is given, since `DocStatus` alone answers `--status`.
 - **Status note check.** `StatusNoteCheck`, a `DocCheck`, compares a doc's `DocStatus` with its status notes, which it recognizes through `SectionNoteKinds`, and reports the cases of [DSR-46](../behavior/status-notes.md#requirements), except a value listed twice and a value that cannot be combined with others, which `FrontMatterCheck` reports.

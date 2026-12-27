@@ -3,12 +3,13 @@ from conftest import make_doc
 
 from docspecsite.check import StatusNoteCheck
 from docspecsite.schema import STATUS_NOTES
+from docspecsite.section_notes import SectionNoteKinds
 
 
 def check_doc(body: str, status: object) -> list[tuple[int | None, str, str | None]]:
     """Check a doc ``import.md`` whose body starts on file line 10; return its problems as (line, message, hint)."""
     doc = make_doc("import.md", body, 10, status=status)
-    return [(p.line_number, p.message, p.hint) for p in StatusNoteCheck(STATUS_NOTES).check(doc)]
+    return [(p.line_number, p.message, p.hint) for p in StatusNoteCheck(SectionNoteKinds(STATUS_NOTES)).check(doc)]
 
 
 def test_matching_status_note_passes() -> None:
@@ -205,14 +206,28 @@ def test_unknown_label_passes() -> None:
     assert check_doc("# I\n\n## A\n\n> **Deprecated soon.** Use the new import.\n", "implemented") == []
 
 
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param("# I\n\n## A\n\n> **Milestone:** `hardening`\n", id="milestone"),
+        pytest.param("# I\n\n## A\n\n> **Milestone:** `someday`, `high`\n", id="unknown-values"),
+        pytest.param("# I\n\n## A\n\n> **Milestone:** hardening\n", id="no-code"),
+        pytest.param("# I\n\n> **Milestone:** `hardening`\n", id="under-title"),
+    ],
+)
+def test_milestone_line_gives_no_problem(body: str):
+    problems = check_doc(body, "implemented")
+    assert problems == []
+
+
 @pytest.mark.parametrize(("path", "status"), [("scenarios/import.md", "draft"), ("behavior/glossary.md", "specified")])
 def test_status_notes_in_doc_without_build_status_are_ordinary_notes(path: str, status: str):
     doc = make_doc(path, "# Import\n\n> **Built.**\n\n## Export\n\n> **Not built yet.**\n", 10, status=status)
-    problems = StatusNoteCheck(STATUS_NOTES).check(doc)
+    problems = StatusNoteCheck(SectionNoteKinds(STATUS_NOTES)).check(doc)
     assert problems == []
 
 
 def test_status_note_in_scenario_doc_with_ignored_statuses_is_ordinary() -> None:
     body = "# Import\n\n## Export\n\n> **Changed, not built yet.**\n"
     doc = make_doc("scenarios/import.md", body, 10, status=["implemented", "changed"])
-    assert StatusNoteCheck(STATUS_NOTES).check(doc) == []
+    assert StatusNoteCheck(SectionNoteKinds(STATUS_NOTES)).check(doc) == []

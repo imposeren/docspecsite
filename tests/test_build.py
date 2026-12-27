@@ -367,6 +367,22 @@ def test_older_version_is_read_same_way(repo: HistoryRepo, tmp_path: Path, rende
     assert "scenarios/import.html" not in board_listing
 
 
+def test_status_board_lists_section_under_milestone_of_its_note(
+    repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName
+):
+    root, _ = repo
+    body = "# P\n\n## Import\n\n> **Milestone:** `hardening`\n"
+    write_doc(root, "meta/p.md", body, status="specified", milestone="first-release")
+    make_commit(root, "add p", "2026-11-07T12:00:00+00:00")
+    run_build(root, "main", tmp_path / "site", renderer=renderer_name)
+    # The board's listing only: the `sphinx` renderer's side bar lists every doc.
+    board_listing = read_site_file(tmp_path / "site", "status.html").split('class="body">', 1)[1]
+    specified_listing = board_listing.split("<h2>specified</h2>", 1)[1].split("<h2>", 1)[0]
+    listings_by_milestone = dict(re.findall(r"<h3>(.*?)</h3>(.*?)(?=<h3>|$)", specified_listing, re.DOTALL))
+    assert 'href="meta/p.html"' in listings_by_milestone["first-release"]
+    assert 'href="meta/p.html"' in listings_by_milestone["hardening"]
+
+
 def test_write_site_ignores_manifest_entries_outside_out(tmp_path: Path) -> None:
     site_dir = tmp_path / "out"
     outside = tmp_path / "outside.txt"
