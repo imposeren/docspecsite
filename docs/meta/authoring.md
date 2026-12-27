@@ -67,7 +67,9 @@ The front matter and the title are required, and `docspecsite check` enforces th
 - **Keep it small.**
   A doc stays under 30,000 characters; lines say little when each holds one sentence.
   Past that, review whether to split it into a directory ([structure.md](structure.md#growing-a-doc-into-a-directory)).
-  The check reports an oversized doc as the `doc.size` warning kind, at a level below the template's `fail_on`, so a split is advice, decided doc by doc.
+  The check reports an oversized doc as the `doc.size` warning kind, at a level below the template's `fail_on`, so a split is advised, not required, and is decided doc by doc.
+  Scenario docs have no size limit: each is a list of cases read one scenario at a time, so its total length says little.
+  The template's `docspecsite.toml` turns `doc.size` off for `docs/scenarios/`.
 - **Present tense, target state.**
   "The system does X", never "we will add X" or "X was changed".
   A spec says what the system does, for a reader who knows no earlier version of it.

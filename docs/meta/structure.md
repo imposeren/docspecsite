@@ -55,6 +55,8 @@ An `index.md` must:
 
 1. summarize the area in its document brief;
 2. list every direct child doc and child directory in a `## Docs in this folder` section, one list item each with a one-line description: `- [name.md](name.md) — …`, or `- [name/](name/index.md) — …` for a directory ([link text](linking.md#syntax-rules); redirect docs may be left out).
+   A project that sets `index_must_list_drafts = false` in the `[check]` table of `docspecsite.toml` may leave out its draft child docs too ([lifecycle.md](lifecycle.md#links-to-a-draft)).
+   A child directory is listed even when its own `index.md` is a draft, since the entry stands for the whole directory.
    The index may have other sections before or after it; links to children elsewhere do not count as listing them.
 
 An entry states the child's role or main purpose, as its general idea, like the child's [summary](front-matter.md#fields).

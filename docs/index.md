@@ -30,7 +30,7 @@ Each one describes the same system from a different angle, and each has its own 
 - [guides/](guides/index.md) — Step-by-step procedures: contributing, and using docspecsite in a project.
 - [agents/](agents/index.md) — How AI agents (Claude Code) should work here; setup for Claude users.
 - [reference/](reference/index.md) — Precise lookup information: the generated code reference.
-- [roadmap.md](roadmap.md) — docspecsite's milestones in order; docs' `milestone` and `priority` fields say what belongs to which.
+- [roadmap.md](roadmap.md) — docspecsite's milestones in order; docs' `milestone` and `priority` fields, and the milestone notes of their sections, say what belongs to which.
 
 ## Where to start
 

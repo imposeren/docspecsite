@@ -43,7 +43,7 @@ code: [my_project.orders.checkout]
 | `components` | yes (may be `[]`) | Parts of the system this doc is about. Values from the project's component list (see [vocabulary.md](vocabulary.md)). |
 | `tags` | yes (may be `[]`) | Free keywords for search and tag indexes. Lowercase, `-`-separated. |
 | `related` | yes (may be `[]`, except in a current, `draft` or `parked-draft` scenario doc: [lifecycle.md](lifecycle.md#scenario-docs)) | Sideways / cross-layer links: paths **relative to `docs/`**. Parent and children are implied by directories and are not listed. See [linking.md](linking.md). For a scenario doc, see below the table. |
-| `milestone` | no | The roadmap milestone of this doc's target state (*when*), from the project's roadmap. See the field details below the table. Not used in a [doc without a build status](lifecycle.md#docs-without-a-build-status). |
+| `milestone` | no | The roadmap milestone of this doc's target state (*when*), from the project's roadmap: one value. See the field details below the table. Not used in a [doc without a build status](lifecycle.md#docs-without-a-build-status). |
 | `priority` | no | How important the doc's target state is **within its milestone**: `must`, `should` or `could` (see below the table). Not used in a [doc without a build status](lifecycle.md#docs-without-a-build-status). |
 | `code` | no | Dotted code paths (modules, classes, functions) this doc describes. Creates links to code reference pages and "described in" backlinks on them. |
 | `redirect_kind` | when `status: redirect` | What happened: one of the values listed below the table. |
@@ -62,8 +62,12 @@ Field details:
   - It stays short, about 200 characters at most.
 - `status` of a partly built doc: a list of distinct values from `implemented`, `specified` and `changed` (`[implemented, specified]`) whose first value covers the sections without a [status note](lifecycle.md#status-notes).
 - `related` of a scenario doc: the behavior or ui docs it gives cases for ([lifecycle.md](lifecycle.md#scenario-docs)).
-- `milestone`: set when a doc is drafted or specified, and kept once it is `changed` or `implemented`.
-  The [`later`](lifecycle.md#the-later-milestone) milestone holds what is not prioritized.
+- `milestone`: set when a doc is drafted or specified, and kept once it is `implemented`.
+  - It holds for every section without a [milestone note](lifecycle.md#milestone-notes), and so does `priority`.
+  - A doc that gets a new or changed section for another milestone, or with another priority, keeps both fields, and the section gets a milestone note.
+  - A doc that is `changed` as a whole for another milestone gets that milestone, and the priority the change has there.
+    So does a partly built doc whose first status becomes `specified` or `changed`: both fields are those of that unfinished work.
+  - The [`later`](lifecycle.md#the-later-milestone) milestone holds what is not prioritized.
 - `priority` values:
   - `must`: the milestone isn't reached without it;
   - `should`: expected, can slip to a following milestone;

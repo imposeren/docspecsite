@@ -129,7 +129,7 @@ Such a placeholder waits for the project's scope, as a layer `index.md` or gloss
 
 Two places list a draft as navigation and not as a spec link:
 
-- the parent `index.md`, under "Docs in this folder" like any child, with the entry marked as a draft: `- [name.md](name.md) — draft: …`;
+- the parent `index.md`, under "Docs in this folder" like any child, with the entry marked as a draft: `- [name.md](name.md) — draft: …` (a project may let its indexes [leave drafts out](structure.md#every-directory-has-an-indexmd));
 - the roadmap's [`later` list](#the-later-milestone).
 
 A reader finds the drafts that would change a doc with the [`backlinks` command](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/commands/backlinks.md) of docspecsite, on the status board, or in the roadmap's [`later` list](#the-later-milestone).
@@ -142,7 +142,7 @@ A reader finds the drafts that would change a doc with the [`backlinks` command]
 - A one-line item that gets another milestone is first written as a doc with that milestone.
 - A dropped one-line item loses its line in the list.
 - An active draft at its own part's path is rewritten in place into the agreed doc.
-  Its index entry loses the `draft:` mark, and its counterparts add their `related` links to it.
+  Its index entry loses the `draft:` mark, or is added when the index left the draft out, and its counterparts add their `related` links to it.
 - An active idea draft is merged into the agreed docs it names, each part into the doc of its own layer.
   An `implemented` agreed doc then becomes `changed` or gets [status notes](#status-notes), and a `specified` one stays `specified`.
   The idea draft is deleted or becomes a redirect with `redirect_kind: merged`.
@@ -178,7 +178,7 @@ These docs have no build status:
 - scenario docs, the docs of the `scenarios` layer: their cases belong to rules that behavior and ui docs own, and those docs say whether the rules are built ([below](#scenario-docs));
 - glossaries ([structure.md](structure.md#naming) says which docs they are): they define terms and ask for nothing to be built.
 
-Such a doc carries no build status in its `status`, no `milestone` or `priority` field, and no [status notes](#status-notes).
+Such a doc carries no build status in its `status`, no `milestone` or `priority` field, and no [status notes](#status-notes) or [milestone notes](#milestone-notes).
 The rules for [partly built docs](#partly-built-docs) do not apply to it.
 The docs tooling ignores them where they appear: it reads the doc as if they were not there.
 It may have `status: draft`, `parked-draft`, `deprecated` or `redirect`, also as a one-value list such as `status: [draft]` or `status: [parked-draft]`; these are about the doc itself, not about the code.
@@ -204,8 +204,8 @@ stateDiagram-v2
 Such a doc does not return to `draft` or `parked-draft` when it is revised: for a scenario doc, the doc that owns the rules tracks the work ([below](#scenario-docs)), and a revised glossary asks for no work.
 
 The docs check gives one warning for a `status` field that holds `implemented` in such a doc.
-Nobody keeps that value true, so it can mislead a reader: in a scenario doc once the doc that owns its rules changes, and in a glossary once it gains a term for something not built yet.
-The other ignored values and status notes give neither a problem nor a warning.
+Nobody keeps that value true, so it can mislead a reader: in a scenario doc, once the doc that owns its rules changes, and in a glossary, once it gains a term for something not built yet.
+The other ignored values, status notes and milestone notes give neither a problem nor a warning.
 The status views of the docs tooling (`list --status`, the status board, the status badge of a page) leave such docs out, except those with `draft`, `parked-draft`, `deprecated` or `redirect`.
 
 ### Scenario docs
@@ -236,7 +236,8 @@ The first value is the status of every section without a status note; each furth
 ### Section notes
 
 A section's notes are the Markdown note lines that come right after its heading, before any other content (a paragraph, list, table, code block or subheading).
-Each kind of section note is recognized by the bold label at its start; a status note is one kind.
+Each kind of section note is recognized by the bold label at its start.
+There are two kinds: [status notes](#status-notes) and [milestone notes](#milestone-notes).
 The order of the notes in that block does not matter.
 A note line with a label that is not a known kind is ordinary text, so new kinds can be added later without breaking existing docs.
 
@@ -288,6 +289,52 @@ The first value may change as the work goes on, such as from `[specified, implem
 The doc's status notes are then redone: every section whose state differs from the new first value gets its status note, and the status notes of the new first value are removed.
 `check` reports a status note left with the new first value, but it cannot tell a section without one that should now carry one, so redoing the status notes goes section by section.
 
+### Milestone notes
+
+A milestone note is a section note that gives the milestone its section is due in: `` > **Milestone:** `hardening` ``.
+A section without a milestone note is due in the milestone of the doc's `milestone` field.
+The milestone id is a code span right after the label `Milestone:`, which is the same in every project.
+
+A priority may follow the milestone, after a comma and as a code span too: `` > **Milestone:** `hardening`, `should` ``.
+It is the section's priority within that milestone.
+Without it, the section has the priority of the doc's `priority` field.
+
+A milestone note is written only on a section that is not built, and only when the section's milestone or priority differs from the doc's.
+A note for another priority alone repeats the doc's milestone.
+It is written whether the section has a status note or not.
+Like a status note, it covers its own section only, not the sections under deeper headings, and the title and the brief carry none.
+When the section is built, its milestone note is removed, and its status note changes as [Status notes](#status-notes) says.
+
+A section has at most one milestone note, and of two, the first counts.
+A `Milestone:` line without a code span right after the label is ordinary text.
+The docs check reports a milestone that the roadmap does not list and an unknown priority, as it does for the `milestone` and `priority` fields.
+
+```markdown
+---
+status: [implemented, specified]
+milestone: first-release
+priority: must
+---
+
+# Export
+
+## Choosing the format
+
+Exports are CSV or JSON.
+
+## Scheduled exports
+
+> **Not built yet.**
+> **Milestone:** `hardening`, `should`
+
+An export can run every night.
+```
+
+In this doc, "Scheduled exports" is due in `hardening`, and it does not hold back `first-release`.
+
+A doc that is changed as a whole for another milestone gets that milestone in its front matter instead ([front-matter.md](front-matter.md#fields)).
+When a doc's `milestone` or `priority` changes, its milestone notes are redone: each unbuilt section that keeps the old milestone or priority gets a note that says so, and a note that now equals the doc's values is removed.
+
 ## ADRs
 
 Architecture decision records ([ADRs](glossary.md#adr)) also carry `decision`:
@@ -307,10 +354,15 @@ All other docs only ever describe the current target.
 
 - "What is left to do?" → all docs with `specified` or `changed` anywhere in their `status` (and `draft` for spec work under way; a `parked-draft` doc is not work until it is taken up); in a partly built doc, the sections its status notes and its first value name.
 - "What is left for part X?" → the same, filtered by `components: [X]`.
-- "What is next?" → `specified` docs of the earliest unfinished milestone (the project's `roadmap.md`), `must` first, then `should`, then `could`.
+- "What is next?" → `specified` docs and sections of the earliest unfinished milestone (the project's `roadmap.md`), `must` first, then `should`, then `could`.
+  Which milestone a section is due in is in [Milestone notes](#milestone-notes).
 - A [doc without a build status](#docs-without-a-build-status) shows here only as `draft` spec work or `deprecated` removal work (a `parked-draft` one does not show): the work of building a scenario doc's cases shows in the docs that own their rules, and a glossary asks for nothing to be built.
 - Tooling provides a status board and filtered listings ([docspecsite](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/index.md)).
-- `milestone` says *when* a target state is due, `priority` how important it is within that milestone ([front-matter.md](front-matter.md)); a milestone is reached when all its `must` docs have `status: implemented` alone, not as part of a list.
+- `milestone` says *when* a target state is due, `priority` how important it is within that milestone ([front-matter.md](front-matter.md)).
+- A milestone is reached when no doc or section with the priority `must` in it is `draft`, `parked-draft`, `specified` or `changed`.
+  A partly built doc counts with the first value of its `status`, and each of its sections with its own status, milestone and priority.
+  So a section that is due in another milestone, or is not `must`, does not hold it back.
+  A `deprecated` doc does not either, since it is still true in the code.
 - Granularity comes for free from depth: a depth-1 doc is an epic, its depth-2 children are stories.
 
 ### The `later` milestone
@@ -320,4 +372,5 @@ It is an ordinary milestone, and no label marks it.
 Its id is fixed because the agents, the `new-doc` skill and the update note find the milestone by this name, and renaming it means editing each of them.
 The list below the roadmap table names its items: for each, a link to its doc, or one line for an item without a doc.
 A draft scenario doc or glossary is not on the list: it has no milestone, and a reader finds it from its `related` docs.
+A single section due in `later` gets no line there: its milestone note says it, and `docspecsite list --milestone later` finds its doc.
 An item leaves `later` when the user gives it another milestone, and its list line is then removed.

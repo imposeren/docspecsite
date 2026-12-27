@@ -25,7 +25,7 @@ Rule: the **first use** of an abbreviation or project-specific term in a doc is 
 
 **Architecture Decision Record.**
 A short doc recording *one* technical decision: context, options considered, the decision, consequences.
-Unlike other docs it is never rewritten; a changed decision gets a new ADR that *supersedes* the old one.
+Unlike other docs, it keeps its reasoning: a changed decision gets a new ADR that *supersedes* the old one, and the text of the superseded ADR is not rewritten.
 Has a `decision` state: `proposed` → `accepted` → (`superseded`). Lives in `architecture/decisions/`. See [lifecycle.md](lifecycle.md#adrs).
 Its ID is `<PREFIX>-NNNN`: the repo's prefix and a number from that prefix's own sequence, e.g. `BASE-0002` for an ADR that comes from the template.
 IDs are unique across repos, so other repos cite an ADR by its ID.
@@ -90,8 +90,14 @@ Precise lookup information: code reference and HTTP API reference (both generate
 ### Milestone
 
 A named step of the project's roadmap (listed in `roadmap.md` at the docs root).
-Docs' `milestone` field says which step their target state belongs to.
+Docs' `milestone` field says which step their target state belongs to, and a section due in another step has a [milestone note](#milestone-note).
 The last step, `later`, holds what is not prioritized ([lifecycle.md](lifecycle.md#the-later-milestone)).
+
+### Milestone note
+
+The kind of [section note](#section-note), such as `` > **Milestone:** `hardening` ``, that names the [milestone](#milestone) its section is due in.
+It may also give the section's [priority](#priority) in that milestone.
+See [lifecycle.md](lifecycle.md#milestone-notes).
 
 ### Mirrored path
 
@@ -104,7 +110,7 @@ Always shown with a loud warning. See [versioning.md](versioning.md#old-versions
 
 ### Priority
 
-How important a doc's target state is within its milestone: `must`, `should` or `could`.
+How important the target state of a doc or section is within its milestone: `must`, `should` or `could`.
 
 ### Redirect doc
 
@@ -114,7 +120,7 @@ See [versioning.md](versioning.md#deleting-and-renaming).
 
 ### Section note
 
-A note line in the block right after a heading, before any other content, recognized by the bold label at its start, such as a [status note](#status-note).
+A note line in the block right after a heading, before any other content, recognized by the bold label at its start, such as a [status note](#status-note) or a [milestone note](#milestone-note).
 A note line with an unknown label is ordinary text.
 See [lifecycle.md](lifecycle.md#section-notes).
 

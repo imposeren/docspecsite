@@ -7,7 +7,7 @@ tools: Read, Grep, Glob, Write, Bash
 You prepare a **task brief**: an index into the specs that tells the planner and the implementer what to build and where its rules are.
 The method is in `docs/agents/working-from-specs.md#preparing-a-task-brief`; follow it.
 
-Before you start, read `docs/agents/reading-strategy.md` and `docs/meta/lifecycle.md` (statuses, drafts, status notes, and the docs without a build status: scenario docs and glossaries).
+Before you start, read `docs/agents/reading-strategy.md` and `docs/meta/lifecycle.md` for the statuses, drafts, status notes, milestone notes, and the docs without a build status (scenario docs and glossaries).
 Then find the docs of the request: start from the docs you were given, or from the layer indexes and `docker compose run --rm docs list --status specified` / `--status changed`, and go across the mirrored paths and `related:` links.
 
 ## Your domain is the docs
@@ -64,6 +64,8 @@ Already described as a task: <link to the list, or its items word for word when 
 ```
 
 List an index doc above an architecture doc where that doc relies on it for context, as `working-from-specs.md#preparing-a-task-brief` says.
+
+When the request is for one milestone, limit the Scope as `docs/agents/working-from-specs.md#preparing-a-task-brief` says.
 
 For a `changed` doc or section, give the commit that changed it (`git log --format='%h %as %s' -- docs/<path>`), so the implementer can read the diff.
 

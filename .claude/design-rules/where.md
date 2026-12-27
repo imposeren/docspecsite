@@ -16,7 +16,7 @@ The project's own lines go under "This project".
 - **Current-state remarks:** status notes, the note lines right after a heading (`docs/meta/lifecycle.md`, "Status notes"), and each doc's `status` front matter, whose first value also holds for every section without a status note (`docs/meta/lifecycle.md`, "Partly built docs").
   Every other line of an agreed doc states the target.
   A doc with `status: draft` or `parked-draft` is not agreed (`docs/meta/lifecycle.md`, "Drafts"), and a superseded ADR is history.
-- **Milestones and priority:** `docs/roadmap.md`, and each doc's `milestone` and `priority` front matter (`docs/meta/front-matter.md`).
+- **Milestones and priority:** `docs/roadmap.md`, and each doc's `milestone` and `priority` front matter (`docs/meta/front-matter.md`) and its sections' milestone notes (`docs/meta/lifecycle.md`).
 - **Terms:** `docs/behavior/glossary.md` (product terms), `docs/architecture/glossary.md` (technical terms) and `docs/meta/glossary.md` (the method's own terms).
 - **Components** a doc may name: `docs/architecture/components.md`.
 - **Other repos of the product:** the project's architecture docs, starting at `docs/architecture/index.md`.

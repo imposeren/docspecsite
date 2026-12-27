@@ -24,6 +24,7 @@ Work that touches two or more docs of one layer still gets a task brief, also wh
 2. The brief points to the docs instead of retelling them, and adds no requirement of its own.
    It has six parts:
    - **Scope:** each doc and section to build, with its status (`specified`, `changed`, or the status notes of a partly built doc) and, for `changed` docs, the commit that changed them.
+     When the work is for one milestone, only the docs and sections due in it are in the scope ([milestone notes](../meta/lifecycle.md#milestone-notes)).
      A `draft` or `parked-draft` doc is never in the scope.
      A draft whose `related` front-matter field names a doc in the scope goes on the reading list as context, and its open questions are not the brief's open questions.
      Work the user has already described as a task (a list of code-only fixes whose spec is right, say) goes below that as one line, a link to the list or its items word for word when it is only in the request, not mapped doc by doc or turned into questions.
@@ -62,7 +63,8 @@ Work that touches two or more docs of one layer still gets a task brief, also wh
    If the project validates the references in its code (`Docs:` lines, and references to other code in docstrings), run the code check once the implementation is done (`docker compose run --rm docs check --optional-checks code`).
 
 4. Set the doc's `status: implemented` (and its parents' if all their children are done).
-   When only some sections are built, the doc's `status` lists the statuses that are left and the sections not built yet keep their [status notes](../meta/lifecycle.md#status-notes); a built section loses its status note.
+   When only some sections are built, the doc's `status` lists the statuses that are left, and the sections not built yet keep their [status notes](../meta/lifecycle.md#status-notes).
+   A built section loses its status note, and its [milestone note](../meta/lifecycle.md#milestone-notes) if it has one.
    A scenario doc gets no build status ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)).
 
 5. Write or update the [guides](../guides/index.md) for any new procedure it introduces (setup, migration, release step): whoever builds a thing writes its guide.
@@ -98,7 +100,7 @@ Outside the docs written from an approved design ([Designing before specifying](
    Its `related:` links go one way, from the draft ([meta/lifecycle.md](../meta/lifecycle.md#links-to-a-draft)).
 2. Set its `milestone` to the one the user names, else `later`.
    A scenario doc or glossary gets none.
-3. List it in the parent `index.md` with its entry marked as a draft ([meta/lifecycle.md](../meta/lifecycle.md#links-to-a-draft)).
+3. List it in the parent `index.md` with its entry marked as a draft, unless the project leaves drafts out of its indexes ([meta/lifecycle.md](../meta/lifecycle.md#links-to-a-draft)).
 4. Give a draft with `milestone: later` a line in the `later` list of `docs/roadmap.md`.
    An item not worth a doc yet is only that line.
 
@@ -191,7 +193,7 @@ Follow these steps whenever you write or edit a doc.
    For a `text.line_length` warning on a line with none of the "Long sentences" forms, try a rewrite first.
    When the line stays, say in your summary why.
    Leave the warnings on other lines as they are, and name them in your summary.
-5. When a doc you edited is over the `doc.size` limit, review whether it should be split into a directory, and ask the user before splitting.
+5. When a doc you edited has a `doc.size` warning, review whether it should be split into a directory, and ask the user before splitting.
    The "Keep it small" item of [authoring.md](../meta/authoring.md#writing-for-agents-as-well-as-humans) says why the split is advice.
 
 Step 4 limits the fixes to your own lines, so that a small spec change does not turn into a rewrite of the doc.
@@ -222,3 +224,9 @@ Agents:
 - when an accepted ADR is implemented, set its `status: implemented`.
 
 Small, easily reversible choices inside one module do not need an ADR.
+
+A package needs no ADR of its own when it only serves a choice that an `accepted` ADR already made, and no other package does the same job for that choice.
+For example, `@types/node` (Node's type definitions) follows from the choice of TypeScript on Node.
+The change that adds the package names it in that ADR's Consequences and says why it is needed.
+That line does not count towards the five sentences on how the choice is used.
+Being development-only is not enough: a test runner, such as `vitest` or `jest`, is a real choice and needs an ADR.
