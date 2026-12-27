@@ -165,7 +165,9 @@ The problem `check` reports for an unknown component in `code_components` names 
 
 ## Check
 
-The `[check]` table holds the settings of the check's warnings: the threshold that makes a warning fail the check, and each warning kind's level and limit ([check-warnings.md](check-warnings.md)).
+> **Changed, not built yet.** `off_for_paths` is not read, and `check` reports it as an unknown setting.
+
+The `[check]` table holds the settings of the check's warnings: the threshold that makes a warning fail the check, and each warning kind's settings, such as its level, its limit and the paths it is off for ([check-warnings.md](check-warnings.md)).
 Only `check` reads it.
 `list`, `build` and `backlinks` skip the whole table, as they skip the section of a backend not in use ([Versioning](#versioning)), so nothing in it stops them or gets a warning from them.
 
@@ -179,6 +181,9 @@ limit = 800
 
 [check.warnings.text.sentences_per_line]
 extra_abbreviations = ["approx.", "incl."]
+
+[check.warnings.doc.size]
+off_for_paths = ["docs/scenarios/**"]
 ```
 
 | Key | Default | Meaning |
@@ -195,11 +200,15 @@ The defaults are in [The warning kinds](check-warnings.md#the-warning-kinds).
 | -- | -- | -- |
 | `level` | the kind's default level | A whole number of 0 or more; `0` turns the kind off. |
 | `limit` | the kind's default limit | A whole number of 1 or more. Only `text.line_length`, `text.sentences_per_line`, `text.table_cell_length`, `front_matter.summary_length` and `doc.size` have it. |
+| `off_for_paths` | none | A list of path globs, relative to the repo root; the kind is off for each file that one of them matches ([Off for some paths](check-warnings.md#off-for-some-paths)). |
 | `extra_abbreviations` | none | Only for `text.sentences_per_line`: a list of abbreviations added to the built-in ones ([Where a sentence ends](check-warnings.md#where-a-sentence-ends)). |
 | `sentence_end` | the default expression | Only for `text.sentences_per_line`: a regular expression that replaces the default one for where a sentence ends. |
 
+Every kind has `off_for_paths`.
+An entry that is empty, is absolute or contains `..` is an invalid setting.
+
 A wrong key or value in `[check]` or in a kind's table is an invalid setting for `check`, which reports it and stops ([What an invalid setting does](#what-an-invalid-setting-does)).
-A problem about a key inside these tables names the key by its dotted path, such as `check.warnings.text.line_lenght` for an unknown setting.
+A problem about a key inside these tables names the key by its dotted path, such as `check.warnings.text.line_lenght` for an unknown setting and `check.warnings.doc.size.off_for_paths[0]` for a wrong glob.
 When `docspecsite.toml` cannot be read or is not valid TOML, `check` reports it and stops, so no fail-on or level from the file is in force.
 
 ## Site

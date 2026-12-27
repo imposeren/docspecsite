@@ -179,7 +179,8 @@ The warning count counts only the printed warnings, so the warnings of a kind th
 The other commands print their warnings with a plain `warning: ` before them; only `check` names the level and the kind.
 
 `--fail-on <n>` sets the run's fail-on, a whole number of 0 or more, and `--strict` is a short form of it.
-Which fail-on a run takes, what `--fail-on 0` and `--strict` do, and which kinds are off are in [Levels and fail-on](../check-warnings.md#levels-and-fail-on).
+The section [Levels and fail-on](../check-warnings.md#levels-and-fail-on) says which fail-on a run takes, what `--fail-on 0` and `--strict` do, and which kinds are off.
+The files that a kind is off for are in [Off for some paths](../check-warnings.md#off-for-some-paths).
 Whatever the fail-on, the warnings and the counts are printed the same way.
 Both options are meant for CI, as `build --strict` is.
 

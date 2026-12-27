@@ -1,6 +1,6 @@
 ---
 title: Check warnings and their levels — scenarios
-summary: Exact cases for the warning levels and the fail-on threshold of the check, and for what each text warning kind measures, counts and leaves out.
+summary: Exact cases for the warning levels and the fail-on threshold of the check, for kinds turned off for some paths, and for what each text warning kind measures, counts and leaves out.
 layer: scenarios
 components: [checks, cli]
 tags: [checks, configuration]
@@ -14,7 +14,7 @@ related:
 
 # Check warnings and their levels — scenarios
 
-These scenarios pin down how a warning's level and the `fail_on` threshold decide the exit code of `docspecsite check`, and what the five text warning kinds and the summary length warning measure ([DSR-54, DSR-55](../behavior/check-warnings.md#requirements)).
+These scenarios pin down how a warning's level and the `fail_on` threshold decide the exit code of `docspecsite check`, for which files a kind is turned off, and what the five text warning kinds and the summary length warning measure ([DSR-54, DSR-55](../behavior/check-warnings.md#requirements)).
 They use the default limits and levels unless a case says otherwise.
 Cases for the warning that the check gives for an ignored build status are in [commands/check.md](commands/check.md#warnings-in-the-check).
 Invalid settings and invalid options have no cases here.
@@ -236,6 +236,57 @@ Feature: Table cell length
     Given a doc with a table cell of 150 characters that holds three sentences
     When I run the check
     Then nothing is reported
+```
+
+## Off for some paths
+
+A kind is off for the files that a glob of its `off_for_paths` setting matches, and stays on for the others ([Off for some paths](../behavior/check-warnings.md#off-for-some-paths)).
+
+```gherkin
+Feature: Off for some paths
+  As a docs author
+  I want to turn a warning kind off for the docs it does not fit
+  So that the warnings that are printed deserve a look
+
+  Background:
+    Given no doc has a problem
+    And the docs "docs/scenarios/export.md" and "docs/behavior/export.md" have 31000 characters each
+
+  Scenario Outline: A kind is off only for the files a glob matches
+    Given "off_for_paths" of "doc.size" is <globs>
+    When I run the check with "--strict"
+    Then the output is one "doc.size" warning line for each of <docs warned about>
+    And the exit code is <exit>
+
+    Examples:
+      | globs                                       | docs warned about                                       | exit |
+      | not set                                     | "docs/behavior/export.md" and "docs/scenarios/export.md" | 1    |
+      | ["docs/scenarios/**"]                       | "docs/behavior/export.md"                               | 1    |
+      | ["docs/scenarios/**", "docs/behavior/**"]   | no doc                                                  | 0    |
+      | ["docs/scenarios"]                          | "docs/behavior/export.md" and "docs/scenarios/export.md" | 1    |
+      | ["docs/Scenarios/**"]                       | "docs/behavior/export.md" and "docs/scenarios/export.md" | 1    |
+      | ["scenarios/**"]                            | "docs/behavior/export.md" and "docs/scenarios/export.md" | 1    |
+
+  Scenario: Level 0 turns a kind off for every file, whatever its globs
+    Given "off_for_paths" of "doc.size" is ["docs/scenarios/**"]
+    And the level of "doc.size" is 0
+    When I run the check with "--strict"
+    Then the output has no "doc.size" warning line
+    And the exit code is 0
+
+  Scenario: The other kinds still report on a matched file
+    Given "off_for_paths" of "doc.size" is ["docs/scenarios/**"]
+    And "docs/scenarios/export.md" has a line of 900 characters that holds one sentence on line 12
+    When I run the check
+    Then the output is two warning lines
+    And one is the "doc.size" warning for "docs/behavior/export.md"
+    And the other is the "text.line_length" warning for "docs/scenarios/export.md:12"
+
+  Scenario: A glob covers code files by their paths from the repo root
+    Given only the docstrings of "src/example/api.py" and "src/example/core.py" have roles that match several code elements
+    And "off_for_paths" of "code.ambiguous_role" is ["src/example/api.py"]
+    When I run the check with "--optional-checks code"
+    Then the only "code.ambiguous_role" warnings are for "src/example/core.py"
 ```
 
 ## Doc size

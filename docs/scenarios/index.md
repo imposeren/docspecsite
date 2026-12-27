@@ -30,6 +30,6 @@ Scenarios use these actor phrasings consistently:
 - [requirements.md](requirements.md) — The index of the requirements' scenarios: which scenarios doc holds the cases of each requirement.
 - [docs-format.md](docs-format.md) — Exact cases for the format of a doc and for how its place in `docs/` decides the rules it is checked by.
 - [code-reference.md](code-reference.md) — Exact cases for how the code reference links docs and code and shows docstrings, on the site and in the code check.
-- [check-warnings.md](check-warnings.md) — The levels of the check's warnings and the fail-on threshold, `--fail-on` over the settings, and what the text warnings measure: line length, sentences per line, parentheses in parentheses, table cells and doc size, and the length of a doc's `summary`.
+- [check-warnings.md](check-warnings.md) — The levels of the check's warnings and the fail-on threshold, kinds turned off for some paths, `--fail-on` over the settings, and what the text warnings measure: line length, sentences per line, parentheses in parentheses, table cells and doc size, and the length of a doc's `summary`.
 - [doc-symlinks.md](doc-symlinks.md) — Symlinks (files that only point to another file or directory) under `docs/`: which are a check problem and left out of the site, which are allowed, and versions and previews.
 - [commands/](commands/index.md) — Exact cases for the docspecsite commands — what they share, such as input they cannot use, with the cases of single commands in docs of their own.

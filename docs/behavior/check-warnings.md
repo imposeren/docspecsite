@@ -1,8 +1,8 @@
 ---
 title: Check warnings and their levels
-summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail_on` threshold decide whether a warning fails the check.
+summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail_on` threshold decide whether a warning fails the check, and how a kind is turned off for some paths.
 layer: behavior
-status: implemented
+status: [implemented, changed, specified]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -29,13 +29,17 @@ Five kinds read the text of the docs and report what makes a doc hard to read, b
 The other kinds report single things outside the text, such as a `summary` that is too long, an ignored front-matter value or a link to a [sibling repo](glossary.md) whose target is not found there.
 All kinds are in [The warning kinds](#the-warning-kinds).
 Each kind's level, and the limit of each kind that has one, is a project setting ([configuration.md](configuration.md#check)).
+A project can also turn a kind off for the files of some paths only ([Off for some paths](#off-for-some-paths)).
 
 ## Requirements
+
+> **Changed, not built yet.** `off_for_paths` is not read.
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md).
 
 - **DSR-54** Every warning of the check belongs to a warning kind, and every kind has one level, a whole number of 0 or more that a project may set for it.
   A kind at level 0 is off.
+  A project may also turn a kind off only for the files whose paths match its globs ([Off for some paths](#off-for-some-paths)).
   A warning whose level is at or above the run's fail-on makes the check fail.
   Fail-on comes from the command line, else from the settings, else it is 0, which fails on no warning ([Levels and fail-on](#levels-and-fail-on)).
   Each warning line names its kind and its level.
@@ -64,6 +68,26 @@ The fail-on of one run of the check comes from the first of these that is given:
 
 The command line comes first so that continuous integration (CI) can be stricter than the commit hook, and a local run can ignore the threshold, without editing `docspecsite.toml`.
 So `--fail-on 0` lets a run pass with warnings even when the settings file sets a threshold.
+
+## Off for some paths
+
+> **Not built yet.**
+
+Some warning kinds do not fit every kind of doc.
+A scenario doc, for example, is a list of cases read one at a time, so its total size says little.
+The `off_for_paths` setting of a kind lists path globs ([configuration.md](configuration.md#check)), and the kind is off for each file that one of them matches:
+
+- The kind's warnings on that file are neither printed nor counted, so they never fail the check, whatever the run's fail-on.
+- The kind keeps its level and its limit for every other file, and the other kinds still report on the matched file.
+- Problems have no kind, so a glob never hides a broken rule.
+
+A glob is matched against the whole path of the file from the repo root, as a warning line prints it, such as `docs/scenarios/commands/build.md`.
+So `docs/scenarios/**` covers every doc below `docs/scenarios/`, `docs/scenarios/*` covers only the docs directly in it, and `docs/scenarios` alone covers none.
+Globs are written as in the [`match` setting of a doc kind](layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables), except that a `match` glob starts at `docs/` and these start at the repo root.
+The match is case-sensitive.
+A glob that matches no file changes nothing, and the check does not report it.
+
+A kind at level 0 is off for every file, whatever its `off_for_paths`.
 
 ## The warning kinds
 
@@ -255,11 +279,14 @@ A link without an anchor to such a file gets no warning.
 
 ## What it does not do
 
-- It does not exempt one line or one doc from a warning: a line is reworded, or the kind's level or limit is set for the whole project.
+> **Changed, not built yet.** A kind can be turned off for the whole project only.
+
+- It does not exempt one line from a warning: the line is reworded, or the kind is set for the whole project or turned off for the doc's path.
   An exemption is not needed for a misread sentence end: at its default level 2, `text.sentences_per_line` never fails a project whose fail-on is 3, and rewording the line or adding an abbreviation removes the warning.
-- It has no limits per layer or per path.
+- It has no levels or limits per layer or per path: for a path, a kind is only on or off.
   A kind's settings are a table of their own, so such a limit can be added later without a new layout.
 - It does not tell whether a `summary` lists topics instead of giving the doc's general idea: only its length is measured.
+- A doc cannot turn a kind off for itself in its front matter: the project's settings hold every exemption in one place.
 - It does not count sentences in table cells.
   A table cell cannot hold a line break, so a cell has no way to put each sentence on a line of its own.
 - It knows only the end marks `.`, `?` and `!` and the parentheses `(` and `)`.
@@ -269,6 +296,6 @@ A link without an anchor to such a file gets no warning.
 ## See also
 
 - [check.md](commands/check.md#warnings) — how the check prints warnings, `--fail-on` and `--strict`, and the exit code.
-- [configuration.md](configuration.md#check) — the `[check]` settings: fail_on, and each kind's level, limit and sentence_end settings.
+- [configuration.md](configuration.md#check) — the `[check]` settings: fail_on, and each kind's settings, such as its level, its limit and the paths it is off for.
 - [meta/authoring.md](../meta/authoring.md#line-breaks) — the writing rules the text warnings report on.
 - [architecture/check-warnings.md](../architecture/check-warnings.md) — how the warnings, their levels and the text measures are built.

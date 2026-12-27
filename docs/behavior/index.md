@@ -36,7 +36,7 @@ Other project settings, such as the repo's ADR prefix, are configuration too.
 - [code-reference.md](code-reference.md) — The code reference generated from the code and its docstrings, and the links between docs and code.
 - [distribution.md](distribution.md) — How projects run docspecsite: the `docs-check` prek hook and the Docker image, pinned to a release tag.
 - [commands/](commands/index.md) — The `check`, `list`, `backlinks` and `build` commands: options, output and exit codes.
-- [check-warnings.md](check-warnings.md) — The kinds of the check's warnings, what each one reports, their levels and limits, and the threshold that makes a warning fail the check.
+- [check-warnings.md](check-warnings.md) — The kinds of the check's warnings, what each one reports, their levels and limits, how a kind is turned off for some paths, and the threshold that makes a warning fail the check.
 - [layers-and-doc-kinds.md](layers-and-doc-kinds.md) — How a project chooses which of docspecsite's rules apply to the docs of a folder or of a kind of doc, in `docspecsite.toml`.
 - [configuration.md](configuration.md) — The `docspecsite.toml` settings file at the root of a checked repo.
 - [web-api-reference.md](web-api-reference.md) — The HTTP API reference rendered from a committed web API schema.

@@ -2,7 +2,7 @@
 title: Check warnings and their levels — design
 summary: How `docspecsite check` builds its warnings — one registry of warning kinds, the effective `[check]` settings, one level step that resolves levels and the pass-or-fail decision, text checks in a module of their own, and the visible-text segments that `MarkdownText` hands them.
 layer: architecture
-status: implemented
+status: [implemented, changed]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -22,7 +22,8 @@ code: [docspecsite.check, docspecsite.problems, docspecsite.warning_kinds, docsp
 
 Every warning of `docspecsite check` names a [warning kind](../behavior/glossary.md), and one registry in the code lists the kinds with their default [warning level](../behavior/glossary.md), default limit and extra settings.
 The checks create warnings that name only their kind.
-After all checks have run, one level step in `docspecsite.check` gives each warning its kind's effective level, drops level 0 and decides, next to it, whether the run passes under its [fail-on](../behavior/glossary.md).
+After all checks have run, one level step in `docspecsite.check` gives each warning its kind's effective level and drops the warnings that the settings turn off.
+Next to that step, `docspecsite.check` decides whether the run passes under its [fail-on](../behavior/glossary.md).
 The checks of the five text kinds and of `front_matter.summary_length` live in a module of their own.
 The four `text.*` kinds read a doc through `MarkdownText`, which hands them the visible text of lines, table cells and text blocks as segments with their source lines; `doc.size` counts the file's characters.
 Why levels are resolved in one place and measures are taken on the parse: [DSS-0010](decisions/DSS-0010-warning-levels-in-check.md).
@@ -67,13 +68,13 @@ Not here:
 flowchart TD
   Settings["docspecsite.toml"] --> Parser["Settings models:<br/>effective [check] settings"]
   Registry["Registry of warning kinds:<br/>name, default level, default limit, extra settings"] --> Parser
-  Parser --> Config["ProjectConfig:<br/>effective levels, limits and extra settings"]
+  Parser --> Config["ProjectConfig:<br/>effective levels, limits,<br/>globs and extra settings"]
   Config --> CheckModule["docspecsite.check:<br/>sets up the text checks"]
   CheckModule --> TextChecks["Text checks, set up with<br/>their kind's limit and extra settings"]
   Markdown["MarkdownText:<br/>visible-text segments with source lines"] --> TextChecks
   TextChecks --> Found["Problems and warnings;<br/>a warning names only its kind"]
   Other["The other checks"] --> Found
-  Found --> Level["Level step in docspecsite.check:<br/>each warning gets its kind's level, level 0 is dropped"]
+  Found --> Level["Level step in docspecsite.check:<br/>each warning gets its kind's level,<br/>turned-off ones are dropped"]
   Level --> Decision["Pass-or-fail decision:<br/>any problem, or a warning at or above fail-on, fails"]
   Cli["check command:<br/>one fail-on from --fail-on, --strict or [check]"] --> Decision
   Decision --> Exit["Printed result and exit code"]
@@ -99,15 +100,20 @@ A kind's name is part of the settings file and of every warning line, so a renam
 
 ### Problems and warnings
 
+> **Changed, not built yet.** `Problem` offers no path from the repo root.
+
 `docspecsite.problems.Problem` is the one type of both problems and warnings.
-It carries the name of a warning's kind, which a problem does not have, and the warning's level once the level step resolved it.
+It carries the name of a warning's kind, which a problem does not have, and the warning's level once the level step has resolved it.
 A check that creates a warning names only the kind and never reads a level.
 A warning prints with its level and kind before the problem line, as [behavior/commands/check.md](../behavior/commands/check.md#warnings) shows, so only a warning whose level is resolved can print.
+`Problem` offers the path of its file from the repo root, the form its line prints.
 A problem has no level: no setting can turn a broken rule into a pass.
 
 ### Settings
 
-`ProjectConfig` holds the `[check]` table as read into the settings models: the fail-on when the file sets it, and each kind's effective level, limit and extra settings.
+> **Changed, not built yet.** The models have no `off_for_paths`.
+
+`ProjectConfig` holds the `[check]` table as read into the settings models: the fail-on when the file sets it, and each kind's effective level, limit, `off_for_paths` globs and extra settings.
 The registry of warning kinds gives the models of `[check.warnings]`, so a new kind is one registry entry ([docs-tooling.md](docs-tooling.md#configuration)).
 The models follow the two parts of the kinds' names: one model per area, with a field for each of its kinds.
 The effective values are the registry's defaults with the file's values in their place.
@@ -115,6 +121,7 @@ The table path below `check.warnings`, joined with `.`, is a kind's name, as [be
 
 - A key that holds a `.` can only come from quotes, and is one key that names no kind.
 - An area or a kind that the registry does not have, and a key that the kind does not have, is an unknown setting named by its dotted path.
+- Every kind's model has `off_for_paths`, whatever its registry entry, with the same glob type as `code_dirs` and the `match` key of a doc kind, so its globs are checked when the file is read.
 - A table that holds only kinds' tables, such as `check.warnings.text`, is not itself checked.
 - A `sentence_end` setting that is not a valid regular expression is an invalid value.
 
@@ -124,8 +131,12 @@ A file that cannot be read or is not valid TOML is reported by `check`, which th
 
 ### The level step and the pass-or-fail decision
 
-After all checks of a run, `docspecsite.check` gives each warning its kind's effective level and drops the warnings at level 0, before they are sorted, printed or counted.
-This step is the only reader of a level.
+> **Changed, not built yet.** The step drops only the warnings at level 0.
+
+After all checks of a run, `docspecsite.check` gives each warning its kind's effective level and drops the warnings at level 0 and those on a file that their kind's `off_for_paths` matches, before they are sorted, printed or counted.
+Only this step reads `off_for_paths` and gives a warning its level.
+The globs are matched against the path from the repo root that `Problem` offers.
+A check still measures a file for which its kind is off, since what is reported is decided in this one place ([DSS-0010](decisions/DSS-0010-warning-levels-in-check.md)).
 Equal problems, and equal warnings, are then merged into one, so the text checks merge none of their own.
 The pass-or-fail decision of [Levels and fail-on](../behavior/check-warnings.md#levels-and-fail-on) lives next to it in the same module.
 
@@ -142,7 +153,7 @@ The command passes the one fail-on to the check module, prints the result and ma
 The four checks that read text blocks, `text.line_length`, `text.table_cell_length`, `text.sentences_per_line` and `text.nested_parentheses`, run as one check, `DocumentTextBlockChecks`, in a module of their own, apart from `docspecsite.check`.
 It walks a doc's text blocks once and hands each block to each of its parts, one `TextBlockCheck` for each of the four kinds.
 `docspecsite.check` passes it the effective `CheckSettings` of `ProjectConfig`, and `DocumentTextBlockChecks` builds each part with its kind's effective limit and extra settings, so no part reads settings while it runs.
-A part whose warning kind is at level 0 is not built, so a turned-off kind costs no work; with all four at level 0, the check is not built.
+A part whose warning kind is at level 0 is not built, so a kind at level 0 costs no work; with all four at level 0, the check is not built.
 `doc.size` stays a check of its own and is likewise not built at level 0.
 All five skip a doc whose rule set has `body_checks` false, which they read from the rule set of the doc they are given ([docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options)).
 The title check skips such a doc too ([statuses.md](statuses.md#statuses-and-status-notes)), and the other checks of a doc, such as the link check, still run.
