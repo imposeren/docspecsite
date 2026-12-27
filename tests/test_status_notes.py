@@ -1,9 +1,16 @@
 import pytest
 from conftest import make_doc
 
-from docspecsite.check import StatusNoteCheck
+from docspecsite.check import MilestoneNoteCheck, StatusNoteCheck
 from docspecsite.schema import STATUS_NOTES
 from docspecsite.section_notes import SectionNoteKinds
+from docspecsite.vocabulary import Vocabulary
+
+VOCAB = Vocabulary(components=frozenset(), milestones=("hardening",))
+
+# Expected messages
+UNKNOWN_MILESTONE_MESSAGE = 'unknown milestone "someday" (milestones are listed in roadmap.md)'
+UNKNOWN_PRIORITY_MESSAGE = '"priority" must be one of: must, should, could'
 
 
 def check_doc(body: str, status: object) -> list[tuple[int | None, str, str | None]]:
@@ -231,3 +238,51 @@ def test_status_note_in_scenario_doc_with_ignored_statuses_is_ordinary() -> None
     body = "# Import\n\n## Export\n\n> **Changed, not built yet.**\n"
     doc = make_doc("scenarios/import.md", body, 10, status=["implemented", "changed"])
     assert StatusNoteCheck(SectionNoteKinds(STATUS_NOTES)).check(doc) == []
+
+
+@pytest.mark.parametrize("status", ["specified", "done"])
+@pytest.mark.parametrize(
+    ("note_markdown", "expected_messages"),
+    [
+        pytest.param("> **Milestone:** `someday`", [UNKNOWN_MILESTONE_MESSAGE], id="milestone"),
+        pytest.param("> **Milestone:** `hardening`, `high`", [UNKNOWN_PRIORITY_MESSAGE], id="priority"),
+        pytest.param(
+            "> **Milestone:** `someday`, `high`", [UNKNOWN_MILESTONE_MESSAGE, UNKNOWN_PRIORITY_MESSAGE], id="both"
+        ),
+    ],
+)
+def test_unknown_value_in_milestone_note_is_problem_on_its_line_for_any_status(
+    note_markdown: str, expected_messages: list[str], status: str
+):
+    doc = make_doc("import.md", f"## Import\n\n{note_markdown}\n", 10, status=status)
+    problems = MilestoneNoteCheck(SectionNoteKinds(STATUS_NOTES), VOCAB).check(doc)
+    assert [(p.line_number, p.message, p.hint) for p in problems] == [
+        (12, message, None) for message in expected_messages
+    ]
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        pytest.param("# I\n\n## A\n\n> **Milestone:** `hardening`\n", id="known-milestone"),
+        pytest.param("# I\n\n## A\n\n> **Milestone:** `hardening`, `should`\n", id="known-milestone-and-priority"),
+        pytest.param("# I\n\n## A\n\n> **Milestone:** `hardening` or `someday`\n", id="free-text"),
+        pytest.param("# I\n\n## A\n\n> **Milestone:** someday\n", id="no-code"),
+        pytest.param(
+            "# I\n\n## A\n\n> **Milestone:** `hardening`\n> **Milestone:** `someday`, `high`\n", id="second-note"
+        ),
+        pytest.param("# I\n\n> **Milestone:** `someday`, `high`\n", id="under-title"),
+    ],
+)
+def test_known_values_and_ordinary_milestone_lines_give_no_milestone_problem(body: str):
+    doc = make_doc("import.md", body, 10, status="implemented")
+    problems = MilestoneNoteCheck(SectionNoteKinds(STATUS_NOTES), VOCAB).check(doc)
+    assert problems == []
+
+
+def test_unknown_values_in_milestone_note_of_doc_without_build_status_are_ignored():
+    doc = make_doc(
+        "scenarios/import.md", "# Import\n\n## Export\n\n> **Milestone:** `someday`, `high`\n", 10, status=None
+    )
+    problems = MilestoneNoteCheck(SectionNoteKinds(STATUS_NOTES), VOCAB).check(doc)
+    assert problems == []

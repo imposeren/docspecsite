@@ -132,8 +132,10 @@ def test_good_tags() -> None:
 
 def test_milestone_and_priority() -> None:
     assert collect_messages(make_doc(milestone="foundation", priority="must")) == []
-    assert_one(make_doc(milestone="later"), 'unknown milestone "later"')
-    assert_one(make_doc(priority="high"), '"priority" must be one of')
+    milestone_messages = collect_messages(make_doc(milestone="later"))
+    assert milestone_messages == ['unknown milestone "later" (milestones are listed in roadmap.md)']
+    priority_messages = collect_messages(make_doc(priority="high"))
+    assert priority_messages == ['"priority" must be one of: must, should, could']
 
 
 def test_null_milestone_or_priority_is_still_problem():

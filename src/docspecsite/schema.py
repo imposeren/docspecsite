@@ -80,6 +80,33 @@ def make_status_edit_hint(edit: str, status: DocStatus) -> str:
     return f'{edit} "status" so it reads "status: {status.format_yaml()}"'
 
 
+def describe_milestone_problem(milestone: object, vocab: Vocabulary) -> str | None:
+    """Return the message for a milestone that the roadmap does not list, or None when it lists it.
+
+    Docs: behavior/status-notes.md#requirements
+
+    Args:
+        milestone: Milestone as written in a doc's front matter or in a milestone note.
+        vocab: Vocabulary with the milestones of the roadmap.
+    """
+    if milestone in vocab.milestones:
+        return None
+    return f'unknown milestone "{milestone}" (milestones are listed in roadmap.md)'
+
+
+def describe_enum_problem(field_name: str, value: object, allowed: Collection[str]) -> str | None:
+    """Return the message for a value outside the allowed ones of a field, or None for an allowed value.
+
+    Args:
+        field_name: Name of the front-matter field, also when a section note gives the value.
+        value: Value as written in a doc.
+        allowed: Values the field may take. The message lists them.
+    """
+    if value in allowed:
+        return None
+    return f'"{field_name}" must be one of: {", ".join(allowed)}'
+
+
 def is_adr(path: str) -> bool:
     """Return whether a path is an architecture decision record.
 
@@ -410,10 +437,10 @@ class FrontMatterCheck:
     def check_milestone(self) -> None:
         """Record a violation if the doc names a milestone that the vocabulary does not know."""
         roadmap_front_matter = self.doc.status.roadmap_front_matter
-        if "milestone" in roadmap_front_matter and roadmap_front_matter["milestone"] not in self.vocab.milestones:
-            self.report(
-                f'unknown milestone "{roadmap_front_matter["milestone"]}" (milestones are listed in roadmap.md)'
-            )
+        if "milestone" in roadmap_front_matter:
+            message = describe_milestone_problem(roadmap_front_matter["milestone"], self.vocab)
+            if message is not None:
+                self.report(message)
 
     def report(self, message: str, hint: str | None = None, *, kind_name: WarningKindName | None = None) -> None:
         """Record a violation, or a warning, as a problem on line 1 of the doc.
@@ -426,19 +453,21 @@ class FrontMatterCheck:
         self.problems.append(Problem(self.doc.path, 1, message, kind_name=kind_name, hint=hint))
 
     def check_enum(
-        self, field: str, allowed: Collection[str], fields: Mapping[str, object], *, hint: str | None = None
+        self, field_name: str, allowed: Collection[str], fields: Mapping[str, object], *, hint: str | None = None
     ) -> None:
         """Record a violation if the field is present with a value outside the allowed ones.
 
         Args:
-            field: Name of the front-matter field to check; nothing is recorded when the doc lacks it.
-            allowed: Values the field may take; the message lists them.
+            field_name: Name of the front-matter field to check. Nothing is recorded when the doc lacks it.
+            allowed: Values the field may take. The message lists them.
             fields: The fields to read it from: the front matter, or the one the doc's status reads the milestone
                 and the priority from.
             hint: How to fix the violation. None means no hint.
         """
-        if field in fields and fields[field] not in allowed:
-            self.report(f'"{field}" must be one of: {", ".join(allowed)}', hint)
+        if field_name in fields:
+            message = describe_enum_problem(field_name, fields[field_name], allowed)
+            if message is not None:
+                self.report(message, hint)
 
     def check_status(self) -> None:
         """Record the violations of the ``status`` rules, with hints that fix them where a fix is clear.

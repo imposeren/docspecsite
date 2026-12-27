@@ -23,6 +23,7 @@ That docspecsite ignores a scenario doc's [build status](../meta/glossary.md#bui
 ## Checking partly built docs
 
 These cases pin down how the check compares a doc's statuses with its status notes, [DSR-44](../behavior/status-notes.md#requirements) to [DSR-46](../behavior/status-notes.md#requirements), and the project's own status note texts, [DSR-50](../behavior/status-notes.md#requirements).
+The roadmap in these cases lists the milestone hardening, but not someday.
 
 ```gherkin
 Feature: Checking partly built docs
@@ -58,7 +59,7 @@ Feature: Checking partly built docs
       | the note line "> **Not built yet.**" is in the middle of one of its sections |
       | one of its sections starts with the note line "> **Deprecated soon.** Use the new import." |
       | one of its sections starts with the note line "> **Milestone:** `hardening`" |
-      | one of its sections starts with the note line "> **Milestone:** `someday`, `high`", and the roadmap does not list "someday" |
+      | one of its sections starts with the note line "> **Milestone:** `hardening`", and the next line is "> **Milestone:** `someday`" |
       | one of its sections starts with the note line "> **Milestone:** hardening" |
       | the first note line right after its title is "> **Milestone:** `hardening`" |
 
@@ -248,7 +249,8 @@ Feature: Partly built docs on the site
 ## Sections due in another milestone
 
 These cases pin down how [milestone notes](../behavior/status-notes.md#milestone-notes) and a doc's scheduled statuses are read, [DSR-58](../behavior/status-notes.md#requirements), as the status board, [DSR-48](../behavior/status-notes.md#requirements), and the filters of `list`, [DSR-17](../behavior/commands/list.md#requirements), show them.
-The check reports no problem for a `Milestone:` line, which [Checking partly built docs](#checking-partly-built-docs) covers.
+They also cover the unknown values that the check reports.
+The roadmap in them lists the milestones first-release, hardening and later, but not someday.
 
 ```gherkin
 Feature: Sections due in another milestone
@@ -312,6 +314,25 @@ Feature: Sections due in another milestone
     Given a behavior doc without "status", with milestone "first-release"
     When I list the docs with milestone "first-release"
     Then the doc is listed
+
+  Scenario Outline: An unknown value in a milestone note
+    Given a doc "docs/import.md" with status specified
+    And its section "## Import" starts, on line 12, with "<note>"
+    When I run the check
+    Then the check reports a problem on "docs/import.md:12" for each of these: <problems>
+    And the check fails, as for the same value in the front matter
+
+    Examples:
+      | note                                   | problems |
+      | > **Milestone:** `someday`             | the milestone "someday" is unknown |
+      | > **Milestone:** `hardening`, `high`   | the priority must be must, should or could |
+      | > **Milestone:** `someday`, `high`     | the milestone "someday" is unknown; the priority must be must, should or could |
+
+  Scenario: Unknown values in a scenario doc's milestone note are ignored
+    Given a scenario doc without "status"
+    And one of its sections starts with "> **Milestone:** `someday`, `high`"
+    When I run the check
+    Then the check reports no problem for the doc
 
   Scenario: A milestone note in a doc without a build status
     Given a scenario doc without "status"

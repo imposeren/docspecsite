@@ -59,7 +59,7 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
   - every doc has its title in its place ([DSR-52](../docs-format.md#requirements));
   - no doc's page takes the URL of a generated page ([architecture/site/index.md](../../architecture/site/index.md#output-layout)).
 
-  It also checks that a partly built doc's statuses and its status notes agree ([DSR-44](../status-notes.md#requirements) to [DSR-46](../status-notes.md#requirements)), and that a doc whose rule set's `related_owners` list is not empty names the docs it gives cases for ([DSR-53](../docs-format.md#docs-without-a-build-status)).
+  It also checks that a partly built doc's statuses and its status notes agree ([DSR-44](../status-notes.md#requirements) to [DSR-46](../status-notes.md#requirements)), that milestone notes name known milestones and priorities ([DSR-58](../status-notes.md#requirements)), and that a doc whose rule set's `related_owners` list is not empty names the docs it gives cases for ([DSR-53](../docs-format.md#docs-without-a-build-status)).
   Doc templates are not docs and are not checked ([meta/structure.md](../../meta/structure.md#outside-docs)).
   The code is not checked: specs may change before it does ([meta/linking.md](../../meta/linking.md#code-links)).
   Deletes and renames under `docs/` are not checked: a doc may be deleted or renamed ([DSR-6](../versioning-backends.md#versions-of-a-doc)), and links to it from the docs that stay are checked like any other link.

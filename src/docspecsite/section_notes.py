@@ -136,18 +136,54 @@ class SectionNoteKinds:
             listed_statuses[0] if listed_statuses else None, doc_status.milestone, doc_status.priority
         )
         # A section without notes has the values of the doc, so only the notes are read of the body.
-        notes = doc.body_markdown.get_section_notes() if doc_status.is_build_tracked else []
         section_scheduled_statuses = [
-            self._derive_section_scheduled_status(list(section_notes), doc_scheduled_status, listed_statuses)
-            for _, section_notes in groupby(
-                (note for note in notes if not note.is_title), key=lambda note: note.heading.line_number
-            )
+            self._derive_section_scheduled_status(section_notes, doc_scheduled_status, listed_statuses)
+            for section_notes in self._list_notes_by_section(doc)
         ]
         section_statuses = {scheduled.status for scheduled in section_scheduled_statuses}
         unnoted_scheduled_statuses = [
             replace(doc_scheduled_status, status=value) for value in listed_statuses if value not in section_statuses
         ]
         return tuple(dict.fromkeys((doc_scheduled_status, *section_scheduled_statuses, *unnoted_scheduled_statuses)))
+
+    def list_milestone_notes(self, doc: Doc) -> list[SectionNote]:
+        """Return the milestone notes of a doc in document order, at most one for each section.
+
+        Each names a milestone. A doc without a build status has none.
+
+        Docs: behavior/status-notes.md#requirements
+
+        Args:
+            doc: Doc whose section notes are read.
+        """
+        milestone_notes = (self._find_milestone_note(notes) for notes in self._list_notes_by_section(doc))
+        return [note for note in milestone_notes if note is not None]
+
+    @staticmethod
+    def _list_notes_by_section(doc: Doc) -> list[list[SectionNote]]:
+        """Return the section notes of each section that has some, in document order.
+
+        Notes right under the title belong to no section, and those of a doc without a build status are not read.
+
+        Args:
+            doc: Doc whose section notes are read.
+        """
+        if not doc.status.is_build_tracked:
+            return []
+        notes = (note for note in doc.body_markdown.get_section_notes() if not note.is_title)
+        return [list(section_notes) for _, section_notes in groupby(notes, key=lambda note: note.heading.line_number)]
+
+    def _find_milestone_note(self, notes: list[SectionNote]) -> SectionNote | None:
+        """Return a section's milestone note, its first note that names a milestone, None when it has none.
+
+        Args:
+            notes: All section notes of the section, in document order.
+        """
+        for note in notes:
+            kind = self.kinds_by_label.get(note.label)
+            if isinstance(kind, MilestoneNoteKind) and kind.get_milestone(note) is not None:
+                return note
+        return None
 
     def _derive_section_scheduled_status(
         self, notes: list[SectionNote], doc_scheduled_status: ScheduledStatus, listed_statuses: tuple[str, ...]
@@ -159,16 +195,11 @@ class SectionNoteKinds:
             doc_scheduled_status: The doc's first status with the doc's milestone and priority.
             listed_statuses: The values of the doc's ``status``. A status note with another status is not followed.
         """
-        noted_status: Status | None = None
-        noted_milestone: str | None = None
-        noted_priority: str | None = None
-        for note in notes:
-            kind = self.kinds_by_label.get(note.label)
-            if isinstance(kind, StatusNoteKind) and noted_status is None:
-                noted_status = kind.status
-            elif isinstance(kind, MilestoneNoteKind) and noted_milestone is None:
-                noted_milestone = kind.get_milestone(note)
-                noted_priority = kind.get_priority(note)
+        kinds_of_notes = (self.kinds_by_label.get(note.label) for note in notes)
+        noted_status = next((kind.status for kind in kinds_of_notes if isinstance(kind, StatusNoteKind)), None)
+        milestone_note = self._find_milestone_note(notes)
+        noted_milestone = MilestoneNoteKind.get_milestone(milestone_note) if milestone_note is not None else None
+        noted_priority = MilestoneNoteKind.get_priority(milestone_note) if milestone_note is not None else None
         return ScheduledStatus(
             noted_status if noted_status in listed_statuses else doc_scheduled_status.status,
             doc_scheduled_status.milestone if noted_milestone is None else noted_milestone,

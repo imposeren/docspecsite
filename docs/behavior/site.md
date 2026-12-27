@@ -68,8 +68,8 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   A doc may be in several groups, and [DSR-48](status-notes.md#requirements) says in which.
   The milestone groups come in roadmap order, then each other milestone by the code points of its name, then the docs without a milestone.
   Within a milestone, the priority groups come in the order `must`, `should`, `could`, then each other value (such as `Must` with a capital or `high`) in a group of its own named by that value, by code point (so `Must` before `high`), and last the docs without a priority.
-  Such a value comes from the front matter, where `check` reports it ([meta/front-matter.md](../meta/front-matter.md#fields)), or from a milestone note ([DSR-58](status-notes.md#requirements)).
-  A doc with such a value is still listed, so that it never drops off the board while its front matter is being fixed.
+  Such a value comes from the front matter ([meta/front-matter.md](../meta/front-matter.md#fields)) or from a milestone note ([DSR-58](status-notes.md#requirements)), and `check` reports it in both.
+  A doc with such a value is still listed, so that it never drops off the board while the value is being fixed.
 
 - **DSR-16** A plain-text machine listing of all docs (path, title, summary, status, components) for agents.
   Each doc is one Markdown list line, `- [<title>](<url>): <summary> (status: <status>; components: <components>; source: docs/<path>)`, which stays one valid link whatever the doc's path and title hold:

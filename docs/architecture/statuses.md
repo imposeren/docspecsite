@@ -32,16 +32,13 @@ Requirements are cited as `DSR-N` (docs system requirement), defined in [behavio
 
 ## Requirements fulfilled
 
-- [A `status` of one value or a list, and its status notes](../behavior/status-notes.md#requirements) (DSR-44 to DSR-46): the parsed status, the front-matter check and the status note check, in [Statuses and status notes](#statuses-and-status-notes).
-- [`list --status`, the listing's status column and `llms.txt`](../behavior/status-notes.md#requirements) (DSR-47): the parsed status and the scheduled statuses, in [Statuses and status notes](#statuses-and-status-notes).
-- [The status board, index entries and page badges](../behavior/status-notes.md#requirements) (DSR-48, DSR-49): the parsed status, the scheduled statuses and the rendering, in [Statuses and status notes](#statuses-and-status-notes).
+- [Requirements](../behavior/status-notes.md#requirements) (DSR-44 to DSR-49, DSR-58): the parsed status, the front-matter check, the status note check, the milestone note check, the scheduled statuses and the rendering, in [Statuses and status notes](#statuses-and-status-notes).
 - [The title in its place, and ADR file names](../behavior/docs-format.md#requirements) (DSR-52, DSR-33): the title check, in [Statuses and status notes](#statuses-and-status-notes), and [ADR IDs](#adr-ids).
-- [Docs without a build status](../behavior/docs-format.md#docs-without-a-build-status) (DSR-53): the parsed status, the scheduled statuses, the front-matter check and the related check, in [Statuses and status notes](#statuses-and-status-notes).
+- [Docs without a build status](../behavior/docs-format.md#docs-without-a-build-status) (DSR-53): the parsed status, the scheduled statuses, the front-matter check, the milestone note check and the related check, in [Statuses and status notes](#statuses-and-status-notes).
 - [The rule options](../behavior/layers-and-doc-kinds.md#the-rule-options): the parsed status, the front-matter check, the related check and the title check, in [Statuses and status notes](#statuses-and-status-notes).
 - [Custom statuses](../behavior/layers-and-doc-kinds.md#custom-statuses): the parsed status, the front-matter check, the related check and the rendering, in [Statuses and status notes](#statuses-and-status-notes).
 - [Requirements (DSR-56)](../behavior/layers-and-doc-kinds.md#requirements): [Statuses and status notes](#statuses-and-status-notes), and the resolver in [docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options).
 - [Milestone notes](../behavior/status-notes.md#milestone-notes): the section notes and the note kinds, in [Statuses and status notes](#statuses-and-status-notes).
-- [Scheduled statuses](../behavior/status-notes.md#requirements) (DSR-58): the scheduled statuses, in [Statuses and status notes](#statuses-and-status-notes).
 - [Requirements](../behavior/commands/list.md#requirements) of `list` (DSR-17) and its [Options and output](../behavior/commands/list.md#options-and-output): the parsed status and the scheduled statuses, in [Statuses and status notes](#statuses-and-status-notes).
 - [Navigation and indexes](../behavior/site.md#navigation-and-indexes) (DSR-15): the scheduled statuses, in [Statuses and status notes](#statuses-and-status-notes).
 
@@ -56,6 +53,7 @@ The checks compare them with the rules:
 
 - the front-matter check;
 - the status note check;
+- the milestone note check;
 - the check of the `related` list that a rule set's `related_owners` asks for (with the built-in definitions, a scenario doc's);
 - the title check that keeps each doc's title in its place (DSR-52).
 
@@ -100,6 +98,10 @@ Whether a doc has a build status, and which rules apply to its status, fields an
 - **Status note check.** `StatusNoteCheck`, a `DocCheck`, compares a doc's `DocStatus` with its status notes, which it recognizes through `SectionNoteKinds`, and reports the cases of [DSR-46](../behavior/status-notes.md#requirements), except a value listed twice and a value that cannot be combined with others, which `FrontMatterCheck` reports.
   It skips a doc whose `status` the front-matter check rejects, so one mistake gives one problem, and a doc that is not build-tracked ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)).
   Its hints are built from the `DocStatus` with a value added or removed, and offer adding a value only when the result is a valid `status`.
+- **Milestone note check.** `MilestoneNoteCheck`, a `DocCheck` in `docspecsite.check`, takes a doc's milestone notes from `SectionNoteKinds` and reports the unknown values of [DSR-58](../behavior/status-notes.md#requirements).
+  `SectionNoteKinds` gives it only the milestone notes that count for the scheduled statuses, so none for a doc that is not build-tracked ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)).
+  It uses the roadmap's milestones, which the class `docspecsite.vocabulary.Vocabulary` holds, the `Priority` values and the messages of the front-matter check, so a value is judged the same way in both places.
+  Unlike the status note check, it does not skip a doc whose `status` the front-matter check rejects ([DSR-58](../behavior/status-notes.md#requirements)).
 - **Related check.** `RelatedOwnersCheck`, a `DocCheck` in `docspecsite.check` built by `Checker` with the loaded `DocSet`, enforces the `related_owners` rule of [DSR-53](../behavior/docs-format.md#docs-without-a-build-status).
   It takes the layers of the `related_owners` option from the doc's rule set and the statuses of the named docs from the `DocSet`, so it needs no second read of any file.
   It reads the `related` entries as `DocLinks` reads every front-matter link (anchor removed, path normalized), so an entry names the same doc for it as for the link check.

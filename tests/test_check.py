@@ -22,6 +22,7 @@ from conftest import (
 from markdown_it.token import Token
 
 from docspecsite.check import Checker, CodeLinkCheck, OptionalCheck
+from docspecsite.cli import main
 from docspecsite.config import ProjectConfig
 from docspecsite.docset import DocSet
 from docspecsite.markdown import MarkdownText
@@ -231,6 +232,18 @@ def test_run_uses_project_status_note_texts(docs_tree: Path) -> None:
     write_doc(docs_tree, "meta/t.md", "# T\n\n## A\n\n> **Not built yet.**\n", status="implemented")
     problems = Checker(docs_tree).run()
     assert [p for p in problems if p.path in ("meta/s.md", "meta/t.md")] == []
+
+
+def test_unknown_values_in_milestone_note_fail_check_on_note_line(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+    roadmap_path = docs_tree / "docs/roadmap.md"
+    edit_text(roadmap_path, lambda text: f"{text}\n## Import\n\n> **Milestone:** `someday`, `high`\n")
+    note_line_number = len(roadmap_path.read_text(encoding="utf-8").splitlines())
+    exit_code = main(["--repo", str(docs_tree), "check"])
+    assert exit_code == 1
+    assert capsys.readouterr().out.splitlines() == [
+        f'docs/roadmap.md:{note_line_number}: "priority" must be one of: must, should, could',
+        f'docs/roadmap.md:{note_line_number}: unknown milestone "someday" (milestones are listed in roadmap.md)',
+    ]
 
 
 def test_run_bad_front_matter_still_checks_links(docs_tree: Path) -> None:

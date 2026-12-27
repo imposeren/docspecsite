@@ -1,6 +1,6 @@
 """The checks of a repository's docs.
 
-They cover front matter, links, code links, status notes, titles, indexes, names and reserved paths.
+They cover front matter, links, code links, status and milestone notes, titles, indexes, names and reserved paths.
 
 Docs: behavior/commands/check.md#requirements
 Docs: architecture/docs-tooling.md
@@ -24,6 +24,8 @@ from .docs import (
     DOCS_DIR,
     Doc,
     DocStatus,
+    Priority,
+    RoadmapField,
     derive_doc_path,
     is_dir_index,
     is_in_templates_dir,
@@ -44,10 +46,12 @@ from .rules import (
 )
 from .schema import (
     FrontMatterValidator,
+    describe_enum_problem,
+    describe_milestone_problem,
     is_valid_status,
     make_status_edit_hint,
 )
-from .section_notes import SectionNoteKinds, StatusNoteKind
+from .section_notes import MilestoneNoteKind, SectionNoteKinds, StatusNoteKind
 from .symlinks import DOCS_SYMLINK_RULE, DiskFiles, SymlinkFollower
 from .text import NON_UTF8_NAME_MESSAGE, UnreadableTextError, is_utf8_name, read_text
 from .text_checks import DocSizeCheck, DocumentTextBlockChecks, SummaryLengthCheck
@@ -473,6 +477,48 @@ class DocStatusNotes:
         return f'status note "{kind.label}" ("{kind.status}")'
 
 
+class MilestoneNoteCheck(DocCheck):
+    """The check that the milestone notes of a doc's sections name known milestones and priorities.
+
+    Docs: behavior/status-notes.md#requirements
+    Docs: architecture/statuses.md#statuses-and-status-notes
+    """
+
+    note_kinds: SectionNoteKinds
+    """See :meth:`__init__`."""
+
+    vocab: Vocabulary
+    """See :meth:`__init__`."""
+
+    def __init__(self, note_kinds: SectionNoteKinds, vocab: Vocabulary) -> None:
+        """Prepare the check of milestone notes.
+
+        Args:
+            note_kinds: The project's kinds of section notes, which tell the milestone notes.
+            vocab: Milestones that the notes may name.
+        """
+        self.note_kinds = note_kinds
+        self.vocab = vocab
+
+    def check(self, doc: Doc) -> list[Problem]:
+        """Return a problem for each unknown milestone and priority in a doc's milestone notes, on the note's line.
+
+        The doc's ``status`` may be invalid. A doc without a build status has no milestone notes.
+
+        Args:
+            doc: Parsed doc whose section notes are checked. The problems are located in its file.
+        """
+        problems: list[Problem] = []
+        for note in self.note_kinds.list_milestone_notes(doc):
+            messages = [describe_milestone_problem(MilestoneNoteKind.get_milestone(note), self.vocab)]
+            priority = MilestoneNoteKind.get_priority(note)
+            if priority is not None:
+                messages.append(describe_enum_problem(RoadmapField.PRIORITY, priority, Priority))
+            line_number = doc.get_file_line_number(note.line_number)
+            problems.extend(Problem(doc.path, line_number, message) for message in messages if message is not None)
+        return problems
+
+
 class TitleCheck(DocCheck):
     """The check that a doc starts with its title and has no other level-1 heading.
 
@@ -766,13 +812,13 @@ class Checker:
         return LinkCheck(self.root, self.config.sibling_repos)
 
     @cached_property
-    def status_note_check(self) -> StatusNoteCheck:
-        """The check of the docs' status notes, with the project's status note texts.
+    def section_note_kinds(self) -> SectionNoteKinds:
+        """The kinds of section notes of the project, with its status note texts.
 
         Raises:
             ConfigError: The settings are invalid.
         """
-        return StatusNoteCheck(SectionNoteKinds.from_config(self.config))
+        return SectionNoteKinds.from_config(self.config)
 
     @cached_property
     def codebase(self) -> Codebase | None:
@@ -805,10 +851,10 @@ class Checker:
     def make_doc_checks(self) -> list[DocCheck]:
         """Return the checks of single docs available for the loaded settings and code.
 
-        The front matter, the links, the status notes, the titles and the ``related`` lists of docs without a build
-        status are always checked. The lengths of lines, table cells, doc files and summaries against the limits of
-        the settings, the sentences of long lines and parentheses inside others are checked for each of their warning
-        kinds that the settings do not turn off. The code links are checked only when the code is loaded.
+        The front matter, the links, the status and milestone notes, the titles and the ``related`` lists of docs
+        without a build status are always checked. The lengths of lines, table cells, doc files and summaries against
+        the limits of the settings, the sentences of long lines and parentheses inside others are checked for each of
+        their warning kinds that the settings do not turn off. The code links are checked only when the code is loaded.
 
         Docs: architecture/check-warnings.md#the-text-checks
         """
@@ -816,7 +862,8 @@ class Checker:
         doc_checks: list[DocCheck] = [
             self.front_matter_validator,
             self.link_check,
-            self.status_note_check,
+            StatusNoteCheck(self.section_note_kinds),
+            MilestoneNoteCheck(self.section_note_kinds, self.vocabulary),
             TitleCheck(),
             RelatedOwnersCheck(self.doc_set),
         ]
@@ -838,9 +885,9 @@ class Checker:
         doc. Each warning gets its kind's level, and the warnings at level 0 or on a file their kind is off for are left
         out. Of problems that differ only in their hints, the first found is kept.
 
-        The checks cover front matter, links and their heading anchors, status notes, titles, directory indexes, file
-        names, symlinks, reserved paths, links from the code, and the settings; the full list is the project's
-        requirement DSR-20. A doc whose name is not valid UTF-8 gets only the problem with its name.
+        The checks cover front matter, links and their heading anchors, status and milestone notes, titles, directory
+        indexes, file names, symlinks, reserved paths, links from the code, and the settings. The full list is the
+        project's requirement DSR-20. A doc whose name is not valid UTF-8 gets only the problem with its name.
         The references in the docstrings (``Docs:`` lines, roles and ``code:`` links) are checked only when
         ``optional_checks`` has :attr:`OptionalCheck.CODE`, by :meth:`check_code_references`.
 

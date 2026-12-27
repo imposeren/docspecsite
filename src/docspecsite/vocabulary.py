@@ -14,7 +14,7 @@ from .text import UnreadableTextError, read_text
 
 @dataclass(frozen=True)
 class Vocabulary:
-    """Component ids and milestones that docs may use in their front matter."""
+    """Component ids and milestones that docs may use in their front matter, the milestones also in milestone notes."""
 
     components: frozenset[str]
     """Component ids, the shared ones and the project's own."""

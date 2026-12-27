@@ -132,6 +132,19 @@ def test_line_that_is_not_milestone_note_schedules_nothing(body: str):
     assert scheduled_statuses == [ScheduledStatus("specified", "first-release", "must")]
 
 
+def test_list_milestone_notes_gives_first_note_naming_milestone_per_section():
+    body = (
+        "# Import\n\n> **Milestone:** `later`\n\n"
+        "## Import\n\n> **Milestone:** soon\n> **Milestone:** `hardening`\n> **Milestone:** `later`\n\n"
+        "### Backend checks\n\n> **Not built yet.**\n> **Milestone:** `later`\n"
+    )
+    notes = SectionNoteKinds(STATUS_NOTES).list_milestone_notes(make_doc("behavior/import.md", body))
+    assert [(note.heading.first_line, note.line_number) for note in notes] == [
+        ("## Import", 8),
+        ("### Backend checks", 14),
+    ]
+
+
 def test_notes_of_doc_without_build_status_are_not_read():
     body = "# Import\n\n## Export\n\n> **Not built yet.**\n> **Milestone:** `hardening`\n"
     scheduled_statuses = list_scheduled_statuses(

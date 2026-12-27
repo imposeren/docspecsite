@@ -3,7 +3,7 @@ title: Partly built docs
 summary: How a doc says that its sections differ in build status or milestone, and how docspecsite checks, lists and shows such a doc.
 layer: behavior
 status: implemented
-code: [docspecsite.docs.DocStatus, docspecsite.check.StatusNoteCheck, docspecsite.markdown.MarkdownText.get_section_notes, docspecsite.problems.Problem, docspecsite.section_notes]
+code: [docspecsite.docs.DocStatus, docspecsite.check.StatusNoteCheck, docspecsite.check.MilestoneNoteCheck, docspecsite.markdown.MarkdownText.get_section_notes, docspecsite.problems.Problem, docspecsite.section_notes]
 milestone: later
 priority: should
 components: [checks, queries, site]
@@ -144,8 +144,14 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   - A milestone note right under the doc's title, since the doc's `milestone` covers the title and the brief.
   - Any milestone note in a doc that is not build-tracked ([DSR-53](docs-format.md#docs-without-a-build-status)).
 
-  The check reports no problem for any `Milestone:` line, also when it names a milestone that the roadmap does not list or an unknown priority.
-  Such a value shows on the status board as a group of that name.
+  The check reports an unknown value in a milestone note as it reports the same value in the front matter, on the note's line and without a hint:
+
+  - A milestone that the roadmap does not list.
+  - A priority that is not one of the [priority values](../meta/front-matter.md#fields).
+
+  It does so also when the doc's `status` is itself a problem.
+  It reports nothing about the lines above that are ordinary text.
+  Where the status board shows an unknown value is in [DSR-15](site.md#navigation-and-indexes).
 
   A **scheduled status** is a milestone and a priority together with the status that a part of the doc has there, or with no status when the doc has none.
   A doc's scheduled statuses are:
