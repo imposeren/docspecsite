@@ -54,6 +54,7 @@ What the site shows is in [behavior/site.md](../../behavior/site.md); the histor
 ### Not built yet in full
 
 > **Changed, not built yet.** There are no versioning backends or link patterns yet: the history always comes from git.
+> **Milestone:** `later`, `should`
 
 - [No stale page (DSR-24)](../../behavior/site.md#building), and [the cache that only saves time](../../behavior/commands/build.md#what-the-build-does): [Incremental builds](#incremental-builds).
 - [Links to the repo host follow link patterns (DSR-42)](../../behavior/versioning-backends.md#requirements): [Parts](#parts).
@@ -69,6 +70,7 @@ The `sphinx` renderer shows every version and diff page as an [archive page](arc
 ### Build front
 
 > **Changed, not built yet.** The front picks no versioning backend: the history always comes from git.
+> **Milestone:** `later`, `should`
 
 ```mermaid
 flowchart LR
@@ -154,6 +156,7 @@ With the `sphinx` renderer, a copied file whose path a generated file takes is l
 ### Parts
 
 > **Changed, not built yet.** There are no link patterns yet: a link to a doc's Markdown file is always `<source_url>/blob/<commit>/docs/…`.
+> **Milestone:** `later`, `should`
 
 The site is built in parts ([DSR-35](../../behavior/site.md#rendering)): `docs` is everything in the output layout except `reference/code/`, and `code` is `reference/code/` (module pages and the entry page `reference/code/index.html`).
 The build carries the set of parts it builds, and every link that crosses parts asks whether its target's part is in that set: the docs' resolver for `code:` links and the index entries of code modules, the code pages for `Docs:` lines, the lists of docs that describe a module, links to docs and the page chrome (breadcrumb, components, status badge).
@@ -175,6 +178,7 @@ With the `sphinx` renderer, these elements sit on furo's layout, and version and
 ### Incremental builds
 
 > **Changed, not built yet.** There are no versioning backends or link patterns yet: the cache roots have no backend part, and a link to a repo file comes from `source_url` alone.
+> **Milestone:** `later`, `should`
 
 Both renderers take work of earlier builds from caches in `.docspecsite-cache/` (gitignored; inside the checked repo, so it persists between container runs), and no page of a build is stale because of them ([DSR-24](../../behavior/site.md#building)).
 `.docspecsite-cache/` holds only these caches: the `sphinx` renderer's build directory is a temporary directory of the system, each build's own ([sphinx.md](sphinx.md#sphinx-build-directory)).
@@ -205,6 +209,7 @@ Each cache is best-effort: a failing cache directory (read-only, full) only disa
 ### Settings not built yet
 
 > **Changed, not built yet.** There are no versioning backends or link patterns yet: a link to a repo file comes from `source_url` alone.
+> **Milestone:** `later`, `should`
 
 - **The backend's link patterns**: part of how a link is drawn, so part of every cache key ([Incremental builds](#incremental-builds)).
 

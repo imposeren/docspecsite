@@ -3,8 +3,8 @@ title: Development environment
 summary: docker compose is the entry point for working on docspecsite — tests, lint, type check, its own docs check, build and preview run in the Dockerfile's dev target with the source mounted; uv on the host runs the commit hooks and is a shortcut for the rest.
 layer: architecture
 status: implemented
-milestone: hardening  # stand-in until docs can list several milestones (backlog: docs in several milestones); this doc's first form shipped in first-release
-priority: should
+milestone: first-release
+priority: must
 components: [dev-environment]
 tags: [local-dev, python, uv, docker, compose]
 related:

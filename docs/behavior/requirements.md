@@ -80,6 +80,7 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 ## Running
 
 > **Changed, not built yet.** DSR-24 is reworded: [site.md](site.md#building).
+> **Milestone:** `later`, `should`
 
 - **DSR-22**, **DSR-23** The Docker image, what the host needs, and dependencies chosen for a reason: [distribution.md](distribution.md#requirements).
 - **DSR-24**, **DSR-25** Pages that are never stale, and static output: [site.md](site.md#building).

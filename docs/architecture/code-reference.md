@@ -39,6 +39,7 @@ What the code reference shows and the rules of its links are in [behavior/code-r
 ### Code read from a revision
 
 > **Changed, not built yet.** What is not built is in [Code at the built revision](#code-at-the-built-revision).
+> **Milestone:** `later`, `should`
 
 - [Code reference pages for the latest code only, and its entry page](../behavior/code-reference.md#requirements) (DSR-18, [DSR-7](../behavior/site.md#rendering)): [Code at the built revision](#code-at-the-built-revision).
 - [Source links, also with `--include-worktree`](../behavior/commands/build.md#what-the-build-does): [Code at the built revision](#code-at-the-built-revision).
@@ -54,6 +55,7 @@ What the code reference shows and the rules of its links are in [behavior/code-r
 ### Code at the built revision
 
 > **Changed, not built yet.** There are no versioning backends yet: the code is read from git directly, and source links come from the `source_url` setting.
+> **Milestone:** `later`, `should`
 
 Python code is loaded once, from the code directories the backend gives for the built revision, with griffe: every package directly inside a `code_dirs` directory.
 At a ref, the git backend lists the code directories' files with `git ls-tree -r` and reads their blobs with the same `cat-file --batch` reader in `Git` that reads the doc versions.

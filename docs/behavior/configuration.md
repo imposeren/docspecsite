@@ -33,6 +33,7 @@ Every command reads the file as it is on disk in the checked-out files, never a 
 ## Requirements
 
 > **Changed, not built yet.** There is no `[versioning]` table: where versions come from is not a setting yet.
+> **Milestone:** `later`, `should`
 
 This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
@@ -60,6 +61,7 @@ This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering lis
 ## Settings
 
 > **Changed, not built yet.** The `[versioning]` table in the example and the link patterns of `source_url` do not exist yet.
+> **Milestone:** `later`, `should`
 
 ### Key names and where settings come from
 

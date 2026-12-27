@@ -3,8 +3,8 @@ title: The build command
 summary: The `build` command — its options, the renderer it draws the site with, docs-only and code-only builds, source links, symlinks, links whose target is not found, code that cannot be loaded, its warnings, errors and exit codes.
 layer: behavior
 status: changed
-milestone: first-release
-priority: must
+milestone: later
+priority: should
 code: [docspecsite.cli]
 components: [site, cli, code-reference, versioning]
 tags: [cli, rendering]

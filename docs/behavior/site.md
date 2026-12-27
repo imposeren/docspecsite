@@ -95,6 +95,7 @@ With the `sphinx` renderer, such a heading has only a numbered anchor of the doc
 ### Building
 
 > **Changed, not built yet.** Git is the only version control, and every build needs it.
+> **Milestone:** `later`, `should`
 
 - **DSR-24** No page of a build is stale, whichever backend gives the versions: every page shows the current state of the docs it links to, of the settings and of docspecsite itself.
 - **DSR-25** Output is static files that can be opened locally or served by any web server.

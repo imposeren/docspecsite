@@ -4,8 +4,8 @@ summary: How docspecsite builds its model of the docs and their versions from th
 layer: architecture
 status: [changed, implemented]
 code: [docspecsite.history, docspecsite.docs, docspecsite.links, docspecsite.symlinks, docspecsite.urls, docspecsite.query]
-milestone: first-release
-priority: must
+milestone: later
+priority: should
 components: [site, versioning, checks, queries]
 tags: [versioning, git, history, links, symlinks]
 related:
