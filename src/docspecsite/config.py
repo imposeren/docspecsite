@@ -470,4 +470,4 @@ class CheckProjectConfigFile(ProjectConfigFile):
     """
 
     check: CheckSettings = CheckSettings()
-    """The settings of the check's warnings (``[check]``)."""
+    """The settings that only the check has (``[check]``)."""

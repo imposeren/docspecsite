@@ -34,6 +34,8 @@ RELATED_PROBLEM = (
 )
 RELATED_HINT = '  hint: add to "related" the behavior or ui docs whose rules this doc gives cases for'
 
+DRAFTS_UNLISTED_CONFIG = "[check]\nindex_must_list_drafts = false\n"
+
 
 def find_link_problems(root: Path) -> list[str]:
     link_check = Checker(root).link_check
@@ -173,6 +175,38 @@ def test_check_indexes_empty_directory_needs_no_children_section(docs_tree: Path
     write_doc(docs_tree, "index.md", ROOT_INDEX_WITH_GUIDES)
     write_doc(docs_tree, "guides/index.md", "# Guides\n\n## Docs in this folder\n\n- [empty/](empty/index.md) — E.\n")
     write_doc(docs_tree, "guides/empty/index.md", "# Nothing below\n")
+    assert find_index_problems(docs_tree) == []
+
+
+@pytest.mark.parametrize(
+    ("config_text", "path", "status", "unlisted_child"),
+    [
+        pytest.param("", "guides/plan.md", "draft", "plan.md", id="default-draft"),
+        pytest.param("", "guides/plan.md", "parked-draft", "plan.md", id="default-parked-draft"),
+        pytest.param("[check]\nindex_must_list_drafts = true\n", "guides/plan.md", "draft", "plan.md", id="true-draft"),
+        pytest.param(DRAFTS_UNLISTED_CONFIG, "guides/plan.md", "draft", None, id="false-draft"),
+        pytest.param(DRAFTS_UNLISTED_CONFIG, "guides/plan.md", "parked-draft", None, id="false-parked-draft"),
+        pytest.param(DRAFTS_UNLISTED_CONFIG, "guides/plan.md", "specified", "plan.md", id="false-specified"),
+        pytest.param(DRAFTS_UNLISTED_CONFIG, "guides/setup/index.md", "draft", "setup/", id="false-folder-index"),
+    ],
+)
+def test_check_indexes_reports_unlisted_draft_unless_setting_allows_it(
+    docs_tree: Path, config_text: str, path: str, status: str, unlisted_child: str | None
+):
+    write_config(docs_tree, config_text)
+    write_doc(docs_tree, "index.md", ROOT_INDEX_WITH_GUIDES)
+    write_doc(docs_tree, "guides/index.md", "# Guides\n")
+    write_doc(docs_tree, path, status=status)
+    expected_problems = [f"docs/guides/index.md: child {unlisted_child} is not listed"] if unlisted_child else []
+    assert find_index_problems(docs_tree) == expected_problems
+
+
+@pytest.mark.parametrize("entry", ["- [plan.md](plan.md) — The plan.", "- [plan.md](plan.md)"])
+def test_check_indexes_accepts_listed_draft_when_setting_is_false(docs_tree: Path, entry: str):
+    write_config(docs_tree, DRAFTS_UNLISTED_CONFIG)
+    write_doc(docs_tree, "index.md", ROOT_INDEX_WITH_GUIDES)
+    write_doc(docs_tree, "guides/index.md", f"# Guides\n\n## Docs in this folder\n\n{entry}\n")
+    write_doc(docs_tree, "guides/plan.md", status="draft")
     assert find_index_problems(docs_tree) == []
 
 

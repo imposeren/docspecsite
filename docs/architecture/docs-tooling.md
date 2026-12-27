@@ -228,7 +228,7 @@ Where the rule set is read:
 - the front-matter check validates declared fields with the field model built from `fields`;
 - the title check, the text checks and `doc.size` read `body_checks` ([check-warnings.md](check-warnings.md#the-text-checks));
 - `CodeLinkCheck` and the site's link resolver read `code_links`;
-- the index check reads `index_entry`;
+- the index check reads `index_entry`, next to the `index_must_list_drafts` setting of the `[check]` table;
 - the `layer` check and the layer order of `llms.txt` read the resolver's layers;
 - both renderers' page steps give a doc without front matter a page, when `front_matter` allows it.
 

@@ -23,6 +23,7 @@ from .docs import (
     DOC_SUFFIX,
     DOCS_DIR,
     Doc,
+    DocStatus,
     derive_doc_path,
     is_dir_index,
     is_in_templates_dir,
@@ -717,7 +718,7 @@ class Checker:
 
     @property
     def check_settings(self) -> CheckSettings:
-        """The settings of the check's warnings (``[check]``).
+        """The settings that only the check has (``[check]``).
 
         Docs: architecture/check-warnings.md#settings
 
@@ -1061,13 +1062,14 @@ class Checker:
         ``index_entry = "folder"``. One that has an ``index.md`` all the same is checked as any directory, and one that
         needs none and has none is not checked. Each child must be listed with a description under the
         ``## Docs in this folder`` heading: a directory that needs an index or has one, and a doc whose rule set has
-        ``index_entry = "folder"``. Redirect docs need no entry.
+        ``index_entry = "folder"``. Redirect docs need no entry, nor do drafts when ``index_must_list_drafts`` is false.
         A symlink is neither a directory that needs an index nor a child. A directory whose index cannot be read is
         not checked, and neither is a directory below ``meta/templates/``, which holds templates and no docs, nor a
         directory or child whose name is not valid UTF-8, which no link can name.
         The directories and child files come from :attr:`docs_tree`, the ``## Docs in this folder`` lists from the docs.
 
         Docs: behavior/layers-and-doc-kinds.md#the-rule-options
+        Docs: behavior/configuration.md#check
         """
         problems: list[Problem] = []
         for directory in self.docs_tree:
@@ -1140,7 +1142,8 @@ class Checker:
         """Return the name a child must be listed under in its directory's index, or None when it needs no entry.
 
         A directory is listed as ``<name>/`` when it needs an index or has one, and a doc by its file name when its rule
-        set has ``index_entry = "folder"``. An ``index.md``, a redirect doc and a file that is not a doc need no entry.
+        set has ``index_entry = "folder"``. An ``index.md``, a doc whose status needs no entry
+        (:meth:`_status_needs_entry`) and a file that is not a doc need none.
 
         Args:
             child_path: Path of the child relative to ``docs/``.
@@ -1154,7 +1157,19 @@ class Checker:
         if not self._is_listed_in_folder(child_path):
             return None
         child_doc = self.doc_set.by_path.get(child_path)
-        return None if child_doc is not None and child_doc.is_redirect else name
+        return name if child_doc is None or self._status_needs_entry(child_doc.status) else None
+
+    def _status_needs_entry(self, status: DocStatus) -> bool:
+        """Return whether a doc with this status needs an entry in its directory's index.
+
+        A redirect doc needs none, nor does a draft when ``index_must_list_drafts`` is false.
+
+        Args:
+            status: The status of a doc that is not an ``index.md``.
+        """
+        if status.is_draft:
+            return self.check_settings.index_must_list_drafts
+        return not status.is_redirect
 
     def _needs_index(self, directory_path: str) -> bool:
         """Return whether a directory needs an ``index.md``: its index's rule set has ``index_entry = "folder"``.

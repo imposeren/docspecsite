@@ -33,7 +33,6 @@ Every command reads the file as it is on disk in the checked-out files, never a 
 ## Requirements
 
 > **Changed, not built yet.** There is no `[versioning]` table: where versions come from is not a setting yet.
-> There is no `index_must_list_drafts` setting either.
 
 This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
@@ -166,8 +165,6 @@ The problems for `status_notes` each name the setting and say what is wrong with
 The problem `check` reports for an unknown component in `code_components` names the key, such as `example.api`, and the unknown component, and says to add the component to `architecture/components.md`, in the same form as for an unknown component in a doc's `components`.
 
 ## Check
-
-> **Changed, not built yet.** There is no `index_must_list_drafts` key: an index must list its drafts.
 
 The `[check]` table holds the settings that only the check has:
 

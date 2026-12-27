@@ -110,7 +110,7 @@ A problem has no level: no setting can turn a broken rule into a pass.
 
 ### Settings
 
-`ProjectConfig` holds the `[check]` table as read into the settings models: the fail-on when the file sets it, and each kind's effective level, limit, `off_for_paths` globs and extra settings.
+`CheckProjectConfigFile` holds the `[check]` table as read into the settings models: the fail-on when the file sets it, whether an index must list its drafts, and each kind's effective level, limit, `off_for_paths` globs and extra settings.
 The registry of warning kinds gives the models of `[check.warnings]`, so a new kind is one registry entry ([docs-tooling.md](docs-tooling.md#configuration)).
 The models follow the two parts of the kinds' names: one model per area, with a field for each of its kinds.
 The effective values are the registry's defaults with the file's values in their place.

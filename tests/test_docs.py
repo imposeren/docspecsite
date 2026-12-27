@@ -231,6 +231,14 @@ def test_retired_status(values: tuple[str, ...], expected: bool) -> None:
 
 
 @pytest.mark.parametrize(
+    ("values", "expected"),
+    [(("draft",), True), (("parked-draft",), True), (("specified",), False), (("draft", "implemented"), False)],
+)
+def test_status_is_draft_only_for_lone_draft_or_parked_draft(values: tuple[str, ...], expected: bool):
+    assert DocStatus(values).is_draft is expected
+
+
+@pytest.mark.parametrize(
     ("path", "is_symlink", "expected"),
     [
         pytest.param("guides/setup.md", False, True, id="plain doc"),

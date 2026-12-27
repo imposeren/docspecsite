@@ -203,14 +203,19 @@ _WarningsSettings = _make_warnings_model()
 
 
 class CheckSettings(SettingsModel):
-    """The settings of the check's warnings, from the ``[check]`` table of ``docspecsite.toml``.
+    """The settings that only the check has, from the ``[check]`` table of ``docspecsite.toml``.
 
-    Each kind of the registry has a table under ``warnings``, and a setting the file does not give takes the kind's
-    default.
+    They are the settings of its warnings, and whether an index must list its drafts. Each kind of the registry has a
+    table under ``warnings``, and a setting the file does not give takes the kind's default.
 
     Docs: architecture/check-warnings.md#settings
+    Docs: behavior/configuration.md#check
     """
 
+    index_must_list_drafts: bool = True
+    """Whether a folder's ``index.md`` must list the drafts in the folder."""
+
+    # The warnings
     fail_on: int | None = Field(default=None, ge=0)
     """The level from which a warning fails the check; None when the settings file does not set it."""
 

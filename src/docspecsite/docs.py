@@ -175,6 +175,11 @@ class DocStatus:
         return self.values == (Status.REDIRECT,)
 
     @property
+    def is_draft(self) -> bool:
+        """Whether the doc is a draft: its status is ``draft`` or ``parked-draft`` alone."""
+        return self.values in ((Status.DRAFT,), (Status.PARKED_DRAFT,))
+
+    @property
     def is_retired(self) -> bool:
         """Whether the doc is ``deprecated`` or a ``redirect``: it no longer describes the system."""
         return self.is_redirect or self.values == (Status.DEPRECATED,)
