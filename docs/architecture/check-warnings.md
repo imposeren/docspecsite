@@ -2,7 +2,7 @@
 title: Check warnings and their levels — design
 summary: How `docspecsite check` builds its warnings — one registry of warning kinds, the effective `[check]` settings, one level step that resolves levels and the pass-or-fail decision, text checks in a module of their own, and the visible-text segments that `MarkdownText` hands them.
 layer: architecture
-status: [implemented, changed]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -138,8 +138,6 @@ The argument parser rejects a `--fail-on` that is not a whole number of 0 or mor
 The command passes the one fail-on to the check module, prints the result and maps it to the exit code; it reads no level.
 
 ### The text checks
-
-> **Changed, not built yet.** `front_matter.summary_length` is not built.
 
 The four checks that read text blocks, `text.line_length`, `text.table_cell_length`, `text.sentences_per_line` and `text.nested_parentheses`, run as one check, `DocumentTextBlockChecks`, in a module of their own, apart from `docspecsite.check`.
 It walks a doc's text blocks once and hands each block to each of its parts, one `TextBlockCheck` for each of the four kinds.

@@ -11,6 +11,7 @@ from docspecsite.text_checks import (
     LineLengthCheck,
     NestedParenthesesCheck,
     SentencesPerLineCheck,
+    SummaryLengthCheck,
     TableCellLengthCheck,
     TextBlockCheck,
 )
@@ -211,7 +212,7 @@ def test_table_row_is_not_measured_as_line(tmp_path: Path):
     [
         pytest.param("---\ntitle: setup\n---\n\n```\n" + make_line(900) + "\n```\n", id="fenced code block"),
         pytest.param("---\ntitle: setup\n---\n\nIntro.\n\n    " + make_line(900) + "\n", id="indented code block"),
-        pytest.param("---\ntitle: setup\nsummary: " + make_line(900) + "\n---\n\n# Setup\n", id="front matter"),
+        pytest.param("---\ntitle: " + make_line(900) + "\n---\n\n# Setup\n", id="front matter"),
         pytest.param(
             "---\ntitle: setup\n---\n\n[ref]: https://example.com/" + "t" * 873 + "\n", id="link target definition"
         ),
@@ -396,7 +397,7 @@ def test_doc_over_size_limit_warns_without_line_number(tmp_path: Path, path: str
 
 
 def test_front_matter_and_code_blocks_count_toward_size(tmp_path: Path):
-    front_matter_text = "---\nsummary: " + make_line(4982) + "\n---\n"  # 5000 characters
+    front_matter_text = "---\ntitle: " + make_line(4984) + "\n---\n"  # 5000 characters
     code_block_text = "```\n" + "code line\n" * 599 + "```\n"  # about 6000 characters
     write_doc_of_size(tmp_path, "guides/big.md", 31000, front_matter_text + code_block_text)  # and 20000 of text
     assert find_warnings(tmp_path) == [
@@ -410,6 +411,74 @@ def test_size_warning_comes_before_line_warnings_of_its_doc(tmp_path: Path):
         "warning(level=2): doc.size: docs/guides/big.md: doc of 31000 characters, 3% over the limit of 30000",
         "warning(level=2): text.line_length: docs/guides/big.md:3: line of 900 characters, 12% over the limit of 800",
     ]
+
+
+def test_summary_at_limit_passes(tmp_path: Path):
+    write_doc(tmp_path, "guides/setup.md", summary=make_line(200))
+    warnings = find_warnings(tmp_path)
+    assert warnings == []
+
+
+def test_summary_over_limit_warns_on_first_line_of_doc(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+    write_guides(docs_tree)
+    write_doc(docs_tree, "guides/setup.md", "# Setup\n", summary=make_line(361))
+    exit_code = main(["--repo", str(docs_tree), "check"])
+    assert exit_code == 0
+    assert capsys.readouterr() == (
+        (
+            "warning(level=1): front_matter.summary_length: docs/guides/setup.md:1: "
+            "summary of 361 characters, 80% over the limit of 200\n"
+        ),
+        "1 warning(s)\n",
+    )
+
+
+def test_line_breaks_around_summary_do_not_count(tmp_path: Path):
+    # The YAML block keeps the line break after its last line as a part of the value.
+    add_files(tmp_path, {"docs/guides/setup.md": f"---\nsummary: |\n  {make_line(200)}\n---\n".encode()})
+    warnings = find_warnings(tmp_path)
+    assert warnings == []
+
+
+def test_backticks_count_toward_summary_length(tmp_path: Path):
+    write_doc(tmp_path, "guides/setup.md", summary=make_line(201, "`code`"))
+    warnings = find_warnings(tmp_path)
+    assert warnings == [
+        (
+            "warning(level=1): front_matter.summary_length: docs/guides/setup.md:1: "
+            "summary of 201 characters, just over the limit of 200"
+        )
+    ]
+
+
+def test_summary_is_measured_where_body_is_not_checked(tmp_path: Path):
+    write_config(tmp_path, '[doc_kinds.raw]\nmatch = ["guides/raw/*"]\nbody_checks = false\n')
+    write_doc(tmp_path, "guides/raw/log.md", summary=make_line(361))
+    warnings = find_warnings(tmp_path)
+    assert warnings == [
+        (
+            "warning(level=1): front_matter.summary_length: docs/guides/raw/log.md:1: "
+            "summary of 361 characters, 80% over the limit of 200"
+        )
+    ]
+
+
+def test_limit_setting_changes_summary_limit(tmp_path: Path):
+    write_config(tmp_path, "[check.warnings.front_matter.summary_length]\nlimit = 100\n")
+    write_doc(tmp_path, "guides/setup.md", summary=make_line(150))
+    warnings = find_warnings(tmp_path)
+    assert warnings == [
+        (
+            "warning(level=1): front_matter.summary_length: docs/guides/setup.md:1: "
+            "summary of 150 characters, 50% over the limit of 100"
+        )
+    ]
+
+
+def test_summary_that_is_not_text_gets_only_problem(tmp_path: Path):
+    write_doc(tmp_path, "guides/setup.md", "# Setup\n", summary=[make_line(361)])
+    summary_problem_lines = [line for line in map(str, Checker(tmp_path).run()) if "summary" in line]
+    assert summary_problem_lines == ['docs/guides/setup.md:1: "summary" must be a non-empty string']
 
 
 def test_long_line_with_one_sentence_passes(tmp_path: Path):
@@ -907,17 +976,18 @@ def test_text_kind_at_level_0_has_no_part_in_text_block_checks(
     } - {part_type}
 
 
-def test_with_every_text_kind_and_doc_size_at_level_0_no_text_check_is_made(tmp_path: Path):
+def test_with_every_length_and_text_kind_at_level_0_none_of_their_checks_is_made(tmp_path: Path):
     write_config(
         tmp_path,
         "[check.warnings.text.line_length]\nlevel = 0\n"
         "[check.warnings.text.table_cell_length]\nlevel = 0\n"
         "[check.warnings.text.sentences_per_line]\nlevel = 0\n"
         "[check.warnings.text.nested_parentheses]\nlevel = 0\n"
-        "[check.warnings.doc.size]\nlevel = 0\n",
+        "[check.warnings.doc.size]\nlevel = 0\n"
+        "[check.warnings.front_matter.summary_length]\nlevel = 0\n",
     )
     assert not any(
-        isinstance(doc_check, (DocumentTextBlockChecks, DocSizeCheck))
+        isinstance(doc_check, (DocumentTextBlockChecks, DocSizeCheck, SummaryLengthCheck))
         for doc_check in Checker(tmp_path).make_doc_checks()
     )
 

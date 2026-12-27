@@ -37,6 +37,7 @@ class WarningKindName(StrEnum):
     NESTED_PARENTHESES = "text.nested_parentheses"
     SENTENCES_PER_LINE = "text.sentences_per_line"
     SIBLING_TARGET = "link.sibling_target"
+    SUMMARY_LENGTH = "front_matter.summary_length"
     TABLE_CELL_LENGTH = "text.table_cell_length"
 
     @property
@@ -109,8 +110,8 @@ class KindSettings(SettingsModel):
     def is_off(self) -> bool:
         """Whether the kind is turned off.
 
-        Its warnings are neither printed nor counted, and the text block checks and the ``doc.size`` check are not
-        built for it.
+        Its warnings are neither printed nor counted, and the text block checks and the checks of ``doc.size`` and
+        ``front_matter.summary_length`` are not built for it.
         """
         return self.level == OFF_LEVEL
 
@@ -158,6 +159,7 @@ WARNING_KINDS: Mapping[WarningKindName, WarningKind] = {
     kind.name: kind
     for kind in (
         WarningKind(WarningKindName.TABLE_CELL_LENGTH, default_level=1, default_limit=200),
+        WarningKind(WarningKindName.SUMMARY_LENGTH, default_level=1, default_limit=200),
         WarningKind(WarningKindName.CODE_AMBIGUOUS_ROLE, default_level=1),
         WarningKind(WarningKindName.SIBLING_TARGET, default_level=1),
         WarningKind(WarningKindName.IGNORED_BUILD_STATUS, default_level=2),

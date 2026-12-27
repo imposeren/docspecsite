@@ -1,4 +1,6 @@
-"""The checks of the text warnings, which read the text blocks of a doc or the size of its file.
+"""The checks of the text warnings and of the summary's length.
+
+They read the text blocks of a doc, the size of its file or the ``summary`` of its front matter.
 
 Docs: architecture/check-warnings.md#the-text-checks
 Docs: behavior/check-warnings.md#what-the-text-warnings-read
@@ -144,6 +146,32 @@ class DocSizeCheck(_LengthCheck, DocCheck):
             Problem(
                 doc.path, None, self._describe_length("doc", doc.file_char_count), kind_name=WarningKindName.DOC_SIZE
             )
+        ]
+
+
+class SummaryLengthCheck(_LengthCheck, DocCheck):
+    """The check of ``front_matter.summary_length``: a doc whose front-matter ``summary`` is over the limit.
+
+    Docs: behavior/check-warnings.md#front_mattersummary_length
+    """
+
+    def check(self, doc: Doc) -> list[Problem]:
+        """Return a warning on the doc's first line when its ``summary`` has more characters than the limit.
+
+        Spaces and line breaks around the value do not count. A doc whose rule set has ``body_checks = false`` is
+        measured too. A doc without a ``summary``, or with one that is not text, gets no warning.
+
+        Args:
+            doc: Parsed doc whose front matter is read.
+        """
+        summary = (doc.front_matter or {}).get("summary")
+        if not isinstance(summary, str):
+            return []
+        length = len(summary.strip())
+        if length <= self.limit:
+            return []
+        return [
+            Problem(doc.path, 1, self._describe_length("summary", length), kind_name=WarningKindName.SUMMARY_LENGTH)
         ]
 
 

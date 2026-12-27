@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail_on` threshold decide whether a warning fails the check.
 layer: behavior
-status: [implemented, changed, specified]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -31,8 +31,6 @@ All kinds are in [The warning kinds](#the-warning-kinds).
 Each kind's level, and the limit of each kind that has one, is a project setting ([configuration.md](configuration.md#check)).
 
 ## Requirements
-
-> **Changed, not built yet.** `front_matter.summary_length` is not built.
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md).
 
@@ -68,8 +66,6 @@ The command line comes first so that continuous integration (CI) can be stricter
 So `--fail-on 0` lets a run pass with warnings even when the settings file sets a threshold.
 
 ## The warning kinds
-
-> **Changed, not built yet.** `front_matter.summary_length` is not built.
 
 A kind's name has two parts joined by `.`: an area, such as `text`, and a name within it.
 The area only groups the names: no setting or behavior belongs to an area.
@@ -232,8 +228,6 @@ A doc whose file is longer than the limit gets one warning, without a line numbe
 The measure is the number of characters of the whole file, front matter and code blocks included.
 
 ## `front_matter.summary_length`
-
-> **Not built yet.**
 
 A doc whose `summary` is longer than the limit gets one warning, on the doc's first line.
 The writing rule behind it is in [meta/front-matter.md](../meta/front-matter.md#fields).

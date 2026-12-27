@@ -48,7 +48,7 @@ from .schema import (
 )
 from .symlinks import DOCS_SYMLINK_RULE, DiskFiles, SymlinkFollower
 from .text import NON_UTF8_NAME_MESSAGE, UnreadableTextError, is_utf8_name, read_text
-from .text_checks import DocSizeCheck, DocumentTextBlockChecks
+from .text_checks import DocSizeCheck, DocumentTextBlockChecks, SummaryLengthCheck
 from .urls import RESERVED_PATH_MESSAGE, map_reserved_owners
 from .vocabulary import Vocabulary
 from .warning_kinds import FAIL_ON_NO_WARNING, CheckSettings, WarningKindName
@@ -833,8 +833,8 @@ class Checker:
         """Return the checks of single docs available for the loaded settings and code.
 
         The front matter, the links, the status notes, the titles and the ``related`` lists of docs without a build
-        status are always checked. The lengths of lines, table cells and doc files against the limits of the
-        settings, the sentences of long lines and parentheses inside others are checked for each of their warning
+        status are always checked. The lengths of lines, table cells, doc files and summaries against the limits of
+        the settings, the sentences of long lines and parentheses inside others are checked for each of their warning
         kinds that the settings do not turn off. The code links are checked only when the code is loaded.
 
         Docs: architecture/check-warnings.md#the-text-checks
@@ -852,6 +852,8 @@ class Checker:
             doc_checks.append(text_block_checks)
         if not check_settings.is_kind_off(WarningKindName.DOC_SIZE):
             doc_checks.append(DocSizeCheck(check_settings.get_limit(WarningKindName.DOC_SIZE)))
+        if not check_settings.is_kind_off(WarningKindName.SUMMARY_LENGTH):
+            doc_checks.append(SummaryLengthCheck(check_settings.get_limit(WarningKindName.SUMMARY_LENGTH)))
         if self.codebase is not None:
             doc_checks.append(CodeLinkCheck(self.codebase))
         return doc_checks
