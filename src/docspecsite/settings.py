@@ -4,7 +4,7 @@ Docs: architecture/docs-tooling.md#configuration
 Docs: behavior/configuration.md#what-an-invalid-setting-does
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from pathlib import PurePosixPath
 from typing import Annotated, ClassVar
 
@@ -111,3 +111,14 @@ def _normalize_relative_glob(entry: str) -> str:
 
 type RelativeGlob = Annotated[str, AfterValidator(_normalize_relative_glob)]
 """A path glob relative to a root, which may not lead outside it, normalized as a POSIX path."""
+
+
+def matches_any_glob(path: str, globs: Iterable[RelativeGlob]) -> bool:
+    """Return whether one of the globs matches the whole path, case-sensitively; without globs, none does.
+
+    Args:
+        path: The POSIX path, relative to the root that the globs are relative to.
+        globs: The globs of a setting.
+    """
+    posix_path = PurePosixPath(path)
+    return any(posix_path.full_match(glob) for glob in globs)

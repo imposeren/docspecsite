@@ -9,13 +9,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 from itertools import combinations
-from pathlib import PurePosixPath
 from types import MappingProxyType
 from typing import Annotated, Any, Self, cast
 
 from pydantic import Field, StringConstraints, create_model
 
-from .settings import RelativeGlob, SettingsModel
+from .settings import RelativeGlob, SettingsModel, matches_any_glob
 from .statuses import Status
 
 type StatusName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
@@ -224,8 +223,7 @@ class KindKeys(RuleTable):
         Args:
             path: The doc path relative to ``docs/``.
         """
-        doc_path = PurePosixPath(path)
-        return any(doc_path.full_match(glob) for glob in self.match or ())
+        return matches_any_glob(path, self.match or ())
 
 
 def _make_option_fields() -> dict[str, Any]:

@@ -12,7 +12,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import cached_property
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from types import MappingProxyType
 from typing import Annotated, ClassVar, Self, cast, override
 
@@ -27,7 +27,7 @@ from pydantic_settings import (
 from .errors import DocspecsiteError, DocspecsiteWarning
 from .rules import BUILT_IN_KINDS, RELATED_OWNERS_OPTION, KindTable, LayerTable, RuleResolver
 from .schema import ADR_DIR, ADR_NAME_PATTERN, STATUS_NOTES
-from .settings import RelativeGlob, SettingsModel, describe_validation_error, make_rule_error
+from .settings import RelativeGlob, SettingsModel, describe_validation_error, make_rule_error, matches_any_glob
 from .statuses import Status
 from .warning_kinds import CheckSettings
 
@@ -346,8 +346,7 @@ class ProjectConfig(SettingsModel):
         Args:
             directory: POSIX path of the directory relative to the repo root; ``.`` is the root itself.
         """
-        path = PurePosixPath(directory)
-        return any(path.full_match(pattern) for pattern in self.code_dirs)
+        return matches_any_glob(directory, self.code_dirs)
 
     def check_code_components(self, components: Collection[str]) -> CodeComponentsCheck:
         """Split the ``code_components`` ids into known and unknown ones; the one owner of whether an id is known.

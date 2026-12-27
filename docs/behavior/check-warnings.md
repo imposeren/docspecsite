@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail_on` threshold decide whether a warning fails the check, and how a kind is turned off for some paths.
 layer: behavior
-status: [implemented, changed, specified]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -32,8 +32,6 @@ Each kind's level, and the limit of each kind that has one, is a project setting
 A project can also turn a kind off for the files of some paths only ([Off for some paths](#off-for-some-paths)).
 
 ## Requirements
-
-> **Changed, not built yet.** `off_for_paths` is not read.
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md).
 
@@ -70,8 +68,6 @@ The command line comes first so that continuous integration (CI) can be stricter
 So `--fail-on 0` lets a run pass with warnings even when the settings file sets a threshold.
 
 ## Off for some paths
-
-> **Not built yet.**
 
 Some warning kinds do not fit every kind of doc.
 A scenario doc, for example, is a list of cases read one at a time, so its total size says little.
@@ -278,8 +274,6 @@ When a link has an anchor and the headings of the Markdown file it names cannot 
 A link without an anchor to such a file gets no warning.
 
 ## What it does not do
-
-> **Changed, not built yet.** A kind can be turned off for the whole project only.
 
 - It does not exempt one line from a warning: the line is reworded, or the kind is set for the whole project or turned off for the doc's path.
   An exemption is not needed for a misread sentence end: at its default level 2, `text.sentences_per_line` never fails a project whose fail-on is 3, and rewording the line or adding an abbreviation removes the warning.

@@ -4,7 +4,7 @@ import abc
 from dataclasses import dataclass, field
 from functools import total_ordering
 
-from .docs import Doc
+from .docs import DOCS_DIR, Doc
 from .text import show_name_bytes
 from .warning_kinds import WarningKindName
 
@@ -65,6 +65,11 @@ class Problem:
         """Whether this is a warning rather than a problem."""
         return self.kind_name is not None
 
+    @property
+    def repo_path(self) -> str:
+        """The path of the problem's file from the repo root."""
+        return f"{DOCS_DIR}{self.path}" if self.under_docs else self.path
+
     def __str__(self) -> str:
         """Return the problem line and, when the problem has a hint, the hint line.
 
@@ -105,10 +110,7 @@ class Problem:
     @property
     def _location(self) -> str:
         """The path of the problem's file as printed, from the repo root, with ``:<line>`` when it has a line."""
-        where = f"docs/{self.path}" if self.under_docs else self.path
-        if self.line_number is not None:
-            where += f":{self.line_number}"
-        return where
+        return self.repo_path if self.line_number is None else f"{self.repo_path}:{self.line_number}"
 
     def _format_warning(self, level_text: str) -> str:
         """Return the line of this warning as printed.

@@ -233,6 +233,15 @@ def test_sentence_end_that_is_no_regular_expression_is_invalid(tmp_path: Path):
     )
 
 
+def test_off_for_paths_glob_outside_repo_is_invalid(tmp_path: Path):
+    write_config(tmp_path, '[check.warnings.link.sibling_target]\noff_for_paths = ["docs/**", "../docs/**"]\n')
+    with pytest.raises(ConfigError) as raised:
+        CheckProjectConfigFile.from_root(tmp_path)
+    assert raised.value.problems == (
+        'check.warnings.link.sibling_target.off_for_paths[1]: must be a non-empty relative path without ".."',
+    )
+
+
 @pytest.mark.parametrize(
     ("text", "problem"),
     [

@@ -862,8 +862,8 @@ class Checker:
         """Run all checks of the docs and return the problems found, sorted and without duplicates, warnings last.
 
         When ``docspecsite.toml`` has invalid settings, return only its problems, one per invalid setting, and check no
-        doc. Each warning gets its kind's level, and warnings at level 0 are left out. Of problems that differ only in
-        their hints, the first found is kept.
+        doc. Each warning gets its kind's level, and the warnings at level 0 or on a file their kind is off for are left
+        out. Of problems that differ only in their hints, the first found is kept.
 
         The checks cover front matter, links and their heading anchors, status notes, titles, directory indexes, file
         names, symlinks, reserved paths, links from the code, and the settings; the full list is the project's
@@ -909,16 +909,18 @@ class Checker:
 
     @staticmethod
     def _resolve_levels(problems: list[Problem], check_settings: CheckSettings) -> list[Problem]:
-        """Return the problems with each warning at its kind's effective level, without the warnings at level 0.
+        """Return the problems with each warning at its kind's effective level, without those of turned-off kinds.
+
+        A kind is off for every file at level 0, and else for the files that its ``off_for_paths`` setting matches.
 
         Args:
             problems: The problems and warnings of a run; the warnings' levels are not resolved yet.
-            check_settings: The settings that give each kind's effective level.
+            check_settings: The settings that give each kind's effective level and the paths it is off for.
         """
         resolved: list[Problem] = []
         for problem in problems:
             if problem.kind_name is not None:
-                if check_settings.is_kind_off(problem.kind_name):
+                if check_settings.is_kind_off_for_path(problem.kind_name, problem.repo_path):
                     continue
                 problem = replace(problem, level=check_settings.get_kind_settings(problem.kind_name).level)
             resolved.append(problem)

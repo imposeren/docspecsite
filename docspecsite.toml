@@ -28,3 +28,7 @@ docspecsite = ["cli"]
 # Warnings of this level or above fail the check (docs/behavior/check-warnings.md).
 [check]
 fail_on = 3
+
+# A scenario doc is a list of cases, read one scenario at a time, so its total size says little.
+[check.warnings.doc.size]
+off_for_paths = ["docs/scenarios/**"]

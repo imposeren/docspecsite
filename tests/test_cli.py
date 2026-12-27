@@ -175,6 +175,60 @@ def test_kind_at_level_0_prints_nothing_and_is_not_counted(docs_tree: Path, caps
     assert capsys.readouterr() == ("", "")
 
 
+# The sizes count the front matter too.
+_BEHAVIOR_SIZE_WARNING = (
+    "warning(level=2): doc.size: docs/behavior/import.md: doc of 3741 characters, 24% over the limit of 3000"
+)
+_SCENARIO_SIZE_WARNING = (
+    "warning(level=2): doc.size: docs/scenarios/import.md: doc of 3743 characters, 24% over the limit of 3000"
+)
+
+
+@pytest.mark.parametrize(
+    ("kind_settings", "warning_lines", "exit_code"),
+    [
+        pytest.param("", [_BEHAVIOR_SIZE_WARNING, _SCENARIO_SIZE_WARNING], 1, id="not set"),
+        pytest.param('off_for_paths = ["docs/scenarios/**"]', [_BEHAVIOR_SIZE_WARNING], 1, id="one folder"),
+        pytest.param('off_for_paths = ["docs/scenarios/**", "docs/behavior/**"]', [], 0, id="both folders"),
+        pytest.param(
+            'off_for_paths = ["docs/scenarios"]',
+            [_BEHAVIOR_SIZE_WARNING, _SCENARIO_SIZE_WARNING],
+            1,
+            id="folder without its files",
+        ),
+        pytest.param(
+            'off_for_paths = ["scenarios/**"]',
+            [_BEHAVIOR_SIZE_WARNING, _SCENARIO_SIZE_WARNING],
+            1,
+            id="not from the repo root",
+        ),
+        pytest.param(
+            'off_for_paths = ["docs/Scenarios/**"]',
+            [_BEHAVIOR_SIZE_WARNING, _SCENARIO_SIZE_WARNING],
+            1,
+            id="other letter case",
+        ),
+        pytest.param('level = 0\noff_for_paths = ["docs/scenarios/**"]', [], 0, id="one folder and level 0"),
+    ],
+)
+def test_kind_is_off_only_for_files_its_globs_match_or_at_level_0(
+    docs_tree: Path,
+    capsys: pytest.CaptureFixture[str],
+    kind_settings: str,
+    warning_lines: list[str],
+    exit_code: int,
+):
+    write_scenario_docs(docs_tree)
+    big_body = "# Import\n\n" + "filler text\n" * 300  # 3600 characters, over the limit set below
+    write_doc(docs_tree, "behavior/import.md", big_body)
+    write_doc(docs_tree, "scenarios/import.md", big_body, status=None, related=["behavior/import.md"])
+    write_config(docs_tree, f"[check.warnings.doc.size]\nlimit = 3000\n{kind_settings}\n")
+    assert main(["--repo", str(docs_tree), "check", "--strict"]) == exit_code
+    out, err = capsys.readouterr()
+    assert out.splitlines() == warning_lines
+    assert err == (f"{len(warning_lines)} warning(s)\n" if warning_lines else "")
+
+
 @pytest.mark.parametrize(
     ("setting", "option", "exit_code"),
     [

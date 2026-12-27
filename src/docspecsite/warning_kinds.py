@@ -12,7 +12,7 @@ from typing import Annotated, Any, cast
 
 from pydantic import AfterValidator, Field, create_model
 
-from .settings import SettingsModel
+from .settings import RelativeGlob, SettingsModel, matches_any_glob
 
 # The regular expression of where a sentence ends, when the sentence_end setting gives none: a character that is not a
 # space, an end mark, one or more spaces, and, not taken into the match, what starts the next sentence: a letter, the
@@ -49,7 +49,7 @@ class WarningKindName(StrEnum):
 
 @dataclass(frozen=True)
 class ExtraSetting[T]:
-    """A setting that only some kinds of warnings have, besides ``level`` and ``limit``."""
+    """A setting that only some kinds of warnings have, besides ``level``, ``off_for_paths`` and ``limit``."""
 
     name: str
     """The setting's key in a kind's table of ``docspecsite.toml``."""
@@ -97,6 +97,9 @@ class KindSettings(SettingsModel):
     level: int = Field(ge=0)
     """The level of the kind's warnings; :data:`OFF_LEVEL` turns the kind off."""
 
+    off_for_paths: list[RelativeGlob] = Field(default_factory=list)
+    """The path globs, relative to the repo root, of the files the kind is off for."""
+
     def get_extra[T](self, setting: ExtraSetting[T]) -> T:
         """Return the value of one of the kind's extra settings.
 
@@ -108,7 +111,7 @@ class KindSettings(SettingsModel):
 
     @property
     def is_off(self) -> bool:
-        """Whether the kind is turned off.
+        """Whether the kind is turned off for every file, by its level.
 
         Its warnings are neither printed nor counted, and the text block checks and the checks of ``doc.size`` and
         ``front_matter.summary_length`` are not built for it.
@@ -137,12 +140,12 @@ class WarningKind:
     """The limit the kind's check measures against when the settings give none; None for a kind without a limit."""
 
     extra_settings: tuple[ExtraSetting[object], ...] = ()
-    """The settings the kind has besides ``level`` and ``limit``."""
+    """The settings the kind has besides ``level``, ``off_for_paths`` and ``limit``."""
 
     def make_settings_model(self) -> type[KindSettings]:
-        """Return the model of the kind's table: its level, its limit when it has one, and its extra settings.
+        """Return the model of the kind's table: its level, ``off_for_paths``, its limit if any, and its extra settings.
 
-        Each field defaults to the kind's default.
+        Each field defaults to the kind's default, and ``off_for_paths``, which the base model declares, to no globs.
         """
         # The field definitions of create_model: each field's type, then its default.
         fields: dict[str, Any] = {"level": (int, Field(default=self.default_level, ge=0))}
@@ -235,7 +238,7 @@ class CheckSettings(SettingsModel):
         return kind_settings.limit
 
     def is_kind_off(self, kind_name: WarningKindName) -> bool:
-        """Return whether a kind of warning is turned off.
+        """Return whether a kind of warning is turned off for every file.
 
         What that means is in :attr:`KindSettings.is_off`.
 
@@ -243,3 +246,17 @@ class CheckSettings(SettingsModel):
             kind_name: The name of the kind, one of the registry's.
         """
         return self.get_kind_settings(kind_name).is_off
+
+    def is_kind_off_for_path(self, kind_name: WarningKindName, repo_path: str) -> bool:
+        """Return whether a kind of warning is off for a file: for every file, or by one of its globs.
+
+        A glob of :attr:`KindSettings.off_for_paths` is matched against the whole path, case-sensitively.
+
+        Docs: behavior/check-warnings.md#off-for-some-paths
+
+        Args:
+            kind_name: The name of the kind, one of the registry's.
+            repo_path: The file's path from the repo root.
+        """
+        kind_settings = self.get_kind_settings(kind_name)
+        return kind_settings.is_off or matches_any_glob(repo_path, kind_settings.off_for_paths)

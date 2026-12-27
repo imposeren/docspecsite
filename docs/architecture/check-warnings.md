@@ -2,7 +2,7 @@
 title: Check warnings and their levels — design
 summary: How `docspecsite check` builds its warnings — one registry of warning kinds, the effective `[check]` settings, one level step that resolves levels and the pass-or-fail decision, text checks in a module of their own, and the visible-text segments that `MarkdownText` hands them.
 layer: architecture
-status: [implemented, changed]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -52,6 +52,7 @@ Not here:
 ## Requirements fulfilled
 
 - [Every warning has a kind and the kind's level, and level 0 turns a kind off](../behavior/check-warnings.md#requirements) (DSR-54): [The registry of warning kinds](#the-registry-of-warning-kinds), [Problems and warnings](#problems-and-warnings) and [The level step](#the-level-step-and-the-pass-or-fail-decision).
+- [Off for some paths](../behavior/check-warnings.md#off-for-some-paths): [Settings](#settings), [Problems and warnings](#problems-and-warnings) and [The level step](#the-level-step-and-the-pass-or-fail-decision).
 - [A warning at or above fail-on fails, a problem always fails](../behavior/check-warnings.md#levels-and-fail-on): [The level step and the pass-or-fail decision](#the-level-step-and-the-pass-or-fail-decision).
 - [Where a run's fail-on comes from](../behavior/check-warnings.md#levels-and-fail-on): [The check command](#the-check-command).
 - [The `[check]` settings and their problems](../behavior/configuration.md#check): [Settings](#settings).
@@ -100,8 +101,6 @@ A kind's name is part of the settings file and of every warning line, so a renam
 
 ### Problems and warnings
 
-> **Changed, not built yet.** `Problem` offers no path from the repo root.
-
 `docspecsite.problems.Problem` is the one type of both problems and warnings.
 It carries the name of a warning's kind, which a problem does not have, and the warning's level once the level step has resolved it.
 A check that creates a warning names only the kind and never reads a level.
@@ -110,8 +109,6 @@ A warning prints with its level and kind before the problem line, as [behavior/c
 A problem has no level: no setting can turn a broken rule into a pass.
 
 ### Settings
-
-> **Changed, not built yet.** The models have no `off_for_paths`.
 
 `ProjectConfig` holds the `[check]` table as read into the settings models: the fail-on when the file sets it, and each kind's effective level, limit, `off_for_paths` globs and extra settings.
 The registry of warning kinds gives the models of `[check.warnings]`, so a new kind is one registry entry ([docs-tooling.md](docs-tooling.md#configuration)).
@@ -130,8 +127,6 @@ Only `check` reads `[check]`; `list`, `build` and `backlinks` skip the whole tab
 A file that cannot be read or is not valid TOML is reported by `check`, which then stops before the docs are checked, so no level or fail_on is ever taken from a file that failed ([behavior/commands/check.md](../behavior/commands/check.md#problems-in-the-settings)).
 
 ### The level step and the pass-or-fail decision
-
-> **Changed, not built yet.** The step drops only the warnings at level 0.
 
 After all checks of a run, `docspecsite.check` gives each warning its kind's effective level and drops the warnings at level 0 and those on a file that their kind's `off_for_paths` matches, before they are sorted, printed or counted.
 Only this step reads `off_for_paths` and gives a warning its level.

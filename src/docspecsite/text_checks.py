@@ -416,16 +416,16 @@ class DocumentTextBlockChecks(DocCheck):
     """
 
     parts: tuple[TextBlockCheck, ...]
-    """The checks each text block is handed to, one for each of the four kinds that is not turned off."""
+    """The checks each text block is handed to, one for each of the four kinds that is not at level 0."""
 
     def __init__(self, check_settings: CheckSettings) -> None:
-        """Set up a part for each kind that is not turned off, with the kind's effective limit and extra settings.
+        """Set up a part for each kind that is not at level 0, with the kind's effective limit and extra settings.
 
         Args:
             check_settings: The effective settings of the check's warnings.
         """
         sentences_settings = check_settings.get_kind_settings(WarningKindName.SENTENCES_PER_LINE)
-        # A part is built only when its kind is on, so a turned-off kind costs no work.
+        # A part is built only when its kind is not at level 0, so a kind at level 0 costs no work.
         part_factory_by_kind: dict[WarningKindName, Callable[[], TextBlockCheck]] = {
             WarningKindName.LINE_LENGTH: lambda: LineLengthCheck(check_settings.get_limit(WarningKindName.LINE_LENGTH)),
             WarningKindName.TABLE_CELL_LENGTH: lambda: TableCellLengthCheck(

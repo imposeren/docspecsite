@@ -9,9 +9,11 @@ import pytest
 from conftest import (
     EXAMPLE_ROLE_LINE_NUMBER,
     EXAMPLE_WIDGETS_SITE_BUILDER,
+    add_files,
     load_sample_code,
     remove_fast_builder,
     set_inherited_members,
+    write_config,
     write_example_ui,
 )
 
@@ -19,6 +21,7 @@ from docspecsite.check import Checker, OptionalCheck
 from docspecsite.coderef import RoleLookup
 from docspecsite.problems import Problem
 from docspecsite.roles import RoleName, RoleRef
+from docspecsite.warning_kinds import WarningKindName
 
 # Expected lookups
 _NOT_FOUND = RoleLookup(())
@@ -213,6 +216,18 @@ def test_code_check_warns_about_several_matching_elements(example_tree: Path) ->
         '"example.build.SiteBuilder", "example.widgets.SiteBuilder"'
     )
     assert _check_role(example_tree, ":class:`.SiteBuilder`", EXAMPLE_WIDGETS_SITE_BUILDER) == [expected]
+
+
+def test_ambiguous_role_warnings_are_off_for_code_file_by_its_path_from_repo_root(example_tree: Path):
+    write_config(
+        example_tree,
+        'code_dirs = ["src"]\n[check.warnings.code.ambiguous_role]\noff_for_paths = ["src/example/api.py"]\n',
+    )
+    write_example_ui(example_tree, "", EXAMPLE_WIDGETS_SITE_BUILDER)
+    ambiguous_role_source = b'"""A module that uses :class:`.SiteBuilder`."""\n'
+    add_files(example_tree, {"src/example/api.py": ambiguous_role_source, "src/example/core.py": ambiguous_role_source})
+    problems = Checker(example_tree).run(optional_checks=frozenset({OptionalCheck.CODE}))
+    assert [p.path for p in problems if p.kind_name == WarningKindName.CODE_AMBIGUOUS_ROLE] == ["src/example/core.py"]
 
 
 @pytest.mark.parametrize(

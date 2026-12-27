@@ -481,6 +481,19 @@ def test_summary_that_is_not_text_gets_only_problem(tmp_path: Path):
     assert summary_problem_lines == ['docs/guides/setup.md:1: "summary" must be a non-empty string']
 
 
+def test_kind_off_for_doc_leaves_other_kinds_on_for_it(tmp_path: Path):
+    write_config(tmp_path, '[check.warnings.doc.size]\noff_for_paths = ["docs/scenarios/**"]\n')
+    write_doc_of_size(tmp_path, "behavior/export.md", 31000)
+    write_doc_of_size(tmp_path, "scenarios/export.md", 31000, "# Export\n\n" + make_line(900) + "\n\n")
+    assert find_warnings(tmp_path) == [
+        "warning(level=2): doc.size: docs/behavior/export.md: doc of 31000 characters, 3% over the limit of 30000",
+        (
+            "warning(level=2): text.line_length: docs/scenarios/export.md:3: "
+            "line of 900 characters, 12% over the limit of 800"
+        ),
+    ]
+
+
 def test_long_line_with_one_sentence_passes(tmp_path: Path):
     write_doc_at_lines(tmp_path, "guides/setup.md", {FIRST_BODY_LINE_NUMBER: make_line(399) + "."})
     assert find_warnings(tmp_path) == []
