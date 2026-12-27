@@ -2,16 +2,18 @@
 title: The list command
 summary: The `list` command (DSR-17) — its filters, its text and JSON output, its order and its exit codes.
 layer: behavior
-status: implemented
+status: [implemented, changed]
 milestone: first-release
 priority: must
 code: [docspecsite.cli]
 components: [queries, cli]
 tags: [cli]
 related:
+  - scenarios/commands/list.md
   - behavior/commands/index.md
   - behavior/commands/backlinks.md
   - behavior/configuration.md
+  - behavior/layers-and-doc-kinds.md
   - behavior/status-notes.md
   - behavior/site.md
   - behavior/requirements.md
@@ -31,10 +33,17 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
 
 ## Options and output
 
+> **Changed, not built yet.** An unknown `--status` or `--layer` value gives an empty list with exit code 0.
+
 `--status S` matches a doc that has `S` anywhere in its `status`, so a partly built doc is found under each of its statuses ([DSR-47](../status-notes.md#requirements)).
+`--status` takes a [status of the method](../../meta/lifecycle.md) or a [custom status](../layers-and-doc-kinds.md#custom-statuses) that a layer or doc kind of the project allows.
+`--layer` takes a built-in layer or one of the project's own ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md)).
+Any other value is a command-line error: a usage message on stderr that names the wrong value and lists the valid ones, with exit code 2.
+Both are compared with the values that the settings define, so an invalid setting is reported first.
+The values of the other filters are not checked: a value that no doc has gives an empty list with exit code 0.
 Text output has one line per doc: path, status, title and summary, separated by tabs; a list of statuses is shown comma-separated without spaces, in the doc's order (`implemented,specified`).
 `--format json` prints a JSON list with the path and the fields `title`, `summary`, `layer`, `status`, `components`, `tags`, `milestone` and `priority`; `status` is a string for a single status and a list of strings for a list.
-Docs are sorted as listings that include ADRs are ([site.md](../site.md#navigation-and-indexes)).
+Docs are sorted in the same order as in listings that include ADRs ([site.md](../site.md#navigation-and-indexes)).
 Input that `list` cannot use is handled as follows:
 
 - Docs whose front matter does not load, and docs without a front-matter block, are left out.
@@ -48,4 +57,5 @@ For output into a pipe that closes early, as in `docspecsite list | head -1`, se
 
 ## See also
 
+- [Scenarios](../../scenarios/commands/list.md) — exact cases for the values of the filters.
 - [Commands](index.md) — what all commands share, such as input that cannot be used.

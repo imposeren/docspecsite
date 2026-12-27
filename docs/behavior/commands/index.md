@@ -30,17 +30,28 @@ Each command's options, output and exit codes are in a doc of its own.
 ## Running a command
 
 > **Changed, not built yet.** Git is the only version control.
+> A `DIR` that is not a directory and a missing `docs/` have no message of their own, and the message about a subdirectory does not name the top level.
 
 `docspecsite [--repo DIR] <command> [options]` works on the docs of one repo: the current directory, or `DIR` given with `--repo` (the [checked repo](../glossary.md)).
 docspecsite works only on a repo's top level: `docs/` and `docspecsite.toml` are at the top of the checked repo, never in a subdirectory of a larger repo.
-A subdirectory of a git repository stops every command with an error and exit code 1, whatever the `backend` setting.
 Git submodules and repositories nested inside the checked repo are not supported.
+
+A command stops before it reads the settings in the cases below.
+Each gives one message on stderr (the command's error output), in which `<dir>` is the full path of the checked repo:
+
+- **`DIR` is not a directory**, because nothing is there or because it is a file: a command-line error (below) that says `not a directory: <DIR>`, with exit code 2.
+  An empty `DIR` (for example from an unset variable in a script) is the same error, and it says `not a directory: "" (an empty path)`.
+- **The checked repo is a subdirectory of a git repository**, whatever the `backend` setting: exit code 1 and the line below, in which `<top>` is the full path of the repository's top level.
+  `docspecsite: <dir> is inside a git repository but not at its top level: run docspecsite from <top>`
+- **The checked repo has no `docs/` directory**, for `check`, `list` and `backlinks`: exit code 1 and the line `docspecsite: no docs/ in <dir>`.
+  A symlink named `docs` is not such a directory, whatever it leads to.
+  `build` looks for `docs/` in the revision it builds ([build.md](build.md#what-the-build-does)).
 
 At a repo's top level, every command reads `docspecsite.toml` from disk first ([configuration.md](../configuration.md)), then picks the [versioning backend](../glossary.md), the part of docspecsite that reads the project's version control ([versioning-backends.md](../versioning-backends.md)).
 These stop every command with an error and exit code 1: a backend chosen by name that cannot read the checked repo (such as `git` outside a git repository), and `auto` finding more than one backend that recognizes it.
 `list`, `build` and `backlinks` also stop when `backend` names no installed backend; `check` reports that as a problem ([configuration.md](../configuration.md#versioning)).
 `docspecsite --version` prints the installed version.
-A command-line error (an unknown option, or an option value that is not valid, such as an unknown name in `--parts` or `--optional-checks`) stops the command before it starts, with a usage message on stderr (the command's error output) and exit code 2.
+A command-line error (an unknown option, or an option value that is not valid, such as an unknown name in `--parts` or `--optional-checks`) stops the command before it starts, with a usage message on stderr and exit code 2.
 
 - `check [--optional-checks C,…] [--no-hints] [--fail-on N | --strict]`: Runs every check ([DSR-20](check.md#requirements), [DSR-33](../docs-format.md#requirements)) on the working tree (the files as they are now on disk).
   Its options are listed below the list.

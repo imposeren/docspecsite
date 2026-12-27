@@ -8,35 +8,102 @@ related:
   - behavior/commands/index.md
   - scenarios/commands/check.md
   - scenarios/commands/build.md
+  - scenarios/commands/list.md
   - scenarios/commands/backlinks.md
 ---
 
 # Commands
 
-These scenarios pin down what the [commands](../../behavior/commands/index.md) share: that they work only on a repo's top level, how the check and the build treat input they cannot use, such as a file name that is not UTF-8, how they treat code that cannot be loaded, and how `list` and `backlinks` treat output into a pipe that closes early.
-The cases of the check, the build and `backlinks` are in the docs below; the rest of the commands is pinned down by [behavior/commands/](../../behavior/commands/index.md) and the tests.
+These scenarios pin down what the [commands](../../behavior/commands/index.md) share: that they work only on a repo's top level that has docs, how the check and the build treat input they cannot use, such as a file name that is not UTF-8, how they treat code that cannot be loaded, and how `list` and `backlinks` treat output into a pipe that closes early.
+The cases of the check, the build, `list` and `backlinks` are in the docs below.
+The rest of the commands are pinned down by [behavior/commands/](../../behavior/commands/index.md) and the tests.
 
 ## The repo a command works on
 
-docspecsite works only on a repo's top level, and a subdirectory of a git repository stops every command, whatever the `backend` setting ([behavior/commands/](../../behavior/commands/index.md#running-a-command)).
+docspecsite works only on a repo's top level: a subdirectory of a git repository stops every command, whatever the `backend` setting, and so does a path that is not a directory.
+A repo without `docs/` stops the commands that read the docs from disk (the build has [cases of its own](#building-a-repo-without-docs)) ([behavior/commands/](../../behavior/commands/index.md#running-a-command)).
 
 ```gherkin
 Feature: The repo a command works on
   As a docs author
-  I want docspecsite to refuse a subdirectory of my repository
-  So that it never checks or builds only part of a project as if it were the whole
+  I want docspecsite to stop when it is not run on my repository's top level
+  So that I do not take the result for that of my project
 
   Scenario Outline: A subdirectory of a git repository, with backend <backend>
     Given a project in a subdirectory of a git repository
     And its docspecsite.toml sets backend to "<backend>"
     When I run any docspecsite command there
-    Then it stops with an error and exit code 1
+    Then it stops with an error that names the subdirectory and the top level of the repository
+    And the exit code is 1
 
     Examples:
       | backend |
       | auto    |
       | git     |
       | none    |
+
+  Scenario Outline: --repo names <case>
+    When I run any docspecsite command with --repo "<path>"
+    Then it stops with a command-line error that says "<path>" is not a directory
+    And the exit code is 2
+
+    Examples:
+      | case                | path                 |
+      | a path with nothing | ../example-prject    |
+      | a file              | ../example/README.md |
+
+  Scenario: --repo with an empty value
+    Given the current directory is the top level of a repo with docs
+    When I run any docspecsite command with --repo ""
+    Then it stops with a command-line error that says the path is empty
+    And the exit code is 2
+
+  Scenario Outline: A repo without docs/, with <command>
+    Given a git repository "/work/example" without a "docs/" directory
+    When I run "docspecsite <command>" there
+    Then it stops with the line "docspecsite: no docs/ in /work/example" on stderr
+    And the exit code is 1
+
+    Examples:
+      | command            |
+      | check              |
+      | list               |
+      | backlinks index.md |
+```
+
+### Building a repo without docs
+
+A build of the docs stops when the built revision has no `docs/` ([build.md](../../behavior/commands/build.md#what-the-build-does), the `--parts` option).
+
+```gherkin
+Feature: Building a repo without docs
+  As a docs author
+  I want the build to stop when it finds no docs
+  So that I do not publish an empty site
+
+  Background:
+    Given a git repository "/work/example" whose checked-out commit has code but no "docs/"
+
+  Scenario: No docs in the built revision
+    When I build the site
+    Then the build stops with the line "docspecsite build: no docs/ in /work/example at HEAD" on stderr
+    And the exit code is 1
+    And nothing is written to the output directory
+
+  Scenario: Docs only in the working tree
+    Given the doc "docs/index.md", not committed yet
+    When I build the site with --include-worktree
+    Then the site has a page for "index.md"
+
+  Scenario: Docs only in the revision that --ref names
+    Given the branch "with-docs", which has the doc "docs/index.md"
+    When I build the site with --ref with-docs
+    Then the site has a page for "index.md"
+
+  Scenario: A code-only build
+    Given "code_dirs" is set to "src"
+    When I build the site with --parts code
+    Then the site has the code reference
 ```
 
 ## Input that cannot be used
@@ -128,6 +195,7 @@ Feature: Output into a pipe that closes early
 
 - [check.md](check.md) — Exact cases for what `docspecsite check` reports and how the project's settings change the result.
 - [build.md](build.md) — Exact cases for `docspecsite build` — which revision and files it shows, what it warns about, and how the choice of renderer changes the site.
+- [list.md](list.md) — Exact cases for the filter values that `docspecsite list` accepts.
 - [backlinks.md](backlinks.md) — Exact cases for which links `backlinks` lists and how it treats its input.
 
 ## See also

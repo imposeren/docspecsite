@@ -260,7 +260,8 @@ Each place that reads a status treats such a custom status this way:
 - **The `status` check.** [DSR-44](status-notes.md#requirements) says where a custom status is allowed.
   In a doc that is not build-tracked, `status: [running, specified]` reads as `running` ([DSR-53](docs-format.md#docs-without-a-build-status)).
 - **Drafts and retired docs.** A custom status is neither. The `related_owners` rule treats such a doc as current.
-- **`list --status`.** It matches any value a doc has, so `--status running` works. The output carries the value as written.
+- **`list --status`.** It takes a custom status that a definition allows, so `--status running` works ([list.md](commands/list.md#options-and-output)).
+  The output carries the value as written.
 - **`llms.txt`, and the entries on tag and component pages.** They show a doc's statuses as text ([DSR-48](status-notes.md#requirements)).
 - **The page badge ([DSR-49](status-notes.md#requirements)).** A custom status gets a neutral badge.
 - **The status board ([DSR-48](status-notes.md#requirements)).** A doc whose statuses are all custom is not on it.

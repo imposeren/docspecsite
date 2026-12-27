@@ -84,9 +84,10 @@ One invalid setting makes the whole file invalid.
 
 - `check` reports every invalid and unknown setting as a problem on `docspecsite.toml`, fails, and stops: it checks no doc, so its output holds the settings problems and nothing else ([check.md](commands/check.md#what-the-check-reports)).
 - `list`, `build` and `backlinks` stop with an error that lists every invalid setting, with exit code 1.
+  The error is one line on stderr, `docspecsite <command>: docspecsite.toml: <problem>; <problem>`, with each problem worded as `check` reports it.
 - An unknown setting alone is a problem for `check`, as above.
   For `list`, `build` and `backlinks` it is a warning, and the setting is ignored, so a setting from a newer docspecsite release doesn't stop an older one.
-  When an invalid setting comes with it, they stop.
+  When an invalid setting comes with it, they stop, and the error lists the unknown setting too.
 - A missing file, or a directory at its path, is not invalid: every setting takes its default.
 
 Each problem names the setting by its dotted path, such as `check.warnings.text.line_length.limit`, and says what is wrong with it:

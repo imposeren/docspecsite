@@ -58,6 +58,9 @@ The first line on stderr names the backend in use, and says so when `auto` picke
 - `--parts` names the parts to build, separated by commas without spaces: `docs`, `code` ([DSR-35](../site.md#rendering)).
   Without it, every part the repo has is built: `docs`, and `code` when `code_dirs` is set.
   An unknown part, or an empty list, is a command-line error; `code` without `code_dirs` stops the build before it starts.
+  When the `docs` part is built and the built revision has no file under `docs/`, the build stops before it starts, with exit code 1 and the line `docspecsite build: no docs/ in <dir> at <ref>` on stderr, in which `<dir>` is the full path of the checked repo and `<ref>` is `HEAD` when no `--ref` is given.
+  With `--include-worktree`, a file under `docs/` in the working tree that git does not ignore is enough, and without one the line is the same.
+  With `none`, `docs/` is looked for on disk, and the line ends after `<dir>`.
 - `--renderer` names the [renderer](../site.md#renderers) that draws the site: `sphinx` or `internal`.
   It wins over the `renderer` setting ([configuration.md](../configuration.md#site)), which applies when the option is not given; without either, the renderer is `sphinx`.
   An unknown name is a command-line error.

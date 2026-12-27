@@ -50,7 +50,7 @@ Core stays free of `if backend == "none"` branches: what differs between backend
 
 - [Choosing a backend, `auto` and a backend chosen by name](../behavior/versioning-backends.md#requirements) (DSR-40): [Finding a backend](#finding-a-backend).
 - [The backend named at the start of `build`](../behavior/versioning-backends.md#what-a-project-can-choose): [Start of every command](#start-of-every-command), after step 5.
-- [A checked repo that is a subdirectory of a git work tree](../behavior/commands/index.md#running-a-command): [Start of every command](#start-of-every-command), step 1.
+- [A checked repo that is a subdirectory of a git work tree or has no `docs/`](../behavior/commands/index.md#running-a-command): [Start of every command](#start-of-every-command), step 1.
 - [Code that cannot be loaded](../behavior/commands/index.md#code-that-cannot-be-loaded): [Contract](#contract).
 - [Problems in the `[versioning]` settings](../behavior/configuration.md#versioning): [Start of every command](#start-of-every-command), step 3, and [Finding a backend](#finding-a-backend).
 - [`--ref` and `--include-worktree` per backend](../behavior/versioning-backends.md#rules-and-limits): [Start of every command](#start-of-every-command), step 4.
@@ -184,7 +184,9 @@ It looks up the target of a symlink under `docs/` in the tree of the built revis
 
 ### Start of every command
 
-1. Stop when the checked repo is a subdirectory of a git work tree: `docspecsite.cli.main` calls `docspecsite.git.Git.require_top_level` before anything else, whatever the settings say ([behavior/commands/](../behavior/commands/index.md#running-a-command)).
+1. Stop when `--repo` names no directory, which the argument parser finds, and when the checked repo is a subdirectory of a git work tree: `docspecsite.cli.main` calls `docspecsite.git.Git.require_top_level` before the settings are read, whatever the settings say ([behavior/commands/](../behavior/commands/index.md#running-a-command)).
+   Then `check`, `list` and `backlinks`, which read the docs from disk, stop when there is no `docs/`.
+   `build` looks for `docs/` in the history it has loaded, since the built revision can have docs that the working tree lacks ([behavior/commands/build.md](../behavior/commands/build.md#what-the-build-does)).
 2. Read `docspecsite.toml` from disk through the root settings model ([docs-tooling.md](docs-tooling.md#configuration)).
    The `[versioning]` table's `backend` key is read there with the other top-level keys.
 3. Select the backend ([Finding a backend](#finding-a-backend)) and let it parse its own table, with problems in that same form, so its problems join the other settings problems ([behavior/configuration.md](../behavior/configuration.md#versioning)).
