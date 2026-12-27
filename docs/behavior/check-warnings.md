@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail_on` threshold decide whether a warning fails the check.
 layer: behavior
-status: implemented
+status: [implemented, changed, specified]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -15,6 +15,7 @@ related:
   - behavior/requirements.md
   - behavior/glossary.md
   - meta/authoring.md
+  - meta/front-matter.md
   - scenarios/check-warnings.md
   - scenarios/commands/check.md
 ---
@@ -25,11 +26,13 @@ Besides problems, which always fail the check, `docspecsite check` prints warnin
 Every warning belongs to a [warning kind](glossary.md), and every kind has a [warning level](glossary.md), a whole number that says how serious its warnings are.
 A project picks a threshold, [fail-on](glossary.md): warnings at that level or above fail the check, and the others are only printed.
 Five kinds read the text of the docs and report what makes a doc hard to read, by the writing rules of [meta/authoring.md](../meta/authoring.md).
-The other kinds report single things outside the text, such as an ignored front-matter value or a link to a [sibling repo](glossary.md) whose target is not found there.
+The other kinds report single things outside the text, such as a `summary` that is too long, an ignored front-matter value or a link to a [sibling repo](glossary.md) whose target is not found there.
 All kinds are in [The warning kinds](#the-warning-kinds).
 Each kind's level, and the limit of each kind that has one, is a project setting ([configuration.md](configuration.md#check)).
 
 ## Requirements
+
+> **Changed, not built yet.** `front_matter.summary_length` is not built.
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md).
 
@@ -40,6 +43,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   Each warning line names its kind and its level.
 - **DSR-55** The check reports five kinds of warnings on the text of the docs: a line too long, a long line with more than one sentence, a parenthesis inside another, a table cell too long, and a doc too big ([The warning kinds](#the-warning-kinds)).
   Each of them except `doc.size`, which counts the whole file, measures only what a reader of the rendered doc sees, with the approximations that [Visible text](#visible-text) names, and each limit is a project setting.
+  Besides them, the check reports a front-matter `summary` that is longer than its limit ([`front_matter.summary_length`](#front_mattersummary_length)).
 
 ## Levels and fail-on
 
@@ -65,12 +69,15 @@ So `--fail-on 0` lets a run pass with warnings even when the settings file sets 
 
 ## The warning kinds
 
+> **Changed, not built yet.** `front_matter.summary_length` is not built.
+
 A kind's name has two parts joined by `.`: an area, such as `text`, and a name within it.
 The area only groups the names: no setting or behavior belongs to an area.
 
 | Kind | Default level | Default limit | Reports |
 | -- | -- | -- | -- |
 | `text.table_cell_length` | 1 | 200 characters | A table cell longer than the limit. |
+| `front_matter.summary_length` | 1 | 200 characters | A `summary` in the front matter longer than the limit. |
 | `code.ambiguous_role` | 1 | none | A role in a docstring whose target matches several code elements, with the code check only. |
 | `link.sibling_target` | 1 | none | A link to a file, folder or heading that is not found in a cloned sibling repo ([DSR-57](commands/check.md#requirements)). |
 | `front_matter.ignored_build_status` | 2 | none | `implemented` in the `status` field of a doc without a build status ([DSR-53](docs-format.md#docs-without-a-build-status)). |
@@ -224,6 +231,17 @@ Since [equal warnings are printed once](commands/check.md#what-the-check-reports
 A doc whose file is longer than the limit gets one warning, without a line number, since it is about the whole file.
 The measure is the number of characters of the whole file, front matter and code blocks included.
 
+## `front_matter.summary_length`
+
+> **Not built yet.**
+
+A doc whose `summary` is longer than the limit gets one warning, on the doc's first line.
+The writing rule behind it is in [meta/front-matter.md](../meta/front-matter.md#fields).
+The measure is the number of characters of the field's value, without spaces and line breaks around it.
+The value counts as written, so the backticks of a code span count.
+Every doc with a `summary` is measured, including a doc whose rule set has `body_checks = false`, since that option is about the doc's text below the front matter.
+A `summary` that is not text is a [problem](layers-and-doc-kinds.md#rules-that-stay-fixed) instead and gets no warning.
+
 ## `front_matter.ignored_build_status`
 
 A doc without a build status gets this warning when its `status` field holds `implemented`, as [DSR-53](docs-format.md#docs-without-a-build-status) says.
@@ -247,6 +265,7 @@ A link without an anchor to such a file gets no warning.
   An exemption is not needed for a misread sentence end: at its default level 2, `text.sentences_per_line` never fails a project whose fail-on is 3, and rewording the line or adding an abbreviation removes the warning.
 - It has no limits per layer or per path.
   A kind's settings are a table of their own, so such a limit can be added later without a new layout.
+- It does not tell whether a `summary` lists topics instead of giving the doc's general idea: only its length is measured.
 - It does not count sentences in table cells.
   A table cell cannot hold a line break, so a cell has no way to put each sentence on a line of its own.
 - It knows only the end marks `.`, `?` and `!` and the parentheses `(` and `)`.
@@ -257,5 +276,5 @@ A link without an anchor to such a file gets no warning.
 
 - [check.md](commands/check.md#warnings) — how the check prints warnings, `--fail-on` and `--strict`, and the exit code.
 - [configuration.md](configuration.md#check) — the `[check]` settings: fail_on, and each kind's level, limit and sentence_end settings.
-- [meta/authoring.md](../meta/authoring.md#line-breaks) — the writing rules these warnings report on.
+- [meta/authoring.md](../meta/authoring.md#line-breaks) — the writing rules the text warnings report on.
 - [architecture/check-warnings.md](../architecture/check-warnings.md) — how the warnings, their levels and the text measures are built.

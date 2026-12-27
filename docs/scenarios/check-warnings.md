@@ -14,10 +14,11 @@ related:
 
 # Check warnings and their levels — scenarios
 
-These scenarios pin down how a warning's level and the `fail_on` threshold decide the exit code of `docspecsite check`, and what the five text warning kinds measure ([DSR-54, DSR-55](../behavior/check-warnings.md#requirements)).
+These scenarios pin down how a warning's level and the `fail_on` threshold decide the exit code of `docspecsite check`, and what the five text warning kinds and the summary length warning measure ([DSR-54, DSR-55](../behavior/check-warnings.md#requirements)).
 They use the default limits and levels unless a case says otherwise.
 Cases for the warning that the check gives for an ignored build status are in [commands/check.md](commands/check.md#warnings-in-the-check).
-Invalid settings and invalid options have no cases here; [The warning settings](#the-warning-settings) only shows that the other commands skip the `[check]` table.
+Invalid settings and invalid options have no cases here.
+The section [The warning settings](#the-warning-settings) only shows that the other commands skip the `[check]` table.
 
 ## Levels and fail-on
 
@@ -195,7 +196,7 @@ Feature: Line length
       | part                                                    |
       | a fenced code block holding a line of 900 characters    |
       | an indented code block holding a line of 900 characters |
-      | front matter holding a line of 900 characters           |
+      | front matter whose title is a line of 900 characters    |
       | a link target definition of 900 characters              |
       | a table row of five cells of 180 characters each        |
 ```
@@ -269,6 +270,44 @@ Feature: Doc size
     Then the output is two warning lines
     And the first is the "doc.size" warning for "docs/guides/big.md"
     And the second is the "text.line_length" warning for "docs/guides/big.md:3"
+```
+
+## Summary length
+
+A `summary` longer than the limit gets one warning on the doc's first line ([front_matter.summary_length](../behavior/check-warnings.md#front_mattersummary_length)).
+
+```gherkin
+Feature: Summary length
+  As a docs author
+  I want a warning for a summary that has grown too long
+  So that I rewrite it as the doc's general idea
+
+  Background:
+    Given no doc has a problem
+    And the limit of "front_matter.summary_length" is its default, 200 characters
+
+  Scenario: A summary at the limit passes
+    Given a doc with a summary of 200 characters
+    When I run the check
+    Then nothing is reported
+
+  Scenario: A summary over the limit warns on the doc's first line
+    Given a doc "docs/guides/setup.md" with a summary of 361 characters
+    When I run the check
+    Then the output is one "front_matter.summary_length" warning line for "docs/guides/setup.md:1", at level 1
+    And the warning says that the summary has 361 characters, 80% over the limit of 200
+    And the exit code is 0
+
+  Scenario: Line breaks around the summary do not count
+    Given a doc with a summary of 200 characters, written as a YAML block that ends with a line break
+    When I run the check
+    Then nothing is reported
+
+  Scenario: The summary is measured where the body is not checked
+    Given a doc whose rule set has "body_checks = false"
+    And the doc has a summary of 361 characters
+    When I run the check
+    Then the output is one "front_matter.summary_length" warning line
 ```
 
 ## Sentences on a line

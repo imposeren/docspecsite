@@ -165,6 +165,8 @@ The problem `check` reports for an unknown component in `code_components` names 
 
 ## Check
 
+> **Changed, not built yet.** `front_matter.summary_length` is not built.
+
 The `[check]` table holds the settings of the check's warnings: the threshold that makes a warning fail the check, and each warning kind's level and limit ([check-warnings.md](check-warnings.md)).
 Only `check` reads it.
 `list`, `build` and `backlinks` skip the whole table, as they skip the section of a backend not in use ([Versioning](#versioning)), so nothing in it stops them or gets a warning from them.
@@ -194,7 +196,7 @@ The defaults are in [The warning kinds](check-warnings.md#the-warning-kinds).
 | Key | Default | Meaning |
 | -- | -- | -- |
 | `level` | the kind's default level | A whole number of 0 or more; `0` turns the kind off. |
-| `limit` | the kind's default limit | A whole number of 1 or more. Only `text.line_length`, `text.sentences_per_line`, `text.table_cell_length` and `doc.size` have it. |
+| `limit` | the kind's default limit | A whole number of 1 or more. Only `text.line_length`, `text.sentences_per_line`, `text.table_cell_length`, `front_matter.summary_length` and `doc.size` have it. |
 | `extra_abbreviations` | none | Only for `text.sentences_per_line`: a list of abbreviations added to the built-in ones ([Where a sentence ends](check-warnings.md#where-a-sentence-ends)). |
 | `sentence_end` | the default expression | Only for `text.sentences_per_line`: a regular expression that replaces the default one for where a sentence ends. |
 

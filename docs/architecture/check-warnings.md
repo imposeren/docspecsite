@@ -2,7 +2,7 @@
 title: Check warnings and their levels — design
 summary: How `docspecsite check` builds its warnings — one registry of warning kinds, the effective `[check]` settings, one level step that resolves levels and the pass-or-fail decision, text checks in a module of their own, and the visible-text segments that `MarkdownText` hands them.
 layer: architecture
-status: implemented
+status: [implemented, changed]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -22,8 +22,8 @@ code: [docspecsite.check, docspecsite.problems, docspecsite.warning_kinds, docsp
 
 Every warning of `docspecsite check` names a [warning kind](../behavior/glossary.md), and one registry in the code lists the kinds with their default [warning level](../behavior/glossary.md), default limit and extra settings.
 The checks create warnings that name only their kind.
-After all checks ran, one level step in `docspecsite.check` gives each warning its kind's effective level, drops level 0 and decides, next to it, whether the run passes under its [fail-on](../behavior/glossary.md).
-The checks of the five text kinds live in a module of their own.
+After all checks have run, one level step in `docspecsite.check` gives each warning its kind's effective level, drops level 0 and decides, next to it, whether the run passes under its [fail-on](../behavior/glossary.md).
+The checks of the five text kinds and of `front_matter.summary_length` live in a module of their own.
 The four `text.*` kinds read a doc through `MarkdownText`, which hands them the visible text of lines, table cells and text blocks as segments with their source lines; `doc.size` counts the file's characters.
 Why levels are resolved in one place and measures are taken on the parse: [DSS-0010](decisions/DSS-0010-warning-levels-in-check.md).
 What the kinds report and how fail-on is chosen: [behavior/check-warnings.md](../behavior/check-warnings.md).
@@ -55,6 +55,7 @@ Not here:
 - [Where a run's fail-on comes from](../behavior/check-warnings.md#levels-and-fail-on): [The check command](#the-check-command).
 - [The `[check]` settings and their problems](../behavior/configuration.md#check): [Settings](#settings).
 - [The five text kinds and what they read](../behavior/check-warnings.md#the-warning-kinds) (DSR-55): [The text checks](#the-text-checks).
+- [`front_matter.summary_length`](../behavior/check-warnings.md#front_mattersummary_length): [The text checks](#the-text-checks).
 - [What the text warnings read](../behavior/check-warnings.md#what-the-text-warnings-read): [The text checks](#the-text-checks).
 - [Visible text](../behavior/check-warnings.md#visible-text): [The text checks](#the-text-checks).
 - [Where a sentence ends](../behavior/check-warnings.md#where-a-sentence-ends): [The registry of warning kinds](#the-registry-of-warning-kinds) and [The text checks](#the-text-checks).
@@ -138,6 +139,8 @@ The command passes the one fail-on to the check module, prints the result and ma
 
 ### The text checks
 
+> **Changed, not built yet.** `front_matter.summary_length` is not built.
+
 The four checks that read text blocks, `text.line_length`, `text.table_cell_length`, `text.sentences_per_line` and `text.nested_parentheses`, run as one check, `DocumentTextBlockChecks`, in a module of their own, apart from `docspecsite.check`.
 It walks a doc's text blocks once and hands each block to each of its parts, one `TextBlockCheck` for each of the four kinds.
 `docspecsite.check` passes it the effective `CheckSettings` of `ProjectConfig`, and `DocumentTextBlockChecks` builds each part with its kind's effective limit and extra settings, so no part reads settings while it runs.
@@ -146,6 +149,8 @@ A part whose warning kind is at level 0 is not built, so a turned-off kind costs
 All five skip a doc whose rule set has `body_checks` false, which they read from the rule set of the doc they are given ([docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options)).
 The title check skips such a doc too ([statuses.md](statuses.md#statuses-and-status-notes)), and the other checks of a doc, such as the link check, still run.
 The text-check module uses only the doc model (`Doc`, `DocCheck`), `MarkdownText`, `Problem` and the registry; `docspecsite.config` does not import it.
+The check of `front_matter.summary_length` lives in the same module, because it shares the message of the length checks, and is likewise not built at level 0.
+It reads the parsed front matter and does not read `body_checks`.
 The existing [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) warning keeps its detection in the front-matter check and only names its kind, `front_matter.ignored_build_status`.
 The code check's warning on a role with several matches keeps its detection in the code reference's lookup and names its kind, `code.ambiguous_role`, where the check turns the lookup's findings into problems.
 
@@ -178,5 +183,5 @@ Its default expression, the built-in abbreviations and the two settings that cha
 ## See also
 
 - [behavior/check-warnings.md](../behavior/check-warnings.md) — the warning kinds, their levels and limits, and what each text kind measures.
-- [scenarios/check-warnings.md](../scenarios/check-warnings.md) — the exact cases for levels, fail-on and each text kind.
+- [scenarios/check-warnings.md](../scenarios/check-warnings.md) — the exact cases for levels, fail-on, each text kind and the summary length.
 - [docs-tooling.md](docs-tooling.md#problems-and-hints) — `Problem`, its problem line and its hint.
