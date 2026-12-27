@@ -184,16 +184,22 @@ class Git:
         The check passes whenever git cannot tell: outside any git repository, when git refuses the repository or is
         not installed. Commands that need git report such a failure themselves.
 
+        Docs: behavior/commands/index.md#running-a-command
+
         Raises:
-            GitError: The root is a subdirectory of a git repository.
+            GitError: The root is a subdirectory of a git repository. The message names both directories.
         """
         try:
-            prefix = self.run("rev-parse", "--show-prefix").decode().strip()
+            location_output = self.run("rev-parse", "--show-prefix", "--show-toplevel")
         except GitError:
             return
+        # One line each. At the top level the prefix, the root's path below it, is empty.
+        prefix, top_level = os.fsdecode(location_output).removesuffix("\n").split("\n", maxsplit=1)
         if prefix:
             raise GitError(
-                "%s must be the top level of its git repo (subdirectories are not supported)", self.root.resolve()
+                "%s is inside a git repository but not at its top level: run docspecsite from %s",
+                self.root.resolve(),
+                top_level,
             )
 
     def list_first_parent(self, sha: str) -> list[Commit]:

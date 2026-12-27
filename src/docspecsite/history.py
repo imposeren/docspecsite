@@ -112,6 +112,11 @@ class History:
     """The files under ``docs/`` that git sees in the working tree, when the history was loaded with the working tree;
     else none."""
 
+    @property
+    def has_docs_dir(self) -> bool:
+        """Whether there is a file under ``docs/``, in the ref's tree or among :attr:`worktree_files`."""
+        return bool(self.worktree_files) or any(path.startswith(DOCS_DIR) for path in self.tree)
+
     def find_latest(self, path: str) -> Version:
         """Return the newest version of a doc.
 

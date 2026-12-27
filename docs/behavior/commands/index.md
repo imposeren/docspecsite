@@ -30,7 +30,6 @@ Each command's options, output and exit codes are in a doc of its own.
 ## Running a command
 
 > **Changed, not built yet.** Git is the only version control.
-> A `DIR` that is not a directory and a missing `docs/` have no message of their own, and the message about a subdirectory does not name the top level.
 
 `docspecsite [--repo DIR] <command> [options]` works on the docs of one repo: the current directory, or `DIR` given with `--repo` (the [checked repo](../glossary.md)).
 docspecsite works only on a repo's top level: `docs/` and `docspecsite.toml` are at the top of the checked repo, never in a subdirectory of a larger repo.

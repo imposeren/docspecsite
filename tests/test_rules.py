@@ -170,6 +170,27 @@ def test_project_layers_follow_built_in_ones_in_file_order(tmp_path: Path):
     assert resolver.resolve("zeta/a.md").is_layer_defined is True
 
 
+def test_statuses_are_method_ones_then_those_definitions_add(tmp_path: Path):
+    write_config(
+        tmp_path,
+        '[doc_kinds.trial]\nmatch = ["**/trial-*.md"]\nstatuses = ["paused", "running", "concluded"]\n\n'
+        '[layers.lab]\nstatuses = ["running", "draft", "planned"]\n',
+    )
+    assert ProjectConfig.load(tmp_path).resolver.statuses == (
+        "draft",
+        "parked-draft",
+        "specified",
+        "changed",
+        "implemented",
+        "deprecated",
+        "redirect",
+        "running",
+        "planned",
+        "paused",
+        "concluded",
+    )
+
+
 def test_definitions_key_changes_only_when_set_option_differs_from_default(tmp_path: Path):
     write_config(tmp_path, "[layers.scenarios]\nbuild_tracked = false\n")
     unchanged_key = ProjectConfig.load(tmp_path).resolver.definitions_key

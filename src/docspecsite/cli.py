@@ -19,6 +19,7 @@ from .build import BuildError, run_build
 from .check import Checker, OptionalCheck
 from .choices import Choice
 from .config import ConfigError, ProjectConfig, SiteRendererName
+from .docs import DOCS_DIR
 from .docset import DocSet
 from .errors import DOCSPECSITE_WARNINGS
 from .git import Git, GitError, UnknownRefError
@@ -82,6 +83,24 @@ class CommandParser:
         return int(text)
 
     @staticmethod
+    def parse_repo(text: str) -> Path:
+        """Return the checked repo's directory given on the command line.
+
+        Args:
+            text: The command-line value: the path of an existing directory.
+
+        Raises:
+            argparse.ArgumentTypeError: The path is empty, nothing is at it, or something other than a directory is.
+        """
+        if not text:
+            # Path("") is the current directory, which would hide an unset variable in a script.
+            raise argparse.ArgumentTypeError('not a directory: "" (an empty path)')
+        repo = Path(text)
+        if not repo.is_dir():
+            raise argparse.ArgumentTypeError(f"not a directory: {show_name_bytes(text)}")
+        return repo
+
+    @staticmethod
     def build() -> argparse.ArgumentParser:
         """Build the argument parser of the ``docspecsite`` command, with its subcommands."""
         parser = argparse.ArgumentParser(
@@ -92,7 +111,7 @@ class CommandParser:
         parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
         parser.add_argument(
             "--repo",
-            type=Path,
+            type=CommandParser.parse_repo,
             default=Path("."),
             help="top level of the git repository containing docs/",
         )
@@ -130,7 +149,7 @@ class CommandParser:
             const=CommandParser.STRICT_FAIL_ON,
             help="same as --fail-on 1 (for CI)",
         )
-        check_parser.set_defaults(handler=run_check_command)
+        check_parser.set_defaults(handler=run_check_command, needs_docs_on_disk=True)
 
         list_parser = commands.add_parser(
             "list", help="list docs, filtered by front matter", formatter_class=CommandParser.HelpFormatter
@@ -138,7 +157,7 @@ class CommandParser:
         for name in ("layer", "status", "component", "tag", "milestone", "priority"):
             list_parser.add_argument(f"--{name}", metavar=name[0].upper())
         CommandParser.add_format_option(list_parser)
-        list_parser.set_defaults(handler=run_list_command)
+        list_parser.set_defaults(handler=partial(run_list_command, list_parser), needs_docs_on_disk=True)
 
         backlinks_parser = commands.add_parser(
             "backlinks", help="list the docs that link to a doc", formatter_class=CommandParser.HelpFormatter
@@ -147,7 +166,7 @@ class CommandParser:
             "path", help="the doc: docs/x.md (from the repo root), x.md (relative to docs/) or an absolute path"
         )
         CommandParser.add_format_option(backlinks_parser)
-        backlinks_parser.set_defaults(handler=run_backlinks_command)
+        backlinks_parser.set_defaults(handler=run_backlinks_command, needs_docs_on_disk=True)
 
         build_parser = commands.add_parser(
             "build", help="render the static site from a ref's history", formatter_class=CommandParser.HelpFormatter
@@ -179,7 +198,8 @@ class CommandParser:
                 "the site renderer that draws the site (default: the renderer setting of docspecsite.toml, else sphinx)"
             ),
         )
-        build_parser.set_defaults(handler=run_build_command)
+        # The build looks for docs/ in the revision it builds, which can have docs that the working tree lacks.
+        build_parser.set_defaults(handler=run_build_command, needs_docs_on_disk=False)
         return parser
 
     @staticmethod
@@ -227,13 +247,17 @@ def run_check_command(args: argparse.Namespace) -> int:
     return 1 if Checker.is_failing_result(problems, fail_on) else 0
 
 
-def run_list_command(args: argparse.Namespace) -> int:
+def run_list_command(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
     """Run the ``list`` command and print the matching docs.
 
     Returns exit status 1 when ``docspecsite.toml`` is not valid TOML or has an invalid value, or when a doc cannot be
-    read or is not valid UTF-8, else 0. Unknown settings are printed as warnings.
+    read or is not valid UTF-8, else 0. Unknown settings are printed as warnings. A layer or status that
+    neither the method nor the project defines is a command-line error, which exits with status 2.
+
+    Docs: behavior/commands/list.md#options-and-output
 
     Args:
+        parser: Parser of the ``list`` command. It reports a layer or status that is not defined.
         args: Parsed ``list`` options; ``repo``, the filters and ``format`` are used.
     """
     try:
@@ -242,6 +266,15 @@ def run_list_command(args: argparse.Namespace) -> int:
     except ConfigError as error:
         print(f"docspecsite list: {show_name_bytes(str(error))}", file=sys.stderr)
         return 1
+    # A project can define layers and statuses in its settings, so argparse cannot check these two options.
+    for option, value, valid_values in (
+        ("--layer", args.layer, config.resolver.layers),
+        ("--status", args.status, config.resolver.statuses),
+    ):
+        if value is not None and value not in valid_values:
+            # The wording is that of argparse's own error for a wrong choice.
+            valid_values_text = ", ".join(repr(valid_value) for valid_value in valid_values)
+            parser.error(f"argument {option}: invalid choice: {value!r} (choose from {valid_values_text})")
     filters = Filters(
         layer=args.layer,
         status=args.status,
@@ -377,9 +410,11 @@ def run_build_command(args: argparse.Namespace) -> int:
 def main(argv: list[str] | None = None) -> int:
     """Run the ``docspecsite`` command line and return the exit status.
 
-    Every command stops with exit status 1 when the checked repo is a subdirectory of a git repository.
+    Every command stops with exit status 1 when the checked repo is a subdirectory of a git repository, and those that
+    read the docs from disk also when the repo has no ``docs/`` directory (a symlink is not one).
     When the reader of stdout closes the pipe, the command stops writing quietly and returns its own exit status.
 
+    Docs: behavior/commands/index.md#running-a-command
     Docs: behavior/commands/index.md#output-into-a-pipe-that-closes-early
 
     Args:
@@ -394,7 +429,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         Git(args.repo).require_top_level()
     except GitError as error:
-        print(f"docspecsite: {error}", file=sys.stderr)
+        print(f"docspecsite: {show_name_bytes(str(error))}", file=sys.stderr)
+        return 1
+    if args.needs_docs_on_disk and not (args.repo / DOCS_DIR).is_dir(follow_symlinks=False):
+        print(f"docspecsite: no {DOCS_DIR} in {show_name_bytes(str(args.repo.resolve()))}", file=sys.stderr)
         return 1
     with ClosedPipeTolerantStdout.install():
         return handler(args)

@@ -10,15 +10,18 @@ from pathlib import Path
 import pytest
 from conftest import (
     SCENARIO_IMPLEMENTED_WARNING,
+    add_files,
     count_site_pages,
+    init_git_repo,
     make_commit,
     run_git,
+    write_config,
     write_doc,
     write_roles_module,
     write_scenario_docs,
 )
 
-from docspecsite.build import BuildResult
+from docspecsite.build import BuildResult, SiteBuilder
 from docspecsite.cli import main
 from docspecsite.config import ProjectConfig, SiteRendererName
 from docspecsite.errors import DocspecsiteWarning, InternalErrorWarning
@@ -40,6 +43,17 @@ def _extract_doc_output(out: str, path: str) -> str:
         if is_doc_problem:
             kept.append(line)
     return "".join(kept)
+
+
+@pytest.fixture
+def code_only_repo(tmp_path: Path) -> Path:
+    """A git repository whose one commit has the package ``src/pkg`` and no ``docs/``."""
+    root = tmp_path / "example"
+    add_files(root, {"src/pkg/__init__.py": b'"""Package."""\n'})
+    write_config(root, 'source_url = "https://github.com/o/r"\ncode_dirs = ["src"]\n')
+    init_git_repo(root)
+    make_commit(root, "add code")
+    return root
 
 
 def test_version_prints_name_and_version(capsys: pytest.CaptureFixture[str]) -> None:
@@ -287,17 +301,28 @@ def test_cli_list_orders_adrs_by_configured_prefixes(docs_tree: Path, capsys: py
 
 
 @pytest.mark.parametrize(
-    ("text", "expected"),
+    ("text", "options", "expected"),
     [
-        ("[code_components\n", "docspecsite list: docspecsite.toml: not valid TOML: "),
-        ("source_url = 3\n", "docspecsite list: docspecsite.toml: source_url: Input should be a valid string\n"),
+        pytest.param("[code_components\n", [], "docspecsite list: docspecsite.toml: not valid TOML: ", id="not-toml"),
+        pytest.param(
+            "source_url = 3\n",
+            [],
+            "docspecsite list: docspecsite.toml: source_url: Input should be a valid string\n",
+            id="invalid-setting",
+        ),
+        pytest.param(
+            "source_url = 3\n",
+            ["--layer", "behaviour", "--status", "implmented"],
+            "docspecsite list: docspecsite.toml: source_url: Input should be a valid string\n",
+            id="invalid-setting-before-unknown-filter-values",
+        ),
     ],
 )
 def test_cli_list_stops_on_invalid_config(
-    docs_tree: Path, capsys: pytest.CaptureFixture[str], text: str, expected: str
+    docs_tree: Path, capsys: pytest.CaptureFixture[str], text: str, options: list[str], expected: str
 ):
     (docs_tree / ProjectConfig.CONFIG_FILE).write_text(text)
-    assert main(["--repo", str(docs_tree), "list"]) == 1
+    assert main(["--repo", str(docs_tree), "list", *options]) == 1
     captured = capsys.readouterr()
     assert captured.err.startswith(expected)
     assert captured.out == ""
@@ -527,29 +552,86 @@ def test_cli_check_optional_checks_code(code_tree: Path, capsys: pytest.CaptureF
 @pytest.mark.parametrize(
     ("command", "message"),
     [
-        (["check", "--optional-checks", "web"], "unknown optional check: 'web' (available: code)"),
-        (["check", "--optional-checks", ""], "no optional checks given (available: code)"),
-        (["build", "--parts", "web"], "unknown part: 'web' (available: docs, code)"),
-        (["build", "--parts", ""], "no parts given (available: docs, code)"),
+        pytest.param(
+            ["check", "--optional-checks", "web"],
+            "unknown optional check: 'web' (available: code)",
+            id="unknown-check",
+        ),
+        pytest.param(["check", "--optional-checks", ""], "no optional checks given (available: code)", id="no-checks"),
+        pytest.param(["build", "--parts", "web"], "unknown part: 'web' (available: docs, code)", id="unknown-part"),
+        pytest.param(["build", "--parts", ""], "no parts given (available: docs, code)", id="no-parts"),
+        pytest.param(
+            ["list", "--status", "implmented"],
+            "invalid choice: 'implmented' (choose from 'draft', 'parked-draft', 'specified', 'changed', "
+            "'implemented', 'deprecated', 'redirect')",
+            id="unknown-status",
+        ),
+        pytest.param(
+            ["list", "--layer", "behaviour"],
+            "invalid choice: 'behaviour' (choose from 'root', 'meta', 'behavior', 'scenarios', 'architecture', "
+            "'ui', 'guides', 'agents', 'reference')",
+            id="unknown-layer",
+        ),
     ],
-    ids=["unknown-check", "no-checks", "unknown-part", "no-parts"],
 )
-def test_cli_bad_option_list_is_usage_error(
+def test_cli_bad_option_value_is_usage_error(
     git_repo: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     command: list[str],
     message: str,
-) -> None:
+):
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit) as exc:
         main(["--repo", str(git_repo), *command])
     assert exc.value.code == 2
-    err = capsys.readouterr().err
+    out, err = capsys.readouterr()
+    assert out == ""
     assert err.startswith(f"usage: docspecsite {command[0]} ")
     assert err.endswith(f"docspecsite {command[0]}: error: argument {command[1]}: {message}\n")
     assert not (tmp_path / "site").exists()
+
+
+@pytest.mark.parametrize(
+    ("config_text", "options"),
+    [
+        pytest.param("[layers.lab]\n", ["--layer", "lab"], id="layer"),
+        pytest.param(
+            '[layers.lab]\nstatuses = ["planned", "running"]\n', ["--status", "running"], id="status-of-layer"
+        ),
+        pytest.param(
+            '[doc_kinds.trial]\nmatch = ["**/trial-*.md"]\nstatuses = ["planned", "running"]\n',
+            ["--status", "running"],
+            id="status-of-doc-kind",
+        ),
+    ],
+)
+def test_cli_list_takes_layer_and_statuses_of_project(
+    docs_tree: Path, capsys: pytest.CaptureFixture[str], config_text: str, options: list[str]
+):
+    write_config(docs_tree, config_text)
+    code = main(["--repo", str(docs_tree), "list", *options])
+    assert code == 0
+    assert capsys.readouterr() == ("", "")
+
+
+def test_cli_list_finds_doc_by_custom_status(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+    write_config(docs_tree, '[layers.experiments]\nstatuses = ["planned", "running"]\nbuild_tracked = false\n')
+    write_doc(docs_tree, "experiments/cache-warmup.md", status="running")
+    write_doc(docs_tree, "experiments/cold-start.md", status="planned")
+    code = main(["--repo", str(docs_tree), "list", "--status", "running"])
+    assert code == 0
+    assert capsys.readouterr() == (
+        "experiments/cache-warmup.md\trunning\tcache-warmup\tTest doc experiments/cache-warmup.md.\n",
+        "",
+    )
+
+
+def test_cli_list_takes_any_tag(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+    code = main(["--repo", str(docs_tree), "list", "--tag", "no-such-tag"])
+    assert code == 0
+    assert capsys.readouterr() == ("", "")
 
 
 def test_cli_check_has_no_code_flag(docs_tree: Path) -> None:
@@ -559,24 +641,104 @@ def test_cli_check_has_no_code_flag(docs_tree: Path) -> None:
 
 
 @pytest.mark.parametrize(
+    "path", [pytest.param("example-prject", id="nothing-there"), pytest.param("README.md", id="file")]
+)
+@pytest.mark.parametrize(
     "command", [["check"], ["list"], ["backlinks", "index.md"], ["build", "--out", "site"]], ids=lambda c: c[0]
 )
-def test_cli_stops_at_subdirectory_of_git_repo(
-    git_repo: Path, capsys: pytest.CaptureFixture[str], command: list[str]
-) -> None:
+def test_cli_non_directory_repo_is_usage_error(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], command: list[str], path: str
+):
+    (tmp_path / "README.md").write_text("A file.\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as exc:
+        main(["--repo", str(tmp_path / path), *command])
+    assert exc.value.code == 2
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert err.startswith("usage: docspecsite ")
+    assert err.endswith(f"docspecsite: error: argument --repo: not a directory: {tmp_path / path}\n")
+
+
+@pytest.mark.parametrize(
+    "command", [["check"], ["list"], ["backlinks", "index.md"], ["build", "--out", "site"]], ids=lambda c: c[0]
+)
+def test_cli_empty_repo_is_usage_error(
+    git_repo: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], command: list[str]
+):
+    monkeypatch.chdir(git_repo)
+    with pytest.raises(SystemExit) as exc:
+        main(["--repo", "", *command])
+    assert exc.value.code == 2
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert err.startswith("usage: docspecsite ")
+    assert err.endswith('docspecsite: error: argument --repo: not a directory: "" (an empty path)\n')
+
+
+def test_cli_repo_error_shows_bytes_of_non_utf8_name(tmp_path: Path):
+    _, stderr, code = _run_with_strict_utf8_output(tmp_path / os.fsdecode(b"caf\xe9"), "list")
+    assert code == 2
+    assert stderr.endswith(f"error: argument --repo: not a directory: {tmp_path}/caf\\xe9\n")
+
+
+@pytest.mark.parametrize(
+    "command", [["check"], ["list"], ["backlinks", "index.md"], ["build", "--out", "site"]], ids=lambda c: c[0]
+)
+def test_cli_stops_at_subdirectory_of_git_repo(git_repo: Path, capsys: pytest.CaptureFixture[str], command: list[str]):
     subdirectory = git_repo / "docs"
     assert main(["--repo", str(subdirectory), *command]) == 1
     assert capsys.readouterr().err == (
-        f"docspecsite: {subdirectory} must be the top level of its git repo (subdirectories are not supported)\n"
+        f"docspecsite: {subdirectory} is inside a git repository but not at its top level: "
+        f"run docspecsite from {git_repo}\n"
+    )
+
+
+def test_cli_subdirectory_error_shows_bytes_of_non_utf8_names(tmp_path: Path):
+    repo = tmp_path / os.fsdecode(b"caf\xe9")
+    subdirectory = repo / os.fsdecode(b"th\xe9")
+    subdirectory.mkdir(parents=True)
+    init_git_repo(repo)
+    _, stderr, code = _run_with_strict_utf8_output(subdirectory, "list")
+    assert code == 1
+    assert stderr == (
+        f"docspecsite: {tmp_path}/caf\\xe9/th\\xe9 is inside a git repository but not at its top level: "
+        f"run docspecsite from {tmp_path}/caf\\xe9\n"
     )
 
 
 def test_cli_stops_in_subdirectory_of_git_repo_by_default(
     git_repo: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-) -> None:
+):
     monkeypatch.chdir(git_repo / "docs")
     assert main(["check"]) == 1
-    assert "must be the top level of its git repo" in capsys.readouterr().err
+    assert capsys.readouterr().err == (
+        f"docspecsite: {git_repo / 'docs'} is inside a git repository but not at its top level: "
+        f"run docspecsite from {git_repo}\n"
+    )
+
+
+@pytest.mark.parametrize("command", [["check"], ["list"], ["backlinks", "index.md"]], ids=lambda c: c[0])
+@pytest.mark.parametrize(
+    "files",
+    [
+        pytest.param({}, id="nothing-there"),
+        pytest.param({"documentation/index.md": b"# Docs\n", "docs": "documentation"}, id="symlink-to-directory"),
+    ],
+)
+def test_cli_stops_without_docs_before_reading_settings(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    command: list[str],
+    files: dict[str, bytes | str],
+):
+    init_git_repo(tmp_path)
+    add_files(tmp_path, files)
+    write_config(tmp_path, "not TOML")
+    monkeypatch.chdir(tmp_path)
+    code = main(command)
+    assert code == 1
+    assert capsys.readouterr() == ("", f"docspecsite: no docs/ in {tmp_path}\n")
 
 
 def test_cli_list_without_git(
@@ -696,6 +858,66 @@ def test_cli_build_no_commits_unknown_ref(docs_tree: Path, tmp_path: Path, capsy
     run_git(docs_tree, "init", "-q", "-b", "main")
     assert main(["--repo", str(docs_tree), "build", "--out", str(tmp_path / "site")]) == 2
     assert capsys.readouterr().err == "docspecsite build: unknown ref: HEAD\n"
+
+
+@pytest.mark.parametrize(
+    ("options", "ref"),
+    [
+        pytest.param([], "HEAD", id="default"),
+        pytest.param(["--ref", "main"], "main", id="ref"),
+        pytest.param(["--include-worktree"], "HEAD", id="worktree"),
+        pytest.param(["--parts", "docs"], "HEAD", id="docs-part"),
+    ],
+)
+def test_cli_build_stops_without_docs(
+    code_only_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str], options: list[str], ref: str
+):
+    site_dir = tmp_path / "site"
+    code = main(["--repo", str(code_only_repo), "build", *options, "--out", str(site_dir)])
+    assert code == 1
+    assert capsys.readouterr() == ("", f"docspecsite build: no docs/ in {code_only_repo} at {ref}\n")
+    assert not site_dir.exists()
+    assert not (code_only_repo / SiteBuilder.CACHE_DIR).exists()
+
+
+def test_cli_build_stops_when_only_working_tree_has_docs(
+    code_only_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+):
+    write_doc(code_only_repo, "index.md", "# Docs\n")
+    code = main(["--repo", str(code_only_repo), "build", "--out", str(tmp_path / "site")])
+    assert code == 1
+    assert capsys.readouterr().err == f"docspecsite build: no docs/ in {code_only_repo} at HEAD\n"
+
+
+def test_cli_build_include_worktree_finds_uncommitted_docs(code_only_repo: Path, tmp_path: Path):
+    write_doc(code_only_repo, "index.md", "# Docs\n")
+    site_dir = tmp_path / "site"
+    code = main(["--repo", str(code_only_repo), "build", "--include-worktree", "--out", str(site_dir)])
+    assert code == 0
+    assert (site_dir / "index.html").is_file()
+
+
+def test_cli_build_ref_finds_docs_missing_from_head(code_only_repo: Path, tmp_path: Path):
+    run_git(code_only_repo, "checkout", "-q", "-b", "with-docs")
+    write_doc(code_only_repo, "index.md", "# Docs\n")
+    make_commit(code_only_repo, "spec: add docs", "2026-11-02T12:00:00+00:00")
+    run_git(code_only_repo, "checkout", "-q", "main")
+    site_dir = tmp_path / "site"
+    code = main(["--repo", str(code_only_repo), "build", "--ref", "with-docs", "--out", str(site_dir)])
+    assert code == 0
+    assert (site_dir / "index.html").is_file()
+
+
+@_SHOW_DOCSPECSITE_WARNINGS
+def test_cli_build_code_only_needs_no_docs(code_only_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]):
+    site_dir = tmp_path / "site"
+    code = main(["--repo", str(code_only_repo), "build", "--parts", "code", "--out", str(site_dir)])
+    assert code == 0
+    assert capsys.readouterr().err == (
+        "warning: no code reference entry page docs/reference/code/index.md: the code-only site has no root page\n"
+    )
+    # the page of src/pkg, the one package of code_only_repo
+    assert (site_dir / "reference/code/pkg/index.html").is_file()
 
 
 def _find_drawing_renderer(site_dir: Path) -> str:

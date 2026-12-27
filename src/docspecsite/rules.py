@@ -399,6 +399,19 @@ class RuleResolver:
         return tuple(self._layer_tables)
 
     @property
+    def statuses(self) -> tuple[str, ...]:
+        """The statuses a doc of the project may have: the method's, then those that only a definition adds.
+
+        The added ones are in the order of the definitions, the layers' before the doc kinds'.
+
+        Docs: behavior/layers-and-doc-kinds.md#custom-statuses
+        """
+        statuses = [status.value for status in Status]
+        for table in (*self._layer_tables.values(), *self._kind_tables.values()):
+            statuses.extend(cast(tuple[str, ...], table.explicit_values.get(STATUSES_OPTION.key, ())))
+        return tuple(dict.fromkeys(statuses))
+
+    @property
     def conflicts(self) -> tuple[KindConflict, ...]:
         """The conflicts between doc kinds met in the paths resolved so far, sorted."""
         return tuple(sorted(self._conflicts_by_key.values()))

@@ -346,7 +346,8 @@ class SiteBuilder:
             renderer: The site renderer that draws the site; None means the one the settings choose.
 
         Raises:
-            BuildError: The settings cannot be read, or the code part is asked for without ``code_dirs``.
+            BuildError: The settings cannot be read, the code part is asked for without ``code_dirs``, or the docs part
+                is built and there is no ``docs/`` at ``ref``, nor in the working tree with ``include_worktree``.
         """
         self.root = root
         self.page_guard = PageGuard(root, is_strict=is_strict)
@@ -361,6 +362,8 @@ class SiteBuilder:
             parts = available_parts
         elif not parts <= available_parts:
             raise BuildError("the code part needs code_dirs in %s", ProjectConfig.CONFIG_FILE)
+        if Part.DOCS in parts and not loaded_history.has_docs_dir:
+            raise BuildError("no %s in %s at %s", DOCS_DIR, root.resolve(), ref)
         history = self.leave_out_non_utf8_docs(loaded_history)
         self.cache_fingerprint = CacheRoot.compute_fingerprint(self.config.resolver.definitions_key)
         self.docs = SiteDocs(
@@ -895,7 +898,8 @@ def run_build(
     Raises:
         BuildError: The working tree's root ``docspecsite.toml`` cannot be read, is not valid TOML or has an invalid
             value; with ``is_strict``, also on the first :exc:`~docspecsite.errors.DocspecsiteError` of a page, internal
-            error or warning; also when ``parts`` has the code part and the settings have no ``code_dirs``.
+            error or warning; also when ``parts`` has the code part and the settings have no ``code_dirs``, or when the
+            docs part is built and there is no ``docs/`` at ``ref``, nor in the working tree with ``include_worktree``.
     """
     if vendor_dir is None and os.environ.get(VENDOR_ENV):
         vendor_dir = Path(os.environ[VENDOR_ENV])

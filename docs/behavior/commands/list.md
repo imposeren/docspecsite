@@ -2,7 +2,7 @@
 title: The list command
 summary: The `list` command (DSR-17) — its filters, its text and JSON output, its order and its exit codes.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: first-release
 priority: must
 code: [docspecsite.cli]
@@ -32,8 +32,6 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
 - **DSR-17** A query command for agents: list docs filtered by tag / component / status / layer / milestone / priority, without rendering; a partly built doc matches each of its statuses ([DSR-47](../status-notes.md#requirements)).
 
 ## Options and output
-
-> **Changed, not built yet.** An unknown `--status` or `--layer` value gives an empty list with exit code 0.
 
 `--status S` matches a doc that has `S` anywhere in its `status`, so a partly built doc is found under each of its statuses ([DSR-47](../status-notes.md#requirements)).
 `--status` takes a [status of the method](../../meta/lifecycle.md) or a [custom status](../layers-and-doc-kinds.md#custom-statuses) that a layer or doc kind of the project allows.
