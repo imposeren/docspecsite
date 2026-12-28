@@ -1,6 +1,6 @@
 ---
 title: Site build
-summary: The design of `docspecsite build` around a renderer seam — one build front that prepares the input and writes the output, the site's output layout, parts, page anatomy and caches that every renderer shares, and the two site renderers, the default `sphinx` one and the temporary `internal` one.
+summary: The design of `docspecsite build` — the build front and the renderer seam, what every site renderer shares, and the docs of each renderer.
 layer: architecture
 status: [implemented, changed]
 milestone: first-release
@@ -230,9 +230,9 @@ Each cache is best-effort: a failing cache directory (read-only, full) only disa
 
 ## Docs in this folder
 
-- [sphinx.md](sphinx.md) — The default `sphinx` renderer: Sphinx in-process with MyST-Parser, sphinx-autoapi, furo and docspecsite's extension; its output layout, warnings and reliance on upstream code.
-- [archive-pages.md](archive-pages.md) — The `sphinx` renderer's version and diff pages in a reduced layout of docspecsite's own, and the plain-text cache of their bodies.
-- [internal.md](internal.md) — The temporary `internal` renderer: its pages, code reference pages, Contents list and body cache.
+- [The sphinx site renderer](sphinx.md) — The default `sphinx` renderer and how docspecsite drives Sphinx to draw the site.
+- [Archive pages and the cache of the sphinx renderer](archive-pages.md) — How the `sphinx` renderer draws the version and diff pages, and what it caches for them.
+- [The internal site renderer](internal.md) — The temporary `internal` renderer, kept for the migration to Sphinx.
 
 ## See also
 

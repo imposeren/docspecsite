@@ -1,6 +1,6 @@
 ---
 title: Architecture
-summary: Technical overview of docspecsite — its solution strategy, how the tool is built and shipped, its development environment, quality gate and releases, and the recorded decisions.
+summary: Technical overview of docspecsite — its solution strategy and the entry point to its technical design.
 layer: architecture
 status: implemented
 components: []
@@ -34,19 +34,19 @@ docspecsite is one Python package that reads a repo's `docs/` and its history th
 
 ## Docs in this folder
 
-- [docs-tooling.md](docs-tooling.md) — How docspecsite works: repository layout, dependencies, modules, configuration and error reporting, with links to the docs of each part.
-- [history.md](history.md) — History model: the versions of each doc from the backend, version-aware links, the working copy, and what a doc and a symlink under `docs/` are.
-- [statuses.md](statuses.md) — Statuses, status notes and ADR IDs: one parsed status for every reader, section notes and the checks on them.
-- [site/](site/index.md) — How the site is built: the build front, the renderer seam, output layout, page anatomy and caches, and the `sphinx` and temporary `internal` renderers.
-- [code-reference.md](code-reference.md) — Code reference: reading the code at the built revision, links between docs and code, roles in docstrings, and the code check.
-- [distribution.md](distribution.md) — Distribution: the Docker image, the prek hook and how other repos pin docspecsite.
-- [check-warnings.md](check-warnings.md) — How the check's warnings are built: the registry of warning kinds, the `[check]` settings, the one step that resolves levels and fail-on, and the text checks on the parsed Markdown.
-- [versioning-backends.md](versioning-backends.md) — Pluggable versioning backends: the history-level contract, finding a backend, the git and none backends.
-- [components.md](components.md) — The list of components (front-matter values and path segments).
-- [dev-environment.md](dev-environment.md) — docker compose as the entry point for working on docspecsite; the dev and runtime images.
-- [quality-gate.md](quality-gate.md) — Review before commit and the prek hooks; tests before releases.
-- [ruff-rules.md](ruff-rules.md) — The Ruff rules every Python file is checked against, from the template's Ruff base, and what the project may change in its own `pyproject.toml`.
-- [versioning.md](versioning.md) — Release tags, what counts as an incompatible change, and how to release.
-- [decisions/](decisions/index.md) — Architecture decision records ([ADRs](../meta/glossary.md#adr)), the template's and docspecsite's own.
-- [review-checklist.md](review-checklist.md) — draft: kinds of change that need a step no tool can detect, with what each requires.
-- [glossary.md](glossary.md) — Technical terms and tools.
+- [How docspecsite works](docs-tooling.md) — Overview of how docspecsite is built, with links to the docs of each part.
+- [History model](history.md) — How docspecsite models the docs and their versions from a backend's history.
+- [Statuses, status notes and ADR IDs](statuses.md) — How docspecsite reads, checks and uses the statuses of docs and the IDs of ADRs.
+- [Site build](site/index.md) — How the site is built: the build front, the renderer seam and the site renderers.
+- [Code reference](code-reference.md) — How the code reference is built from a project's code, and how docs and code link to each other.
+- [Distribution — the Docker image and the prek hook](distribution.md) — How other repos get and pin docspecsite.
+- [Check warnings and their levels — design](check-warnings.md) — How the check builds its warnings and decides whether it passes.
+- [Versioning backends](versioning-backends.md) — How docspecsite reads versions through a pluggable backend.
+- [Components](components.md) — The list of components (front-matter values and path segments).
+- [Development environment](dev-environment.md) — How work on docspecsite runs on a developer's machine, with docker compose as the entry point.
+- [Quality gate](quality-gate.md) — How changes to docspecsite are checked on their way in.
+- [Ruff rules](ruff-rules.md) — The Ruff rules every Python file is checked against, and how the project adapts them.
+- [Versioning and releases](versioning.md) — How docspecsite's releases are versioned and made.
+- [Architecture decision records](decisions/index.md) — Architecture decision records ([ADRs](../meta/glossary.md#adr)), the template's and docspecsite's own.
+- [Review checklist](review-checklist.md) — draft: kinds of change that need a step no tool can detect, with what each requires.
+- [Glossary — technical terms and tools](glossary.md) — Technical terms and tools.

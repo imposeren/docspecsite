@@ -193,10 +193,10 @@ Feature: Output into a pipe that closes early
 
 ## Docs in this folder
 
-- [check.md](check.md) — Exact cases for what `docspecsite check` reports and how the project's settings change the result.
-- [build.md](build.md) — Exact cases for `docspecsite build` — which revision and files it shows, what it warns about, and how the choice of renderer changes the site.
-- [list.md](list.md) — Exact cases for the filter values that `docspecsite list` accepts.
-- [backlinks.md](backlinks.md) — Exact cases for which links `backlinks` lists and how it treats its input.
+- [The check command — scenarios](check.md) — Exact cases for what `docspecsite check` reports and how the project's settings change the result.
+- [The build command — scenarios](build.md) — Exact cases for what `docspecsite build` shows and warns about.
+- [The list command — scenarios](list.md) — Exact cases for the filter values that `docspecsite list` accepts.
+- [The backlinks command — scenarios](backlinks.md) — Exact cases for which links `backlinks` lists and how it treats its input.
 
 ## See also
 

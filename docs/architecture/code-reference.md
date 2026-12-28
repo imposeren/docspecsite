@@ -1,6 +1,6 @@
 ---
 title: Code reference
-summary: How docspecsite reads a project's Python code at the built revision, turns it into reference pages for the latest code only, links docs and code both ways, resolves Sphinx-style roles in docstrings with one lookup shared by the code check and the `internal` renderer and with Sphinx's Python domain in the `sphinx` renderer, and checks the code's references.
+summary: How docspecsite builds the code reference from a project's Python code, links docs and code both ways, and checks the code's references.
 layer: architecture
 status: [implemented, changed]
 code: [docspecsite.coderef, docspecsite.codeindex, docspecsite.roles, docspecsite.sphinx.code, docspecsite.sphinx.docstrings]

@@ -1,6 +1,6 @@
 ---
 title: Limits
-summary: What docspecsite deliberately does not handle — text that is not UTF-8 beyond the listed cases, links from older versions in a one-part build, and roles in docstring types.
+summary: What docspecsite deliberately does not handle in docs, code and builds.
 layer: behavior
 status: implemented
 milestone: hardening

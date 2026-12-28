@@ -1,6 +1,6 @@
 ---
 title: Development environment
-summary: docker compose is the entry point for working on docspecsite — tests, lint, type check, its own docs check, build and preview run in the Dockerfile's dev target with the source mounted; uv on the host runs the commit hooks and is a shortcut for the rest.
+summary: How work on docspecsite runs on a developer's machine — docker compose as the entry point, and what uv on the host is for.
 layer: architecture
 status: implemented
 milestone: first-release

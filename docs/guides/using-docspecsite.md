@@ -1,6 +1,6 @@
 ---
 title: Use docspecsite in a project
-summary: How a project adds docspecsite — the docs-check prek hook and the docs compose services, both pinned to one release tag, and docspecsite.toml — and how it upgrades to a new release.
+summary: How a project adds docspecsite — its prek hook, compose services and settings — and how it upgrades to a new release.
 layer: guides
 status: implemented
 milestone: first-release

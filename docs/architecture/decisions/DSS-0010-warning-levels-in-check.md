@@ -1,6 +1,6 @@
 ---
 title: "DSS-0010: Numeric warning levels with one fail-on, resolved in one place on the parsed Markdown"
-summary: Every warning of `docspecsite check` names a kind with one numeric level, the check resolves levels and applies one fail-on threshold in one step, and the text kinds measure the docs on the markdown-it-py tokens that docspecsite already reads.
+summary: Every warning of `docspecsite check` has one numeric level, and one step resolves the levels and the fail-on threshold on the parsed Markdown.
 layer: architecture
 status: implemented
 decision: accepted

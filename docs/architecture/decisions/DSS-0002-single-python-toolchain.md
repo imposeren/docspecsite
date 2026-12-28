@@ -1,6 +1,6 @@
 ---
 title: "DSS-0002: One Python version and one uv project"
-summary: docspecsite is one uv project at the repo root, with its Python version pinned once in .python-version and one lockfile; the Docker image gets Python through uv from the same pin.
+summary: docspecsite is one uv project at the repo root, with one pinned Python version that the Docker image uses too.
 layer: architecture
 status: implemented
 milestone: first-release

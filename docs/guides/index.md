@@ -18,5 +18,5 @@ What belongs here: [meta/layers.md](../meta/layers.md#guides); template: [meta/t
 
 ## Docs in this folder
 
-- [using-docspecsite.md](using-docspecsite.md) — Adding docspecsite to a project: the prek hook, the compose services, `docspecsite.toml`, and upgrading.
-- [contributor-setup.md](contributor-setup.md) — One-time machine setup for working on docspecsite itself, and daily use.
+- [Use docspecsite in a project](using-docspecsite.md) — Adding docspecsite to a project, and upgrading it.
+- [Set up your machine to contribute](contributor-setup.md) — One-time machine setup for working on docspecsite itself, and daily use.

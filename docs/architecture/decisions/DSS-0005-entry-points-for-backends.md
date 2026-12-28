@@ -1,6 +1,6 @@
 ---
 title: "DSS-0005: Entry points for versioning backends"
-summary: Versioning backends, built-in and third-party, are found through the Python entry-point group docspecsite.versioning, with a package.module:Class path as a way to load one without registering it.
+summary: Versioning backends, built-in and third-party, are found through Python entry points, or loaded from an import path without registering them.
 layer: architecture
 status: specified
 milestone: later

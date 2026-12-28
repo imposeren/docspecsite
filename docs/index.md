@@ -22,15 +22,15 @@ Where docs and code disagree, the docs say what the code should become (see [lif
 Documentation is organized in parallel **layers**.
 Each one describes the same system from a different angle, and each has its own overview (`index.md`) with deeper docs below it.
 
-- [meta/](meta/index.md) — How documentation itself works: structure, front matter, linking, versioning.
-- [behavior/](behavior/index.md) — What docspecsite does: its requirements, commands and settings.
-- [scenarios/](scenarios/index.md) — Concrete scenarios in Given / When / Then form.
-- [architecture/](architecture/index.md) — Technical design, the Docker image and prek hook, and recorded decisions ([ADRs](meta/glossary.md#adr) — architecture decision records).
-- [ui/](ui/index.md) — The user interface: docspecsite has none beyond its command line and the rendered site.
-- [guides/](guides/index.md) — Step-by-step procedures: contributing, and using docspecsite in a project.
-- [agents/](agents/index.md) — How AI agents (Claude Code) should work here; setup for Claude users.
-- [reference/](reference/index.md) — Precise lookup information: the generated code reference.
-- [roadmap.md](roadmap.md) — docspecsite's milestones in order; docs' `milestone` and `priority` fields, and the milestone notes of their sections, say what belongs to which.
+- [Documentation method](meta/index.md) — How documentation itself works: structure, front matter, linking, versioning.
+- [Behavior](behavior/index.md) — What docspecsite does, in plain language.
+- [Scenarios](scenarios/index.md) — Concrete scenarios in Given / When / Then form.
+- [Architecture](architecture/index.md) — Technical design and recorded decisions ([ADRs](meta/glossary.md#adr) — architecture decision records).
+- [User interface](ui/index.md) — The user interface: docspecsite has none beyond its command line and the rendered site.
+- [Guides](guides/index.md) — Step-by-step procedures for contributing and for using docspecsite in a project.
+- [Usage by Agents](agents/index.md) — How AI agents (Claude Code) should work here; setup for Claude users.
+- [Reference](reference/index.md) — Precise lookup information: the generated code reference.
+- [Roadmap](roadmap.md) — docspecsite's milestones in order.
 
 ## Where to start
 

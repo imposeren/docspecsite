@@ -1,6 +1,6 @@
 ---
 title: Docs format
-summary: What docspecsite takes as a doc — the files and their front matter, where a doc's title is, how ADR files are named, and which docs have no build status.
+summary: What docspecsite takes as a doc, and the format that a doc's file and front matter follow.
 layer: behavior
 status: implemented
 milestone: first-release

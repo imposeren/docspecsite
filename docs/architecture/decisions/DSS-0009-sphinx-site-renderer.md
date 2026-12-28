@@ -1,6 +1,6 @@
 ---
 title: "DSS-0009: Sphinx as the site renderer, behind a renderer seam"
-summary: The site is rendered by Sphinx with MyST-Parser, sphinx-autoapi and the furo theme, always installed, behind a small renderer seam whose temporary `internal` renderer keeps today's custom renderer selectable until a later release removes it; supersedes DSS-0001.
+summary: The site is rendered by Sphinx with MyST-Parser, sphinx-autoapi and furo, behind a renderer seam that keeps the custom renderer for the migration, superseding DSS-0001.
 layer: architecture
 status: implemented
 milestone: first-release

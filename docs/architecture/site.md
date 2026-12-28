@@ -1,6 +1,6 @@
 ---
 title: How the site is built — the build front and its site renderers (split)
-summary: Split into the site/ directory (the build front, the renderer seam, the `sphinx` renderer, its archive pages and cache, and the `internal` renderer) and code-reference.md (the `sphinx` renderer's code reference).
+summary: Split into the site/ directory, on how the site is built, and code-reference.md, on the `sphinx` renderer's code reference.
 layer: architecture
 status: redirect
 components: []

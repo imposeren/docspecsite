@@ -1,6 +1,6 @@
 ---
 title: The internal site renderer
-summary: The temporary `internal` site renderer, the custom renderer of DSS-0001 kept only for the migration to Sphinx — its pages and links with markdown-it-py and Jinja, its own code reference pages, its generated Contents list and its body cache.
+summary: The temporary `internal` site renderer, the custom renderer of DSS-0001 kept only for the migration to Sphinx, and how it draws the site.
 layer: architecture
 status: deprecated
 code: [docspecsite.internal_renderer, docspecsite.pages, docspecsite.cache, docspecsite.index_pages, docspecsite.code_pages]

@@ -1,6 +1,6 @@
 ---
 title: Where versions come from
-summary: A project chooses where docspecsite reads the versions of its docs from (git, no version control at all, or another version control added by a separate package), and git can give a version for every commit or only for tagged releases.
+summary: Where docspecsite reads the versions of a project's docs from — git, no version control, or another version control from a separate package.
 layer: behavior
 status: [specified, changed]
 milestone: later

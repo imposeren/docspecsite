@@ -1,6 +1,6 @@
 ---
 title: The sphinx site renderer
-summary: The default `sphinx` site renderer — Sphinx driven in-process with its configuration in code, MyST-Parser for plain-CommonMark docs, sphinx-autoapi for the code reference, the furo theme and docspecsite's own Sphinx extension — with its output layout, how it reports Sphinx's warnings and how it relies on upstream code.
+summary: The default `sphinx` site renderer — how docspecsite drives Sphinx and its extensions to draw the site, and how it relies on upstream code.
 layer: architecture
 status: implemented
 code: [docspecsite.sphinx.renderer, docspecsite.sphinx.site, docspecsite.sphinx.index_pages, docspecsite.sphinx.parser, docspecsite.sphinx.extension, docspecsite.sphinx.logs, docspecsite.sphinx.search]

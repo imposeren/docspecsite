@@ -1,6 +1,6 @@
 ---
 title: The build command
-summary: The `build` command — its options, the renderer it draws the site with, docs-only and code-only builds, source links, symlinks, links whose target is not found, code that cannot be loaded, its warnings, errors and exit codes.
+summary: The `build` command, which renders the static site, with its options, its output and how it fails.
 layer: behavior
 status: changed
 milestone: later

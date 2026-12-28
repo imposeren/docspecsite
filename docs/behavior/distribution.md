@@ -1,6 +1,6 @@
 ---
 title: How projects run docspecsite
-summary: Projects run the docs check as the `docs-check` prek hook and build and serve their site with a Docker image, both pinned to a docspecsite release tag, with nothing else to install on the host and dependencies chosen for a reason.
+summary: How projects run docspecsite — the docs check as a prek hook and the site as a Docker image, both pinned to a release.
 layer: behavior
 status: [implemented, changed]
 milestone: first-release

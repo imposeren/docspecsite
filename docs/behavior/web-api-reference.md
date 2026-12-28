@@ -1,6 +1,6 @@
 ---
 title: HTTP API reference
-summary: The HTTP API reference rendered from a project's committed web API schema, with one page per schema version, resolved `web-api:` links and a check that the committed schema is up to date.
+summary: The HTTP API reference rendered from a project's committed web API schema, and how docs link to it.
 layer: behavior
 status: [specified, implemented]
 milestone: web-api-reference

@@ -1,6 +1,6 @@
 ---
 title: "DSS-0008: A 14-day dependency cooldown in the uv project"
-summary: The project's uv settings set a relative 14-day cooldown with a uv version floor, so uv.lock only takes package versions uploaded at least two weeks before the resolution that wrote it, for direct and transitive dependencies alike.
+summary: The uv project sets a dependency cooldown, so the lockfile only takes package versions that have been public for a while.
 layer: architecture
 status: implemented
 decision: accepted

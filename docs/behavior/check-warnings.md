@@ -1,6 +1,6 @@
 ---
 title: Check warnings and their levels
-summary: The warning kinds of `docspecsite check` — what each one reports and measures, its default level and limit — and how a level and the `fail_on` threshold decide whether a warning fails the check, and how a kind is turned off for some paths.
+summary: The warnings of `docspecsite check` — what each kind reports, and how levels and settings decide whether a warning fails the check.
 layer: behavior
 status: implemented
 milestone: hardening

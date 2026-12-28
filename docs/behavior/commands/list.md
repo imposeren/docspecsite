@@ -1,6 +1,6 @@
 ---
 title: The list command
-summary: The `list` command (DSR-17) — its filters, its text and JSON output, its order and its exit codes.
+summary: The `list` command (DSR-17), which prints the docs that match given filters, and what it outputs.
 layer: behavior
 status: implemented
 milestone: first-release

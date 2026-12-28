@@ -1,6 +1,6 @@
 ---
 title: Roadmap
-summary: docspecsite's milestones in order, each with its goal; docs refer to them in their `milestone` field.
+summary: docspecsite's milestones in order, each with its goal.
 layer: root
 status: implemented
 components: []

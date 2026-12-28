@@ -1,6 +1,6 @@
 ---
 title: Code reference
-summary: The code reference generated from a project's Python code and docstrings for its latest version only — `code:` links and `Docs:` lines between docs and code, docstrings written in Markdown with Google-style sections, Sphinx roles in docstrings, backlinks to the docs that describe the code, and the code lookup command agents use instead.
+summary: The code reference generated from a project's Python code and docstrings, and the links between docs and code.
 layer: behavior
 status: implemented
 milestone: first-release

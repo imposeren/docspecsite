@@ -1,6 +1,6 @@
 ---
 title: Symlinked docs — scenarios
-summary: Exact cases for symlinks under docs/ — which ones are a check problem and left out of the site, which are allowed, and what a version or a preview does with one.
+summary: Exact cases for symlinks under `docs/` and for what the check, the listings and the site do with them.
 layer: scenarios
 components: [checks, site]
 tags: [checks, versioning]

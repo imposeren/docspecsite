@@ -1,6 +1,6 @@
 ---
 title: Code reference (generated)
-summary: Reference pages for docspecsite's Python modules, classes and functions, generated from docstrings during the docs build; the pages are not stored in the repo.
+summary: Reference pages for docspecsite's Python modules, classes and functions, generated from their docstrings during the docs build.
 layer: reference
 status: implemented
 components: [code-reference]

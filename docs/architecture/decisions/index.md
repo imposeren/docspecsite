@@ -1,6 +1,6 @@
 ---
 title: Architecture decision records
-summary: Index of all ADRs in this repo, grouped by ID prefix — the template's BASE decisions, its Pyrefly option's PYRF decisions and its prebuilt Python checks' PYCHK decisions, then docspecsite's own DSS decisions — each recording one decision with context, options and consequences, and never renumbered.
+summary: Index of the architecture decision records in this repo, the template's and docspecsite's own, each recording one technical decision.
 layer: architecture
 status: implemented
 components: []

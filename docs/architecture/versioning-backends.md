@@ -1,6 +1,6 @@
 ---
 title: Versioning backends
-summary: How docspecsite reads versions through a pluggable backend — the history-level contract core uses, finding a backend (auto-detection, entry points, import paths), per-backend settings, the two-layer git backend with commits and tags modes, and the versionless none backend.
+summary: How docspecsite reads versions through a pluggable backend — the contract the core uses, how a backend is found and set up, and the git and none backends.
 layer: architecture
 status: specified
 milestone: later

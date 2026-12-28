@@ -1,6 +1,6 @@
 ---
 title: How docspecsite works
-summary: Overview of docspecsite's design — a Python package that checks docs, reads per-doc history through a versioning backend, renders every version to a static site through a site renderer (Sphinx by default) and generates the code reference — with its repository layout, dependencies, modules, configuration and error reporting, and links to the docs of each part.
+summary: Overview of how docspecsite is built, with links to the docs of each part.
 layer: architecture
 status: implemented
 code: [docspecsite]

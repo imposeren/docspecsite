@@ -1,6 +1,6 @@
 ---
 title: Glossary — technical terms and tools
-summary: Short definitions of technical terms and tools used in docspecsite's architecture docs (uv, prek, Sphinx, MyST-Parser, sphinx-autoapi, furo, griffe, markdown-it-py, Mermaid, site renderer, build context, entry point…).
+summary: Short definitions of the technical terms and tools used in docspecsite's architecture docs.
 layer: architecture
 components: []
 tags: [glossary]

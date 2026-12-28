@@ -1,6 +1,6 @@
 ---
 title: "DSS-0006: History-level backend contract with a layered git backend"
-summary: A versioning backend returns the finished version history of the docs, not version-control primitives; the git backend is a history-level class built on today's low-level Git class, and both are public extension points.
+summary: A versioning backend returns the finished version history of the docs, not version-control primitives, and the git backend is built in two layers.
 layer: architecture
 status: specified
 milestone: later

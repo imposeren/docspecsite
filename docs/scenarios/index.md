@@ -1,6 +1,6 @@
 ---
 title: Scenarios
-summary: Overview of Given/When/Then scenarios that pin down docspecsite's exact behavior, written for new behavior; the behavior docs and the tests cover the rest.
+summary: Overview of the Given/When/Then scenarios that pin down docspecsite's exact behavior, written for new behavior only.
 layer: scenarios
 components: []
 tags: [overview, gherkin]
@@ -25,11 +25,11 @@ Scenarios use these actor phrasings consistently:
 
 ## Docs in this folder
 
-- [versioning-backends.md](versioning-backends.md) — Choosing where versions come from, building without version control, deleted and renamed docs, versions from tags only and link patterns.
-- [status-notes.md](status-notes.md) — Partly built docs: status lists and status notes in the check, `list` and on the site, and how a doc without a status is listed and shown.
-- [requirements.md](requirements.md) — The index of the requirements' scenarios: which scenarios doc holds the cases of each requirement.
-- [docs-format.md](docs-format.md) — Exact cases for the format of a doc and for how its place in `docs/` decides the rules it is checked by.
-- [code-reference.md](code-reference.md) — Exact cases for how the code reference links docs and code and shows docstrings, on the site and in the code check.
-- [check-warnings.md](check-warnings.md) — The levels of the check's warnings and the fail-on threshold, kinds turned off for some paths, `--fail-on` over the settings, and what the text warnings measure: line length, sentences per line, parentheses in parentheses, table cells and doc size, and the length of a doc's `summary`.
-- [doc-symlinks.md](doc-symlinks.md) — Symlinks (files that only point to another file or directory) under `docs/`: which are a check problem and left out of the site, which are allowed, and versions and previews.
-- [commands/](commands/index.md) — Exact cases for the docspecsite commands — what they share, such as input they cannot use, with the cases of single commands in docs of their own.
+- [Where versions come from — scenarios](versioning-backends.md) — Exact cases for choosing where versions come from.
+- [Partly built docs — scenarios](status-notes.md) — Exact cases for how docspecsite checks, lists and shows docs by their statuses.
+- [Docs system requirements — scenarios index](requirements.md) — The index of the requirements' scenarios: which scenarios doc holds the cases of each requirement.
+- [Docs format — scenarios](docs-format.md) — Exact cases for the format of a doc and for the rules its place in `docs/` brings.
+- [Code reference — scenarios](code-reference.md) — Exact cases for how the code reference links docs and code and shows docstrings.
+- [Check warnings and their levels — scenarios](check-warnings.md) — Exact cases for the levels of the check's warnings and for what each kind measures.
+- [Symlinked docs — scenarios](doc-symlinks.md) — Exact cases for symlinks under `docs/`.
+- [Commands](commands/index.md) — Exact cases for the docspecsite commands, with the cases of single commands in docs of their own.

@@ -1,6 +1,6 @@
 ---
 title: The backlinks command
-summary: The `backlinks` command (DSR-28) — the paths it takes, the links it counts, its text and JSON output and its exit codes.
+summary: The `backlinks` command (DSR-28), which prints the docs that link to a given doc, and what it outputs.
 layer: behavior
 status: implemented
 milestone: first-release

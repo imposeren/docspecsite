@@ -1,6 +1,6 @@
 ---
 title: The docs site
-summary: The static site docspecsite builds for people — a page for every version of every doc with a version picker, old-version warnings and diffs, redirect pages, built in parts, with navigation, index pages, a status board and a plain-text listing of all docs; never stale, as static files drawn by one of two renderers.
+summary: The static site docspecsite builds for people — every version of every doc, how readers find their way through it, and how it is drawn.
 layer: behavior
 status: [implemented, changed]
 milestone: first-release

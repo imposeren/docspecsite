@@ -1,6 +1,6 @@
 ---
 title: Quality gate
-summary: How changes to docspecsite are checked — review against the spec before commit, prek hooks on commit (Ruff, strict Pyrefly, mdformat, and docspecsite checking its own docs from source), and the full test suite before a release.
+summary: How changes to docspecsite are checked on their way in — the review against the spec, commit hooks and the tests before a release.
 layer: architecture
 status: implemented
 milestone: first-release

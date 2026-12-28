@@ -1,6 +1,6 @@
 ---
 title: Check warnings and their levels — design
-summary: How `docspecsite check` builds its warnings — one registry of warning kinds, the effective `[check]` settings, one level step that resolves levels and the pass-or-fail decision, text checks in a module of their own, and the visible-text segments that `MarkdownText` hands them.
+summary: How `docspecsite check` builds its warnings, resolves their levels and decides whether the check passes.
 layer: architecture
 status: implemented
 milestone: hardening

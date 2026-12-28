@@ -1,6 +1,6 @@
 ---
 title: Check warnings and their levels — scenarios
-summary: Exact cases for the warning levels and the fail-on threshold of the check, for kinds turned off for some paths, and for what each text warning kind measures, counts and leaves out.
+summary: Exact cases for the levels of the check's warnings, for whether a warning fails the check, and for what each kind measures.
 layer: scenarios
 components: [checks, cli]
 tags: [checks, configuration]

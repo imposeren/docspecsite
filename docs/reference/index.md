@@ -18,6 +18,6 @@ It has no web API and depends on no external platform's API, so the template's `
 
 ## Docs in this folder
 
-- [code/](code/index.md) — generated from docstrings and signatures; for developers and agents working inside the code.
+- [Code reference (generated)](code/index.md) — Reference pages for docspecsite's code, generated from its docstrings.
 
 How hand-written docs link here: `code:` links, see [meta/linking.md](../meta/linking.md#code-links).

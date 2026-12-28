@@ -1,6 +1,6 @@
 ---
 title: Distribution — the Docker image and the prek hook
-summary: How other repos get docspecsite — the runtime Docker image built straight from a release tag, the docs-check prek hook installed from the same tag, and how a project pins both.
+summary: How other repos get docspecsite — the runtime Docker image, the docs-check prek hook, and how a project pins both.
 layer: architecture
 status: changed
 milestone: later

@@ -1,6 +1,6 @@
 ---
 title: Where versions come from — scenarios
-summary: Exact cases for choosing where versions come from — automatic choice, git, no version control, a backend from another package, deleted and renamed docs, versions from tags only and link patterns.
+summary: Exact cases for choosing where versions come from, and for the versions that each kind of backend gives.
 layer: scenarios
 components: [versioning]
 tags: [versioning, configuration]

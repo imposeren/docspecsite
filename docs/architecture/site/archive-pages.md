@@ -1,6 +1,6 @@
 ---
 title: Archive pages and the cache of the sphinx renderer
-summary: How the `sphinx` renderer shows every version and diff page as an archive page in a reduced layout from docspecsite's own template, with Sphinx rendering a version's body and Contents and the renderer writing the page, so that bodies and Contents can come from a cache that holds plain HTML text and never anything whose loading runs code.
+summary: How the `sphinx` renderer draws every version and diff page as an archive page in a reduced layout, and caches what those pages show.
 layer: architecture
 status: implemented
 code: [docspecsite.sphinx.archive]
