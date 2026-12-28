@@ -1,6 +1,6 @@
 ---
 title: Ruff rules
-summary: The Ruff rules every Python file is checked against come from the template's Ruff base, written for Ruff 0.17.3, which the project's pyproject.toml extends; the project adds, drops or loosens rules there and never edits the base.
+summary: The Ruff rules every Python file is checked against, and how the project adapts them in its own settings.
 layer: architecture
 status: implemented
 milestone: foundation

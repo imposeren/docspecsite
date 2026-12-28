@@ -1,6 +1,6 @@
 ---
 title: Architecture docs
-summary: The list of headings an architecture doc picks from, where a piece goes along a doc and its parents, how a doc is cut, and how it links the rules it enforces.
+summary: How architecture docs are shaped — the headings they pick from, how they are cut, and how they link the rules they enforce.
 layer: meta
 status: implemented
 components: [docs-system]
@@ -25,7 +25,7 @@ The [architecture-doc template](templates/architecture-doc.md) has them all.
 | Heading | The question it answers | Comes from |
 | -- | -- | -- |
 | Context and scope | What does this part own? What does it rely on and offer? What does it leave to whom? | this method; arc42's context and scope; the non-goals of Google's design docs |
-| Requirements fulfilled | Which behavior and ui sections does this doc enforce, and where? | arc42's field of a building block; the correspondences of ISO/IEC/IEEE 42010 |
+| Requirements fulfilled | Which behavior and UI sections does this doc enforce, and where? | arc42's field of a building block; the correspondences of ISO/IEC/IEEE 42010 |
 | Solution strategy | How does it work, in a few lines, and why this way? | arc42, section 4 |
 | Terms | Which words does this part use in a meaning of its own? | this method |
 | Building blocks | Which things does it consist of, and what does each own, read, write and guarantee? | arc42, section 5 |
@@ -76,9 +76,9 @@ In the layer's `index.md`, "Solution strategy" holds the approaches that everyth
 
 ## Requirements fulfilled
 
-- A list, one entry per behavior or ui section whose rules the doc enforces: `- [The section's heading](link to the section): [the section here](#anchor)`.
-  The entries follow the order of the behavior and ui docs.
-- The link text is the heading of the behavior or ui section, word for word.
+- A list, one entry per behavior or UI section whose rules the doc enforces: `- [The section's heading](link to the section): [the section here](#anchor)`.
+  The entries follow the order of the behavior and UI docs.
+- The link text is the heading of the behavior or UI section, word for word.
   The entry does not restate the rule, nor say how it is enforced: the linked section here says that.
 - An entry names every place in this doc that enforces rules of that section, in one entry, and always names at least one.
   A place is a section here.
@@ -87,7 +87,7 @@ In the layer's `index.md`, "Solution strategy" holds the approaches that everyth
 - The writer fills the list before writing the rest of the doc.
 - The section that enforces a rule may link the rule again where it says so.
 - A doc that enforces no product rule has no such heading.
-- A folder's `index.md` carries a list for the whole folder only for behavior and ui sections whose rules several docs of the folder enforce.
+- A folder's `index.md` carries a list for the whole folder only for behavior and UI sections whose rules several docs of the folder enforce.
   Its entries name the places that enforce the section: the docs of the folder, and the index's own sections.
   Each of those docs' own lists names its sections.
   A section enforced by one doc of the folder appears only in that doc's list.

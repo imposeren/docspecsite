@@ -1,6 +1,6 @@
 ---
 title: Doc templates
-summary: Copy-and-fill starting points for each kind of doc; templates themselves are not part of the spec.
+summary: Copy-and-fill starting points for each kind of doc.
 layer: meta
 status: implemented
 components: [docs-system]
@@ -16,10 +16,10 @@ Template files are excluded from indexes and checks for placeholder values (thei
 
 ## Docs in this folder
 
-- [index-doc.md](index-doc.md) — An `index.md` overview of any directory.
-- [behavior-doc.md](behavior-doc.md) — A behavior-layer doc.
-- [scenarios-doc.md](scenarios-doc.md) — A scenarios-layer doc with Gherkin.
-- [architecture-doc.md](architecture-doc.md) — An architecture design doc.
-- [adr.md](adr.md) — An architecture decision record; `<PREFIX>` is the repo's `adr_prefix`, `NNNN` the next number of that prefix ([ADR IDs](../structure.md#adr-ids)).
-- [guide-doc.md](guide-doc.md) — A step-by-step guide.
-- [redirect-doc.md](redirect-doc.md) — Replacing a moved or removed doc.
+- [Index doc template](index-doc.md) — An `index.md` overview of any directory.
+- [Behavior doc template](behavior-doc.md) — A behavior-layer doc.
+- [Scenarios doc template](scenarios-doc.md) — A scenarios-layer doc with Gherkin.
+- [Architecture doc template](architecture-doc.md) — An architecture design doc.
+- [ADR template](adr.md) — An architecture decision record ([ADR IDs](../structure.md#adr-ids)).
+- [Guide template](guide-doc.md) — A step-by-step guide.
+- [Redirect doc template](redirect-doc.md) — Replacing a moved or removed doc.

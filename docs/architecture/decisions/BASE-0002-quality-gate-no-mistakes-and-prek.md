@@ -1,6 +1,6 @@
 ---
 title: "BASE-0002: Quality gate — review before commit, prek on commit, CI after push"
-summary: Changes are reviewed against their specs before they are committed, deterministic checks run as prek hooks on commit, and CI re-runs them after the push; no push gate (no-mistakes was considered and dropped).
+summary: Changes pass a review against their specs before commit, prek hooks on commit and CI after the push, with no push gate.
 layer: architecture
 status: specified
 milestone: foundation

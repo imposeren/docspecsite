@@ -44,7 +44,7 @@ Changes here change how every other doc is written, so they should be rare and d
 
 Plain-language requirements: concepts, capabilities, rules and constraints the way a non-developer would explain them.
 Behavior owns the rules of the product: what a person or an operator can do, see and rely on, and why.
-It leaves exact cases to scenarios, the look of screens to ui, how a rule is kept to architecture, and the wording of messages to the code ([authoring.md](authoring.md#writing-for-agents-as-well-as-humans), "Cases, not wording").
+It leaves exact cases to scenarios, the look of screens to UI, how a rule is kept to architecture, and the wording of messages to the code ([authoring.md](authoring.md#writing-for-agents-as-well-as-humans), "Cases, not wording").
 **Not here:** class names, endpoints, database tables, library names.
 If a sentence would only make sense to a developer, it belongs in architecture.
 
@@ -55,7 +55,8 @@ Each scenario names its actor ("As an anonymous visitor", "As a signed-in custom
 Scenarios are precise enough to become automated acceptance tests later.
 They own the exact cases: concrete values in, a concrete outcome out.
 They leave the rule in general words to behavior, which each `Feature` links, and add no rule of their own.
-A scenario doc has no build status; each `Feature` links the section of the behavior or ui doc that owns its rule ([lifecycle.md](lifecycle.md#scenario-docs)).
+A scenario doc has no build status.
+Each `Feature` links the section of the behavior or UI doc that owns its rule ([lifecycle.md](lifecycle.md#scenario-docs)).
 **Not here:** implementation details; UI pixel specifics unless they *are* the behavior.
 
 ## architecture
@@ -80,8 +81,8 @@ What is built with the choice is architecture's.
 
 The user interface: screens, user flows between them, layout and wireframes, and design-system rules (components, colors, typography).
 Describes what users *see*; the behavior layer says what the system *does*, scenarios say exactly what happens.
-Ui owns what is on a screen and how a person moves: screens, controls and their states.
-The words a ui doc shows on a screen are placeholders that make the screen readable, and the build may word them differently.
+UI owns what is on a screen and how a person moves: screens, controls and their states.
+The words a UI doc shows on a screen are placeholders that make the screen readable, and the build may word them differently.
 It leaves whether something is allowed, and when, to behavior.
 **Not here:** frontend implementation (that is architecture).
 Wireframes and flows are kept as text-based diagrams (Mermaid) or images committed next to the doc.
@@ -121,7 +122,7 @@ Ask who needs the sentence you are writing:
 - it is a fact about a third-party platform (API capabilities, limits, terms) → **reference** (`reference/external/`)
 - it tells an agent how to behave → **agents**
 
-For a sentence that states a rule or a limit, two tests decide between behavior, scenarios, ui, architecture and an ADR.
+For a sentence that states a rule or a limit, two tests decide between behavior, scenarios, UI, architecture and an ADR.
 They are tests for a writer and a reviewer.
 Nobody goes through a doc sentence by sentence with them.
 

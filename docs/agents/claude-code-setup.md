@@ -1,6 +1,6 @@
 ---
 title: Claude Code setup
-summary: How to use Claude Code in this repo — the project files it loads, the doc skill and the specialized agents; project-specific tools are listed in the architecture docs.
+summary: How Claude Code is set up and used in this repo — the project files it loads, its skills and its agents.
 layer: agents
 status: implemented
 components: [agents]
@@ -29,7 +29,7 @@ related:
 
 - `CLAUDE.md`: Always-loaded entry point: project, hard rules, commands, pointers.
 - `.claude/skills/new-doc/SKILL.md`: The `/new-doc` skill.
-- `.claude/agents/spec-writer.md`: Subagent for the spec in every layer: behavior, scenarios, ui and architecture docs, `proposed` ADRs (architecture decision records) and external platform facts.
+- `.claude/agents/spec-writer.md`: Subagent for the spec in every layer: behavior, scenarios, UI and architecture docs, `proposed` ADRs (architecture decision records) and external platform facts.
   It doesn't touch code.
 - `.claude/agents/task-collector.md`: Subagent for the task brief that starts a plan: the docs and sections to build, acceptance criteria, ADRs, open questions, proposed defaults and a reading list.
   It reads only the docs.

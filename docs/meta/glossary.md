@@ -1,6 +1,6 @@
 ---
 title: Glossary — documentation terms
-summary: Definitions of the terms and abbreviations used by the documentation system itself (layer, depth, ADR, status, redirect doc…), and where the other glossaries live.
+summary: Definitions of the terms and abbreviations of the documentation system itself, and where the other glossaries live.
 layer: meta
 components: [docs-system]
 tags: [meta, glossary]
@@ -80,7 +80,7 @@ It has no [build status](#build-status).
 
 ### Layer
 
-One parallel view of the whole system for a particular reader: meta, behavior, scenarios, architecture, ui, guides, agents, reference.
+One parallel view of the whole system for a particular reader: `meta`, `behavior`, `scenarios`, `architecture`, `ui`, `guides`, `agents`, `reference`.
 See [layers.md](layers.md).
 
 ### Reference layer

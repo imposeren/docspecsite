@@ -73,7 +73,7 @@ Status: check, list, backlinks, build, the code reference, the Docker image and 
 
 ## Agents and skills
 
-- `spec-writer` agent — the spec in every layer: behavior, scenarios, ui and architecture docs, `proposed` ADRs, external platform facts (no code).
+- `spec-writer` agent — the spec in every layer: behavior, scenarios, UI and architecture docs, `proposed` ADRs, external platform facts (no code).
 
 - `task-collector` agent — the task brief that starts a plan: the docs to build, acceptance criteria, ADRs, open questions and a reading list (docs only, no code).
 

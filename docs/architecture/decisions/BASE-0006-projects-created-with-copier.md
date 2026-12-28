@@ -1,6 +1,6 @@
 ---
 title: "BASE-0006: Projects are created from the template with Copier"
-summary: A project is created from the template with Copier, which asks for the project's settings and options, records the template version it used, and can apply later template changes; projects are no longer git forks of the template.
+summary: Projects are created from the template with Copier, which can also bring later template changes into them with a Copier update.
 layer: architecture
 status: implemented
 milestone: foundation

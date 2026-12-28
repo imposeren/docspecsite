@@ -167,7 +167,7 @@ The check reports a nested parenthesis as the `text.nested_parentheses` warning 
   Exact encodings go to a list, a table or scenario cases, not into running prose.
 - **scenarios** — Gherkin in ```` ```gherkin ```` blocks.
   One `Feature` per doc (or per section), one behavior per `Scenario`, actor stated in each.
-  Each `Feature`'s intro, the text before its block, links the section of the behavior or ui doc whose rule it gives cases for ([lifecycle.md](lifecycle.md#scenario-docs)).
+  Each `Feature`'s intro, the text before its block, links the section of the behavior or UI doc whose rule it gives cases for ([lifecycle.md](lifecycle.md#scenario-docs)).
   Use `Background` for shared setup and `Scenario Outline` + `Examples` for variations.
   Steps describe *what*, not *how* ("When I place the order", not "When I click the blue button").
   A step checks what a message tells, not its words ("Then I am told that the order costs more than is left"), apart from the exact text that "Cases, not wording" keeps.

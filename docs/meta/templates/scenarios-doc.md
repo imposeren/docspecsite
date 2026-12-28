@@ -16,7 +16,7 @@ related:
 
 ## <Rule these cases pin down>
 
-<One sentence: which rule these cases pin down, linking the section of the behavior or ui doc that owns it, such as [<Capability name>](<relative path to behavior/same/path.md>#<section>).>
+<One sentence: which rule these cases pin down, linking the section of the behavior or UI doc that owns it, such as [<Capability name>](<relative path to behavior/same/path.md>#<section>).>
 
 ```gherkin
 Feature: <Rule these cases pin down>

@@ -1,6 +1,6 @@
 ---
 title: Looking up code
-summary: How agents find definitions, references, signatures, file outlines and type errors — through the language server the project enables as a Claude Code plugin, with a default per language.
+summary: How agents look up the project's code through a language server, and the default server for each language.
 layer: agents
 status: implemented
 components: [agents]

@@ -1,6 +1,6 @@
 ---
 title: "PYCHK-0001: Prebuilt Python checks: a template-owned Ruff base, the rest rendered once"
-summary: A Python project gets its checks from the template as files — Ruff rules in a template-owned base that the project's settings extend, and the Pyrefly type check and the uv dependency cooldown rendered once into files the project owns.
+summary: A Python project gets its checks from the template as prebuilt files — a template-owned Ruff base, and the other checks rendered once into files the project owns.
 layer: architecture
 status: implemented
 milestone: foundation

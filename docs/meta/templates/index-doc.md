@@ -17,8 +17,8 @@ related:
 
 ## Docs in this folder
 
-- [<child>.md](<child>.md) — <one line>
-- [<child dir>/](<child dir>/index.md) — <one line>
+- [<child title>](<child>.md) — <one line>
+- [<child dir title>](<child dir>/index.md) — <one line>
 
 ## See also
 

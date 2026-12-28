@@ -1,6 +1,6 @@
 ---
 title: "BASE-0004: mdformat for Markdown"
-summary: mdformat formats Markdown with line breaks preserved and compact tables; it runs as a prek hook and in CI.
+summary: Markdown files are formatted with mdformat.
 layer: architecture
 status: implemented
 milestone: foundation

@@ -1,6 +1,6 @@
 ---
 title: Front matter
-summary: The YAML header every doc starts with — required fields, optional fields, allowed values, and an example.
+summary: The YAML header every doc starts with, and the meaning of its fields.
 layer: meta
 status: implemented
 components: [docs-system]
@@ -61,7 +61,7 @@ Field details:
   - When an edit adds content that the summary no longer covers, the summary is rewritten one level more general, so that it covers the old content and the new, and does not gain a clause for the new topic.
   - It stays short, about 200 characters at most.
 - `status` of a partly built doc: a list of distinct values from `implemented`, `specified` and `changed` (`[implemented, specified]`) whose first value covers the sections without a [status note](lifecycle.md#status-notes).
-- `related` of a scenario doc: the behavior or ui docs it gives cases for ([lifecycle.md](lifecycle.md#scenario-docs)).
+- `related` of a scenario doc: the behavior or UI docs it gives cases for ([lifecycle.md](lifecycle.md#scenario-docs)).
 - `milestone`: set when a doc is drafted or specified, and kept once it is `implemented`.
   - It holds for every section without a [milestone note](lifecycle.md#milestone-notes), and so does `priority`.
   - A doc that gets a new or changed section for another milestone, or with another priority, keeps both fields, and the section gets a milestone note.

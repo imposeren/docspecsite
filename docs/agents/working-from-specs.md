@@ -1,6 +1,6 @@
 ---
 title: Working from specs
-summary: How agents (and people) design new work with the user, prepare a task brief from the specs, turn specified docs into code, write or change specs, and record technical decisions as ADRs.
+summary: How agents and people work from the specs — designing new work, building from specified docs, and writing specs and ADRs.
 layer: agents
 status: implemented
 components: [agents]
@@ -83,7 +83,7 @@ Work that touches two or more docs of one layer still gets a task brief, also wh
 
 ## Changing what the system does
 
-Edit the docs to describe the **new target state** in every layer concerned (behavior → scenarios → ui → architecture), set them to `changed` (for what the code already implements in an older form) or `specified` (for what is new), or mark only the sections that change ([meta/lifecycle.md](../meta/lifecycle.md#partly-built-docs)).
+Edit the docs to describe the **new target state** in every layer concerned (behavior → scenarios → UI → architecture), set them to `changed` (for what the code already implements in an older form) or `specified` (for what is new), or mark only the sections that change ([meta/lifecycle.md](../meta/lifecycle.md#partly-built-docs)).
 A scenario doc is edited in place without a build status, and the section that owns its new or changed cases is marked `changed` when it is `implemented` ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)).
 A change is written in the layer that owns the fact ([meta/layers.md](../meta/layers.md)).
 The other layers change only where their own part changes.
@@ -129,13 +129,13 @@ In Claude Code this is the superpowers `brainstorming` skill, then `writing-plan
    Why an option of a technical choice was not taken goes to that choice's ADR.
    The note's open points and likely changes stay in the note, and its weighed approaches go to an architecture doc's "Ways not taken" only as far as [meta/architecture-docs.md](../meta/architecture-docs.md#ways-not-taken) allows.
    Where the note conflicts with existing docs or ADRs, the conflict goes to the user instead of the note winning.
-   Then a fresh subagent that has not seen the design or the code reads the behavior, scenario and ui docs the `spec-writer` lists in its report, and rewrites what a non-developer user would not understand.
+   Then a fresh subagent that has not seen the design or the code reads the behavior, scenario and UI docs the `spec-writer` lists in its report, and rewrites what a non-developer user would not understand.
    Its rewrite is checked for meaning: another fresh subagent compares the text before and after it and lists every rule, case, condition, default or message that was lost, added or changed; each one is fixed or goes to the user.
-   Then a builder check on the specs: a fresh subagent that can read the code, and look up its symbols and their uses with the language server where the project has one, reads the new and changed specs as the planner of their implementation would, and lists every place where it would have to guess: a missing message or rule, a case two requirements answer differently, a planned code location that does not fit the code.
+   Then comes a builder check on the specs: a fresh subagent that can read the code, and look up its symbols and their uses with the language server where the project has one, reads the new and changed specs as the planner of their implementation would, and lists every place where it would have to guess: a missing message or rule, a case two requirements answer differently, a planned code location that does not fit the code.
    Each one is fixed in the spec or goes to the user.
    A library's or tool's own effect that [meta/layers.md](../meta/layers.md#architecture) keeps out of architecture is removed instead.
    A missing rule is fixed in the layer that owns it, and the other layer gets at most a link.
-   When behavior, scenario or ui specs have rules that architecture docs enforce, these steps and the user's review run layer by layer, as [Reviewing across layers](#reviewing-across-layers) says.
+   When behavior, scenario or UI specs have rules that architecture docs enforce, these steps and the user's review run layer by layer, as [Reviewing across layers](#reviewing-across-layers) says.
    The user reviews each layer after its steps, so they read its text once, in its final form; each step is its own commit on the spec branch, so its changes show as a plain diff.
 3. **Plan:** only once those docs are `specified` (scenario docs: agreed, without `status`), an implementation plan in `notes/<topic>/plan.md` that cites them as its spec, starting with a [task brief](#preparing-a-task-brief) for work that touches two or more docs in one layer, or sections of a partly built doc; then [implementing](#implementing-a-specified-doc) as above.
 
@@ -153,17 +153,20 @@ Every design, in a design note or written straight into specs, questions each as
 
 ## Reviewing across layers
 
-A spec change to behavior, scenario or ui docs whose rules architecture docs enforce is reviewed layer by layer, whether the change edits those architecture docs or not:
+A spec change to behavior, scenario or UI docs whose rules architecture docs enforce is reviewed layer by layer, whether the change edits those architecture docs or not:
 
-1. The behavior, scenario and ui docs get their reviews, and their fixes are applied: the plain-language rewrite, the meaning check and the builder check of [Designing before specifying](#designing-before-specifying), then the user's review.
+1. The behavior, scenario and UI docs get their reviews, and their fixes are applied: the plain-language rewrite, the meaning check and the builder check of [Designing before specifying](#designing-before-specifying), then the user's review.
 
-2. The architecture docs that enforce their rules are brought in line with the fixed docs: each changed rule is enforced as it now reads. A dropped rule leaves the places that enforced it. Its section's entry goes only when the doc enforces no other rule of that section, and its mechanism goes unless another rule still relies on it.
+2. The architecture docs that enforce their rules are brought in line with the fixed docs: each changed rule is enforced as it now reads.
+   A dropped rule leaves the places that enforced it.
+   Its section's entry goes only when the doc enforces no other rule of that section, and its mechanism goes unless another rule still relies on it.
 
-3. A **traceability check** by a fresh agent that did not write the architecture docs takes each architecture doc that step 2 changed or whose `related:` field names a changed doc. It compares the doc with the behavior and ui docs its `related:` field names, and lists:
+3. A **traceability check** by a fresh agent that did not write the architecture docs takes each architecture doc that step 2 changed or whose `related:` field names a changed doc.
+   It compares the doc with the behavior and UI docs its `related:` field names, and lists:
 
-   - a section of those docs with a rule that the architecture doc enforces, missing from its [Requirements fulfilled](../meta/architecture-docs.md#requirements-fulfilled) list;
-   - an entry whose places do not enforce the section's rules as that section now reads them, or whose link no longer leads to the section;
-   - a product rule, as the thought test of [meta/layers.md](../meta/layers.md#choosing-a-layer) defines it, that the architecture doc states with no behavior or ui home.
+   - A section of those docs with a rule that the architecture doc enforces, missing from its [Requirements fulfilled](../meta/architecture-docs.md#requirements-fulfilled) list;
+   - An entry whose places do not enforce the section's rules as that section now reads them, or whose link no longer leads to the section;
+   - A product rule, as the thought test of [meta/layers.md](../meta/layers.md#choosing-a-layer) defines it, that the architecture doc states with no behavior or UI home.
 
    It does not list a rule that the doc only mentions while another architecture doc enforces and lists it.
    It lists nothing for a `parked-draft` doc, nor for a `draft` doc outside the work, which is treated as a parked draft until the user answers whether to park it.
@@ -173,7 +176,9 @@ A spec change to behavior, scenario or ui docs whose rules architecture docs enf
 
 4. The architecture docs get their reviews: the builder check, then the user's.
 
-When step 3 or step 4 changes a behavior, scenario or ui doc, the agent proposes one more run of steps 2 and 3 to the user, limited to the rules that changed. The proposal names what could drift without it: an architecture doc that enforces the old form of a rule, or an entry that links a rule that is gone. The user decides, and steps 2 and 3 run at most twice.
+When step 3 or step 4 changes a behavior, scenario or UI doc, the agent proposes one more run of steps 2 and 3 to the user, limited to the rules that changed.
+The proposal names what could drift without it: an architecture doc that enforces the old form of a rule, or an entry that links a rule that is gone.
+The user decides, and steps 2 and 3 run at most twice.
 
 Reviewed together, the architecture is checked against behavior that is still changing: the same problem can be found in both layers, and an architecture fix can follow text that a behavior fix replaces.
 

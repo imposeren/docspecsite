@@ -78,7 +78,7 @@ Before you write a design down, apply the questions in `docs/agents/working-from
   Otherwise it is named after the part, and `related:` links it with the behavior docs whose rules it enforces (`docs/meta/structure.md#mirrored-paths`).
   Link the ADRs that justify its choices.
   Use Mermaid for diagrams.
-- Before writing an architecture doc, list the behavior and ui sections it enforces as links: they become "Requirements fulfilled".
+- Before writing an architecture doc, list the behavior and UI sections it enforces as links: they become "Requirements fulfilled".
   Each entry is the section's heading and the places here, without restating the rule (`docs/meta/architecture-docs.md#requirements-fulfilled`).
   Then write from that list and the list of headings, without the behavior doc open.
   Name sections after the things and flows of the system, never after a situation the person meets.

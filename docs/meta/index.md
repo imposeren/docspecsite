@@ -1,6 +1,6 @@
 ---
 title: Documentation method
-summary: Overview of the documentation system — layers, depth, front matter, linking, versioning and lifecycle — and the rules every doc follows.
+summary: Overview of the documentation system and the rules every doc follows.
 layer: meta
 status: implemented
 components: [docs-system]
@@ -36,17 +36,17 @@ What any docs tooling must provide is specified in [docspecsite's docs](https://
 
 ## Docs in this folder
 
-- [layers.md](layers.md) — What each layer is for and what does *not* belong in it.
-- [architecture-docs.md](architecture-docs.md) — The headings an architecture doc picks from, and how it links the rules it enforces.
-- [structure.md](structure.md) — Directory layout, depth, `index.md`, mirrored paths, growing a doc into a folder.
-- [front-matter.md](front-matter.md) — Required and optional fields and their meaning.
-- [linking.md](linking.md) — Link kinds (up/down/across/code), link syntax, backlinks.
-- [versioning.md](versioning.md) — How versions of the docs and upgrades between releases of the system are handled.
-- [lifecycle.md](lifecycle.md) — `status` values and how docs act as a task list.
-- [authoring.md](authoring.md) — Writing style per layer and the doc [templates](templates/index.md).
-- [templates/](templates/index.md) — Copy-and-fill starting points for each kind of doc.
-- [vocabulary.md](vocabulary.md) — How `components` and `tags` work; where the project's component list lives; conventional tags.
-- [glossary.md](glossary.md) — Documentation terms and abbreviations (ADR, layer, depth…); pointers to the product and technical glossaries.
+- [Documentation layers](layers.md) — What each layer is for and what does *not* belong in it.
+- [Architecture docs](architecture-docs.md) — The headings an architecture doc picks from, and how it links the rules it enforces.
+- [Directory structure and depth](structure.md) — Directory layout, depth, `index.md`, mirrored paths, growing a doc into a folder.
+- [Front matter](front-matter.md) — Required and optional fields and their meaning.
+- [Linking and cross-references](linking.md) — Link kinds (up/down/across/code), link syntax, backlinks.
+- [Versioning, redirects and history](versioning.md) — How versions of the docs and upgrades between releases of the system are handled.
+- [Doc lifecycle and docs as a task list](lifecycle.md) — `status` values and how docs act as a task list.
+- [Writing docs](authoring.md) — Writing style per layer and the doc [templates](templates/index.md).
+- [Doc templates](templates/index.md) — Copy-and-fill starting points for each kind of doc.
+- [Vocabulary — components and tags](vocabulary.md) — How `components` and `tags` work, and the ones every project shares.
+- [Glossary — documentation terms](glossary.md) — Documentation terms and abbreviations, and where the product and technical glossaries are.
 
 ## Forking only this layer
 

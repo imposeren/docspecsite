@@ -1,6 +1,6 @@
 ---
 title: "BASE-0005: Semantic versions tied to public-interface compatibility, defined only by git tags"
-summary: Releases are tagged vMAJOR.MINOR.PATCH, with MAJOR reserved for incompatible changes to the project's public interface; the tag is the single source of truth and the build reads the version from it.
+summary: Releases get semantic versions tied to the compatibility of the project's public interface, defined only by git tags.
 layer: architecture
 status: specified
 decision: accepted

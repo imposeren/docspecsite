@@ -1,6 +1,6 @@
 ---
 title: Linking and cross-references
-summary: How docs link up, down, across layers and to code — syntax that works in raw Markdown, and what tooling derives (backlinks, version-aware links).
+summary: How docs link to each other and to code, and which links the tooling derives.
 layer: meta
 status: implemented
 components: [docs-system]

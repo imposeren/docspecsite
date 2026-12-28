@@ -1,6 +1,6 @@
 ---
 title: Vocabulary — components and tags
-summary: How components and tags work — where the project's component list lives, the components every project using this documentation system has, and conventional tags.
+summary: How components and tags classify docs, and the ones every project using this documentation system shares.
 layer: meta
 status: implemented
 components: [docs-system]
