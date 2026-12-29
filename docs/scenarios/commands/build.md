@@ -385,6 +385,43 @@ Feature: Choosing the renderer
     And the exit code is 1
 ```
 
+### Building without the packages that draw the site
+
+The packages that draw the site are an optional part of the install, and a build without them says what to install ([build.md](../../behavior/commands/build.md#what-the-build-does)).
+
+```gherkin
+Feature: Building without the packages that draw the site
+  As a docs author
+  I want a build without the packages that draw the site to tell me what to install
+  So that I do not have to work it out from a Python error
+
+  Background:
+    Given docspecsite is installed without "docspecsite[site]"
+
+  Scenario Outline: The build stops and names what to install
+    Given the site was built into "site" by an install that has "docspecsite[site]"
+    When I build the site into "site" with --renderer <renderer>
+    Then the build prints one error line, which says to install "docspecsite[site]" or use the Docker image
+    And the exit code is 1
+    And "site" holds the files of the earlier build
+
+    Examples:
+      | renderer |
+      | sphinx   |
+      | internal |
+
+  Scenario Outline: The other commands work
+    When I run "docspecsite <command>"
+    Then it gives the same output as an install that has "docspecsite[site]"
+
+    Examples:
+      | command                         |
+      | check                           |
+      | check --optional-checks code    |
+      | list                            |
+      | backlinks docs/guides/setup.md  |
+```
+
 ### Rebuilding with the standard renderer
 
 No page is stale after a rebuild ([DSR-24](../../behavior/site.md#building)).

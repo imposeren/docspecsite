@@ -51,3 +51,4 @@ Each line gives the ADR's `decision` and `status`, then its title ([meta/lifecyc
 - [DSS-0010](DSS-0010-warning-levels-in-check.md) — accepted, specified — Numeric warning levels with one fail-on, resolved in one place on the parsed Markdown
 - [DSS-0011](DSS-0011-pydantic-settings-for-settings.md) — accepted, implemented — pydantic-settings reads the settings of docspecsite.toml into models
 - [DSS-0012](DSS-0012-layers-and-doc-kinds-as-tables.md) — accepted, implemented — Layers and doc kinds are declarative tables with a fixed set of rule options
+- [DSS-0013](DSS-0013-site-packages-as-an-extra.md) — accepted, specified — The packages that draw the site are an optional extra

@@ -14,6 +14,7 @@ related:
   - architecture/docs-tooling.md
   - architecture/decisions/DSS-0001-custom-per-doc-history-renderer.md
   - architecture/decisions/DSS-0005-entry-points-for-backends.md
+  - architecture/decisions/DSS-0013-site-packages-as-an-extra.md
   - behavior/site.md
   - behavior/distribution.md
   - behavior/configuration.md
@@ -59,6 +60,7 @@ Which generator, once the custom renderer goes:
 Option 2, with Sphinx.
 
 - **Packages:** Sphinx, MyST-Parser (the docs), sphinx-autoapi with astroid (the code reference) and the furo theme are normal dependencies, always installed and pinned in the lock file.
+  [DSS-0013](DSS-0013-site-packages-as-an-extra.md) replaces the point that they are always installed.
 - **Seam:** `docspecsite build` keeps one build front, and a **site renderer** turns the input it prepares into the site's files ([site/index.md](../site/index.md#the-renderer-seam)).
   There are two: `internal`, today's custom renderer moved behind the seam, and `sphinx`.
   A project setting chooses one, a build option overrides it for one build, and the default is `sphinx`.

@@ -14,6 +14,7 @@ related:
   - behavior/site.md
   - guides/using-docspecsite.md
   - architecture/distribution.md
+  - architecture/decisions/DSS-0013-site-packages-as-an-extra.md
 ---
 
 # How projects run docspecsite
@@ -24,7 +25,8 @@ How to set this up is in [guides/using-docspecsite.md](../guides/using-docspecsi
 ## Requirements
 
 > **Changed, not built yet.** Git is the only version control, and every build needs it.
-> **Milestone:** `later`, `should`
+> Every install, the hook's included, holds the packages that draw the site.
+> **Milestone:** `hardening`, `should`
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
@@ -32,7 +34,10 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 - **DSR-22** Building and serving docs run through Docker, in an image built from docspecsite's repo at a release tag; the check runs as a prek hook in an environment prek creates.
   Nothing beyond Docker, prek and the project's version control (git by default) is required on the host.
 - **DSR-23** docspecsite builds on established software packages rather than its own code for the same job, and keeps the packages it needs few: each one is there for a stated reason, and adding one is a recorded decision.
-  The image and the hook install the same packages, so installing the hook also installs the packages that draw the site, though the check never uses them; the image has the exact versions recorded for the release, while the hook may get newer versions of some of them.
+  The packages that only the `build` command needs, Sphinx among them, are an optional part of the install, named `docspecsite[site]`.
+  The image has them.
+  The hook does not, and neither does a plain install of `docspecsite`, which runs every command except `build`.
+  The image has the exact versions recorded for the release, while the hook may get newer versions of some packages.
 
 ## See also
 

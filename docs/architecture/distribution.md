@@ -14,6 +14,7 @@ related:
   - architecture/quality-gate.md
   - architecture/versioning-backends.md
   - architecture/decisions/DSS-0002-single-python-toolchain.md
+  - architecture/decisions/DSS-0013-site-packages-as-an-extra.md
   - guides/using-docspecsite.md
 ---
 
@@ -27,7 +28,7 @@ What projects can rely on is in [behavior/distribution.md](../behavior/distribut
 
 - [Building and serving through a Docker image built from a release tag](../behavior/distribution.md#requirements) (DSR-22): [Docker image](#docker-image).
 - [The check as a prek hook pinned to a release tag](../behavior/distribution.md#requirements) (DSR-21): [prek hook](#prek-hook).
-- [Few packages, each for a stated reason, and a new one a recorded decision](../behavior/distribution.md#requirements) (DSR-23): the reasons are kept in [docs-tooling.md](docs-tooling.md#dependencies).
+- [Few packages, each for a stated reason, and a new one a recorded decision](../behavior/distribution.md#requirements) (DSR-23): the reasons are kept in [docs-tooling.md](docs-tooling.md#dependencies), and which install has the optional packages is in [Docker image](#docker-image) and [prek hook](#prek-hook).
 
 ## Building blocks
 
@@ -36,10 +37,11 @@ What projects can rely on is in [behavior/distribution.md](../behavior/distribut
 The `Dockerfile` at the repo root has two targets.
 The default, `runtime` (the last stage), is the image other repos use for `list`, `build` and any other command ([DSR-22](../behavior/distribution.md#requirements)):
 
-- base: the official uv image; uv installs Python from `.python-version` ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)), plus `git` from Debian;
-- docspecsite is installed from the locked dependencies as a regular (non-editable) package into `/opt/venv`, without the development group; the locked dependencies include the Sphinx packages, so the image holds both renderers;
-- the vendored Mermaid bundle is in `/opt/docspecsite-vendor`, named by `DOCSPECSITE_VENDOR_DIR`;
-- the entrypoint is `docspecsite`, the working directory `/repo`, and `git config --system --add safe.directory /repo` is set, so the image works for any user ID.
+- Base: the official uv image; uv installs Python from `.python-version` ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)), plus `git` from Debian.
+- `docspecsite` is installed from the locked dependencies as a regular (non-editable) package into `/opt/venv`, without the development group and with the `site` extra ([DSS-0013](decisions/DSS-0013-site-packages-as-an-extra.md)), so the image holds both renderers.
+- The vendored Mermaid bundle is in `/opt/docspecsite-vendor`, named by `DOCSPECSITE_VENDOR_DIR`.
+- The entrypoint is `docspecsite` and the working directory is `/repo`.
+  `git config --system --add safe.directory /repo` is set, so the image works for any user ID.
 
 The image holds the built-in backends; a project that uses a third-party backend builds its own image `FROM` this one with the backend's package added ([versioning-backends.md](versioning-backends.md#operational-notes)).
 A project builds it with docker compose straight from this repo's git URL at a release tag (`build: context: https://github.com/imposeren/docspecsite.git#vX.Y.Z`) and bind-mounts its own repo at `/repo`; no registry is involved.
@@ -49,8 +51,8 @@ The `dev` target shares the base (Python, git, Mermaid) and installs every depen
 
 ### prek hook
 
-`.pre-commit-hooks.yaml` defines one hook, `docs-check`: `docspecsite check` with `language: python`, so prek installs docspecsite from this repo at the pinned tag into an environment of its own, with all its dependencies, the Sphinx packages included, though the check never imports them.
-prek installs from `pyproject.toml`, not from `uv.lock`, so the hook holds the same packages as the image but not always the same versions: a package pinned to an exact version in `pyproject.toml` matches, the others may be newer than the image's.
+`.pre-commit-hooks.yaml` defines one hook, `docs-check`: `docspecsite check` with `language: python`, so prek installs docspecsite from this repo at the pinned tag into an environment of its own, with its dependencies but without the `site` extra, which `check` never imports ([DSS-0013](decisions/DSS-0013-site-packages-as-an-extra.md)).
+prek installs from `pyproject.toml`, not from `uv.lock`, so a package that the image also holds may have another version in the hook: a package pinned to an exact version in `pyproject.toml` matches, the others may be newer than the image's.
 A third-party backend is added to the hook's environment through `additional_dependencies`.
 It runs on every commit (`always_run`, no file names passed) ([DSR-21](../behavior/distribution.md#requirements)).
 `check` reads the whole `docs/` tree, not the staged files, so it needs no file names.

@@ -19,6 +19,7 @@ related:
   - behavior/configuration.md
   - behavior/versioning-backends.md
   - behavior/requirements.md
+  - behavior/distribution.md
   - architecture/docs-tooling.md
   - architecture/site/index.md
   - architecture/history.md
@@ -32,6 +33,10 @@ Its options choose the revision, the output directory, the parts of the site, th
 Without `--strict`, an error that concerns one page leaves that page out and the rest of the site is still built; with it, the build stops at the first page error and writes nothing.
 
 ## What the build does
+
+The build needs the packages that draw the site, which the Docker image has and a plain install of `docspecsite` does not ([DSR-23](../distribution.md#requirements)).
+Without them, with either renderer, the build stops before it draws anything and leaves the output directory as it was, with exit code 1 and this error line on stderr, in which `<module>` is the first Python module that was not found:
+`docspecsite build: the packages that draw the site are not installed (no module named <module>). Install docspecsite[site] or use the Docker image`.
 
 The site is written to `--out` (default `site/`, relative to the current directory).
 Files of the previous build that are no longer produced are removed; nothing else in the directory is touched.
