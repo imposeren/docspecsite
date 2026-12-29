@@ -2,7 +2,7 @@
 title: Check warnings and their levels — design
 summary: How `docspecsite check` reads the text of the files it checks, and turns what it finds into warnings and a result.
 layer: architecture
-status: [implemented, changed]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -70,8 +70,6 @@ Not here:
 - [Check](../behavior/configuration.md#check): [Settings](#settings) and [Listed outside files](#listed-outside-files).
 
 ### Files outside docs
-
-> **Changed, not built yet.** Only the links of these files are checked.
 
 - [`doc.size`](../behavior/check-warnings.md#docsize): [The text checks](#the-text-checks).
 - [Requirements](../behavior/commands/check.md#requirements) (DSR-59): [Listed outside files](#listed-outside-files) and [The text checks](#the-text-checks).
@@ -166,8 +164,6 @@ The command passes the one fail-on to the check module, prints the result and ma
 
 ### The text checks
 
-> **Changed, not built yet.** There is no checked file and no `FileCheck`: `TitleCheck` and the text checks read only a `Doc`.
-
 A **checked file** is a small class beside `Doc` in `docspecsite.docs`, which holds what the checks of links, title and text read:
 
 - The file's path from the repo root.
@@ -217,8 +213,6 @@ Its default expression, the built-in abbreviations and the two settings that cha
 
 ### Listed outside files
 
-> **Changed, not built yet.** `Checker` finds these files itself and runs only `LinkCheck` on them, and no entry that gives no file is reported.
-
 `OutsideFilesCheck` in `docspecsite.check` owns everything about the [listed outside files](../behavior/commands/check.md#files-outside-docs).
 `Checker` gives it the repo root, the `files_outside_docs` entries of `CheckSettings` and the [file checks](#the-text-checks) among the checks that it builds for docs.
 So a kind at level 0 costs no work for these files either.
@@ -232,8 +226,6 @@ It makes no `Doc` of the file, so `DocSet`, the other checks and the other comma
 - **An unreadable file** becomes a `Problem` on its path from the repo root, and the run goes on.
 
 ## Fixed in place and seams
-
-> **Changed, not built yet.** There is no `FileCheck` and no `OutsideFilesCheck`, so a new check does not run on the listed outside files by itself.
 
 - **A new kind that reads text blocks** is one more part of the text-block check instead of a check of its own.
 - **A later check for docs and listed outside files** is one more `FileCheck`, and `OutsideFilesCheck` then runs it without a change.

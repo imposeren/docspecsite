@@ -1,6 +1,6 @@
 """The checks of the text warnings and of the summary's length.
 
-They read the text blocks of a doc, the size of its file or the ``summary`` of its front matter.
+They read the text blocks of a Markdown file, its size or the ``summary`` of a doc's front matter.
 
 Docs: architecture/check-warnings.md#the-text-checks
 Docs: behavior/check-warnings.md#what-the-text-warnings-read
@@ -11,15 +11,15 @@ import re
 from collections.abc import Callable
 from typing import ClassVar, Literal, assert_never
 
-from .docs import Doc
+from .docs import CheckedFile, Doc
 from .markdown import SegmentMark, TextBlock, TextLine
-from .problems import DocCheck, Problem
+from .problems import DocCheck, FileCheck, Problem
 from .rules import BODY_CHECKS_OPTION
 from .warning_kinds import EXTRA_ABBREVIATIONS_SETTING, SENTENCE_END_SETTING, CheckSettings, WarningKindName
 
 
 class TextBlockCheck(abc.ABC):
-    """A check of one warning kind that reads a doc's text blocks one at a time.
+    """A check of one warning kind that reads a Markdown file's text blocks one at a time.
 
     It runs as a part of :class:`DocumentTextBlockChecks`, which hands it each text block.
 
@@ -27,17 +27,17 @@ class TextBlockCheck(abc.ABC):
     """
 
     @abc.abstractmethod
-    def check_block(self, doc: Doc, block: TextBlock) -> list[Problem]:
-        """Return the warnings of one text block of a doc.
+    def check_block(self, checked_file: CheckedFile, block: TextBlock) -> list[Problem]:
+        """Return the warnings of one text block of a file.
 
         Args:
-            doc: The doc the block is in, whose path and file lines the warnings name.
+            checked_file: The file the block is in, whose path and lines the warnings name.
             block: The text block that is read.
         """
 
 
 class _LengthCheck:
-    """A check that warns about each part of a doc whose length in characters is over a limit."""
+    """A check that warns about each part of a Markdown file whose length in characters is over a limit."""
 
     limit: int
     """See :meth:`__init__`."""
@@ -70,13 +70,13 @@ class LineLengthCheck(_LengthCheck, TextBlockCheck):
     Docs: behavior/check-warnings.md#textline_length
     """
 
-    def check_block(self, doc: Doc, block: TextBlock) -> list[Problem]:
+    def check_block(self, checked_file: CheckedFile, block: TextBlock) -> list[Problem]:
         """Return a warning for each line of a paragraph or heading whose visible text is over the limit.
 
         A table cell gets none.
 
         Args:
-            doc: The doc the block is in, whose path and file lines the warnings name.
+            checked_file: The file the block is in, whose path and lines the warnings name.
             block: The text block whose lines are measured.
         """
         if block.is_table_cell:
@@ -86,9 +86,9 @@ class LineLengthCheck(_LengthCheck, TextBlockCheck):
             length = len(line.visible_text)
             if length > self.limit:
                 problems.append(
-                    Problem(
-                        doc.path,
-                        doc.get_file_line_number(line.line_number),
+                    Problem.from_repo_path(
+                        checked_file.repo_path,
+                        checked_file.get_file_line_number(line.line_number),
                         self._describe_length("line", length),
                         kind_name=WarningKindName.LINE_LENGTH,
                     )
@@ -102,11 +102,11 @@ class TableCellLengthCheck(_LengthCheck, TextBlockCheck):
     Docs: behavior/check-warnings.md#texttable_cell_length
     """
 
-    def check_block(self, doc: Doc, block: TextBlock) -> list[Problem]:
+    def check_block(self, checked_file: CheckedFile, block: TextBlock) -> list[Problem]:
         """Return a warning, on its row's line, when the block is a table cell whose visible text is over the limit.
 
         Args:
-            doc: The doc the block is in, whose path and file lines the warnings name.
+            checked_file: The file the block is in, whose path and lines the warnings name.
             block: The text block that is measured when it is a table cell.
         """
         if not block.is_table_cell:
@@ -115,36 +115,47 @@ class TableCellLengthCheck(_LengthCheck, TextBlockCheck):
         if length <= self.limit:
             return []
         return [
-            Problem(
-                doc.path,
-                doc.get_file_line_number(block.lines[0].line_number),
+            Problem.from_repo_path(
+                checked_file.repo_path,
+                checked_file.get_file_line_number(block.lines[0].line_number),
                 self._describe_length(f"table cell {block.column_number}", length),
                 kind_name=WarningKindName.TABLE_CELL_LENGTH,
             )
         ]
 
 
-class DocSizeCheck(_LengthCheck, DocCheck):
-    """The check of ``doc.size``: a doc whose whole file, front matter and code blocks included, is over the limit.
+class DocSizeCheck(_LengthCheck, DocCheck, FileCheck):
+    """The check of ``doc.size``: a file whose whole text, front matter and code blocks included, is over the limit.
 
     Docs: behavior/check-warnings.md#docsize
     """
 
     def check(self, doc: Doc) -> list[Problem]:
-        """Return a warning without a line number when the doc's file has more characters than the limit.
-
-        A doc whose rule set has ``body_checks = false`` gets none.
+        """Return the doc's problems from :meth:`check_file`, or none when its rule set has ``body_checks = false``.
 
         Docs: behavior/check-warnings.md#what-the-text-warnings-read
 
         Args:
             doc: Parsed doc whose file length is measured.
         """
-        if not doc.get_rule(BODY_CHECKS_OPTION) or doc.file_char_count <= self.limit:
+        if not doc.get_rule(BODY_CHECKS_OPTION):
+            return []
+        return self.check_file(doc.checked_file)
+
+    def check_file(self, checked_file: CheckedFile) -> list[Problem]:
+        """Return a warning without a line number when the file has more characters than the limit.
+
+        Args:
+            checked_file: File whose length is measured.
+        """
+        if checked_file.char_count <= self.limit:
             return []
         return [
-            Problem(
-                doc.path, None, self._describe_length("doc", doc.file_char_count), kind_name=WarningKindName.DOC_SIZE
+            Problem.from_repo_path(
+                checked_file.repo_path,
+                None,
+                self._describe_length("file", checked_file.char_count),
+                kind_name=WarningKindName.DOC_SIZE,
             )
         ]
 
@@ -321,13 +332,13 @@ class SentencesPerLineCheck(_LengthCheck, TextBlockCheck):
         super().__init__(limit)
         self.sentence_ends = sentence_ends
 
-    def check_block(self, doc: Doc, block: TextBlock) -> list[Problem]:
+    def check_block(self, checked_file: CheckedFile, block: TextBlock) -> list[Problem]:
         """Return a warning for each line of a paragraph or heading over the limit that holds several sentences.
 
         A table cell gets none.
 
         Args:
-            doc: The doc the block is in, whose path and file lines the warnings name.
+            checked_file: The file the block is in, whose path and lines the warnings name.
             block: The text block whose lines are read.
         """
         if block.is_table_cell:
@@ -340,9 +351,9 @@ class SentencesPerLineCheck(_LengthCheck, TextBlockCheck):
             end_positions = self.sentence_ends.compute_end_positions(line)
             if end_positions:
                 problems.append(
-                    Problem(
-                        doc.path,
-                        doc.get_file_line_number(line.line_number),
+                    Problem.from_repo_path(
+                        checked_file.repo_path,
+                        checked_file.get_file_line_number(line.line_number),
                         f"{len(end_positions) + 1} sentences on one line of {length} characters; "
                         f"a line over {self.limit} characters holds one sentence",
                         kind_name=WarningKindName.SENTENCES_PER_LINE,
@@ -362,17 +373,18 @@ class NestedParenthesesCheck(TextBlockCheck):
     LOOKED_AT_MARKS: ClassVar[frozenset[SegmentMark]] = frozenset({SegmentMark.TEXT, SegmentMark.LINK_TEXT})
     """The segments whose parentheses are looked at. Those of code spans are not."""
 
-    def check_block(self, doc: Doc, block: TextBlock) -> list[Problem]:
+    def check_block(self, checked_file: CheckedFile, block: TextBlock) -> list[Problem]:
         """Return a warning for each pair of parentheses that closes while another parenthesis is still open.
 
         Pairs on one line inside the same outer parenthesis give equal warnings, which the check prints once.
 
         Args:
-            doc: The doc the block is in, whose path and file lines the warnings name.
+            checked_file: The file the block is in, whose path and lines the warnings name.
             block: The text block whose parentheses are matched.
         """
         problems: list[Problem] = []
-        open_line_numbers: list[int] = []  # the body line of each "(" still open, the outermost first
+        # The line, within the file's text, of each "(" still open, the outermost first.
+        open_line_numbers: list[int] = []
         for char, line_number in self._list_parentheses(block):
             if char == "(":
                 open_line_numbers.append(line_number)
@@ -382,11 +394,11 @@ class NestedParenthesesCheck(TextBlockCheck):
             inner_line_number = open_line_numbers.pop()
             if open_line_numbers:
                 problems.append(
-                    Problem(
-                        doc.path,
-                        doc.get_file_line_number(inner_line_number),
+                    Problem.from_repo_path(
+                        checked_file.repo_path,
+                        checked_file.get_file_line_number(inner_line_number),
                         "a parenthesis inside another: "
-                        f"the outer one opens on line {doc.get_file_line_number(open_line_numbers[0])}",
+                        f"the outer one opens on line {checked_file.get_file_line_number(open_line_numbers[0])}",
                         kind_name=WarningKindName.NESTED_PARENTHESES,
                     )
                 )
@@ -394,7 +406,9 @@ class NestedParenthesesCheck(TextBlockCheck):
 
     @classmethod
     def _list_parentheses(cls, block: TextBlock) -> list[tuple[Literal["(", ")"], int]]:
-        """Return each ``(`` and ``)`` of the block's looked-at segments, in text order, with its body line number.
+        """Return each ``(`` and ``)`` of the block's looked-at segments, in text order, with its line number.
+
+        The line numbers are those within the file's text, after its front matter.
 
         Args:
             block: The text block whose segments are read.
@@ -409,8 +423,8 @@ class NestedParenthesesCheck(TextBlockCheck):
         return parentheses
 
 
-class DocumentTextBlockChecks(DocCheck):
-    """The checks of the four kinds that read text blocks, run as one walk over a doc's text blocks.
+class DocumentTextBlockChecks(DocCheck, FileCheck):
+    """The checks of the four kinds that read text blocks, run as one walk over a Markdown file's text blocks.
 
     Docs: architecture/check-warnings.md#the-text-checks
     """
@@ -447,9 +461,7 @@ class DocumentTextBlockChecks(DocCheck):
         )
 
     def check(self, doc: Doc) -> list[Problem]:
-        """Return the warnings of every part for the doc, walking its text blocks once.
-
-        A doc whose rule set has ``body_checks = false`` gets none.
+        """Return the doc's problems from :meth:`check_file`, or none when its rule set has ``body_checks = false``.
 
         Docs: behavior/check-warnings.md#what-the-text-warnings-read
 
@@ -458,8 +470,16 @@ class DocumentTextBlockChecks(DocCheck):
         """
         if not doc.get_rule(BODY_CHECKS_OPTION):
             return []
+        return self.check_file(doc.checked_file)
+
+    def check_file(self, checked_file: CheckedFile) -> list[Problem]:
+        """Return the warnings of every part for the file, walking its text blocks once.
+
+        Args:
+            checked_file: File whose text is read. The warnings are on its lines.
+        """
         problems: list[Problem] = []
-        for block in doc.body_markdown.text_blocks:
+        for block in checked_file.markdown.text_blocks:
             for part in self.parts:
-                problems.extend(part.check_block(doc, block))
+                problems.extend(part.check_block(checked_file, block))
         return problems

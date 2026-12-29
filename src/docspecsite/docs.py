@@ -237,6 +237,50 @@ class DocStatus:
 
 
 @dataclass(frozen=True)
+class CheckedFile:
+    """A Markdown file as the checks of links, title and text see it: a doc, or a listed file outside ``docs/``.
+
+    Docs: architecture/check-warnings.md#the-text-checks
+    """
+
+    repo_path: str
+    """POSIX path of the file from the repo root."""
+
+    markdown: MarkdownText
+    """The text of the file after its front matter, or the whole text when it has none."""
+
+    first_line_number: int
+    """1-based line of the file where :attr:`markdown` starts."""
+
+    char_count: int
+    """Number of characters of the whole file, front matter included."""
+
+    offered_title: str | None
+    """The title that a hint may offer for the file, or None when there is none to offer."""
+
+    @classmethod
+    def from_text(cls, repo_path: str, text: str) -> Self:
+        """Return the checked file of a Markdown file that is no doc, with no title to offer.
+
+        The front matter is split off without being parsed, so it may be anything between its ``---`` lines.
+
+        Args:
+            repo_path: Path of the file from the repo root. Nothing is read from it.
+            text: Whole file text, front matter included.
+        """
+        split = MarkdownText(text).split_front_matter()
+        return cls(repo_path, MarkdownText(split.get_body(text)), split.body_line, len(text), None)
+
+    def get_file_line_number(self, text_line_number: int) -> int:
+        """Return the 1-based line number in the file of a line of its text.
+
+        Args:
+            text_line_number: 1-based line number within :attr:`markdown`.
+        """
+        return self.first_line_number + text_line_number - 1
+
+
+@dataclass(frozen=True)
 class Doc:
     """A doc read from ``docs/``, with its front matter and body."""
 
@@ -297,15 +341,6 @@ class Doc:
         title = self.front_matter_title
         return title if title is not None else self.path
 
-    def get_file_line_number(self, body_line_number: int) -> int:
-        """Return the 1-based line number in the doc's file of a line of its body.
-
-        Args:
-            body_line_number: 1-based line number within :attr:`body`, such as one that a
-                :class:`~docspecsite.markdown.MarkdownText` of the body gives.
-        """
-        return self.body_line + body_line_number - 1
-
     def get_rule[T](self, option: RuleOption[T]) -> T:
         """Return the value that the doc's rule set gives a rule option.
 
@@ -321,6 +356,16 @@ class Doc:
         The parsed tokens live as long as the doc, so this is meant for the latest docs, such as the working tree's.
         """
         return MarkdownText(self.body)
+
+    @cached_property
+    def checked_file(self) -> CheckedFile:
+        """The doc as the checks of links, title and text see it, made once.
+
+        It shares :attr:`body_markdown`. Its title to offer is the front matter's ``title``.
+        """
+        return CheckedFile(
+            self.repo_path, self.body_markdown, self.body_line, self.file_char_count, self.front_matter_title
+        )
 
     @cached_property
     def status(self) -> DocStatus:

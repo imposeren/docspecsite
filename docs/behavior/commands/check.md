@@ -39,8 +39,6 @@ The exit code says whether there were problems, or warnings at a level that the 
 ## Requirements
 
 > **Changed, not built yet.** Every `web-api:` link is reported as a problem, since there is no HTTP API reference for it to resolve to.
-> In a listed outside file, only the links are checked.
-> This second part is due in the doc's own milestone, not in the one below.
 > **Milestone:** `web-api-reference`
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
@@ -87,8 +85,6 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
 How projects run the check before each commit and in CI is in [distribution.md](../distribution.md) ([DSR-21](../distribution.md#requirements)).
 
 ## What the check reports
-
-> **Changed, not built yet.** The two title problems say "doc" in place of "file", and the hint for a doc without any title to offer has another wording.
 
 Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/`, such as one in a [listed outside file](#files-outside-docs) or in a `Docs:` line that the `code` check finds.
 The line number, with its colon, is left out only when the problem concerns the whole file, such as an invalid `docspecsite.toml` (`docspecsite.toml: <message>`).
@@ -179,8 +175,6 @@ Examples are a link to the parent folder itself, such as `../../..` in `docs/gui
 
 ### Files outside docs
 
-> **Changed, not built yet.** Only the links of these files are checked, and an entry that gives no file is never reported.
-
 A project can have Markdown files outside `docs/` checked, such as its `CLAUDE.md`.
 It lists them in the `files_outside_docs` setting, whose entries are path globs ([configuration.md](../configuration.md#check)).
 A **listed outside file** is a Markdown file of the checked repo that is not below `docs/` and that one of these entries matches.
@@ -188,7 +182,7 @@ It is not a doc, and only the checks that this section names run on it.
 
 Which files are read:
 
-- Every file in the working tree that an entry matches is read, also one that the version control ignores or does not track.
+- Every file in the working tree that an entry matches is read, even one that the version control ignores or does not track.
 - A symlink to a file, and a file in a symlinked folder, is read like any other file.
 - `**` matches in every folder, `.git` and `.venv` included.
   So a project writes entries that start at the folders it means, such as `tools/**/*.md`.
@@ -196,9 +190,9 @@ Which files are read:
 - A file that several entries match under the same path is read once.
 - A file that cannot be read, or that is not valid UTF-8, is one problem on that file, and the other files are still checked.
   A symlink that leads to nothing is such a file.
-- A folder that cannot be read is passed over without a message when an entry with a wildcard leads into it.
+- A folder whose files cannot be listed is passed over without a message when an entry with a wildcard leads into it.
 
-These are not read, also when an entry matches them:
+These are not read, even when an entry matches them:
 
 - A path below `docs/`.
 - A file whose name does not end in `.md`.
@@ -208,7 +202,9 @@ An entry of the setting may give no file to check:
 
 - **An entry without a wildcard** (`*`, `?` or `[`), such as `CLAUDE.md`, is then a problem on `docspecsite.toml`, without a line number.
   It gives no file when the path it names does not exist, lies in a folder that cannot be read, or is one of those that are not read.
-  The problem names the entry and its place in the setting, and the hint offers to name a Markdown file outside `docs/` or to use a wildcard.
+  The problem names the entry and its place in the setting.
+  It names the entry without parts that change nothing, such as a leading `./`.
+  The hint offers to name a Markdown file outside `docs/` or to use a wildcard.
   The names are compared as the file system compares them, so on Linux `claude.md` gives no file when the file is `CLAUDE.md`.
 - **An entry with a wildcard**, such as `tools/**/*.md`, is not reported.
   So a file that may be absent is listed with a wildcard, as in `CLAUDE.local*.md`.

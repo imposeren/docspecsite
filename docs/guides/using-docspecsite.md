@@ -2,7 +2,7 @@
 title: Use docspecsite in a project
 summary: How a project adds docspecsite — its prek hook, compose services and settings — and how it upgrades to a new release.
 layer: guides
-status: [implemented, changed]
+status: implemented
 milestone: first-release
 priority: must
 components: [distribution]
@@ -127,8 +127,6 @@ A project adds a layer of its own, such as a folder for experiments, with a `[la
 
 ## Checking files outside `docs/`
 
-> **Changed, not built yet.** Only the links of these files are checked, and an entry that gives no file is not reported.
-
 The check can also cover Markdown files outside `docs/`, such as `CLAUDE.md`: their links, their title and their text ([Files outside docs](../behavior/commands/check.md#files-outside-docs)).
 Their front matter is not checked, and they need none.
 
@@ -145,7 +143,7 @@ Their front matter is not checked, and they need none.
    An entry without a wildcard must name a Markdown file that exists.
    A file that may be absent is listed with a wildcard, as in `CLAUDE.local*.md`.
 
-3. Start each of these files with a title, such as `# Guide for agents`, after its front matter when it has one, and keep that the only level-1 heading.
+3. Start each of these files with a title, such as `# Guide for agents`, after its front matter when it has one, and keep that title the only level-1 heading.
 
 4. In these files, turn each path in backticks that should be checked into a Markdown link.
 
@@ -166,8 +164,6 @@ Remove it too before going back to an older release.
 - `docker compose run --rm docs-build` prints `built N pages` and writes `./site`.
 
 ## If something goes wrong
-
-> **Changed, not built yet.** An entry of `files_outside_docs` that gives no file is not reported.
 
 - `docs-check` and the compose services disagree: the two tags differ; set both to the same release.
 - The image fails on a repo checked out as a git worktree: the worktree's `.git` file points to the main repo's git directory, which the container does not see.

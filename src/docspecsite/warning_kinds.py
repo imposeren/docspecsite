@@ -205,8 +205,8 @@ _WarningsSettings = _make_warnings_model()
 class CheckSettings(SettingsModel):
     """The settings that only the check has, from the ``[check]`` table of ``docspecsite.toml``.
 
-    They are the settings of its warnings, whether an index must list its drafts, and the files outside ``docs/`` whose
-    links it reads. Each kind of the registry has a table under ``warnings``, and a setting the file does not give takes
+    They are the settings of its warnings, whether an index must list its drafts, and the files outside ``docs/`` that
+    it also checks. Each kind of the registry has a table under ``warnings``, and a setting the file does not give takes
     the kind's default.
 
     Docs: architecture/check-warnings.md#settings
@@ -214,7 +214,8 @@ class CheckSettings(SettingsModel):
     """
 
     files_outside_docs: list[RelativeGlob] = Field(default_factory=list)
-    """The path globs, relative to the repo root, of the Markdown files outside ``docs/`` whose links are checked."""
+    """The path globs, relative to the repo root, of the Markdown files outside ``docs/`` whose links, title and text
+    are checked."""
 
     index_must_list_drafts: bool = True
     """Whether a folder's ``index.md`` must list the drafts in the folder."""

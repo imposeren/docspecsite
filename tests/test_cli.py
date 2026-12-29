@@ -235,10 +235,10 @@ def test_kind_at_level_0_prints_nothing_and_is_not_counted(docs_tree: Path, caps
 
 # The sizes count the front matter too.
 _BEHAVIOR_SIZE_WARNING = (
-    "warning(level=2): doc.size: docs/behavior/import.md: doc of 3741 characters, 24% over the limit of 3000"
+    "warning(level=2): doc.size: docs/behavior/import.md: file of 3741 characters, 24% over the limit of 3000"
 )
 _SCENARIO_SIZE_WARNING = (
-    "warning(level=2): doc.size: docs/scenarios/import.md: doc of 3743 characters, 24% over the limit of 3000"
+    "warning(level=2): doc.size: docs/scenarios/import.md: file of 3743 characters, 24% over the limit of 3000"
 )
 
 

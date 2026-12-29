@@ -120,8 +120,7 @@ class DocSet:
         # Linked doc path -> linking doc path -> kinds of its links to it (paths relative to docs/).
         link_kinds_by_target: dict[str, dict[str, set[str]]] = {}
         for doc in self:
-            refs, _ = DocLinks(doc).collect_outgoing_refs()
-            for ref in refs:
+            for ref in DocLinks(doc).collect_outgoing_refs():
                 # A link to a directory is a link to its index.md.
                 for repo_path in (ref.target, f"{ref.target}/index.md"):
                     target = derive_doc_path(repo_path)

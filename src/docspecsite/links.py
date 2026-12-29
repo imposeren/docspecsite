@@ -11,8 +11,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from typing import Literal
 
-from .docs import Doc, make_string_tuple
-from .markdown import MarkdownText
+from .docs import CheckedFile, Doc, make_string_tuple
 from .problems import Problem
 
 type RefKind = Literal["body", "related", "redirect_to", "superseded_by"]
@@ -203,39 +202,31 @@ def list_front_matter_paths(front_matter: Mapping[str, object], key: str) -> lis
 
 
 class TextLinks:
-    """The links of one Markdown text, such as the body of a doc, each classified by its form alone.
+    """The links in the text of one Markdown file, such as the body of a doc, each classified by its form alone.
 
     Docs: architecture/docs-tooling.md#the-link-check
     """
 
-    repo_path: str
+    checked_file: CheckedFile
     """See :meth:`__init__`."""
 
-    markdown: MarkdownText
-    """See :meth:`__init__`."""
-
-    first_line_number: int
-    """See :meth:`__init__`."""
-
-    def __init__(self, repo_path: str, markdown: MarkdownText, first_line_number: int) -> None:
-        """Hold a Markdown text whose links are collected.
+    def __init__(self, checked_file: CheckedFile) -> None:
+        """Hold a Markdown file whose links are collected.
 
         Args:
-            repo_path: Path of the file holding the text, from the repo root. Relative links are resolved against its
-                directory, and problems are reported on it.
-            markdown: The text, without the file's front matter.
-            first_line_number: 1-based line of the file where the text starts.
+            checked_file: File whose text holds the links. Relative links are resolved against its directory, and
+                problems are reported on it.
         """
-        self.repo_path = repo_path
-        self.markdown = markdown
-        self.first_line_number = first_line_number
+        self.checked_file = checked_file
 
     @cached_property
     def _classified_links(self) -> tuple[Ref | CodeRef | SiblingRef | Problem | None, ...]:
         """The links in the text, in order, each classified by :func:`parse_body_ref` on first use."""
         return tuple(
-            parse_body_ref(self.repo_path, link.target, self.first_line_number + link.line_number - 1)
-            for link in self.markdown.extract_links()
+            parse_body_ref(
+                self.checked_file.repo_path, link.target, self.checked_file.get_file_line_number(link.line_number)
+            )
+            for link in self.checked_file.markdown.extract_links()
         )
 
     def collect_local_refs(self) -> list[Ref]:
@@ -280,7 +271,7 @@ class DocLinks:
     @cached_property
     def body_links(self) -> TextLinks:
         """The links in the body of the doc."""
-        return TextLinks(self.doc.repo_path, self.doc.body_markdown, self.doc.body_line)
+        return TextLinks(self.doc.checked_file)
 
     def build_front_matter_refs(self) -> list[Ref]:
         """Return the local links in the ``related``, ``redirect_to`` and ``superseded_by`` fields, by field.
@@ -296,16 +287,13 @@ class DocLinks:
                 front_matter_refs.append(Ref(target, kind, self.FRONT_MATTER_LINE_NUMBER, anchor or None))
         return front_matter_refs
 
-    def collect_outgoing_refs(self) -> tuple[list[Ref], list[Problem]]:
-        """Return the local links of the doc and the problems found in its links.
+    def collect_outgoing_refs(self) -> list[Ref]:
+        """Return the local links of the doc.
 
         Body links come first, then front-matter links. Web links, ``code:`` links and links to
         sibling repos are not local links.
         """
-        return (
-            [*self.body_links.collect_local_refs(), *self.build_front_matter_refs()],
-            self.body_links.collect_problems(),
-        )
+        return [*self.body_links.collect_local_refs(), *self.build_front_matter_refs()]
 
     def collect_code_refs(self) -> list[CodeRef]:
         """Return the code elements that the doc points at.

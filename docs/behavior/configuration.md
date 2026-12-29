@@ -169,8 +169,6 @@ The problem `check` reports for an unknown component in `code_components` names 
 
 ## Check
 
-> **Changed, not built yet.** Only the links of the files in `files_outside_docs` are checked, and an entry that gives no file is never reported.
-
 The `[check]` table holds the settings that only the check has:
 
 - The settings of its warnings: the threshold that makes a warning fail the check, and each warning kind's settings, such as its level, its limit and the paths it is off for ([check-warnings.md](check-warnings.md)).

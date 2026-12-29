@@ -4,9 +4,9 @@ import pytest
 from conftest import make_doc, resolve_rules, write_doc
 
 from docspecsite.check import Checker, TitleCheck
-from docspecsite.docs import Doc
+from docspecsite.docs import CheckedFile, Doc
 
-_NOT_TITLE = "the doc does not start with its title heading"
+_NOT_TITLE = "the file does not start with its title heading"
 
 
 def check_doc(body: str, **front_matter: object) -> list[tuple[int | None, str, str | None]]:
@@ -48,10 +48,10 @@ def test_doc_without_title_offers_front_matter_title() -> None:
     ]
 
 
-def test_doc_without_title_or_front_matter_title() -> None:
+def test_doc_without_title_or_front_matter_title():
     doc = make_doc("import.md", "\n## Details\n", 8, title=None)
     assert [(p.line_number, p.hint) for p in TitleCheck().check(doc)] == [
-        (9, 'add a "#" title heading right after the front matter'),
+        (9, 'add a "#" title heading at the top, after any front matter'),
     ]
 
 
@@ -64,16 +64,20 @@ def test_empty_doc_has_no_title_on_first_line(body: str) -> None:
     ("heading", "quoted"),
     [("# Export", "# Export"), ("Export\n===", "Export"), ("# Export `x` [y](z.md) #", "# Export `x` [y](z.md) #")],
 )
-def test_second_level_one_heading(heading: str, quoted: str) -> None:
+def test_second_level_one_heading(heading: str, quoted: str):
     content = quoted.removeprefix("# ").removesuffix(" #")
     assert check_doc(f"# Import\n\n{heading}\n") == [
-        (10, f'"{quoted}" is a second level-1 heading; a doc has one, its title', f'write it as "## {content}"'),
+        (
+            10,
+            f'"{quoted}" is a second level-1 heading, while a file has only one, its title',
+            f'write it as "## {content}"',
+        ),
     ]
 
 
 def test_empty_second_level_one_heading():
     assert check_doc("# Import\n\n#\n") == [
-        (10, '"#" is a second level-1 heading; a doc has one, its title', 'write it as "## "'),
+        (10, '"#" is a second level-1 heading, while a file has only one, its title', 'write it as "## "'),
     ]
 
 
@@ -89,6 +93,20 @@ def test_title_is_not_checked_when_front_matter_does_not_load():
     path_rules = resolve_rules("import.md")
     assert TitleCheck().check(Doc.parse("import.md", "---\n[\n---\n\nText.\n", path_rules)) == []
     assert TitleCheck().check(Doc.parse("import.md", "Text.\n", path_rules)) == []
+
+
+def test_title_of_file_outside_docs_is_checked_whatever_its_front_matter():
+    file_without_front_matter = CheckedFile.from_text("CLAUDE.md", "Text.\n\n# Guide\n\n# Rules\n")
+    file_with_bad_front_matter = CheckedFile.from_text("tools/README.md", "---\n[\n---\n\nText.\n")
+    problems = [
+        *TitleCheck().check_file(file_without_front_matter),
+        *TitleCheck().check_file(file_with_bad_front_matter),
+    ]
+    assert [(p.repo_path, p.line_number) for p in problems] == [
+        ("CLAUDE.md", 1),
+        ("CLAUDE.md", 5),
+        ("tools/README.md", 5),
+    ]
 
 
 def test_run_checks_titles(docs_tree: Path) -> None:

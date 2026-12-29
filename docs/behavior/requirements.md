@@ -62,8 +62,6 @@ A new DSR-n is listed under the section whose subject it matches, or under Other
 
 ## Checks
 
-> **Changed, not built yet.** DSR-55 and DSR-59 are reworded for the title and the text of files outside `docs/`: [check.md](commands/check.md#files-outside-docs).
-
 - **DSR-20**, **DSR-51**, **DSR-36** What the check validates, hints under problems, and the code check: [check.md](commands/check.md#requirements).
 - **DSR-57** Links to files of sibling repos: [check.md](commands/check.md#requirements).
 - **DSR-59** The links, the title and the text warnings of the Markdown files outside `docs/` that a project lists: [check.md](commands/check.md#requirements).

@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warnings of `docspecsite check` — what each kind reports, and how levels and settings decide whether a warning fails the check.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -32,8 +32,6 @@ Each kind's level, and the limit of each kind that has one, is a project setting
 A project can also turn a kind off for the files of some paths only ([Off for some paths](#off-for-some-paths)).
 
 ## Requirements
-
-> **Changed, not built yet.** The text warnings cover only the docs.
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md).
 
@@ -71,8 +69,6 @@ So `--fail-on 0` lets a run pass with warnings even when the settings file sets 
 
 ## Off for some paths
 
-> **Changed, not built yet.** `link.sibling_target` is the only kind that warns on a listed outside file.
-
 Some warning kinds do not fit every kind of doc.
 A scenario doc, for example, is a list of cases read one at a time, so its total size says little.
 The `off_for_paths` setting of a kind lists path globs ([configuration.md](configuration.md#check)), and the kind is off for each file that one of them matches:
@@ -91,8 +87,6 @@ A glob can also match a [listed outside file](commands/check.md#files-outside-do
 A kind at level 0 is off for every file, whatever its `off_for_paths`.
 
 ## The warning kinds
-
-> **Changed, not built yet.** `doc.size` measures only docs.
 
 A kind's name has two parts joined by `.`: an area, such as `text`, and a name within it.
 The area only groups the names: no setting or behavior belongs to an area.
@@ -122,8 +116,6 @@ A message of a kind that measures a length gives the measure, the limit and how 
 
 ## What the text warnings read
 
-> **Changed, not built yet.** They read only the docs.
-
 The four `text.*` kinds read only what a reader of the rendered text sees, part by part, and `doc.size` reads the file:
 
 - **Lines.** Each line of a paragraph, of a list item's text, of a heading or of a block quote's text.
@@ -134,7 +126,7 @@ The four `text.*` kinds read only what a reader of the rendered text sees, part 
 
 The four `text.*` kinds do not read these; `doc.size` is the exception and counts them all:
 
-- The front matter, also a front-matter block of a listed outside file.
+- The front matter, including a front-matter block of a listed outside file.
 - Code blocks, fenced or indented.
 - HTML blocks.
 - A table row as a line: its length is not measured, and its sentences are not counted, whatever its length.
@@ -253,8 +245,6 @@ Its message says on which line the outermost `(` that is still open opens.
 Since [equal warnings are printed once](commands/check.md#what-the-check-reports), a line gets one warning for each different line on which an outer parenthesis opens, normally one.
 
 ## `doc.size`
-
-> **Changed, not built yet.** Only a doc gets this warning, and its message says "doc" in place of "file".
 
 A doc or a [listed outside file](commands/check.md#files-outside-docs) that is longer than the limit gets one warning, without a line number, since it is about the whole file.
 The measure is the number of characters of the whole file, a front-matter block and code blocks included.

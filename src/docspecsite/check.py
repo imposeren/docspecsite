@@ -1,7 +1,7 @@
 """The checks of a repository's docs.
 
 They cover front matter, links, code links, status and milestone notes, titles, indexes, names and reserved paths.
-The links of the Markdown files outside ``docs/`` that the settings list are checked too.
+The links, title and text of the Markdown files outside ``docs/`` that the settings list are checked too.
 
 Docs: behavior/commands/check.md#requirements
 Docs: architecture/docs-tooling.md
@@ -23,6 +23,7 @@ from .docs import (
     DIR_INDEX_NAME,
     DOC_SUFFIX,
     DOCS_DIR,
+    CheckedFile,
     Doc,
     DocStatus,
     Priority,
@@ -37,7 +38,7 @@ from .docs import (
 from .docset import DocSet
 from .links import OUTSIDE_REPO_MESSAGE, DocLinks, Ref, SiblingRef, TextLinks
 from .markdown import MarkdownText, SectionNote
-from .problems import DocCheck, Problem
+from .problems import DocCheck, FileCheck, Problem
 from .rules import (
     BODY_CHECKS_OPTION,
     CODE_LINKS_OPTION,
@@ -53,6 +54,7 @@ from .schema import (
     make_status_edit_hint,
 )
 from .section_notes import MilestoneNoteKind, SectionNoteKinds, StatusNoteKind
+from .settings import RelativeGlob
 from .symlinks import DOCS_SYMLINK_RULE, DiskFiles, SymlinkFollower
 from .text import NON_UTF8_NAME_MESSAGE, UnreadableTextError, is_utf8_name, read_text
 from .text_checks import DocSizeCheck, DocumentTextBlockChecks, SummaryLengthCheck
@@ -78,8 +80,8 @@ class DocsDirectory:
     """The names of its symlinks, whatever they lead to, sorted."""
 
 
-class LinkCheck(DocCheck):
-    """The check that the links of a doc or another Markdown text resolve.
+class LinkCheck(DocCheck, FileCheck):
+    """The check that the links of a doc or another Markdown file resolve.
 
     The heading anchors of the link targets are read once per run.
 
@@ -135,55 +137,51 @@ class LinkCheck(DocCheck):
     def check(self, doc: Doc) -> list[Problem]:
         """Check that the links of a doc resolve and return the problems found.
 
-        Body and front-matter links count; a missing target or heading anchor is a problem. Link targets are looked
-        up as files under :attr:`root`, and anchors among the headings of the target files, read through
-        :meth:`read_heading_anchors`. A body link to a directory under ``docs/`` is a link to its ``index.md``.
-        A body link to a sibling repo is checked by :meth:`find_sibling_problem`.
+        The body links are checked by :meth:`check_file`. A front-matter link must lead to an existing doc, and its
+        anchor to a heading of that doc.
 
         Args:
             doc: Working-tree doc whose links are checked.
         """
-        doc_links = DocLinks(doc)
-        refs, problems = doc_links.collect_outgoing_refs()
         return [
-            *problems,
-            *self._find_target_problems(doc.repo_path, refs, doc_links.body_links.collect_sibling_refs()),
+            *self.check_file(doc.checked_file),
+            *self._find_local_problems(doc.repo_path, DocLinks(doc).build_front_matter_refs()),
         ]
 
-    def check_text_links(self, text_links: TextLinks) -> list[Problem]:
-        """Check that the links of a Markdown text resolve and return the problems found, as :meth:`check` does.
+    def check_file(self, checked_file: CheckedFile) -> list[Problem]:
+        """Check that the links in the text of a file resolve and return the problems found.
 
-        ``code:`` links are not looked up.
+        A missing target or heading anchor is a problem. Link targets are looked up as files under :attr:`root`, and
+        anchors among the headings of the target files, read through :meth:`read_heading_anchors`. A link to a
+        directory under ``docs/`` is a link to its ``index.md``. A link to a sibling repo is checked by
+        :meth:`find_sibling_problem`. ``code:`` links are not looked up.
 
         Args:
-            text_links: Links of the text of a working-tree file, which may lie outside ``docs/``.
+            checked_file: Working-tree file whose links are checked, which may lie outside ``docs/``.
         """
-        return [
+        text_links = TextLinks(checked_file)
+        problems = [
             *text_links.collect_problems(),
-            *self._find_target_problems(
-                text_links.repo_path, text_links.collect_local_refs(), text_links.collect_sibling_refs()
-            ),
+            *self._find_local_problems(checked_file.repo_path, text_links.collect_local_refs()),
         ]
+        for sibling_ref in text_links.collect_sibling_refs():
+            sibling_problem = self.find_sibling_problem(checked_file.repo_path, sibling_ref)
+            if sibling_problem is not None:
+                problems.append(sibling_problem)
+        return problems
 
-    def _find_target_problems(
-        self, repo_path: str, refs: Sequence[Ref], sibling_refs: Sequence[SiblingRef]
-    ) -> list[Problem]:
-        """Return what is wrong with the targets of a file's links: first the local links, then those to sibling repos.
+    def _find_local_problems(self, repo_path: str, refs: Sequence[Ref]) -> list[Problem]:
+        """Return what is wrong with the targets of a file's local links.
 
         Args:
             repo_path: Path of the file holding the links, from the repo root.
-            refs: Local links of the file.
-            sibling_refs: Links of the file's text to sibling repos.
+            refs: Local links of the file, from its text or its front matter.
         """
         problems: list[Problem] = []
         for ref in refs:
             message = self.describe_problem(ref)
             if message is not None:
                 problems.append(Problem.from_repo_path(repo_path, ref.line_number, message))
-        for sibling_ref in sibling_refs:
-            sibling_problem = self.find_sibling_problem(repo_path, sibling_ref)
-            if sibling_problem is not None:
-                problems.append(sibling_problem)
         return problems
 
     def find_sibling_problem(self, repo_path: str, ref: SiblingRef) -> Problem | None:
@@ -502,7 +500,7 @@ class DocStatusNotes:
             hint: How to fix this particular case.
             note: Section note the problem is about, whose line in the doc's file it is reported on; None for line 1.
         """
-        line_number = self.doc.get_file_line_number(note.line_number) if note is not None else 1
+        line_number = self.doc.checked_file.get_file_line_number(note.line_number) if note is not None else 1
         self.problems.append(Problem(self.doc.path, line_number, message, hint=hint))
 
     @staticmethod
@@ -552,41 +550,52 @@ class MilestoneNoteCheck(DocCheck):
             priority = MilestoneNoteKind.get_priority(note)
             if priority is not None:
                 messages.append(describe_enum_problem(RoadmapField.PRIORITY, priority, Priority))
-            line_number = doc.get_file_line_number(note.line_number)
+            line_number = doc.checked_file.get_file_line_number(note.line_number)
             problems.extend(Problem(doc.path, line_number, message) for message in messages if message is not None)
         return problems
 
 
-class TitleCheck(DocCheck):
-    """The check that a doc starts with its title and has no other level-1 heading.
+class TitleCheck(DocCheck, FileCheck):
+    """The check that a Markdown file, such as a doc, starts with its title and has no other level-1 heading.
 
     Docs: behavior/docs-format.md#requirements
     Docs: architecture/statuses.md#statuses-and-status-notes
     """
 
     # Constants
-    NOT_TITLE_MESSAGE = "the doc does not start with its title heading"
+    NOT_TITLE_MESSAGE: str = "the file does not start with its title heading"
 
     def check(self, doc: Doc) -> list[Problem]:
-        """Check a doc's title and return the problems found.
+        """Check a doc's title with :meth:`check_file` and return the problems found.
 
-        The title is the doc's first level-1 heading in either style. Only blank lines may come between the front
-        matter and the title: any other line before it (also an HTML comment or a link reference definition) is a
-        problem on the line where that text starts; a doc without a title is a problem on that line too, or on the
-        doc's first line when the body is blank. Each later level-1 heading is a problem on its line. A doc whose
-        front matter is missing or does not load is not checked: it already has a problem. Neither is a doc whose rule
-        set has ``body_checks = false``. The full rules are the project's requirement DSR-52.
+        A doc whose front matter is missing or does not load is not checked: it already has a problem. Neither is a doc
+        whose rule set has ``body_checks = false``.
 
-        Docs: behavior/docs-format.md#requirements
         Docs: behavior/layers-and-doc-kinds.md#the-rule-options
 
         Args:
-            doc: Parsed doc whose body is checked; problems are located in its file, and its front matter's
-                ``title`` is offered as the heading of a doc without one.
+            doc: Parsed doc whose body is checked. Its front matter's ``title`` is offered as the heading of a doc
+                without one.
         """
         if doc.front_matter is None or not doc.get_rule(BODY_CHECKS_OPTION):
             return []
-        text = doc.body_markdown
+        return self.check_file(doc.checked_file)
+
+    def check_file(self, checked_file: CheckedFile) -> list[Problem]:
+        """Check a file's title, whatever its front matter, and return the problems found.
+
+        The title is the file's first level-1 heading in either style. Only blank lines may come between the front
+        matter and the title: any other line before it (also an HTML comment or a link reference definition) is a
+        problem on the line where that text starts. A file without a title is a problem on that line too, or on the
+        file's first line when the text is blank. Each later level-1 heading is a problem on its line. The full rules
+        are the project's requirement DSR-52.
+
+        Docs: behavior/docs-format.md#requirements
+
+        Args:
+            checked_file: File whose text is checked. The problems are located in it.
+        """
+        text = checked_file.markdown
         title = text.get_title()
         problems: list[Problem] = []
         # Lines, not tokens: markdown-it makes no token of a link reference definition.
@@ -594,21 +603,33 @@ class TitleCheck(DocCheck):
             (number for number, line in enumerate(text.source_lines, start=1) if line.strip()), None
         )
         if title is None:
-            line_number = doc.get_file_line_number(text_line_number) if text_line_number is not None else 1
-            problems.append(Problem(doc.path, line_number, self.NOT_TITLE_MESSAGE, hint=self.make_add_hint(doc)))
+            line_number = checked_file.get_file_line_number(text_line_number) if text_line_number is not None else 1
+            problems.append(
+                Problem.from_repo_path(
+                    checked_file.repo_path,
+                    line_number,
+                    self.NOT_TITLE_MESSAGE,
+                    hint=self.make_add_hint(checked_file),
+                )
+            )
         # An underlined title starts at a line of Unicode spaces right above it, so its text can come after its line.
         elif text_line_number is not None and text_line_number < title.line_number:
-            hint = f'move this text below "{title.first_line}", or remove it'
-            line_number = doc.get_file_line_number(text_line_number)
-            problems.append(Problem(doc.path, line_number, self.NOT_TITLE_MESSAGE, hint=hint))
+            problems.append(
+                Problem.from_repo_path(
+                    checked_file.repo_path,
+                    checked_file.get_file_line_number(text_line_number),
+                    self.NOT_TITLE_MESSAGE,
+                    hint=f'move this text below "{title.first_line}", or remove it',
+                )
+            )
         for heading in text.get_level_one_headings():
             if heading == title:
                 continue
-            message = f'"{heading.first_line}" is a second level-1 heading; a doc has one, its title'
+            message = f'"{heading.first_line}" is a second level-1 heading, while a file has only one, its title'
             problems.append(
-                Problem(
-                    doc.path,
-                    doc.get_file_line_number(heading.line_number),
+                Problem.from_repo_path(
+                    checked_file.repo_path,
+                    checked_file.get_file_line_number(heading.line_number),
                     message,
                     hint=f'write it as "## {heading.content}"',
                 )
@@ -616,16 +637,15 @@ class TitleCheck(DocCheck):
         return problems
 
     @staticmethod
-    def make_add_hint(doc: Doc) -> str:
-        """Return the hint for a doc without a title: add one, with the front matter's ``title`` when it has one.
+    def make_add_hint(checked_file: CheckedFile) -> str:
+        """Return the hint for a file without a title: add one, with the title the file offers when it has one.
 
         Args:
-            doc: Doc with loaded front matter and no title heading.
+            checked_file: File with no title heading.
         """
-        title = doc.front_matter_title
-        if title:
-            return f'add the title "# {title}" right after the front matter'
-        return 'add a "#" title heading right after the front matter'
+        if checked_file.offered_title:
+            return f'add the title "# {checked_file.offered_title}" right after the front matter'
+        return 'add a "#" title heading at the top, after any front matter'
 
 
 class RelatedOwnersCheck(DocCheck):
@@ -702,6 +722,127 @@ class RelatedOwnersCheck(DocCheck):
             if owner is not None and owner.status.is_build_tracked and owner.rules.layer in owner_layers:
                 owners.append(owner)
         return owners
+
+
+class OutsideFilesCheck:
+    """The check of the listed outside files: the Markdown files outside ``docs/`` that ``files_outside_docs`` lists.
+
+    Docs: behavior/commands/check.md#files-outside-docs
+    Docs: architecture/check-warnings.md#listed-outside-files
+    """
+
+    WILDCARD_CHARACTERS: tuple[str, ...] = ("*", "?", "[")
+    """The characters that make an entry a pattern instead of the path of one file."""
+
+    # Problem texts
+    NO_FILE_HINT: str = (
+        'name a Markdown file outside "docs/", or use a wildcard for the files of a folder, as in "tools/**/*.md"'
+    )
+
+    NO_FILE_MESSAGE: str = 'check.files_outside_docs[{index}]: "{entry}" gives no file to check'
+
+    # Arguments of __init__
+    root: Path
+    """See :meth:`__init__`."""
+
+    path_globs: Sequence[RelativeGlob]
+    """See :meth:`__init__`."""
+
+    file_checks: Sequence[FileCheck]
+    """See :meth:`__init__`."""
+
+    def __init__(self, root: Path, path_globs: Sequence[RelativeGlob], file_checks: Sequence[FileCheck]) -> None:
+        """Prepare the check of a repository's listed outside files.
+
+        Args:
+            root: Repository root that the globs are relative to.
+            path_globs: The ``files_outside_docs`` setting.
+            file_checks: The checks to run on each file.
+        """
+        self.root = root
+        self.path_globs = path_globs
+        self.file_checks = file_checks
+
+    def check_files(self) -> list[Problem]:
+        """Run each file check on each listed outside file and return the problems, with those of the entries.
+
+        A file that several entries give is checked once. The entries are checked by :meth:`check_entry`.
+        """
+        problems: list[Problem] = []
+        repo_paths: set[str] = set()
+        for index, path_glob in enumerate(self.path_globs):
+            entry_repo_paths = self.find_file_paths(path_glob)
+            problems.extend(self.check_entry(index, path_glob, entry_repo_paths))
+            repo_paths |= entry_repo_paths
+        for repo_path in sorted(repo_paths):
+            problems.extend(self.check_file(repo_path))
+        return problems
+
+    def check_entry(self, index: int, path_glob: RelativeGlob, repo_paths: set[str]) -> list[Problem]:
+        """Return the problems of one entry: one on the settings file if it has no wildcard and gives no file.
+
+        Args:
+            index: 0-based place of the entry in ``files_outside_docs``.
+            path_glob: The entry.
+            repo_paths: The files that the entry gives, as :meth:`find_file_paths` returns them.
+        """
+        if repo_paths or self.has_wildcard(path_glob):
+            return []
+        return [
+            Problem(
+                ProjectConfig.CONFIG_FILE,
+                None,
+                self.NO_FILE_MESSAGE.format(index=index, entry=path_glob),
+                under_docs=False,
+                hint=self.NO_FILE_HINT,
+            )
+        ]
+
+    def check_file(self, repo_path: str) -> list[Problem]:
+        """Run each file check on one file and return the problems.
+
+        A file that cannot be read is one problem on it.
+
+        Args:
+            repo_path: Path of the file from the repo root.
+        """
+        try:
+            text = read_text(self.root / repo_path)
+        except UnreadableTextError as error:
+            return [Problem.from_repo_path(repo_path, None, str(error))]
+        checked_file = CheckedFile.from_text(repo_path, text)
+        problems: list[Problem] = []
+        for file_check in self.file_checks:
+            problems.extend(file_check.check_file(checked_file))
+        return problems
+
+    def find_file_paths(self, path_glob: RelativeGlob) -> set[str]:
+        """Return the paths from the repo root of the files to check that one entry gives.
+
+        A symlink counts when it leads to a file or to nothing. Folders, other files and paths below ``docs/`` are left
+        out.
+
+        Args:
+            path_glob: The entry of ``files_outside_docs``.
+        """
+        if path_glob == ".":
+            return set()  # not searched for: it names only the root folder, and Path.glob raises on it
+        root = self.root.resolve()
+        repo_paths: set[str] = set()
+        for path in root.glob(path_glob):
+            repo_path = path.relative_to(root).as_posix()
+            if repo_path.endswith(DOC_SUFFIX) and not repo_path.startswith(DOCS_DIR) and not path.is_dir():
+                repo_paths.add(repo_path)
+        return repo_paths
+
+    @classmethod
+    def has_wildcard(cls, path_glob: RelativeGlob) -> bool:
+        """Return whether an entry has a wildcard, so that it may give no file without a problem.
+
+        Args:
+            path_glob: The entry of ``files_outside_docs``.
+        """
+        return any(character in path_glob for character in cls.WILDCARD_CHARACTERS)
 
 
 class OptionalCheck(Choice):
@@ -927,8 +1068,8 @@ class Checker:
         out. Of problems that differ only in their hints, the first found is kept.
 
         The checks cover front matter, links and their heading anchors, status and milestone notes, titles, directory
-        indexes, file names, symlinks, reserved paths, links from the code, the links of the listed files outside
-        ``docs/``, and the settings. The full list is the project's requirements DSR-20 and DSR-59.
+        indexes, file names, symlinks, reserved paths, links from the code, the links, title and text of the listed
+        files outside ``docs/``, and the settings. The full list is the project's requirements DSR-20 and DSR-59.
         A doc whose name is not valid UTF-8 gets only the problem with its name.
         The references in the docstrings (``Docs:`` lines, roles and ``code:`` links) are checked only when
         ``optional_checks`` has :attr:`OptionalCheck.CODE`, by :meth:`check_code_references`.
@@ -957,7 +1098,13 @@ class Checker:
         problems.extend(self.check_symlinks())
         problems.extend(self.check_reserved_paths())
         problems.extend(self.check_code_components())
-        problems.extend(self.check_outside_files())
+        problems.extend(
+            OutsideFilesCheck(
+                self.root,
+                check_settings.files_outside_docs,
+                [doc_check for doc_check in doc_checks if isinstance(doc_check, FileCheck)],
+            ).check_files()
+        )
         try:
             if OptionalCheck.CODE in optional_checks:
                 problems.extend(self.check_code_references())
@@ -1197,7 +1344,7 @@ class Checker:
                 if entry.text:
                     listed_children[listed_path] = None
                 elif listed_path not in listed_children:
-                    listed_children[listed_path] = index_doc.get_file_line_number(entry.line_number)
+                    listed_children[listed_path] = index_doc.checked_file.get_file_line_number(entry.line_number)
         return listed_children
 
     def _get_required_entry_name(self, child_path: str, *, is_dir: bool) -> str | None:
@@ -1327,52 +1474,3 @@ class Checker:
             {*self.doc_set.by_path, *self.doc_set.read_errors_by_path}, frozenset(SiteRendererName)
         )
         return [Problem(path, None, RESERVED_PATH_MESSAGE % owner) for path, owner in sorted(owners_by_path.items())]
-
-    def check_outside_files(self) -> list[Problem]:
-        """Check the links of the listed files outside ``docs/`` and return the problems.
-
-        Nothing else in these files is checked, and their ``code:`` links are not looked up. A file that cannot be read
-        is one problem on it.
-
-        Docs: behavior/commands/check.md#files-outside-docs
-        Docs: architecture/check-warnings.md#listed-outside-files
-
-        Raises:
-            ConfigError: The settings are invalid.
-        """
-        problems: list[Problem] = []
-        for repo_path in self.find_outside_file_paths():
-            try:
-                text = read_text(self.root / repo_path)
-            except UnreadableTextError as error:
-                problems.append(Problem.from_repo_path(repo_path, None, str(error)))
-                continue
-            split = MarkdownText(text).split_front_matter()
-            problems.extend(
-                self.link_check.check_text_links(
-                    TextLinks(repo_path, MarkdownText(split.get_body(text)), split.body_line)
-                )
-            )
-        return problems
-
-    def find_outside_file_paths(self) -> list[str]:
-        """Return the paths from the repo root of the Markdown files that ``files_outside_docs`` lists, sorted.
-
-        A symlink counts when it leads to a file or to nothing. Folders, other files and paths below ``docs/`` are left
-        out.
-
-        Docs: behavior/commands/check.md#files-outside-docs
-
-        Raises:
-            ConfigError: The settings are invalid.
-        """
-        root = self.root.resolve()
-        repo_paths: set[str] = set()
-        for path_glob in self.check_settings.files_outside_docs:
-            if path_glob == ".":
-                continue  # only the root folder itself, and Path.glob refuses it
-            for path in root.glob(path_glob):
-                repo_path = path.relative_to(root).as_posix()
-                if repo_path.endswith(DOC_SUFFIX) and not repo_path.startswith(DOCS_DIR) and not path.is_dir():
-                    repo_paths.add(repo_path)
-        return sorted(repo_paths)

@@ -2,7 +2,7 @@
 title: Statuses, status notes and ADR IDs
 summary: How docspecsite reads, checks and uses the statuses and section notes of docs, and how it checks ADR file names.
 layer: architecture
-status: [implemented, changed]
+status: implemented
 code: [docspecsite.docs, docspecsite.schema, docspecsite.check, docspecsite.markdown, docspecsite.section_notes]
 milestone: first-release
 priority: must
@@ -45,8 +45,6 @@ Requirements are cited as `DSR-N` (docs system requirement), defined in [behavio
 ## Building blocks
 
 ### Statuses and status notes
-
-> **Changed, not built yet.** `TitleCheck` is only a `DocCheck` and checks no listed outside file.
 
 A doc's `status` is one value or, for a partly built doc, a list ([behavior/status-notes.md](../behavior/status-notes.md), DSR-44 to DSR-49 and DSR-58).
 The status is parsed once into one type that every reader uses.

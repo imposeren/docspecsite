@@ -5,6 +5,7 @@ from conftest import add_files, write_config, write_doc, write_guides
 
 from docspecsite.check import Checker, TitleCheck
 from docspecsite.cli import main
+from docspecsite.docs import CheckedFile
 from docspecsite.text_checks import (
     DocSizeCheck,
     DocumentTextBlockChecks,
@@ -15,7 +16,7 @@ from docspecsite.text_checks import (
     TableCellLengthCheck,
     TextBlockCheck,
 )
-from docspecsite.warning_kinds import WarningKindName
+from docspecsite.warning_kinds import CheckSettings, WarningKindName
 
 # write_doc's default front matter ends on line 9, so the body it writes starts on line 11.
 FIRST_BODY_LINE_NUMBER = 11
@@ -392,7 +393,7 @@ def test_doc_at_size_limit_passes(tmp_path: Path):
 def test_doc_over_size_limit_warns_without_line_number(tmp_path: Path, path: str, size_chars: int, share: str):
     write_doc_of_size(tmp_path, path, size_chars)
     assert find_warnings(tmp_path) == [
-        f"warning(level=2): doc.size: docs/{path}: doc of {size_chars} characters, {share}"
+        f"warning(level=2): doc.size: docs/{path}: file of {size_chars} characters, {share}"
     ]
 
 
@@ -401,14 +402,14 @@ def test_front_matter_and_code_blocks_count_toward_size(tmp_path: Path):
     code_block_text = "```\n" + "code line\n" * 599 + "```\n"  # about 6000 characters
     write_doc_of_size(tmp_path, "guides/big.md", 31000, front_matter_text + code_block_text)  # and 20000 of text
     assert find_warnings(tmp_path) == [
-        "warning(level=2): doc.size: docs/guides/big.md: doc of 31000 characters, 3% over the limit of 30000"
+        "warning(level=2): doc.size: docs/guides/big.md: file of 31000 characters, 3% over the limit of 30000"
     ]
 
 
 def test_size_warning_comes_before_line_warnings_of_its_doc(tmp_path: Path):
     write_doc_of_size(tmp_path, "guides/big.md", 31000, "# Big\n\n" + make_line(900) + "\n\n")
     assert find_warnings(tmp_path) == [
-        "warning(level=2): doc.size: docs/guides/big.md: doc of 31000 characters, 3% over the limit of 30000",
+        "warning(level=2): doc.size: docs/guides/big.md: file of 31000 characters, 3% over the limit of 30000",
         "warning(level=2): text.line_length: docs/guides/big.md:3: line of 900 characters, 12% over the limit of 800",
     ]
 
@@ -486,7 +487,7 @@ def test_kind_off_for_doc_leaves_other_kinds_on_for_it(tmp_path: Path):
     write_doc_of_size(tmp_path, "behavior/export.md", 31000)
     write_doc_of_size(tmp_path, "scenarios/export.md", 31000, "# Export\n\n" + make_line(900) + "\n\n")
     assert find_warnings(tmp_path) == [
-        "warning(level=2): doc.size: docs/behavior/export.md: doc of 31000 characters, 3% over the limit of 30000",
+        "warning(level=2): doc.size: docs/behavior/export.md: file of 31000 characters, 3% over the limit of 30000",
         (
             "warning(level=2): text.line_length: docs/scenarios/export.md:3: "
             "line of 900 characters, 12% over the limit of 800"
@@ -722,7 +723,7 @@ def test_big_doc_does_not_fail_with_fail_on_3(docs_tree: Path, capsys: pytest.Ca
     )
     assert main(["--repo", str(docs_tree), "check"]) == 0
     assert capsys.readouterr() == (
-        "warning(level=2): doc.size: docs/guides/setup.md: doc of 31000 characters, 3% over the limit of 30000\n",
+        "warning(level=2): doc.size: docs/guides/setup.md: file of 31000 characters, 3% over the limit of 30000\n",
         "1 warning(s)\n",
     )
 
@@ -1003,6 +1004,31 @@ def test_with_every_length_and_text_kind_at_level_0_none_of_their_checks_is_made
         isinstance(doc_check, (DocumentTextBlockChecks, DocSizeCheck, SummaryLengthCheck))
         for doc_check in Checker(tmp_path).make_doc_checks()
     )
+
+
+def test_text_warnings_of_file_outside_docs_are_on_its_path_and_lines():
+    text = (
+        f"---\nname: x\n---\n{make_line(900)}\n\n| a |\n| - |\n| {make_line(900)} |\n\nAn (outer (inner)) pair.\n"
+        f"\n{make_line(SENTENCE_CHECK_LINE_LENGTH, 'end. Then')}\n"
+    )
+    problems = DocumentTextBlockChecks(CheckSettings()).check_file(CheckedFile.from_text("tools/README.md", text))
+    assert [(p.repo_path, p.line_number, p.kind_name) for p in problems] == [
+        ("tools/README.md", 4, WarningKindName.LINE_LENGTH),
+        ("tools/README.md", 8, WarningKindName.TABLE_CELL_LENGTH),
+        ("tools/README.md", 10, WarningKindName.NESTED_PARENTHESES),
+        ("tools/README.md", 12, WarningKindName.SENTENCES_PER_LINE),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("limit", "expected_paths"),
+    [pytest.param(26, [], id="at-limit"), pytest.param(25, ["tools/README.md"], id="over-limit")],
+)
+def test_size_of_file_outside_docs_counts_front_matter(limit: int, expected_paths: list[str]):
+    text = "---\nname: x\n---\n# Tools\n\nA"  # 26 characters, 16 of them front matter
+    checked_file = CheckedFile.from_text("tools/README.md", text)
+    problems = DocSizeCheck(limit).check_file(checked_file)
+    assert [p.repo_path for p in problems] == expected_paths
 
 
 def test_body_checks_off_skips_title_rule_and_text_warnings(tmp_path: Path):

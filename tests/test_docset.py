@@ -65,7 +65,7 @@ def test_front_matter_with_line_separator_keeps_body(docs_tree: Path):
     assert doc.error is None
     assert doc.body_line == 4
     assert doc.body == "\n# X\n\nText.\n"
-    assert doc.get_file_line_number(2) == 5
+    assert doc.checked_file.get_file_line_number(2) == 5
 
 
 def test_docset_skips_symlinks_and_symlinked_dirs(docs_tree: Path):

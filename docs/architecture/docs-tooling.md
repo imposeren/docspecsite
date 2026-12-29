@@ -2,7 +2,7 @@
 title: How docspecsite works
 summary: Overview of how docspecsite is built, with links to the docs of each part.
 layer: architecture
-status: [implemented, changed]
+status: implemented
 code: [docspecsite]
 milestone: first-release
 priority: must
@@ -249,8 +249,6 @@ This is the seam for plugins: a separately installed package could register opti
 The build fingerprint also holds the resolver's definitions as the build uses them, so a changed definition gives both renderers new cache roots ([site/index.md](site/index.md#incremental-builds)).
 
 ### The link check
-
-> **Changed, not built yet.** `TextLinks` takes the path, the parsed text and its first line number in place of a checked file.
 
 One function in `docspecsite.links` classifies a link by its form, given the linking file's path from the repo root and the link as written.
 It has two callers:

@@ -1,7 +1,7 @@
 import pytest
-from conftest import resolve_rules
+from conftest import make_doc, resolve_rules
 
-from docspecsite.docs import Doc, DocStatus, is_doc, is_redirect
+from docspecsite.docs import CheckedFile, Doc, DocStatus, is_doc, is_redirect
 from docspecsite.problems import Problem
 from docspecsite.rules import RuleSet
 from docspecsite.warning_kinds import WarningKindName
@@ -275,3 +275,31 @@ def test_status_is_draft_only_for_lone_draft_or_parked_draft(values: tuple[str, 
 def test_is_doc(path: str, is_symlink: bool, expected: bool):
     result = is_doc(path, is_symlink=is_symlink)
     assert result is expected
+
+
+@pytest.mark.parametrize(
+    ("text", "body", "first_line_number"),
+    [
+        pytest.param("---\nname: x\n---\n\n# Tools\n", "\n# Tools\n", 4, id="front-matter"),
+        pytest.param("---\ntitle: [\n---\n# Tools\n", "# Tools\n", 4, id="front-matter-of-bad-yaml"),
+        pytest.param("# Tools\n", "# Tools\n", 1, id="no-front-matter"),
+        pytest.param("", "", 1, id="empty"),
+    ],
+)
+def test_checked_file_from_text_leaves_front_matter_out(text: str, body: str, first_line_number: int):
+    checked_file = CheckedFile.from_text("tools/README.md", text)
+    assert checked_file.repo_path == "tools/README.md"
+    assert checked_file.markdown.text == body
+    assert checked_file.first_line_number == first_line_number
+    assert checked_file.char_count == len(text)
+
+
+def test_checked_file_turns_line_of_text_into_line_of_file():
+    checked_file = CheckedFile.from_text("tools/README.md", "---\nname: x\n---\n# Tools\nText.\n")
+    line_numbers = [checked_file.get_file_line_number(number) for number in (1, 2)]
+    assert line_numbers == [4, 5]
+
+
+def test_checked_file_of_doc_shares_parsed_body():
+    doc = make_doc("meta/x.md", "# X\n", 8, title="X")
+    assert doc.checked_file.markdown is doc.body_markdown

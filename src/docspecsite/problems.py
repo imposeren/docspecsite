@@ -1,11 +1,11 @@
-"""Problem reports of the docs checks, and the base of the checks of single docs."""
+"""Problem reports of the docs checks, and the bases of the checks of single docs and files."""
 
 import abc
 from dataclasses import dataclass, field
 from functools import total_ordering
 from typing import Self
 
-from .docs import DOCS_DIR, Doc, derive_doc_path
+from .docs import DOCS_DIR, CheckedFile, Doc, derive_doc_path
 from .text import show_name_bytes
 from .warning_kinds import WarningKindName
 
@@ -161,4 +161,19 @@ class DocCheck(abc.ABC):
 
         Args:
             doc: Parsed doc whose front matter and body this check examines; the problems are located in its file.
+        """
+
+
+class FileCheck(abc.ABC):
+    """A check of single Markdown files, docs or not: set up once, then called for every file.
+
+    Docs: architecture/check-warnings.md#the-text-checks
+    """
+
+    @abc.abstractmethod
+    def check_file(self, checked_file: CheckedFile) -> list[Problem]:
+        """Return one file's problems from this check.
+
+        Args:
+            checked_file: The file whose text this check examines. The problems are located in it.
         """
