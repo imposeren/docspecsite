@@ -27,13 +27,14 @@ Documentation terms (layer, status, redirect doc, version of a doc…) are in [m
 - **fail-on**: The threshold of one run of `docspecsite check`: a warning whose level is at or above it fails the check ([check-warnings.md](check-warnings.md#levels-and-fail-on)).
 - **layer definition**: A `[layers.<name>]` table, or a built-in one, that says which rule options apply to the docs below `docs/<name>/` ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables)).
 - **link pattern**: The address of a file or folder on the repo's web host, with placeholders such as `{path}` that docspecsite fills in for each link; set per backend ([configuration.md](configuration.md#versioning)).
+- **listed outside file**: A Markdown file outside `docs/` that the project lists in the `files_outside_docs` setting, so that `docspecsite check` reads its links ([check.md](commands/check.md#files-outside-docs)).
 - **main line of history**: The history that gives the versions, with git: the commits of the built ref's own branch, where a merged branch counts as its one merge commit.
 - **problem**: One thing `docspecsite check` found wrong, printed as `path:line: message`.
 - **ref**: The name of a revision: with git, a branch, tag or commit.
   `docspecsite build` renders the history of one ref; without version control there is none.
 - **revision**: One saved state of the project in its version control: a commit, with git.
 - **rule option**: One of the fixed keys, such as `statuses` or `code_links`, that a layer definition or doc kind sets to choose how a rule applies to its docs ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#the-rule-options)).
-- **sibling link**: A link in a doc's text to a sibling repo's folder, or to a file or folder in it, by a relative path that leads one level above the checked repo's folder ([check.md](commands/check.md#links-to-a-sibling-repo)).
+- **sibling link**: A link in the text of a doc or of a listed outside file to a sibling repo's folder, or to a file or folder in it, by a relative path that leads one level above the checked repo's folder ([check.md](commands/check.md#links-to-a-sibling-repo)).
 - **sibling repo**: A repo whose folder lies beside the checked repo's folder, in the same parent folder ([configuration.md](configuration.md#sibling-repos)).
 - **site**: The static HTML files `docspecsite build` writes: one page per doc version, diffs, index pages and a machine listing.
 - **site renderer**: The part of docspecsite that draws the site's pages, called "renderer" for short: `sphinx`, the standard one, or `internal`, docspecsite's older one, kept only while projects move to the standard one.

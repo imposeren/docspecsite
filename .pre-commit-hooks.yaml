@@ -2,7 +2,7 @@
 # .pre-commit-config.yaml. See docs/guides/using-docspecsite.md.
 - id: docs-check
   name: docspecsite check
-  description: Check the docs under docs/.
+  description: Check the docs under docs/ and the links in the files outside docs/ that docspecsite.toml lists.
   entry: docspecsite check
   language: python
   pass_filenames: false

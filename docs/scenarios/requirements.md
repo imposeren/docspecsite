@@ -41,6 +41,14 @@ This page lists each feature and the doc that holds it.
 
 - "Checking links to a sibling repo" ([DSR-57](../behavior/commands/check.md#requirements)): [check.md](commands/check.md#links-to-a-sibling-repo).
 
+## Links to a Markdown file
+
+- "Checking an anchor in a link to a Markdown file" ([DSR-20](../behavior/commands/check.md#requirements)): [check.md](commands/check.md#links-to-a-markdown-file).
+
+## Files outside docs
+
+- "Checking the links of files outside docs" ([DSR-59](../behavior/commands/check.md#requirements)): [check.md](commands/check.md#files-outside-docs).
+
 ## Roles in docstrings
 
 - "Finding the target of a role" ([DSR-34](../behavior/code-reference.md#requirements)): [code-reference.md](code-reference.md#finding-the-target-of-a-role).

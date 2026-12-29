@@ -2,7 +2,7 @@
 title: How docspecsite works
 summary: Overview of how docspecsite is built, with links to the docs of each part.
 layer: architecture
-status: implemented
+status: [implemented, changed, specified]
 code: [docspecsite]
 milestone: first-release
 priority: must
@@ -52,7 +52,8 @@ Its commands are `check`, `list`, `backlinks` and `build` ([behavior/commands/](
 Its own code holds the doc model, the history, the checks and the version-aware links.
 The site's pages are rendered by a **site renderer**, by default Sphinx, chosen in [DSS-0009](decisions/DSS-0009-sphinx-site-renderer.md) (an [architecture decision record](../meta/glossary.md#adr)), which supersedes the custom renderer of [DSS-0001](decisions/DSS-0001-custom-per-doc-history-renderer.md).
 That custom renderer stays selectable as the `internal` renderer until a later release removes it.
-This page is the overview: the repository, the dependencies, the modules, the configuration and how problems and errors are reported; each other part of the design has a doc of its own.
+This page is the overview: the repository, the dependencies, the modules, the configuration, the link check and how problems and errors are reported.
+Each other part of the design has a doc of its own.
 
 ## Context and scope
 
@@ -77,7 +78,6 @@ The parts with a doc of their own:
 
 ### Problems, errors and output
 
-- [A problem with its hint, and `--no-hints`](../behavior/commands/check.md#requirements) (DSR-51): [Problems and hints](#problems-and-hints).
 - [An error in `build` stays local to its page](../behavior/commands/build.md#what-the-build-does): [Errors and warnings](#errors-and-warnings).
 - [Output into a pipe that closes early](../behavior/commands/index.md#output-into-a-pipe-that-closes-early): [Closed output pipe](#closed-output-pipe).
 
@@ -93,6 +93,16 @@ The parts with a doc of their own:
 - [Rules that stay fixed](../behavior/layers-and-doc-kinds.md#rules-that-stay-fixed): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
 - [Problems from layers and doc kinds](../behavior/commands/check.md#problems-from-layers-and-doc-kinds): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
 - [Layers and doc kinds](../behavior/configuration.md#layers-and-doc-kinds): [Layers, doc kinds and rule options](#layers-doc-kinds-and-rule-options).
+
+### Links
+
+> **Changed, not built yet.** Only the links in docs are checked, and an anchor is not looked up in a Markdown file of the repo outside `docs/`.
+
+- [Requirements](../behavior/commands/check.md#requirements) (DSR-20, DSR-51, DSR-59): [The link check](#the-link-check), [Listed outside files](#listed-outside-files) and [Problems and hints](#problems-and-hints).
+- [What the check reports](../behavior/commands/check.md#what-the-check-reports): [The link check](#the-link-check) and [Problems and hints](#problems-and-hints).
+- [Warnings](../behavior/commands/check.md#warnings): [Problems and hints](#problems-and-hints), the order.
+- [Check](../behavior/configuration.md#check): [Listed outside files](#listed-outside-files).
+- [Files outside docs](../behavior/commands/check.md#files-outside-docs): [Listed outside files](#listed-outside-files) and [The link check](#the-link-check).
 
 ## Building blocks
 
@@ -240,6 +250,35 @@ This is the seam for plugins: a separately installed package could register opti
 
 The build fingerprint also holds the resolver's definitions as the build uses them, so a changed definition gives both renderers new cache roots ([site/index.md](site/index.md#incremental-builds)).
 
+### The link check
+
+> **Changed, not built yet.** `DocLinks` classifies the body links itself, `LinkCheck` takes only a `Doc`, and it does not look up an anchor in a Markdown file of the repo outside `docs/`.
+
+One function in `docspecsite.links` classifies one link by its form, from the path of the linking file from the repo root and the link as written.
+It has two callers:
+
+- The **link element**, also in `docspecsite.links`, calls it for each link of one Markdown text.
+  The element takes the file's path from the repo root, the parsed Markdown text and the line on which that text starts, so the text of a doc is not parsed a second time.
+  `DocLinks` uses the element for the body of a doc and adds the links of the front matter.
+- `PageLinks` in `docspecsite.urls` calls it for a single link of a doc version, old ones included.
+
+`LinkCheck` in `docspecsite.check` looks up the local links and the [sibling links](history.md#links-to-sibling-repos), with the same code for a `Doc` and for the links of a text.
+A problem on a doc keeps its path below `docs/`, as `Problem` holds it for a doc, and one on another file has the path from the repo root.
+It reads the headings of each Markdown file that a link with an anchor names once per run, [whether the file is a doc or not](../behavior/commands/check.md#what-the-check-reports).
+`CodeLinkCheck`, which looks up `code:` links, takes only docs.
+
+### Listed outside files
+
+> **Not built yet.**
+
+`Checker` finds the [listed outside files](../behavior/commands/check.md#files-outside-docs) from the `files_outside_docs` globs of `CheckSettings`.
+It splits off a leading front-matter block without parsing it, and runs `LinkCheck` on a link element of the rest.
+It makes no `Doc` of such a file, so `DocSet`, the other checks and the other commands never see it.
+
+- **The search** starts at the resolved repo root for each entry except `.`, and does not walk folders that the entry cannot match: `tools/**/*.md` never enters the `.venv` folder at the repo root.
+  The entry `.` matches only the root folder, so it gives no file, and it is skipped before the search, which cannot take it.
+- **An unreadable file** becomes a `Problem` on its path from the repo root, and the run goes on with the next file.
+
 ## Settings and limits
 
 - **`docspecsite.toml`**: the project's settings, read into `ProjectConfig` ([Configuration](#configuration)).
@@ -255,8 +294,11 @@ The build fingerprint also holds the resolver's definitions as the build uses th
 
 ### Problems and hints
 
+> **Changed, not built yet.** `Problem` sorts a doc by its path below `docs/`.
+
 `docspecsite.problems.Problem` holds a problem's location, its message and an optional hint, for every check, and prints itself in the forms of [DSR-51](../behavior/commands/check.md#requirements), with or without the hint line.
 The message keeps one form per kind of problem, and how to fix the case goes into the hint.
+Problems compare by their path from the repo root, for a doc too, so the report has [the order of the printed paths](../behavior/commands/check.md#warnings).
 
 ### Errors and warnings
 

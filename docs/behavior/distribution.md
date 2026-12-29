@@ -25,11 +25,14 @@ How to set this up is in [guides/using-docspecsite.md](../guides/using-docspecsi
 ## Requirements
 
 > **Changed, not built yet.** Git is the only version control, and every build needs it.
+> The hook checks only the docs.
+> This part is due in the doc's own milestone, not in the one below.
 > **Milestone:** `later`, `should`
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
 - **DSR-21** The check runs automatically before code leaves a developer's machine and again in CI: docspecsite provides `check` as a prek hook, `docs-check`, that a project pins to a release tag ([guides/using-docspecsite.md](../guides/using-docspecsite.md)).
+  The hook checks the docs and the project's [listed outside files](commands/check.md#files-outside-docs).
 - **DSR-22** Building and serving docs run through Docker, in an image built from docspecsite's repo at a release tag; the check runs as a prek hook in an environment prek creates.
   Nothing beyond Docker, prek and the project's version control (git by default) is required on the host.
 - **DSR-23** docspecsite builds on established software packages rather than its own code for the same job, and keeps the packages it needs few: each one is there for a stated reason, and adding one is a recorded decision.

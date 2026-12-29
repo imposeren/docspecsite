@@ -18,7 +18,7 @@ related:
 
 These scenarios pin down parts of `docspecsite check` in [The check command](../../behavior/commands/check.md#what-the-check-reports).
 The first are the check's rules on which characters file and directory names under `docs/` may not contain, and how it takes a link to a directory ([DSR-20](../../behavior/commands/check.md#requirements)).
-Links to a sibling repo follow ([DSR-57](../../behavior/commands/check.md#requirements)).
+Anchors in links to a Markdown file follow ([DSR-20](../../behavior/commands/check.md#requirements)), then links to a sibling repo ([DSR-57](../../behavior/commands/check.md#requirements)), then the links of files outside `docs/` ([DSR-59](../../behavior/commands/check.md#requirements)).
 Then come a warning in the check, the problems in `docspecsite.toml` that stop the check, an unknown component in the `[code_components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and docs whose page would take the address of a generated page.
 The last are the drafts that an index may leave out.
 The check's rules on a doc's title and on symlinks have scenarios of their own ([docs-format.md](../docs-format.md), [doc-symlinks.md](../doc-symlinks.md)).
@@ -82,6 +82,29 @@ Feature: Checking links to a directory
       | link             |
       | guides/#install  |
       | guides#install   |
+```
+
+## Links to a Markdown file
+
+An anchor in a doc's link to a Markdown file must be a heading of that file, also when the file lies outside `docs/` ([check.md](../../behavior/commands/check.md#what-the-check-reports)).
+
+```gherkin
+Feature: Checking an anchor in a link to a Markdown file
+  As a docs author
+  I want the check to find a missing heading in any Markdown file of the repo
+  So that a link to a file such as "CLAUDE.md" breaks as loudly as a link to a doc
+
+  Scenario: A link to a heading that a file outside docs has
+    Given "CLAUDE.md" has the heading "## Commands"
+    And the doc "docs/import.md" links to "../CLAUDE.md#commands"
+    When I run the check
+    Then the check reports no problem for that link
+
+  Scenario: A link to a heading that a file outside docs does not have
+    Given "CLAUDE.md" has no heading "Remove"
+    And the doc "docs/import.md" links to "../CLAUDE.md#remove" on line 7
+    When I run the check
+    Then the check reports a problem on "docs/import.md:7" saying that "CLAUDE.md" has no heading "#remove"
 ```
 
 ## Links to a sibling repo
@@ -179,6 +202,207 @@ Feature: Checking links to a sibling repo
     When I run the check
     Then the check reports a problem on "docspecsite.toml" that names "sibling_repos.example-core"
     And the exit code is 1
+```
+
+## Files outside docs
+
+The check reads the links of the Markdown files outside `docs/` that a project lists, and nothing else in them ([check.md](../../behavior/commands/check.md#files-outside-docs), [configuration.md](../../behavior/configuration.md#check)).
+
+```gherkin
+Feature: Checking the links of files outside docs
+  As a docs author
+  I want the links in files such as "CLAUDE.md" checked
+  So that a pointer to a moved file or a renamed heading does not break unnoticed
+
+  Background:
+    Given "files_outside_docs" is ["CLAUDE.md", "tools/**/*.md"] in the "[check]" table
+    And the doc "docs/setup.md" has the heading "## Install"
+    And no file has a problem or a warning except those a case gives it
+
+  Scenario Outline: A broken link in a listed outside file
+    Given "CLAUDE.md" links to "<link>" on line 7
+    When I run the check
+    Then the check reports a problem on "CLAUDE.md:7" saying that <problem>
+    And the exit code is 1
+
+    Examples:
+      | link                   | problem                                         |
+      | docs/gone.md           | "docs/gone.md" does not exist                   |
+      | docs/setup.md#remove   | "docs/setup.md" has no heading "#remove"        |
+      | tools/README.md#remove | "tools/README.md" has no heading "#remove"      |
+      | #remove                | "CLAUDE.md" has no heading "#remove"            |
+      | docs/#remove           | "docs/index.md" has no heading "#remove"        |
+
+  Scenario Outline: A link that passes
+    Given "CLAUDE.md" has the heading "## Commands"
+    And the repo has the folder "tools" and the file "local.txt" that the version control ignores
+    And "CLAUDE.md" links to "<link>"
+    When I run the check
+    Then the check reports no problem and no warning
+
+    Examples:
+      | link                      |
+      | docs/setup.md             |
+      | docs/setup.md#install     |
+      | #commands                 |
+      | tools                     |
+      | tools#anything            |
+      | local.txt                 |
+      | https://example.com/gone  |
+      | code:example.gone         |
+
+  Scenario: A link starts at the folder of its file
+    Given "tools/agents/review.md" links to "../../docs/setup.md#install"
+    When I run the check
+    Then the check reports no problem and no warning
+
+  Scenario: A path in backticks is not a link
+    Given "CLAUDE.md" names the missing file "docs/gone.md" in backticks
+    When I run the check
+    Then the check reports no problem and no warning
+
+  Scenario Outline: A link of a wrong form
+    Given "CLAUDE.md" has <link> on line 7
+    When I run the check
+    Then the check reports a problem on "CLAUDE.md:7"
+
+    Examples:
+      | link                                      |
+      | a link with an empty target               |
+      | a link to "code:"                         |
+      | a link to "ftp://example.com/setup"       |
+      | a link to "web-api:orders"                |
+      | a link to "/docs/setup.md"                |
+
+  Scenario Outline: A link to a Markdown file whose headings cannot be read
+    Given "notes.md" is not valid UTF-8
+    And "CLAUDE.md" links to "<link>" on line 7
+    When I run the check
+    Then <result>
+
+    Examples:
+      | link             | result                                                                                  |
+      | notes.md#install | the check reports a problem on "CLAUDE.md:7" that names "#install", "notes.md" and the reason |
+      | notes.md         | the check reports no problem and no warning                                             |
+
+  Scenario Outline: A link that leaves the repo
+    Given "[sibling_repos]" lists "example-core" and not "example-app"
+    And "example-core" is cloned, without the file "docs/gone.md"
+    And "CLAUDE.md" links to "<link>" on line 7
+    When I run the check
+    Then <result>
+
+    Examples:
+      | link                        | result                                                                                                                |
+      | ../example-core/docs/gone.md | the output is one warning line that starts with "warning(level=1): link.sibling_target: CLAUDE.md:7: "               |
+      | ../example-app/README.md    | the check reports a problem on "CLAUDE.md:7" that the link points outside the repository, with a hint that names "sibling_repos" |
+      | ../../example-core          | the check reports a problem on "CLAUDE.md:7" that the link points outside the repository, without a hint             |
+
+  Scenario: A warning kind that is off for a listed outside file
+    Given "off_for_paths" of "link.sibling_target" is ["CLAUDE.md"]
+    And "[sibling_repos]" lists "example-core", which is cloned without the file "docs/gone.md"
+    And "CLAUDE.md" links to "../example-core/docs/gone.md"
+    When I run the check
+    Then the check reports no problem and no warning
+
+  Scenario Outline: A matched file is read wherever it lies
+    Given "files_outside_docs" is <globs>
+    And <file> has a broken link
+    When I run the check
+    Then the check reports that broken link once
+
+    Examples:
+      | globs                 | file                                                              |
+      | ["tools/**/*.md"]     | "tools/new.md", which the version control does not track,         |
+      | ["tools/**/*.md"]     | "tools/local.md", which the version control ignores,              |
+      | ["**/*.md"]           | ".venv/lib/README.md"                                             |
+      | ["CLAUDE.md", "*.md"] | "CLAUDE.md"                                                       |
+      | ["CLAUDE.md"]         | "CLAUDE.md", a symlink to the file "AGENTS.md",                   |
+      | ["tools/agents/*.md"] | "tools/agents/review.md", in the symlinked folder "tools/agents", |
+      | ["**/*.md"]           | the doc "docs/setup.md"                                           |
+
+  Scenario: The links of a symlink start at the folder of the symlink
+    Given "tools/CLAUDE.md" is a symlink to "shared/agents.md"
+    And the repo has the file "tools/README.md" and no file "shared/README.md"
+    And the text of "shared/agents.md" links to "README.md"
+    When I run the check
+    Then the check reports no problem and no warning
+
+  Scenario: "**" does not go into a symlinked folder
+    Given "tools/agents" is a symlink to the folder "shared/agents"
+    And "shared/agents/review.md" has a broken link
+    When I run the check
+    Then the check reports no problem and no warning
+
+  Scenario Outline: A file that is not read
+    Given "files_outside_docs" is ["tools/**"]
+    And <file> has a broken link
+    When I run the check
+    Then the check reports no problem and no warning
+
+    Examples:
+      | file                                                                            |
+      | "README.md"                                                                     |
+      | "tools/notes.txt"                                                               |
+      | "tools/locked/review.md", in a folder that the check has no permission to read, |
+
+  Scenario Outline: A list that names no file
+    Given "files_outside_docs" is <globs>
+    And "CLAUDE.md" has a broken link
+    When I run the check
+    Then the check reports no problem and no warning
+
+    Examples:
+      | globs             |
+      | not set           |
+      | ["gone/**/*.md"]  |
+      | ["."]             |
+
+  Scenario: A listed outside file that is not valid UTF-8
+    Given "CLAUDE.md" is not valid UTF-8
+    And "tools/README.md" has a broken link
+    When I run the check
+    Then the check reports one problem on "CLAUDE.md" and the broken link in "tools/README.md"
+
+  Scenario: Problems are sorted by the path as printed
+    Given the doc "docs/usage.md" has a broken link
+    And "tools/README.md" has a broken link
+    When I run the check
+    Then the problem on "docs/usage.md" comes before the problem on "tools/README.md"
+
+  Scenario: Only the links are checked
+    Given "CLAUDE.md" has a front-matter block that is not valid YAML, no title and a line of 900 characters
+    When I run the check
+    Then the check reports no problem and no warning
+
+  Scenario: Line numbers count the front matter
+    Given "tools/README.md" has a front-matter block on lines 1 to 4 and a broken link on line 7
+    When I run the check
+    Then the check reports a problem on "tools/README.md:7"
+
+  Scenario Outline: An entry that is not a valid glob
+    Given "files_outside_docs" is [<entry>]
+    And the doc "docs/setup.md" has a broken link
+    When I run the check
+    Then the check reports a problem on "docspecsite.toml" that names "check.files_outside_docs[0]"
+    And the broken link is not reported
+    And the exit code is 1
+
+    Examples:
+      | entry            |
+      | ""               |
+      | "/tools/*.md"    |
+      | "../notes/*.md"  |
+
+  Scenario Outline: The query commands do not see a listed outside file
+    Given "CLAUDE.md" links to "docs/setup.md"
+    When I run "<command>"
+    Then the output does not name "CLAUDE.md"
+
+    Examples:
+      | command                              |
+      | docspecsite list                     |
+      | docspecsite backlinks docs/setup.md  |
 ```
 
 ## Warnings in the check

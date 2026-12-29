@@ -2,7 +2,7 @@
 title: Check warnings and their levels — design
 summary: How `docspecsite check` builds its warnings, resolves their levels and decides whether the check passes.
 layer: architecture
-status: implemented
+status: [implemented, changed]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -55,13 +55,18 @@ Not here:
 - [Off for some paths](../behavior/check-warnings.md#off-for-some-paths): [Settings](#settings), [Problems and warnings](#problems-and-warnings) and [The level step](#the-level-step-and-the-pass-or-fail-decision).
 - [A warning at or above fail-on fails, a problem always fails](../behavior/check-warnings.md#levels-and-fail-on): [The level step and the pass-or-fail decision](#the-level-step-and-the-pass-or-fail-decision).
 - [Where a run's fail-on comes from](../behavior/check-warnings.md#levels-and-fail-on): [The check command](#the-check-command).
-- [The `[check]` settings and their problems](../behavior/configuration.md#check): [Settings](#settings).
 - [The five text kinds and what they read](../behavior/check-warnings.md#the-warning-kinds) (DSR-55): [The text checks](#the-text-checks).
 - [`front_matter.summary_length`](../behavior/check-warnings.md#front_mattersummary_length): [The text checks](#the-text-checks).
 - [What the text warnings read](../behavior/check-warnings.md#what-the-text-warnings-read): [The text checks](#the-text-checks).
 - [Visible text](../behavior/check-warnings.md#visible-text): [The text checks](#the-text-checks).
 - [Where a sentence ends](../behavior/check-warnings.md#where-a-sentence-ends): [The registry of warning kinds](#the-registry-of-warning-kinds) and [The text checks](#the-text-checks).
 - [`text.nested_parentheses`](../behavior/check-warnings.md#textnested_parentheses): [The level step](#the-level-step-and-the-pass-or-fail-decision) and [The text checks](#the-text-checks).
+
+### The `[check]` table
+
+> **Changed, not built yet.** The models have no `files_outside_docs`.
+
+- [Check](../behavior/configuration.md#check): [Settings](#settings).
 
 ## Solution strategy
 
@@ -110,7 +115,15 @@ A problem has no level: no setting can turn a broken rule into a pass.
 
 ### Settings
 
-`CheckProjectConfigFile` holds the `[check]` table as read into the settings models: the fail-on when the file sets it, whether an index must list its drafts, and each kind's effective level, limit, `off_for_paths` globs and extra settings.
+> **Changed, not built yet.** The models have no `files_outside_docs`.
+
+`CheckProjectConfigFile` holds the `[check]` table as read into the settings models:
+
+- The fail-on, when the file sets it.
+- Whether an index must list its drafts.
+- The `files_outside_docs` globs, of the same type as those of `off_for_paths`, for the [search of the listed outside files](docs-tooling.md#listed-outside-files).
+- Each kind's effective level, limit, `off_for_paths` globs and extra settings.
+
 The registry of warning kinds gives the models of `[check.warnings]`, so a new kind is one registry entry ([docs-tooling.md](docs-tooling.md#configuration)).
 The models follow the two parts of the kinds' names: one model per area, with a field for each of its kinds.
 The effective values are the registry's defaults with the file's values in their place.

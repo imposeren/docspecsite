@@ -55,7 +55,7 @@ The `dev` target shares the base (Python, git, Mermaid) and installs every depen
 prek installs from `pyproject.toml`, not from `uv.lock`, so a package that the image also holds may have another version in the hook: a package pinned to an exact version in `pyproject.toml` matches, the others may be newer than the image's.
 A third-party backend is added to the hook's environment through `additional_dependencies`.
 It runs on every commit (`always_run`, no file names passed) ([DSR-21](../behavior/distribution.md#requirements)).
-`check` reads the whole `docs/` tree, not the staged files, so it needs no file names.
+`check` reads the whole `docs/` tree and the [listed outside files](docs-tooling.md#listed-outside-files), not the staged files, so it needs no file names.
 A commit that only deletes or renames a doc can break links in the docs that stay ([DSR-6](../behavior/versioning-backends.md#versions-of-a-doc)).
 prek passes no deleted files to a hook, so a `files:` filter would skip exactly that commit.
 

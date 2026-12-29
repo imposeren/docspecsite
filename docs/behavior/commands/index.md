@@ -67,6 +67,8 @@ The options of `check`:
 
 ## Input that cannot be used
 
+> **Changed, not built yet.** The check reads no listed outside files.
+
 Input that docspecsite cannot use never ends a command with an error trace.
 The cases below are the ones docspecsite handles; for text that is not UTF-8, anything else is outside what it supports ([limits.md](../limits.md#text-that-is-not-utf-8)).
 `check` gives one problem and `build` one warning, each naming the file (with the line, when there is one) and the reason; that thing is left out, and the rest goes on.
@@ -74,14 +76,16 @@ The build's warning also says that the thing is left out.
 
 The known cases, each with what its reason says:
 
-- A link with nothing after `code:`, such as `[see](code:)`, in a doc's text: the `code:` link has no target.
-  It is shown as its text, with no link and no marker.
+- A link with nothing after `code:`, such as `[see](code:)`, in the text of a doc or of a [listed outside file](check.md#files-outside-docs): the `code:` link has no target.
+  In a doc, it is shown as its text, with no link and no marker.
   `build` warns about it only for the doc's latest version, as for an unresolvable link.
   In a docstring, every `code:` link is a problem of the code check, whatever comes after `code:` ([check.md](check.md#what-the-check-reports)).
 - A file under `docs/`, a doc or any other file, whose name is not valid UTF-8: the name is not valid UTF-8, which breaks links to the rendered page.
   The build gives it no page and does not copy it; `list` still lists such a doc, and `backlinks` finds no links to it, since a link is text and cannot name it.
   Wherever such a name is printed, each byte that is not UTF-8 shows as `\x` and two hex digits, such as `docs/guides/caf\xe9.md`.
   Outside `docs/`, such as in the code, a file is read under its name as it is.
+- A listed outside file that is not valid UTF-8: the text is not valid UTF-8 ([Files outside docs](check.md#files-outside-docs)).
+  Only `check` reads such a file.
 - A commit subject that is not valid UTF-8: shown with `�` in place of each invalid byte sequence, with no problem or warning.
 
 ## Code that cannot be loaded

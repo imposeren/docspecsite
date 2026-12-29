@@ -33,23 +33,26 @@ Every command reads the file as it is on disk in the checked-out files, never a 
 ## Requirements
 
 > **Changed, not built yet.** There is no `[versioning]` table: where versions come from is not a setting yet.
+> There is no `files_outside_docs` key either.
+> This part is due in the doc's own milestone, not in the one below.
 > **Milestone:** `later`, `should`
 
 This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
 - **DSR-32** Project settings live in `docspecsite.toml` at the root of the checked repo (this doc):
 
-  - the repo's ADR prefix;
-  - its web URL;
-  - where its code is and which components the code belongs to;
-  - the Contents-list threshold;
-  - which site renderer draws the site ([site.md](site.md#renderers));
-  - which inherited members the code reference lists ([code-reference.md](code-reference.md#requirements));
-  - where versions come from ([versioning-backends.md](versioning-backends.md));
-  - the sibling repos that docs may link to ([Sibling repos](#sibling-repos));
-  - the levels and limits of the check's warnings, with the level that fails the check ([check-warnings.md](check-warnings.md#requirements));
-  - whether a folder's `index.md` must list its drafts ([Check](#check));
-  - the project's own layers and doc kinds, in the `[layers.<name>]` and `[doc_kinds.<name>]` tables, with the rules that apply to their docs ([layers-and-doc-kinds.md](layers-and-doc-kinds.md)).
+  - The repo's ADR prefix.
+  - Its web URL.
+  - Where its code is and which components the code belongs to.
+  - The Contents-list threshold.
+  - Which site renderer draws the site ([site.md](site.md#renderers)).
+  - Which inherited members the code reference lists ([code-reference.md](code-reference.md#requirements)).
+  - Where versions come from ([versioning-backends.md](versioning-backends.md)).
+  - The sibling repos that may be linked to ([Sibling repos](#sibling-repos)).
+  - The files outside `docs/` whose links the check reads ([Check](#check)).
+  - The levels and limits of the check's warnings, with the level that fails the check ([check-warnings.md](check-warnings.md#requirements)).
+  - Whether a folder's `index.md` must list its drafts ([Check](#check)).
+  - The project's own layers and doc kinds, in the `[layers.<name>]` and `[doc_kinds.<name>]` tables, with the rules that apply to their docs ([layers-and-doc-kinds.md](layers-and-doc-kinds.md)).
 
   The file is always read from disk, never through the version control.
   The file is optional; a missing setting takes its default.
@@ -168,10 +171,13 @@ The problem `check` reports for an unknown component in `code_components` names 
 
 ## Check
 
+> **Changed, not built yet.** `files_outside_docs` is not read, and `check` reports it as an unknown setting.
+
 The `[check]` table holds the settings that only the check has:
 
-- the settings of its warnings: the threshold that makes a warning fail the check, and each warning kind's settings, such as its level, its limit and the paths it is off for ([check-warnings.md](check-warnings.md));
-- whether an index must list its drafts.
+- The settings of its warnings: the threshold that makes a warning fail the check, and each warning kind's settings, such as its level, its limit and the paths it is off for ([check-warnings.md](check-warnings.md)).
+- Whether an index must list its drafts.
+- The files outside `docs/` whose links it reads.
 
 Only `check` reads it.
 `list`, `build` and `backlinks` skip the whole table, as they skip the section of a backend not in use ([Versioning](#versioning)), so nothing in it stops them or gets a warning from them.
@@ -180,6 +186,7 @@ Only `check` reads it.
 [check]
 fail_on = 3
 index_must_list_drafts = false
+files_outside_docs = ["CLAUDE.md", "README.md", "tools/**/*.md"]
 
 [check.warnings.text.line_length]
 level = 2
@@ -196,6 +203,7 @@ off_for_paths = ["docs/scenarios/**"]
 | -- | -- | -- |
 | `fail_on` | `0` | A whole number of 0 or more. A warning whose level is at or above it fails the check, and `0` fails on no warning. For one run, `--fail-on` or `--strict` takes its place ([check-warnings.md](check-warnings.md#levels-and-fail-on)). |
 | `index_must_list_drafts` | `true` | `true` or `false`: whether a folder's `index.md` must list the drafts in the folder. |
+| `files_outside_docs` | none | A list of path globs, relative to the repo root: the Markdown files outside `docs/` whose links are checked. |
 
 More on `index_must_list_drafts`:
 
@@ -205,6 +213,11 @@ More on `index_must_list_drafts`:
 - A subfolder whose own `index.md` is a draft still needs its entry, since the entry stands for the whole folder.
 - A draft that no index lists still has its page on the site, and the status board and the tag and component pages still list it.
   The draft is missing only from the "Docs in this folder" list on its folder's page ([site.md](site.md#navigation-and-indexes)).
+
+More on `files_outside_docs`:
+
+- The globs are written and matched as those of `off_for_paths` ([Off for some paths](check-warnings.md#off-for-some-paths)).
+- Which of the matched files are read, and what is checked in them, is in [check.md](commands/check.md#files-outside-docs).
 
 Each warning kind has a table of its own, `[check.warnings.<name>]`, where `<name>` is the kind's name.
 The table is plain nested TOML, written without quotes: its path below `check.warnings`, joined with `.`, is the kind's name.
@@ -221,7 +234,7 @@ The defaults are in [The warning kinds](check-warnings.md#the-warning-kinds).
 | `sentence_end` | the default expression | Only for `text.sentences_per_line`: a regular expression that replaces the default one for where a sentence ends. |
 
 Every kind has `off_for_paths`.
-An entry that is empty, is absolute or contains `..` is an invalid setting.
+An entry of `files_outside_docs` or `off_for_paths` that is empty, is absolute or contains `..` is an invalid setting.
 
 A wrong key or value in `[check]` or in a kind's table is an invalid setting for `check`, which reports it and stops ([What an invalid setting does](#what-an-invalid-setting-does)).
 A problem about a key inside these tables names the key by its dotted path, such as `check.warnings.text.line_lenght` for an unknown setting and `check.warnings.doc.size.off_for_paths[0]` for a wrong glob.
@@ -275,8 +288,10 @@ The problems for the `[code_reference]` section, as `check` reports them and as 
 
 ## Sibling repos
 
-The `[sibling_repos]` table lists the [sibling repos](glossary.md) that the text of a doc may link to, each with its web address.
-It is optional, and without it no doc may link to a sibling repo.
+> **Changed, not built yet.** The table is for the links in docs only.
+
+The `[sibling_repos]` table lists the [sibling repos](glossary.md) that [sibling links](glossary.md) may lead to, each with its web address.
+It is optional, and without it, every sibling link is a problem.
 Which links these are, and what `check` says about them, is in [check.md](commands/check.md#links-to-a-sibling-repo).
 
 ```toml

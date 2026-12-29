@@ -19,6 +19,7 @@ related:
   - behavior/requirements.md
   - architecture/statuses.md
   - architecture/docs-tooling.md
+  - guides/using-docspecsite.md
   - meta/lifecycle.md
 ---
 
@@ -225,6 +226,22 @@ So a project kind that matches a glossary too wins over the built-in kind withou
 With only the built-in definitions, no two kinds meet.
 A project table with the name of a built-in layer, such as `[layers.scenarios]` with only `build_tracked = true`, changes only the keys it sets.
 Every other key keeps its built-in value, so the `related_owners` rule still applies.
+
+## The same rules for every doc
+
+A project that does not divide its docs into layers can give all of them the same rule options with one doc kind that matches every doc.
+It then needs no layer tables:
+
+```toml
+[doc_kinds.plain]
+match = ["**"]
+build_tracked = false
+required_fields = ["title", "summary", "related"]
+```
+
+With this kind, a doc needs only these three front-matter fields and has no build status.
+An option that the kind does not set keeps the value of a built-in layer, so a project with a folder `docs/scenarios/` also sets `related_owners = []` in the kind.
+The list in a folder's `index.md` still has the heading "Docs in this folder" ([Rules that stay fixed](#rules-that-stay-fixed)).
 
 ## Rules that stay fixed
 

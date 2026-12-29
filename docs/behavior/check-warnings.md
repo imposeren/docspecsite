@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warnings of `docspecsite check` — what each kind reports, and how levels and settings decide whether a warning fails the check.
 layer: behavior
-status: implemented
+status: [implemented, changed]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -69,6 +69,8 @@ So `--fail-on 0` lets a run pass with warnings even when the settings file sets 
 
 ## Off for some paths
 
+> **Changed, not built yet.** The check reads no listed outside files.
+
 Some warning kinds do not fit every kind of doc.
 A scenario doc, for example, is a list of cases read one at a time, so its total size says little.
 The `off_for_paths` setting of a kind lists path globs ([configuration.md](configuration.md#check)), and the kind is off for each file that one of them matches:
@@ -82,6 +84,7 @@ So `docs/scenarios/**` covers every doc below `docs/scenarios/`, `docs/scenarios
 Globs are written as in the [`match` setting of a doc kind](layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables), except that a `match` glob starts at `docs/` and these start at the repo root.
 The match is case-sensitive.
 A glob that matches no file changes nothing, and the check does not report it.
+A glob can also match a [listed outside file](commands/check.md#files-outside-docs), for which `link.sibling_target` is the only kind that can give a warning.
 
 A kind at level 0 is off for every file, whatever its `off_for_paths`.
 
@@ -268,7 +271,9 @@ What its message tells is in [check.md](commands/check.md#what-the-check-reports
 
 ## `link.sibling_target`
 
-A link to a listed sibling repo that is cloned gets this warning, on the line of the link, when its target is not found there ([check.md](commands/check.md#links-to-a-sibling-repo)).
+> **Changed, not built yet.** Only the links in docs are read.
+
+A [sibling link](glossary.md) to a listed repo that is cloned gets this warning, on the line of the link, when its target is not found in that repo ([check.md](commands/check.md#links-to-a-sibling-repo)).
 The message names the sibling repo and the path in it that is not found, or, when the file is there but the heading is not, the anchor, the sibling repo and the file.
 When a link has an anchor and the headings of the Markdown file it names cannot be read, the message names the sibling repo, the path and the reason.
 A link without an anchor to such a file gets no warning.

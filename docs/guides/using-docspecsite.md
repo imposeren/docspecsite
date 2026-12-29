@@ -2,7 +2,7 @@
 title: Use docspecsite in a project
 summary: How a project adds docspecsite — its prek hook, compose services and settings — and how it upgrades to a new release.
 layer: guides
-status: implemented
+status: [implemented, specified]
 milestone: first-release
 priority: must
 components: [distribution]
@@ -13,6 +13,7 @@ related:
   - behavior/configuration.md
   - behavior/layers-and-doc-kinds.md
   - behavior/commands/index.md
+  - behavior/commands/check.md
 ---
 
 # Use docspecsite in a project
@@ -24,6 +25,7 @@ How it works: [architecture/distribution.md](../architecture/distribution.md#how
 ## Before you start
 
 - The project's docs follow the method's layout ([meta/structure.md](../meta/structure.md)): a `docs/` directory with an `index.md` in every directory.
+  For docs without the method's layers, see [A repo without the method's layers](#a-repo-without-the-methods-layers).
 - Docker Engine with Compose v2, git and [prek](https://github.com/j178/prek) on the machine.
 - The docspecsite release to use: the latest [release tag](https://github.com/imposeren/docspecsite/tags) ([architecture/versioning.md](../architecture/versioning.md)); the examples below write it as `vX.Y.Z`.
 
@@ -112,6 +114,39 @@ A project adds a layer of its own, such as a folder for experiments, with a `[la
 
 5. Run `docspecsite check`.
    A wrong table is an invalid setting: the problems name the key by its dotted path, and no doc is checked until they are fixed ([what each problem names](../behavior/layers-and-doc-kinds.md#what-each-problem-names)).
+
+## A repo without the method's layers
+
+`docspecsite` also checks the docs of a repo that does not divide them into the method's layers.
+
+1. Give `docs/` and every folder below it an `index.md` that lists its docs and folders, each with a description, under the heading "Docs in this folder".
+
+2. Add one doc kind that matches every doc to `docspecsite.toml`, as in [The same rules for every doc](../behavior/layers-and-doc-kinds.md#the-same-rules-for-every-doc).
+
+3. Run `docspecsite check`, and fix what it reports.
+
+## Checking files outside `docs/`
+
+> **Not built yet.**
+
+The check can also read the links in Markdown files outside `docs/`, such as `CLAUDE.md` ([Files outside docs](../behavior/commands/check.md#files-outside-docs)).
+
+1. Set the hook's `rev` and the image tag to a release that has the `files_outside_docs` setting ([Upgrading](#upgrading)).
+   An older release reports the setting as unknown and checks no doc.
+
+2. List the files in `docspecsite.toml` ([the setting](../behavior/configuration.md#check)):
+
+   ```toml
+   [check]
+   files_outside_docs = ["CLAUDE.md", "README.md", "tools/**/*.md"]
+   ```
+
+3. In these files, turn each path in backticks that should be checked into a Markdown link.
+
+4. Run `docspecsite check`, and fix the links it reports.
+
+To undo this, remove the setting.
+Remove it too before going back to an older release.
 
 ## Upgrading
 

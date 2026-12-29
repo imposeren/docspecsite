@@ -2,7 +2,7 @@
 title: The check command
 summary: The `check` command — what it validates in a project's docs, what it reports, and what makes it fail.
 layer: behavior
-status: [implemented, changed]
+status: [implemented, changed, specified]
 milestone: first-release
 priority: must
 code: [docspecsite.cli, docspecsite.check.Checker.check_kind_conflicts]
@@ -26,17 +26,21 @@ related:
   - behavior/check-warnings.md
   - architecture/docs-tooling.md
   - architecture/history.md
+  - guides/using-docspecsite.md
 ---
 
 # The check command
 
 `docspecsite check` validates the docs in the working tree (the files as they are now on disk) and prints each problem it finds on its own line, with a hint on how to fix it when there is one.
+It also reads the links of the Markdown files outside `docs/` that the project lists.
 An optional check adds the references in the code; warnings point at what deserves a look without breaking a rule.
 The exit code says whether there were problems, or warnings at a level that the run's fail-on threshold makes fail.
 
 ## Requirements
 
 > **Changed, not built yet.** Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
+> The check reads no Markdown files outside `docs/`, and it does not look up an anchor in a link to one.
+> This part is due in the doc's own milestone, not in the one below.
 > **Milestone:** `web-api-reference`
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
@@ -50,7 +54,7 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
   - all links (body, `related`, `redirect_to`, `code:`, `web-api:`) resolve:
     - A `code:` link resolves by the lookup rules of [DSR-34](../code-reference.md#requirements), which count the inherited members that the `inherited_members` setting lists ([configuration.md](../configuration.md#code-reference)).
     - A `code:` link in a doc with `code_links = "unchecked"` is an exception: it need not resolve ([layers-and-doc-kinds.md](../layers-and-doc-kinds.md#the-rule-options)).
-    - A body link to a directory is a link to its `index.md`, and an anchor in it names a heading there ([check](#what-the-check-reports)).
+    - An anchor in a body link names a heading of the Markdown file that the link leads to, also when that file lies outside `docs/` ([check](#what-the-check-reports)).
     - A link to a sibling repo is an exception: it follows DSR-57 below.
   - components are in the project's component list or the shared ones ([meta/vocabulary.md](../../meta/vocabulary.md));
   - no `#`, `%` or `?` in file or directory names under `docs/` ([meta/structure.md](../../meta/structure.md#naming)) and no file name under `docs/` that is not valid UTF-8 ([Input that cannot be used](index.md#input-that-cannot-be-used));
@@ -70,15 +74,21 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
 
 - **DSR-36** A **code check**, run on demand once an implementation is done, validates the code's references: `Docs:` docstring lines point at existing docs (and headings, with an anchor), Sphinx roles in docstrings point at code the code reference shows, and docstrings hold no `code:` links, since docstrings refer to code with roles only ([DSR-34](../code-reference.md#requirements)).
 
-- **DSR-57** The text of a doc may link to a file or folder of a [sibling repo](../glossary.md) that the project lists in `[sibling_repos]` ([configuration.md](../configuration.md#sibling-repos)).
+- **DSR-57** The text of a doc or of a [listed outside file](#files-outside-docs) may link to a file or folder of a [sibling repo](../glossary.md) that the project lists in `[sibling_repos]` ([configuration.md](../configuration.md#sibling-repos)).
   Such a link never fails the check as a problem: a target that is not found is a warning, and only where the sibling repo is cloned ([Links to a sibling repo](#links-to-a-sibling-repo)).
   A link to a sibling repo that is not listed is a problem.
+
+- **DSR-59** The check reads the links of the Markdown files outside `docs/` that the project's settings list, and a broken link or anchor in them fails the check like one in a doc ([Files outside docs](#files-outside-docs)).
+  A `code:` link is an exception: only its form is checked, and its target is not looked up.
+  It checks nothing else in these files, and no other command reads them.
 
 How projects run the check before each commit and in CI is in [distribution.md](../distribution.md) ([DSR-21](../distribution.md#requirements)).
 
 ## What the check reports
 
-Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/` (such as a `Docs:` line in code found by the `code` check).
+> **Changed, not built yet.** An anchor in a link to a Markdown file outside `docs/` is not looked up, and files outside `docs/` are not read for links.
+
+Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/`, such as one in a [listed outside file](#files-outside-docs) or in a `Docs:` line that the `code` check finds.
 The line number, with its colon, is left out only when the problem concerns the whole file, such as an invalid `docspecsite.toml` (`docspecsite.toml: <message>`).
 Equal problems, and equal warnings, are printed once.
 A problem may carry a hint, which says how to fix this particular problem: it is printed on its own line right under the problem, indented by two spaces and starting with `hint: `.
@@ -96,8 +106,14 @@ A file or directory under `docs/` whose name contains `#`, `%` or `?` is a probl
 
 A [symlink](../glossary.md) (a file that only points to another file or directory) under `docs/` that is not allowed is one problem, on the symlink ([doc-symlinks.md](../doc-symlinks.md#what-the-check-reports)).
 
-A body link to a directory, written with or without a trailing `/` (`guides/` or `guides`), is a link to that directory's `index.md`, as on the site and in [backlinks](backlinks.md).
+An anchor in a body link to a Markdown file of the repo must be a heading of that file, whether the file is a doc or lies outside `docs/`.
+When it is not, the problem names the anchor and the file.
+A Markdown file here is one whose name ends in `.md`, also when it is a symlink to a file.
+When the headings of the file cannot be read, a link with an anchor is a problem that names the anchor, the file and the reason, and a link without an anchor passes.
+
+A body link to `docs/` or a directory in it, written with or without a trailing `/` (`guides/` or `guides`), is a link to that directory's `index.md`, as on the site and in [backlinks](backlinks.md).
 An anchor in it, such as `guides/#setup`, must be a heading of that `index.md`, and the problem when it is not names the anchor and the `index.md`.
+An anchor in a link to a directory outside `docs/` is not looked up.
 
 A heading made only of punctuation has no anchor, so a link meant for it is reported as a link to a heading that does not exist.
 
@@ -138,7 +154,9 @@ The problems in `docspecsite.toml` are given with each setting in [configuration
 
 ### Links to a sibling repo
 
-A [sibling link](../glossary.md) is a link in a doc's text whose path leads exactly one level above the checked repo's folder, then into another folder there.
+> **Changed, not built yet.** Only the links in docs are read.
+
+A [sibling link](../glossary.md) is a link in the text of a doc or of a [listed outside file](#files-outside-docs) whose path leads exactly one level above the checked repo's folder, then into another folder there.
 In `docs/guides/setup.md`, `../../../example-core/docs/index.md#install` is a link to the sibling repo `example-core`.
 It may name any file or folder of that repo, not only its docs, or the repo's folder itself, as `../../../example-core` does.
 An embedded image is treated like any other link.
@@ -157,6 +175,53 @@ A symlink in the sibling repo is followed wherever it leads: the rules of [doc-s
 Any other link that leaves the repo is the same problem as a link to a repo that is not listed, without the hint.
 Examples are a link to the parent folder itself, such as `../../..` in `docs/guides/setup.md`, and one that leads two or more levels above the checked repo's folder.
 
+### Files outside docs
+
+> **Not built yet.**
+
+A project can have the links checked in Markdown files outside `docs/`, such as its `CLAUDE.md`.
+It lists them by path globs in the `files_outside_docs` setting ([configuration.md](../configuration.md#check)).
+A **listed outside file** is a Markdown file of the checked repo that is not below `docs/` and that one of these globs matches.
+It is not a doc: only its links are checked.
+
+Which files are read:
+
+- Every file in the working tree that a glob matches is read, also one that the version control ignores or does not track.
+- A symlink to a file, and a file in a symlinked folder, is read like any other file.
+- `**` matches in every folder, `.git` and `.venv` included.
+  So a project writes globs that start at the folders it means, such as `tools/**/*.md`.
+- `**` does not go into a symlinked folder, so a glob names such a folder itself, as `tools/agents/*.md` does when `tools/agents` is a symlink.
+- A file that several globs match under the same path is read once.
+- A glob that matches no file is not reported.
+- A file that cannot be read, or that is not valid UTF-8, is one problem on that file, and the other files are still checked.
+- A folder that cannot be read is passed over without a message.
+
+These are skipped without a message, also when a glob matches them:
+
+- A path below `docs/`.
+- A file whose name does not end in `.md`.
+- A folder.
+
+A front-matter block at the start of the file is skipped, also when it is not valid YAML.
+Line numbers count from the start of the file.
+
+The links and embedded images in the file's text are read as in the text of a doc.
+A path in backticks is not a link.
+What each link gives:
+
+- **A relative link** starts at the folder of the path that the glob matched.
+  For a symlink, that is the folder in which the symlink lies.
+  A target that does not exist is a problem.
+  The target may be any file or folder of the repo, including a doc and a file that the version control ignores.
+- **An anchor** is looked up as [What the check reports](#what-the-check-reports) says, and a link that is only an anchor, such as `#setup`, names a heading of the file itself.
+- **A `code:` link** is not looked up, since no page of the site shows the file that the link is in.
+- **A link of a wrong form** is a problem: an empty link, a `code:` link with nothing after `code:`, an unknown scheme, a `web-api:` link or an absolute path.
+  A `web-api:` link is one of them because there is no HTTP API reference to look it up in.
+- **A link that leaves the repo** gives what [Links to a sibling repo](#links-to-a-sibling-repo) says.
+- **A web link** is not looked up.
+
+The problems and warnings are printed and counted together with those of the docs, in the order that [Warnings](#warnings) gives.
+
 ### Problems in the settings
 
 `check` reads `docspecsite.toml` first.
@@ -168,6 +233,8 @@ The cases and the form of each problem are in [configuration.md](../configuratio
 
 ### Warnings
 
+> **Changed, not built yet.** The path of a doc is sorted without its `docs/`.
+
 A warning is something the check found that does not break a rule but deserves a look, such as an ignored value that can mislead a reader ([DSR-53](../docs-format.md#docs-without-a-build-status)) or a line that holds too many sentences.
 Every warning belongs to a warning kind and carries that kind's level ([DSR-54](../check-warnings.md#requirements)).
 The kinds, their levels and limits, and what each one reports are in [check-warnings.md](../check-warnings.md#the-warning-kinds).
@@ -175,8 +242,9 @@ The kinds, their levels and limits, and what each one reports are in [check-warn
 Each warning is printed on its own line, without a hint, as a problem line with `warning(level=<n>): <kind>: ` before it, such as `warning(level=2): text.line_length: docs/behavior/commands/check.md:39: <message>`.
 
 A warning about a whole file, such as an oversized doc, has no line number.
-The warnings come after all the problems, sorted by path, then line, then message.
-A warning without a line number comes before the warnings with lines of the same path.
+The warnings come after all the problems.
+The problems, and then the warnings, are sorted by the path as printed, then line, then message, so `docs/setup.md` stands among the other paths that start with `docs/`.
+One without a line number comes before those with lines of the same path.
 The warning count counts only the printed warnings, so the warnings of a kind that is off are not in it.
 The other commands print their warnings with a plain `warning: ` before them; only `check` names the level and the kind.
 
