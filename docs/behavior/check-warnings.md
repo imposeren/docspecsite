@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warnings of `docspecsite check` — what each kind reports, and how levels and settings decide whether a warning fails the check.
 layer: behavior
-status: implemented
+status: [implemented, changed]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -25,13 +25,15 @@ related:
 Besides problems, which always fail the check, `docspecsite check` prints warnings: things that break no rule but deserve a look, such as a line that holds too many sentences.
 Every warning belongs to a [warning kind](glossary.md), and every kind has a [warning level](glossary.md), a whole number that says how serious its warnings are.
 A project picks a threshold, [fail-on](glossary.md): warnings at that level or above fail the check, and the others are only printed.
-Five kinds read the text of the docs and report what makes a doc hard to read, by the writing rules of [meta/authoring.md](../meta/authoring.md).
+Five kinds read the text of the docs and of the [listed outside files](commands/check.md#files-outside-docs), and report what makes a text hard to read, by the writing rules of [meta/authoring.md](../meta/authoring.md).
 The other kinds report single things outside the text, such as a `summary` that is too long, an ignored front-matter value or a link to a [sibling repo](glossary.md) whose target is not found there.
 All kinds are in [The warning kinds](#the-warning-kinds).
 Each kind's level, and the limit of each kind that has one, is a project setting ([configuration.md](configuration.md#check)).
 A project can also turn a kind off for the files of some paths only ([Off for some paths](#off-for-some-paths)).
 
 ## Requirements
+
+> **Changed, not built yet.** The text warnings cover only the docs.
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md).
 
@@ -41,9 +43,9 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   A warning whose level is at or above the run's fail-on makes the check fail.
   Fail-on comes from the command line, else from the settings, else it is 0, which fails on no warning ([Levels and fail-on](#levels-and-fail-on)).
   Each warning line names its kind and its level.
-- **DSR-55** The check reports five kinds of warnings on the text of the docs: a line too long, a long line with more than one sentence, a parenthesis inside another, a table cell too long, and a doc too big ([The warning kinds](#the-warning-kinds)).
-  Each of them except `doc.size`, which counts the whole file, measures only what a reader of the rendered doc sees, with the approximations that [Visible text](#visible-text) names, and each limit is a project setting.
-  Besides them, the check reports a front-matter `summary` that is longer than its limit ([`front_matter.summary_length`](#front_mattersummary_length)).
+- **DSR-55** The check reports five kinds of warnings on the text of the docs and of the [listed outside files](commands/check.md#files-outside-docs): a line too long, a long line with more than one sentence, a parenthesis inside another, a table cell too long, and a file too big ([The warning kinds](#the-warning-kinds)).
+  Each of them except `doc.size`, which counts the whole file, measures only what a reader of the rendered text sees, with the approximations that [Visible text](#visible-text) names, and each limit is a project setting.
+  Besides them, the check reports a doc's front-matter `summary` that is longer than its limit ([`front_matter.summary_length`](#front_mattersummary_length)).
 
 ## Levels and fail-on
 
@@ -69,6 +71,8 @@ So `--fail-on 0` lets a run pass with warnings even when the settings file sets 
 
 ## Off for some paths
 
+> **Changed, not built yet.** `link.sibling_target` is the only kind that warns on a listed outside file.
+
 Some warning kinds do not fit every kind of doc.
 A scenario doc, for example, is a list of cases read one at a time, so its total size says little.
 The `off_for_paths` setting of a kind lists path globs ([configuration.md](configuration.md#check)), and the kind is off for each file that one of them matches:
@@ -82,11 +86,13 @@ So `docs/scenarios/**` covers every doc below `docs/scenarios/`, `docs/scenarios
 Globs are written as in the [`match` setting of a doc kind](layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables), except that a `match` glob starts at `docs/` and these start at the repo root.
 The match is case-sensitive.
 A glob that matches no file changes nothing, and the check does not report it.
-A glob can also match a [listed outside file](commands/check.md#files-outside-docs), for which `link.sibling_target` is the only kind that can give a warning.
+A glob can also match a [listed outside file](commands/check.md#files-outside-docs), on which the kinds `text.*`, `doc.size` and `link.sibling_target` can give a warning.
 
 A kind at level 0 is off for every file, whatever its `off_for_paths`.
 
 ## The warning kinds
+
+> **Changed, not built yet.** `doc.size` measures only docs.
 
 A kind's name has two parts joined by `.`: an area, such as `text`, and a name within it.
 The area only groups the names: no setting or behavior belongs to an area.
@@ -100,11 +106,11 @@ The area only groups the names: no setting or behavior belongs to an area.
 | `front_matter.ignored_build_status` | 2 | none | `implemented` in the `status` field of a doc without a build status ([DSR-53](docs-format.md#docs-without-a-build-status)). |
 | `text.line_length` | 2 | 800 characters | A line longer than the limit. |
 | `text.sentences_per_line` | 2 | 120 characters | A line longer than the limit that holds more than one sentence. |
-| `doc.size` | 2 | 30,000 characters | A doc file longer than the limit. |
+| `doc.size` | 2 | 30,000 characters | A file longer than the limit, a doc or a listed outside file. |
 | `text.nested_parentheses` | 3 | none | A parenthesis inside another. |
 
 `text.sentences_per_line` is at level 2 so that a misread sentence end never fails a project whose fail-on is 3.
-`doc.size` is at level 2 for the same reason: a big doc never fails there, and whether to split it stays advice.
+`doc.size` is at level 2 for the same reason: a big file never fails there, and whether to split it stays advice.
 `link.sibling_target` is at level 1 because nobody needs a clone of the sibling repo, and a clone may be on another branch, so a miss does not have to mean that the link is wrong.
 
 How a warning is printed, with its level and kind, is in [check.md](commands/check.md#warnings).
@@ -116,7 +122,9 @@ A message of a kind that measures a length gives the measure, the limit and how 
 
 ## What the text warnings read
 
-The four `text.*` kinds read only the text a reader of the rendered doc sees, part by part, and `doc.size` reads the file:
+> **Changed, not built yet.** They read only the docs.
+
+The four `text.*` kinds read only what a reader of the rendered text sees, part by part, and `doc.size` reads the file:
 
 - **Lines.** Each line of a paragraph, of a list item's text, of a heading or of a block quote's text.
   `text.line_length`, `text.sentences_per_line` and `text.nested_parentheses` read them.
@@ -126,18 +134,19 @@ The four `text.*` kinds read only the text a reader of the rendered doc sees, pa
 
 The four `text.*` kinds do not read these; `doc.size` is the exception and counts them all:
 
-- The front matter.
+- The front matter, also a front-matter block of a listed outside file.
 - Code blocks, fenced or indented.
 - HTML blocks.
 - A table row as a line: its length is not measured, and its sentences are not counted, whatever its length.
 - A line that only gives a link's target, the Markdown form `[name]: target`.
 
 The text warnings cover every doc the check checks, the project's copies of the method's `docs/meta/` and `docs/agents/` included.
+They also cover every [listed outside file](commands/check.md#files-outside-docs), with the same rules, limits and levels.
 A doc whose rule set has `body_checks = false` ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#the-rule-options)) is skipped by the `text.*` kinds and by `doc.size`.
 
 ### Visible text
 
-The visible text of a line or of a table cell is what a reader of the rendered doc sees of it:
+The visible text of a line or of a table cell is what a reader of the rendered text sees of it:
 
 - the text itself;
 - what each code span holds;
@@ -245,8 +254,10 @@ Since [equal warnings are printed once](commands/check.md#what-the-check-reports
 
 ## `doc.size`
 
-A doc whose file is longer than the limit gets one warning, without a line number, since it is about the whole file.
-The measure is the number of characters of the whole file, front matter and code blocks included.
+> **Changed, not built yet.** Only a doc gets this warning, and its message says "doc" in place of "file".
+
+A doc or a [listed outside file](commands/check.md#files-outside-docs) that is longer than the limit gets one warning, without a line number, since it is about the whole file.
+The measure is the number of characters of the whole file, a front-matter block and code blocks included.
 
 ## `front_matter.summary_length`
 

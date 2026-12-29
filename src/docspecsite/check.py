@@ -1335,7 +1335,7 @@ class Checker:
         is one problem on it.
 
         Docs: behavior/commands/check.md#files-outside-docs
-        Docs: architecture/docs-tooling.md#listed-outside-files
+        Docs: architecture/check-warnings.md#listed-outside-files
 
         Raises:
             ConfigError: The settings are invalid.

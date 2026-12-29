@@ -47,7 +47,7 @@ This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering lis
   - Which inherited members the code reference lists ([code-reference.md](code-reference.md#requirements)).
   - Where versions come from ([versioning-backends.md](versioning-backends.md)).
   - The sibling repos that may be linked to ([Sibling repos](#sibling-repos)).
-  - The files outside `docs/` whose links the check reads ([Check](#check)).
+  - The files outside `docs/` that the check also checks ([Check](#check)).
   - The levels and limits of the check's warnings, with the level that fails the check ([check-warnings.md](check-warnings.md#requirements)).
   - Whether a folder's `index.md` must list its drafts ([Check](#check)).
   - The project's own layers and doc kinds, in the `[layers.<name>]` and `[doc_kinds.<name>]` tables, with the rules that apply to their docs ([layers-and-doc-kinds.md](layers-and-doc-kinds.md)).
@@ -169,11 +169,13 @@ The problem `check` reports for an unknown component in `code_components` names 
 
 ## Check
 
+> **Changed, not built yet.** Only the links of the files in `files_outside_docs` are checked, and an entry that gives no file is never reported.
+
 The `[check]` table holds the settings that only the check has:
 
 - The settings of its warnings: the threshold that makes a warning fail the check, and each warning kind's settings, such as its level, its limit and the paths it is off for ([check-warnings.md](check-warnings.md)).
 - Whether an index must list its drafts.
-- The files outside `docs/` whose links it reads.
+- The files outside `docs/` that it also checks.
 
 Only `check` reads it.
 `list`, `build` and `backlinks` skip the whole table, as they skip the section of a backend not in use ([Versioning](#versioning)), so nothing in it stops them or gets a warning from them.
@@ -199,7 +201,7 @@ off_for_paths = ["docs/scenarios/**"]
 | -- | -- | -- |
 | `fail_on` | `0` | A whole number of 0 or more. A warning whose level is at or above it fails the check, and `0` fails on no warning. For one run, `--fail-on` or `--strict` takes its place ([check-warnings.md](check-warnings.md#levels-and-fail-on)). |
 | `index_must_list_drafts` | `true` | `true` or `false`: whether a folder's `index.md` must list the drafts in the folder. |
-| `files_outside_docs` | none | A list of path globs, relative to the repo root: the Markdown files outside `docs/` whose links are checked. |
+| `files_outside_docs` | none | A list of path globs, relative to the repo root: the Markdown files outside `docs/` that are checked too. |
 
 More on `index_must_list_drafts`:
 
@@ -212,8 +214,9 @@ More on `index_must_list_drafts`:
 
 More on `files_outside_docs`:
 
-- The globs are written and matched as those of `off_for_paths` ([Off for some paths](check-warnings.md#off-for-some-paths)).
-- Which of the matched files are read, and what is checked in them, is in [check.md](commands/check.md#files-outside-docs).
+- The globs are written and matched as those of `off_for_paths` ([Off for some paths](check-warnings.md#off-for-some-paths)), except that a folder or file name without a wildcard in it is compared as the file system compares names ([check.md](commands/check.md#files-outside-docs)).
+- An entry without a wildcard that gives no file to check is a problem, but not an invalid setting, so the docs are still checked.
+- Which of the matched files are read, when an entry gives no file, and what is checked in the files, is in [check.md](commands/check.md#files-outside-docs).
 
 Each warning kind has a table of its own, `[check.warnings.<name>]`, where `<name>` is the kind's name.
 The table is plain nested TOML, written without quotes: its path below `check.warnings`, joined with `.`, is the kind's name.

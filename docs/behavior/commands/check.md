@@ -32,13 +32,15 @@ related:
 # The check command
 
 `docspecsite check` validates the docs in the working tree (the files as they are now on disk) and prints each problem it finds on its own line, with a hint on how to fix it when there is one.
-It also reads the links of the Markdown files outside `docs/` that the project lists.
+It also checks the links, the title and the text of the Markdown files outside `docs/` that the project lists.
 An optional check adds the references in the code; warnings point at what deserves a look without breaking a rule.
 The exit code says whether there were problems, or warnings at a level that the run's fail-on threshold makes fail.
 
 ## Requirements
 
-> **Changed, not built yet.** Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
+> **Changed, not built yet.** Every `web-api:` link is reported as a problem, since there is no HTTP API reference for it to resolve to.
+> In a listed outside file, only the links are checked.
+> This second part is due in the doc's own milestone, not in the one below.
 > **Milestone:** `web-api-reference`
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
@@ -76,13 +78,17 @@ These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numberi
   Such a link never fails the check as a problem: a target that is not found is a warning, and only where the sibling repo is cloned ([Links to a sibling repo](#links-to-a-sibling-repo)).
   A link to a sibling repo that is not listed is a problem.
 
-- **DSR-59** The check reads the links of the Markdown files outside `docs/` that the project's settings list, and a broken link or anchor in them fails the check like one in a doc ([Files outside docs](#files-outside-docs)).
+- **DSR-59** The check also covers the Markdown files outside `docs/` that the project's settings list ([Files outside docs](#files-outside-docs)).
+  A broken link or anchor in them, a title that is not in its place and a second level-1 heading fail the check like those in a doc.
   A `code:` link is an exception: only its form is checked, and its target is not looked up.
-  It checks nothing else in these files, and no other command reads them.
+  These files get the text warnings of a doc too ([DSR-55](../check-warnings.md#requirements)).
+  Their front matter is never checked, and no other command reads them.
 
 How projects run the check before each commit and in CI is in [distribution.md](../distribution.md) ([DSR-21](../distribution.md#requirements)).
 
 ## What the check reports
+
+> **Changed, not built yet.** The two title problems say "doc" in place of "file", and the hint for a doc without any title to offer has another wording.
 
 Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/`, such as one in a [listed outside file](#files-outside-docs) or in a `Docs:` line that the `code` check finds.
 The line number, with its colon, is left out only when the problem concerns the whole file, such as an invalid `docspecsite.toml` (`docspecsite.toml: <message>`).
@@ -113,12 +119,14 @@ An anchor in a link to a directory outside `docs/` is not looked up.
 
 A heading made only of punctuation has no anchor, so a link meant for it is reported as a link to a heading that does not exist.
 
-The rules on a doc's title ([DSR-52](../docs-format.md#requirements)) give two problems:
+The rules on a title ([DSR-52](../docs-format.md#requirements)) give two problems, with the same wording for a doc and for a [listed outside file](#files-outside-docs):
 
-- **The doc does not start with its title heading.**
-  The problem is on the line where the text after the front matter starts, or on the doc's first line when there is no such text.
+- **The file does not start with its title heading.**
+  The problem is on the line where the text after the front matter starts, or on the file's first line when there is no such text.
   With text before the title, the hint offers to move that text below the title, or to remove it.
-  Without a title, it offers to add one right after the front matter: the front matter's `title` as it is, such as `# Import`, or a level-1 heading without a given text when there is no `title`.
+  Without a title, the hint offers to add one:
+  - For a doc whose front matter has a `title`, it is that title as it is, such as `# Import`, right after the front matter.
+  - For every other file, it is a `#` title heading without a given text, at the top, after any front matter.
 - **A second level-1 heading.**
   Each one after the title is a problem on its line, which names the heading.
   The hint offers to write it one level lower, such as `## Export` for `# Export`.
@@ -171,37 +179,71 @@ Examples are a link to the parent folder itself, such as `../../..` in `docs/gui
 
 ### Files outside docs
 
-A project can have the links checked in Markdown files outside `docs/`, such as its `CLAUDE.md`.
-It lists them by path globs in the `files_outside_docs` setting ([configuration.md](../configuration.md#check)).
-A **listed outside file** is a Markdown file of the checked repo that is not below `docs/` and that one of these globs matches.
-It is not a doc: only its links are checked.
+> **Changed, not built yet.** Only the links of these files are checked, and an entry that gives no file is never reported.
+
+A project can have Markdown files outside `docs/` checked, such as its `CLAUDE.md`.
+It lists them in the `files_outside_docs` setting, whose entries are path globs ([configuration.md](../configuration.md#check)).
+A **listed outside file** is a Markdown file of the checked repo that is not below `docs/` and that one of these entries matches.
+It is not a doc, and only the checks that this section names run on it.
 
 Which files are read:
 
-- Every file in the working tree that a glob matches is read, also one that the version control ignores or does not track.
+- Every file in the working tree that an entry matches is read, also one that the version control ignores or does not track.
 - A symlink to a file, and a file in a symlinked folder, is read like any other file.
 - `**` matches in every folder, `.git` and `.venv` included.
-  So a project writes globs that start at the folders it means, such as `tools/**/*.md`.
-- `**` does not go into a symlinked folder, so a glob names such a folder itself, as `tools/agents/*.md` does when `tools/agents` is a symlink.
-- A file that several globs match under the same path is read once.
-- A glob that matches no file is not reported.
+  So a project writes entries that start at the folders it means, such as `tools/**/*.md`.
+- `**` does not go into a symlinked folder, so an entry names such a folder itself, as `tools/agents/*.md` does when `tools/agents` is a symlink.
+- A file that several entries match under the same path is read once.
 - A file that cannot be read, or that is not valid UTF-8, is one problem on that file, and the other files are still checked.
-- A folder that cannot be read is passed over without a message.
+  A symlink that leads to nothing is such a file.
+- A folder that cannot be read is passed over without a message when an entry with a wildcard leads into it.
 
-These are skipped without a message, also when a glob matches them:
+These are not read, also when an entry matches them:
 
 - A path below `docs/`.
 - A file whose name does not end in `.md`.
 - A folder.
 
-A front-matter block at the start of the file is skipped, also when it is not valid YAML.
+An entry of the setting may give no file to check:
+
+- **An entry without a wildcard** (`*`, `?` or `[`), such as `CLAUDE.md`, is then a problem on `docspecsite.toml`, without a line number.
+  It gives no file when the path it names does not exist, lies in a folder that cannot be read, or is one of those that are not read.
+  The problem names the entry and its place in the setting, and the hint offers to name a Markdown file outside `docs/` or to use a wildcard.
+  The names are compared as the file system compares them, so on Linux `claude.md` gives no file when the file is `CLAUDE.md`.
+- **An entry with a wildcard**, such as `tools/**/*.md`, is not reported.
+  So a file that may be absent is listed with a wildcard, as in `CLAUDE.local*.md`.
+
+These hold for every entry:
+
+- Each entry is judged by itself, so one gives a file also when another gives the same file.
+- An entry that names a file that cannot be read gives a file, and only the file has a problem.
+- An entry that gives no file is not an invalid setting: the docs and the other listed outside files are still checked.
+
+What is checked in a listed outside file:
+
+- **Its links and embedded images**, as the list below says.
+- **Its title**, by the rules of [DSR-52](../docs-format.md#requirements).
+  In a file without a front-matter block, the title comes at the start of the file.
+  The title is checked whatever the front matter is.
+  The problems and their hints are in [What the check reports](#what-the-check-reports).
+- **Its text and its size**, by the kinds `text.*` and `doc.size` of [check-warnings.md](../check-warnings.md#the-warning-kinds), with the limits and levels that hold for docs.
+
+What is not checked:
+
+- Its front matter.
+  A front-matter block at the start of the file is skipped, also when it is not valid YAML, and a file may have none.
+- What only a doc has, such as a status, a layer, components, docs named in the `related` field, an entry in an index and the rules on file names.
+
+The [rule options](../layers-and-doc-kinds.md#the-rule-options) of layers and doc kinds are for docs only, so `body_checks = false` does not turn these checks off.
+A project that wants no title check for a file leaves the file out of the setting.
+
 Line numbers count from the start of the file.
 
 The links and embedded images in the file's text are read as in the text of a doc.
 A path in backticks is not a link.
 What each link gives:
 
-- **A relative link** starts at the folder of the path that the glob matched.
+- **A relative link** starts at the folder of the path that the entry matched.
   For a symlink, that is the folder in which the symlink lies.
   A target that does not exist is a problem.
   The target may be any file or folder of the repo, including a doc and a file that the version control ignores.

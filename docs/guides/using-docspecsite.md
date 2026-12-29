@@ -2,7 +2,7 @@
 title: Use docspecsite in a project
 summary: How a project adds docspecsite — its prek hook, compose services and settings — and how it upgrades to a new release.
 layer: guides
-status: implemented
+status: [implemented, changed]
 milestone: first-release
 priority: must
 components: [distribution]
@@ -127,7 +127,10 @@ A project adds a layer of its own, such as a folder for experiments, with a `[la
 
 ## Checking files outside `docs/`
 
-The check can also read the links in Markdown files outside `docs/`, such as `CLAUDE.md` ([Files outside docs](../behavior/commands/check.md#files-outside-docs)).
+> **Changed, not built yet.** Only the links of these files are checked, and an entry that gives no file is not reported.
+
+The check can also cover Markdown files outside `docs/`, such as `CLAUDE.md`: their links, their title and their text ([Files outside docs](../behavior/commands/check.md#files-outside-docs)).
+Their front matter is not checked, and they need none.
 
 1. Set the hook's `rev` and the image tag to a release that has the `files_outside_docs` setting ([Upgrading](#upgrading)).
    An older release reports the setting as unknown and checks no doc.
@@ -139,9 +142,14 @@ The check can also read the links in Markdown files outside `docs/`, such as `CL
    files_outside_docs = ["CLAUDE.md", "README.md", "tools/**/*.md"]
    ```
 
-3. In these files, turn each path in backticks that should be checked into a Markdown link.
+   An entry without a wildcard must name a Markdown file that exists.
+   A file that may be absent is listed with a wildcard, as in `CLAUDE.local*.md`.
 
-4. Run `docspecsite check`, and fix the links it reports.
+3. Start each of these files with a title, such as `# Guide for agents`, after its front matter when it has one, and keep that the only level-1 heading.
+
+4. In these files, turn each path in backticks that should be checked into a Markdown link.
+
+5. Run `docspecsite check`, fix the problems it reports, and look at its warnings.
 
 To undo this, remove the setting.
 Remove it too before going back to an older release.
@@ -159,11 +167,14 @@ Remove it too before going back to an older release.
 
 ## If something goes wrong
 
+> **Changed, not built yet.** An entry of `files_outside_docs` that gives no file is not reported.
+
 - `docs-check` and the compose services disagree: the two tags differ; set both to the same release.
 - The image fails on a repo checked out as a git worktree: the worktree's `.git` file points to the main repo's git directory, which the container does not see.
   Mount that directory too, at the same path as on the host (in `compose.yaml`, a `volumes` entry such as `- /home/me/project/.git:/home/me/project/.git`).
 - `docspecsite build` says that the packages that draw the site are not installed: `docspecsite` was installed without the image and without its `site` extra.
   Build through the image, or install the extra from the release tag: `docspecsite[site] @ git+https://github.com/imposeren/docspecsite@vX.Y.Z`.
 - Every ADR is reported for its file name: `adr_prefix` is missing or not capital letters only.
-- `check` reports only problems on `docspecsite.toml`: a setting is invalid, and no doc is checked until it is fixed ([behavior/configuration.md](../behavior/configuration.md#what-an-invalid-setting-does)).
+- `check` reports only invalid settings in `docspecsite.toml`: no doc is checked until they are fixed ([behavior/configuration.md](../behavior/configuration.md#what-an-invalid-setting-does)).
+- `check` reports that an entry of `files_outside_docs` gives no file: the docs were checked, and the entry needs a correct path or a wildcard ([Files outside docs](../behavior/commands/check.md#files-outside-docs)).
 - Code reference pages are missing and `code:` links do not resolve: `code_dirs` is missing or does not name the directories that hold the packages.

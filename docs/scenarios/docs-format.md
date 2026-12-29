@@ -45,7 +45,7 @@ Feature: Checking a doc's title
     Given a doc "docs/import.md" whose front matter ends on line 8
     And <text>
     When I run the check
-    Then the check reports a problem on "docs/import.md:<line>" saying that the doc does not start with its title heading
+    Then the check reports a problem on "docs/import.md:<line>" saying that the file does not start with its title heading
     And its hint is to <hint>
 
     Examples:
@@ -53,14 +53,14 @@ Feature: Checking a doc's title
       | its line 9 is "Some text" and its line 11 is "# Import"                             | 9    | move this text below "# Import", or remove it         |
       | its line 9 is "<!-- generated -->" and its line 11 is "# Import"                    | 9    | move this text below "# Import", or remove it         |
       | its line 9 is "## Details", with the front matter title "Import" and no level-1 heading | 9 | add the title "# Import" right after the front matter |
-      | its line 9 is "## Details", with no front matter title and no level-1 heading       | 9    | add a level-1 title heading right after the front matter |
+      | its line 9 is "## Details", with no front matter title and no level-1 heading       | 9    | add a "#" title heading at the top, after any front matter |
       | it has the front matter title "Import" and no text after the front matter           | 1    | add the title "# Import" right after the front matter |
 
   Scenario Outline: A second level-1 heading
     Given a doc "docs/import.md" with the title "# Import"
     And its line 20 is <heading>
     When I run the check
-    Then the check reports a problem on "docs/import.md:20" saying that <name> is a second level-1 heading, while a doc has only one, its title
+    Then the check reports a problem on "docs/import.md:20" saying that <name> is a second level-1 heading, while a file has only one, its title
     And its hint is to write it as "## Export"
 
     Examples:
@@ -73,7 +73,7 @@ Feature: Checking a doc's title
     And its text after the front matter starts with "Some text"
     And its later heading "# Import" is followed by "> **Not built yet.**"
     When I run the check
-    Then the check reports that the doc does not start with its title heading
+    Then the check reports that the file does not start with its title heading
     And it reports that the status note is right under the doc's title
 
   Scenario: The title is not checked when the front matter does not load

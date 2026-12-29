@@ -2,7 +2,7 @@
 title: Statuses, status notes and ADR IDs
 summary: How docspecsite reads, checks and uses the statuses and section notes of docs, and how it checks ADR file names.
 layer: architecture
-status: implemented
+status: [implemented, changed]
 code: [docspecsite.docs, docspecsite.schema, docspecsite.check, docspecsite.markdown, docspecsite.section_notes]
 milestone: first-release
 priority: must
@@ -45,6 +45,8 @@ Requirements are cited as `DSR-N` (docs system requirement), defined in [behavio
 ## Building blocks
 
 ### Statuses and status notes
+
+> **Changed, not built yet.** `TitleCheck` is only a `DocCheck` and checks no listed outside file.
 
 A doc's `status` is one value or, for a partly built doc, a list ([behavior/status-notes.md](../behavior/status-notes.md), DSR-44 to DSR-49 and DSR-58).
 The status is parsed once into one type that every reader uses.
@@ -105,7 +107,9 @@ Whether a doc has a build status, and which rules apply to its status, fields an
 - **Related check.** `RelatedOwnersCheck`, a `DocCheck` in `docspecsite.check` built by `Checker` with the loaded `DocSet`, enforces the `related_owners` rule of [DSR-53](../behavior/docs-format.md#docs-without-a-build-status).
   It takes the layers of the `related_owners` option from the doc's rule set and the statuses of the named docs from the `DocSet`, so it needs no second read of any file.
   It reads the `related` entries as `DocLinks` reads every front-matter link (anchor removed, path normalized), so an entry names the same doc for it as for the link check.
-- **Title check.** `TitleCheck`, a `DocCheck` in `docspecsite.check`, enforces [DSR-52](../behavior/docs-format.md#requirements), unless the rule set has `body_checks` false.
+- **Title check.** `TitleCheck` in `docspecsite.check` enforces [DSR-52](../behavior/docs-format.md#requirements).
+  As a `DocCheck`, it skips a doc whose front matter did not load or whose rule set has `body_checks` false.
+  It is also a [`FileCheck`](check-warnings.md#the-text-checks), and as one it runs on a [listed outside file](check-warnings.md#listed-outside-files) whatever the file's front matter.
   It takes the headings from `MarkdownText`.
 - **Rendering** does not touch status notes: they are ordinary block quotes in the body.
   The badges and the statuses that index entries show ([DSR-48](../behavior/status-notes.md#requirements), [DSR-49](../behavior/status-notes.md#requirements)) are drawn from the values of `DocStatus`.

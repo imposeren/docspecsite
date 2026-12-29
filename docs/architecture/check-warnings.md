@@ -1,8 +1,8 @@
 ---
 title: Check warnings and their levels — design
-summary: How `docspecsite check` builds its warnings, resolves their levels and decides whether the check passes.
+summary: How `docspecsite check` reads the text of the files it checks, and turns what it finds into warnings and a result.
 layer: architecture
-status: implemented
+status: [implemented, changed]
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -15,7 +15,7 @@ related:
   - architecture/docs-tooling.md
   - architecture/statuses.md
   - architecture/decisions/DSS-0010-warning-levels-in-check.md
-code: [docspecsite.check, docspecsite.problems, docspecsite.warning_kinds, docspecsite.config, docspecsite.cli, docspecsite.markdown, docspecsite.text_checks]
+code: [docspecsite.check, docspecsite.problems, docspecsite.warning_kinds, docspecsite.config, docspecsite.cli, docspecsite.docs, docspecsite.markdown, docspecsite.text_checks]
 ---
 
 # Check warnings and their levels — design
@@ -25,7 +25,9 @@ The checks create warnings that name only their kind.
 After all checks have run, one level step in `docspecsite.check` gives each warning its kind's effective level and drops the warnings that the settings turn off.
 Next to that step, `docspecsite.check` decides whether the run passes under its [fail-on](../behavior/glossary.md).
 The checks of the five text kinds and of `front_matter.summary_length` live in a module of their own.
-The four `text.*` kinds read a doc through `MarkdownText`, which hands them the visible text of lines, table cells and text blocks as segments with their source lines; `doc.size` counts the file's characters.
+The four `text.*` kinds read a file's text through `MarkdownText`, which hands them the visible text of lines, table cells and text blocks as segments with their source lines.
+`doc.size` counts the file's characters.
+The same checks of links, title and text run on a doc and on a [listed outside file](../behavior/commands/check.md#files-outside-docs), which `OutsideFilesCheck` finds.
 Why levels are resolved in one place and measures are taken on the parse: [DSS-0010](decisions/DSS-0010-warning-levels-in-check.md).
 What the kinds report and how fail-on is chosen: [behavior/check-warnings.md](../behavior/check-warnings.md).
 
@@ -33,12 +35,13 @@ What the kinds report and how fail-on is chosen: [behavior/check-warnings.md](..
 
 This doc owns:
 
-- the registry of warning kinds and who reads it;
-- `Problem`'s warning kind and level;
-- the `[check]` part of the parsed settings;
-- the level step and the pass-or-fail decision;
-- how the `check` command turns `--fail-on`, `--strict` and the settings into one fail-on;
-- how the text checks get their settings and read a doc's text.
+- The registry of warning kinds and who reads it.
+- The warning kind and level of a `Problem`.
+- The `[check]` part of the parsed settings.
+- The level step and the pass-or-fail decision.
+- How the `check` command turns `--fail-on`, `--strict` and the settings into one fail-on.
+- How the text checks get their settings and read a file's text.
+- How the listed outside files are found and checked.
 
 Not here:
 
@@ -64,7 +67,16 @@ Not here:
 
 ### The `[check]` table
 
-- [Check](../behavior/configuration.md#check): [Settings](#settings).
+- [Check](../behavior/configuration.md#check): [Settings](#settings) and [Listed outside files](#listed-outside-files).
+
+### Files outside docs
+
+> **Changed, not built yet.** Only the links of these files are checked.
+
+- [`doc.size`](../behavior/check-warnings.md#docsize): [The text checks](#the-text-checks).
+- [Requirements](../behavior/commands/check.md#requirements) (DSR-59): [Listed outside files](#listed-outside-files) and [The text checks](#the-text-checks).
+- [What the check reports](../behavior/commands/check.md#what-the-check-reports): [The level step and the pass-or-fail decision](#the-level-step-and-the-pass-or-fail-decision) and [The text checks](#the-text-checks).
+- [Files outside docs](../behavior/commands/check.md#files-outside-docs): [Listed outside files](#listed-outside-files) and [The text checks](#the-text-checks).
 
 ## Solution strategy
 
@@ -117,7 +129,7 @@ A problem has no level: no setting can turn a broken rule into a pass.
 
 - The fail-on, when the file sets it.
 - Whether an index must list its drafts.
-- The `files_outside_docs` globs, of the same type as those of `off_for_paths`, for the [search of the listed outside files](docs-tooling.md#listed-outside-files).
+- The `files_outside_docs` globs, of the same type as those of `off_for_paths`, for the [search of the listed outside files](#listed-outside-files).
 - Each kind's effective level, limit, `off_for_paths` globs and extra settings.
 
 The registry of warning kinds gives the models of `[check.warnings]`, so a new kind is one registry entry ([docs-tooling.md](docs-tooling.md#configuration)).
@@ -154,14 +166,34 @@ The command passes the one fail-on to the check module, prints the result and ma
 
 ### The text checks
 
+> **Changed, not built yet.** There is no checked file and no `FileCheck`: `TitleCheck` and the text checks read only a `Doc`.
+
+A **checked file** is a small class beside `Doc` in `docspecsite.docs`, which holds what the checks of links, title and text read:
+
+- The file's path from the repo root.
+- The parsed Markdown text without the front-matter block.
+- The line of the file where that text starts, with the method that turns a line of the text into a line of the file.
+- The number of characters of the whole file.
+- The title that a hint may offer, or none.
+
+A `Doc` gives its checked file, made once, with the front matter's `title` as the title to offer.
+A checked file is also made from the path and the whole text of a listed outside file, with no title to offer.
+That way splits off the front-matter block without parsing it.
+So a check never asks which of the two it reads.
+
+`FileCheck`, an abstract class beside `DocCheck` in `docspecsite.problems`, takes a checked file and returns its problems, on the path from the repo root.
+The **file checks** implement it: `LinkCheck`, `TitleCheck`, `DocumentTextBlockChecks` and `DocSizeCheck`.
+Each of them is a `DocCheck` too, which keeps what only a doc has, such as the test of `body_checks`, and then runs the file check on the doc's checked file.
+
 The four checks that read text blocks, `text.line_length`, `text.table_cell_length`, `text.sentences_per_line` and `text.nested_parentheses`, run as one check, `DocumentTextBlockChecks`, in a module of their own, apart from `docspecsite.check`.
-It walks a doc's text blocks once and hands each block to each of its parts, one `TextBlockCheck` for each of the four kinds.
+It walks the text blocks of a checked file once and hands each block, with the checked file, to each of its parts, one `TextBlockCheck` for each of the four kinds.
 `docspecsite.check` passes it the effective `CheckSettings` of `ProjectConfig`, and `DocumentTextBlockChecks` builds each part with its kind's effective limit and extra settings, so no part reads settings while it runs.
 A part whose warning kind is at level 0 is not built, so a kind at level 0 costs no work; with all four at level 0, the check is not built.
-`doc.size` stays a check of its own and is likewise not built at level 0.
+`doc.size` is a check of its own, `DocSizeCheck`, and is likewise not built at level 0.
 All five skip a doc whose rule set has `body_checks` false, which they read from the rule set of the doc they are given ([docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options)).
 The title check skips such a doc too ([statuses.md](statuses.md#statuses-and-status-notes)), and the other checks of a doc, such as the link check, still run.
-The text-check module uses only the doc model (`Doc`, `DocCheck`), `MarkdownText`, `Problem` and the registry; `docspecsite.config` does not import it.
+The text-check module uses only the doc model (`Doc` and the checked file), `DocCheck`, `FileCheck`, `MarkdownText`, `Problem` and the registry.
+`docspecsite.config` does not import that module.
 The check of `front_matter.summary_length` lives in the same module, because it shares the message of the length checks, and is likewise not built at level 0.
 It reads the parsed front matter and does not read `body_checks`.
 The existing [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) warning keeps its detection in the front-matter check and only names its kind, `front_matter.ignored_build_status`.
@@ -183,11 +215,35 @@ A change of token shapes in a later markdown-it-py then touches `MarkdownText` o
 Sentence detection is one step with a line in and match positions out: it builds the line's matching text from its segments, then looks for the ends.
 Its default expression, the built-in abbreviations and the two settings that change them are in [behavior/check-warnings.md](../behavior/check-warnings.md#where-a-sentence-ends).
 
+### Listed outside files
+
+> **Changed, not built yet.** `Checker` finds these files itself and runs only `LinkCheck` on them, and no entry that gives no file is reported.
+
+`OutsideFilesCheck` in `docspecsite.check` owns everything about the [listed outside files](../behavior/commands/check.md#files-outside-docs).
+`Checker` gives it the repo root, the `files_outside_docs` entries of `CheckSettings` and the [file checks](#the-text-checks) among the checks that it builds for docs.
+So a kind at level 0 costs no work for these files either.
+`OutsideFilesCheck` runs each file check on the checked file of every file it finds.
+It makes no `Doc` of the file, so `DocSet`, the other checks and the other commands never see it.
+
+- **The search** starts at the resolved repo root for each entry and skips folders the entry cannot match: `tools/**/*.md` never enters `.venv` at the root.
+  It keeps symlinks, as [Files outside docs](../behavior/commands/check.md#files-outside-docs) says.
+- **An entry without a wildcard that gives no file** becomes a `Problem` on `docspecsite.toml` with the entry's dotted key path.
+  One test, whether the entry gave a file, covers every such case.
+- **An unreadable file** becomes a `Problem` on its path from the repo root, and the run goes on.
+
 ## Fixed in place and seams
 
+> **Changed, not built yet.** There is no `FileCheck` and no `OutsideFilesCheck`, so a new check does not run on the listed outside files by itself.
+
 - **A new kind that reads text blocks** is one more part of the text-block check instead of a check of its own.
+- **A later check for docs and listed outside files** is one more `FileCheck`, and `OutsideFilesCheck` then runs it without a change.
 - **Sentence detection** is a step with a line in and positions out (`SentenceEnds`), so a sentence-splitting library can replace it without touching the checks.
 - **`[check]` names its command,** so levels for `build` could follow the same shape in a `[build]` table; none is built.
+
+## Ways not taken
+
+- **Finding the listed outside files with the search of `Codebase`.**
+  That search leaves symlinks out, and a listed outside file may be a symlink.
 
 ## Decisions
 

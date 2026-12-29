@@ -2,7 +2,7 @@
 title: How docspecsite works
 summary: Overview of how docspecsite is built, with links to the docs of each part.
 layer: architecture
-status: implemented
+status: [implemented, changed]
 code: [docspecsite]
 milestone: first-release
 priority: must
@@ -63,7 +63,7 @@ The parts with a doc of their own:
 - [statuses.md](statuses.md) — statuses, status notes, titles and ADR IDs;
 - [site/index.md](site/index.md) — the build front, the renderer seam, the output layout, page anatomy and incremental builds, with the `sphinx` and `internal` renderers;
 - [code-reference.md](code-reference.md) — reading the code, the code reference and the code check;
-- [check-warnings.md](check-warnings.md) — the check's warnings and their levels;
+- [check-warnings.md](check-warnings.md) — the check's warnings and their levels, and the listed outside files;
 - [distribution.md](distribution.md) — the Docker image, the prek hook and how other repos use docspecsite.
 
 ## Requirements fulfilled
@@ -96,11 +96,11 @@ The parts with a doc of their own:
 
 ### Links
 
-- [Requirements](../behavior/commands/check.md#requirements) (DSR-20, DSR-51, DSR-59): [The link check](#the-link-check), [Listed outside files](#listed-outside-files) and [Problems and hints](#problems-and-hints).
+- [Requirements](../behavior/commands/check.md#requirements) (DSR-20, DSR-51, DSR-59): [The link check](#the-link-check) and [Problems and hints](#problems-and-hints).
 - [What the check reports](../behavior/commands/check.md#what-the-check-reports): [The link check](#the-link-check) and [Problems and hints](#problems-and-hints).
 - [Warnings](../behavior/commands/check.md#warnings): [Problems and hints](#problems-and-hints).
-- [Check](../behavior/configuration.md#check): [Listed outside files](#listed-outside-files).
-- [Files outside docs](../behavior/commands/check.md#files-outside-docs): [Listed outside files](#listed-outside-files) and [The link check](#the-link-check).
+- [Check](../behavior/configuration.md#check): [Configuration](#configuration).
+- [Files outside docs](../behavior/commands/check.md#files-outside-docs): [The link check](#the-link-check).
 
 ## Building blocks
 
@@ -250,28 +250,18 @@ The build fingerprint also holds the resolver's definitions as the build uses th
 
 ### The link check
 
+> **Changed, not built yet.** `TextLinks` takes the path, the parsed text and its first line number in place of a checked file.
+
 One function in `docspecsite.links` classifies a link by its form, given the linking file's path from the repo root and the link as written.
 It has two callers:
 
-- The **link element** (`TextLinks`) calls it for each link of one Markdown text.
-  It takes the file's path from the repo root, the parsed text and the text's first line number, so a doc is not parsed twice.
+- The **link element** (`TextLinks`) calls it for each link of one [checked file](check-warnings.md#the-text-checks), which holds the parsed text, so a doc is not parsed twice.
   `DocLinks` uses it for a doc's body and adds the front-matter links.
 - `PageLinks` in `docspecsite.urls` calls it for a single link of any doc version.
 
-`LinkCheck` in `docspecsite.check` looks up the local links and the [sibling links](history.md#links-to-sibling-repos), with the same code for a `Doc` and a text.
-A problem on a doc holds the path below `docs/`, and one on another file the path from the repo root.
+`LinkCheck` in `docspecsite.check` looks up the local links and the [sibling links](history.md#links-to-sibling-repos) of a checked file, and for a doc also its front-matter links.
 Once per run, it reads the headings of each Markdown file that an anchor link names, [whether the file is a doc or not](../behavior/commands/check.md#what-the-check-reports).
 `CodeLinkCheck`, for `code:` links, takes only docs.
-
-### Listed outside files
-
-`Checker` finds the [listed outside files](../behavior/commands/check.md#files-outside-docs) from the `files_outside_docs` globs of `CheckSettings`.
-It splits off leading front matter without parsing it, and runs `LinkCheck` on a link element of the rest.
-It makes no `Doc` of the file, so `DocSet`, the other checks and the other commands never see it.
-
-- **The search** starts at the resolved repo root for each entry and skips folders the entry cannot match: `tools/**/*.md` never enters `.venv` at the root.
-  The entry `.` matches no file and is skipped: the search cannot take it.
-- **An unreadable file** becomes a `Problem` on its path from the repo root, and the run goes on.
 
 ## Settings and limits
 

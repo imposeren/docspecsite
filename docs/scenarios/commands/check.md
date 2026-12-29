@@ -18,7 +18,7 @@ related:
 
 These scenarios pin down parts of `docspecsite check` in [The check command](../../behavior/commands/check.md#what-the-check-reports).
 The first are the check's rules on which characters file and directory names under `docs/` may not contain, and how it takes a link to a directory ([DSR-20](../../behavior/commands/check.md#requirements)).
-Anchors in links to a Markdown file follow ([DSR-20](../../behavior/commands/check.md#requirements)), then links to a sibling repo ([DSR-57](../../behavior/commands/check.md#requirements)), then the links of files outside `docs/` ([DSR-59](../../behavior/commands/check.md#requirements)).
+Anchors in links to a Markdown file follow ([DSR-20](../../behavior/commands/check.md#requirements)), then links to a sibling repo ([DSR-57](../../behavior/commands/check.md#requirements)), then the links, the title and the text of files outside `docs/` ([DSR-59](../../behavior/commands/check.md#requirements)).
 Then come a warning in the check, the problems in `docspecsite.toml` that stop the check, an unknown component in the `[code_components]` setting ([configuration.md](../../behavior/configuration.md#settings)), and docs whose page would take the address of a generated page.
 The last are the drafts that an index may leave out.
 The check's rules on a doc's title and on symlinks have scenarios of their own ([docs-format.md](../docs-format.md), [doc-symlinks.md](../doc-symlinks.md)).
@@ -206,13 +206,13 @@ Feature: Checking links to a sibling repo
 
 ## Files outside docs
 
-The check reads the links of the Markdown files outside `docs/` that a project lists, and nothing else in them ([check.md](../../behavior/commands/check.md#files-outside-docs), [configuration.md](../../behavior/configuration.md#check)).
+The check covers the links, the title and the text of the Markdown files outside `docs/` that a project lists ([check.md](../../behavior/commands/check.md#files-outside-docs), [configuration.md](../../behavior/configuration.md#check)).
 
 ```gherkin
-Feature: Checking the links of files outside docs
+Feature: Checking the links, the title and the text of files outside docs
   As a docs author
-  I want the links in files such as "CLAUDE.md" checked
-  So that a pointer to a moved file or a renamed heading does not break unnoticed
+  I want files such as "CLAUDE.md" checked by the rules of a doc
+  So that a broken link, a misplaced title or a text that is hard to read does not pass unnoticed
 
   Background:
     Given "files_outside_docs" is ["CLAUDE.md", "tools/**/*.md"] in the "[check]" table
@@ -346,7 +346,7 @@ Feature: Checking the links of files outside docs
       | "tools/notes.txt"                                                               |
       | "tools/locked/review.md", in a folder that the check has no permission to read, |
 
-  Scenario Outline: A list that names no file
+  Scenario Outline: A list without a file to check
     Given "files_outside_docs" is <globs>
     And "CLAUDE.md" has a broken link
     When I run the check
@@ -356,7 +356,26 @@ Feature: Checking the links of files outside docs
       | globs             |
       | not set           |
       | ["gone/**/*.md"]  |
-      | ["."]             |
+
+  Scenario Outline: An entry without a wildcard that gives no file
+    Given "files_outside_docs" is ["CLAUDE.md", <entry>]
+    And the repo has the file "tools/notes.txt" and no file "gone.md"
+    And the file "tools/locked/review.md" is in a folder that the check has no permission to read
+    And the doc "docs/setup.md" has a broken link
+    When I run the check
+    Then the check reports a problem on "docspecsite.toml", without a line number, that names "check.files_outside_docs[1]" and <entry>
+    And its hint offers to name a Markdown file outside "docs/" or to use a wildcard
+    And the broken link in "docs/setup.md" is still reported
+    And the exit code is 1
+
+    Examples:
+      | entry                    |
+      | "gone.md"                |
+      | "tools"                  |
+      | "tools/notes.txt"        |
+      | "tools/locked/review.md" |
+      | "docs/setup.md"          |
+      | "."                      |
 
   Scenario: A listed outside file that is not valid UTF-8
     Given "CLAUDE.md" is not valid UTF-8
@@ -364,16 +383,70 @@ Feature: Checking the links of files outside docs
     When I run the check
     Then the check reports one problem on "CLAUDE.md" and the broken link in "tools/README.md"
 
+  Scenario: A listed symlink that leads to nothing
+    Given "CLAUDE.md" is a symlink to the missing file "AGENTS.md"
+    When I run the check
+    Then the check reports one problem, on "CLAUDE.md"
+
   Scenario: Problems are sorted by the path as printed
     Given the doc "docs/usage.md" has a broken link
     And "tools/README.md" has a broken link
     When I run the check
     Then the problem on "docs/usage.md" comes before the problem on "tools/README.md"
 
-  Scenario: Only the links are checked
-    Given "CLAUDE.md" has a front-matter block that is not valid YAML, no title and a line of 900 characters
+  Scenario Outline: A listed outside file that does not start with its title
+    Given "CLAUDE.md" has <text>
+    When I run the check
+    Then the check reports a problem on "CLAUDE.md:<line>" saying that the file does not start with its title heading
+    And its hint is to <hint>
+
+    Examples:
+      | text                                                                                                                | line | hint                                                       |
+      | no front matter, "## Commands" on line 1 and no level-1 heading                                                     | 1    | add a "#" title heading at the top, after any front matter |
+      | front matter with the title "Guide" on lines 1 to 3, "## Commands" on line 5 and no level-1 heading                 | 5    | add a "#" title heading at the top, after any front matter |
+      | front matter that is not valid YAML on lines 1 to 3, "## Commands" on line 5 and no level-1 heading                 | 5    | add a "#" title heading at the top, after any front matter |
+      | "Some text" on line 1 and "# Guide" on line 3                                                                       | 1    | move this text below "# Guide", or remove it               |
+
+  Scenario: A second level-1 heading in a listed outside file
+    Given "CLAUDE.md" has the title "# Guide" and the heading "# Commands" on line 20
+    When I run the check
+    Then the check reports a problem on "CLAUDE.md:20" saying that "# Commands" is a second level-1 heading, while a file has only one, its title
+    And its hint is to write it as "## Commands"
+
+  Scenario Outline: The front matter is not checked
+    Given "CLAUDE.md" has <front matter>, then the title "# Guide"
     When I run the check
     Then the check reports no problem and no warning
+
+    Examples:
+      | front matter                                                    |
+      | no front matter                                                 |
+      | a front-matter block that is not valid YAML                     |
+      | a front-matter block without "title", "layer" and "status"      |
+      | a front-matter block whose "summary" has 300 characters         |
+
+  Scenario Outline: A text warning on a listed outside file
+    Given "CLAUDE.md" has <text>
+    When I run the check
+    Then the output is one warning line that starts with "<start>"
+    And the exit code is 0
+
+    Examples:
+      | text                                                                  | start                                              |
+      | a line of 900 characters that holds one sentence on line 7            | warning(level=2): text.line_length: CLAUDE.md:7:   |
+      | 29000 characters of text after a front-matter block of 2000 characters | warning(level=2): doc.size: CLAUDE.md:             |
+
+  Scenario: A text warning kind that is off for a listed outside file
+    Given "off_for_paths" of "text.line_length" is ["CLAUDE.md"]
+    And "CLAUDE.md" has a line of 900 characters that holds one sentence
+    When I run the check
+    Then the check reports no problem and no warning
+
+  Scenario: A doc kind does not turn the checks of a listed outside file off
+    Given a doc kind that matches every doc has "body_checks" set to false
+    And "CLAUDE.md" has no level-1 heading
+    When I run the check
+    Then the check reports that "CLAUDE.md" does not start with its title heading
 
   Scenario: Line numbers count the front matter
     Given "tools/README.md" has a front-matter block on lines 1 to 4 and a broken link on line 7

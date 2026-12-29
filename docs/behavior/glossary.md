@@ -27,7 +27,7 @@ Documentation terms (layer, status, redirect doc, version of a doc…) are in [m
 - **fail-on**: The threshold of one run of `docspecsite check`: a warning whose level is at or above it fails the check ([check-warnings.md](check-warnings.md#levels-and-fail-on)).
 - **layer definition**: A `[layers.<name>]` table, or a built-in one, that says which rule options apply to the docs below `docs/<name>/` ([layers-and-doc-kinds.md](layers-and-doc-kinds.md#the-layersname-and-doc_kindsname-tables)).
 - **link pattern**: The address of a file or folder on the repo's web host, with placeholders such as `{path}` that docspecsite fills in for each link; set per backend ([configuration.md](configuration.md#versioning)).
-- **listed outside file**: A Markdown file outside `docs/` that the project lists in the `files_outside_docs` setting, so that `docspecsite check` reads its links ([check.md](commands/check.md#files-outside-docs)).
+- **listed outside file**: A Markdown file outside `docs/` that the project lists in the `files_outside_docs` setting, so that `docspecsite check` checks it too ([check.md](commands/check.md#files-outside-docs)).
 - **main line of history**: The history that gives the versions, with git: the commits of the built ref's own branch, where a merged branch counts as its one merge commit.
 - **problem**: One thing `docspecsite check` found wrong, printed as `path:line: message`.
 - **ref**: The name of a revision: with git, a branch, tag or commit.
@@ -40,7 +40,8 @@ Documentation terms (layer, status, redirect doc, version of a doc…) are in [m
 - **site renderer**: The part of docspecsite that draws the site's pages, called "renderer" for short: `sphinx`, the standard one, or `internal`, docspecsite's older one, kept only while projects move to the standard one.
 - **symlink**: A file that only points to another file or directory.
   Under `docs/`, it may only lead to a file in the repo that is not a `.md` file ([doc-symlinks.md](doc-symlinks.md)).
-- **text block**: One paragraph, heading or table cell of a doc, with its lines taken together; each paragraph of a list item or of a block quote is a text block of its own.
+- **text block**: One paragraph, heading or table cell of a doc or of a listed outside file, with its lines taken together.
+  Each paragraph of a list item or of a block quote is a text block of its own.
 - **version control**: The system that records a project's history, such as git or Mercurial.
   Without one, docspecsite builds a versionless site.
 - **versioning backend**: The part of docspecsite that reads the history of one kind of version control (`git`), or that works without one (`none`); chosen with the `backend` setting ([versioning-backends.md](versioning-backends.md)).

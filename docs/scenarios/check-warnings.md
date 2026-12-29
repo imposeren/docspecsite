@@ -307,7 +307,7 @@ Feature: Doc size
     Given a doc "docs/architecture/docs-tooling.md" of 56012 characters
     When I run the check
     Then the output is one "doc.size" warning line, without a line number, for "docs/architecture/docs-tooling.md", at level 2
-    And the warning says that the doc has 56012 characters, 86% over the limit of 30000
+    And the warning says that the file has 56012 characters, 86% over the limit of 30000
 
   Scenario: The front matter and the code blocks count toward the size
     Given a doc of 20000 characters of text, 5000 characters of front matter and 6000 characters of code blocks

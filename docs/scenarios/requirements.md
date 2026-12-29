@@ -47,7 +47,7 @@ This page lists each feature and the doc that holds it.
 
 ## Files outside docs
 
-- "Checking the links of files outside docs" ([DSR-59](../behavior/commands/check.md#requirements)): [check.md](commands/check.md#files-outside-docs).
+- "Checking the links, the title and the text of files outside docs" ([DSR-59](../behavior/commands/check.md#requirements)): [check.md](commands/check.md#files-outside-docs).
 
 ## Roles in docstrings
 
