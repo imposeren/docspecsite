@@ -268,6 +268,7 @@ class SiteRenderer(ABC):
             name: The renderer to use.
 
         Raises:
+            ModuleNotFoundError: A module that the renderer imports is not installed.
             TypeError: The renderer's import path does not name a site renderer class.
         """
         renderer_class = pkgutil.resolve_name(cls.IMPORT_PATHS[name])

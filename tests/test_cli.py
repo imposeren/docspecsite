@@ -1,3 +1,4 @@
+import importlib.metadata
 import json
 import os
 import re
@@ -6,6 +7,7 @@ import sys
 import tomllib
 import warnings
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pytest
 from conftest import (
@@ -27,6 +29,13 @@ from docspecsite.config import ProjectConfig, SiteRendererName
 from docspecsite.errors import DocspecsiteWarning, InternalErrorWarning
 from docspecsite.git import Git, GitError
 
+# Runs the command line in an interpreter where the modules listed in its first argument (JSON) cannot be imported.
+_BLOCKED_MODULES_SCRIPT = """\
+import json, sys
+sys.modules.update(dict.fromkeys(json.loads(sys.argv.pop(1))))
+from docspecsite.cli import main
+sys.exit(main(sys.argv[1:]))
+"""
 _SUBPROCESS_TIMEOUT_S = 60
 _STRICT_UTF8_ENV = {**os.environ, "PYTHONIOENCODING": "utf-8:strict"}
 # The command prints docspecsite's warnings, which these tests check; as errors they would stop it before it prints.
@@ -54,6 +63,55 @@ def code_only_repo(tmp_path: Path) -> Path:
     init_git_repo(root)
     make_commit(root, "add code")
     return root
+
+
+@pytest.fixture(scope="module")
+def module_names_outside_plain_install() -> list[str]:
+    """Top-level modules of the installed packages that an install without the ``site`` extra does not bring.
+
+    What a plain install brings is read from ``uv.lock``: docspecsite's dependencies and theirs, without extras.
+    """
+    locked_packages = {
+        package["name"]: package
+        for package in tomllib.loads((Path(__file__).parents[1] / "uv.lock").read_text(encoding="utf-8"))["package"]
+    }
+    plain_install_packages: set[str] = set()
+    names_to_visit = ["docspecsite"]
+    while names_to_visit:
+        name = names_to_visit.pop()
+        if name not in plain_install_packages:
+            plain_install_packages.add(name)
+            names_to_visit += [dependency["name"] for dependency in locked_packages[name].get("dependencies", [])]
+    return [
+        module_name
+        for module_name, distributions in importlib.metadata.packages_distributions().items()
+        # Distribution names normalized (PEP 503), as uv.lock writes them.
+        if plain_install_packages.isdisjoint(
+            re.sub(r"[-_.]+", "-", distribution).lower() for distribution in distributions
+        )
+    ]
+
+
+def _run_without_modules(module_names: list[str], repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run the command line on a repo in a new interpreter where the given top-level modules cannot be imported.
+
+    The process gets a fresh home directory and none of the caller's environment but ``PATH`` and the git settings of
+    the ``isolated_git_config`` fixture.
+    """
+    with TemporaryDirectory(prefix="docspecsite-test-home-") as home_dir:
+        return subprocess.run(
+            [sys.executable, "-c", _BLOCKED_MODULES_SCRIPT, json.dumps(module_names), "--repo", str(repo), *args],
+            capture_output=True,
+            text=True,
+            env={
+                "PATH": os.environ["PATH"],
+                "HOME": home_dir,
+                "GIT_CONFIG_GLOBAL": os.environ["GIT_CONFIG_GLOBAL"],
+                "GIT_CONFIG_NOSYSTEM": os.environ["GIT_CONFIG_NOSYSTEM"],
+            },
+            timeout=_SUBPROCESS_TIMEOUT_S,
+            check=False,
+        )
 
 
 def test_version_prints_name_and_version(capsys: pytest.CaptureFixture[str]) -> None:
@@ -583,6 +641,85 @@ def test_cli_build_pythonwarnings_error_shows_internal_error_traceback(git_repo:
     assert "RuntimeError: injected bug\n" in completed.stderr
     assert "docspecsite.errors.InternalErrorWarning: docs/" in completed.stderr
     assert not (tmp_path / "site").exists()
+
+
+def test_build_without_site_packages_names_what_to_install_and_keeps_earlier_site(
+    git_repo: Path, tmp_path: Path, module_names_outside_plain_install: list[str], renderer_name: SiteRendererName
+):
+    # Without source_url a build warns about the code part, so a build that goes on too long prints a second line.
+    write_config(git_repo, 'code_dirs = ["src"]\n')
+    add_files(git_repo, {"src/pkg/__init__.py": b'"""Package."""\n'})
+    make_commit(git_repo, "add code")
+    site_dir = tmp_path / "site"
+    build_command = ["build", "--renderer", renderer_name, "--out", str(site_dir)]
+    earlier_build = _run_without_modules([], git_repo, *build_command)
+    assert earlier_build.returncode == 0, earlier_build.stderr
+    earlier_files = {path: path.read_bytes() for path in site_dir.rglob("*") if path.is_file()}
+    write_doc(git_repo, "meta/added.md", "Added.\n")
+    make_commit(git_repo, "spec: add a doc")
+
+    build_without_packages = _run_without_modules(module_names_outside_plain_install, git_repo, *build_command)
+
+    assert build_without_packages.returncode == 1
+    assert build_without_packages.stdout == ""
+    error_line_match = re.fullmatch(
+        r"docspecsite build: the packages that draw the site are not installed \(no module named ([\w.]+)\)\. "
+        r"Install docspecsite\[site\] or use the Docker image\n",
+        build_without_packages.stderr,
+    )
+    assert error_line_match is not None, build_without_packages.stderr
+    assert error_line_match[1].partition(".")[0] in module_names_outside_plain_install
+    assert {path: path.read_bytes() for path in site_dir.rglob("*") if path.is_file()} == earlier_files
+
+
+@pytest.mark.parametrize(
+    ("config_text", "part", "error"),
+    [
+        pytest.param('code_dirs = ["src"]\n', "docs", "no docs/ in {repo} at HEAD", id="no-docs-dir"),
+        pytest.param("", "code", "the code part needs code_dirs in docspecsite.toml", id="no-code-dirs"),
+    ],
+)
+def test_build_with_nothing_to_build_is_refused_before_site_packages_are_needed(
+    code_only_repo: Path,
+    tmp_path: Path,
+    module_names_outside_plain_install: list[str],
+    config_text: str,
+    part: str,
+    error: str,
+):
+    write_config(code_only_repo, config_text)
+    build = _run_without_modules(
+        module_names_outside_plain_install, code_only_repo, "build", "--parts", part, "--out", str(tmp_path / "site")
+    )
+    assert build.returncode == 1
+    assert build.stderr == f"docspecsite build: {error.format(repo=code_only_repo)}\n"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        pytest.param(["check"], id="check"),
+        pytest.param(["check", "--optional-checks", "code"], id="check-code"),
+        pytest.param(["list"], id="list"),
+        pytest.param(["backlinks", "docs/meta/index.md"], id="backlinks"),
+    ],
+)
+def test_commands_except_build_give_same_output_without_site_packages(
+    code_tree: Path, module_names_outside_plain_install: list[str], command: list[str]
+):
+    # Without blocked modules the two runs below would be the same run, and agree whatever the commands import.
+    assert {"sphinx", "docutils", "jinja2"} <= set(module_names_outside_plain_install)
+    # A problem in a doc and one in a docstring, so that `check` has output to compare with and without the option.
+    write_doc(code_tree, "meta/a.md", "See [gone](gone.md).\n")
+    write_roles_module(code_tree, 'def f() -> None:\n    """Go.\n\n    See :func:`.nope`.\n    """\n')
+    full_install_run = _run_without_modules([], code_tree, *command)
+    plain_install_run = _run_without_modules(module_names_outside_plain_install, code_tree, *command)
+    assert full_install_run.stdout, full_install_run.stderr
+    assert (plain_install_run.returncode, plain_install_run.stdout, plain_install_run.stderr) == (
+        full_install_run.returncode,
+        full_install_run.stdout,
+        full_install_run.stderr,
+    )
 
 
 def test_cli_build_value_error_inside_build_is_not_build_error(

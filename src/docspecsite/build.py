@@ -36,7 +36,7 @@ from .vocabulary import Vocabulary
 
 
 class BuildError(DocspecsiteError):
-    """Error for a site that cannot be built: an invalid root ``docspecsite.toml``, or a failed strict build."""
+    """Error for a site that cannot be built, such as an invalid root ``docspecsite.toml`` or a failed strict build."""
 
 
 @dataclass(frozen=True)
@@ -304,8 +304,8 @@ class SiteBuilder:
     """The docs at the build ref, with the working-tree docs with :attr:`include_worktree`, and the parts built."""
 
     # Site renderer
-    renderer: SiteRendererName
-    """The site renderer that draws the site: the one :meth:`__init__` is given, else the setting's."""
+    site_renderer: SiteRenderer
+    """The site renderer that draws the site, loaded: the one :meth:`__init__` is given, else the setting's."""
 
     # Errors
     page_guard: PageGuard
@@ -347,8 +347,9 @@ class SiteBuilder:
             renderer: The site renderer that draws the site; None means the one the settings choose.
 
         Raises:
-            BuildError: The settings cannot be read, the code part is asked for without ``code_dirs``, or the docs part
-                is built and there is no ``docs/`` at ``ref``, nor in the working tree with ``include_worktree``.
+            BuildError: The settings cannot be read, the packages that draw the site are not installed, the code part is
+                asked for without ``code_dirs``, or the docs part is built and there is no ``docs/`` at ``ref``, nor in
+                the working tree with ``include_worktree``.
         """
         self.root = root
         self.page_guard = PageGuard(root, is_strict=is_strict)
@@ -357,7 +358,7 @@ class SiteBuilder:
         self.vendor_dir = vendor_dir
         loaded_history = History.load(self.git, ref, worktree_root=root if include_worktree else None)
         self.config = self.load_config()
-        self.renderer = renderer if renderer is not None else self.config.site.renderer
+        renderer_name = renderer if renderer is not None else self.config.site.renderer
         available_parts = self.get_available_parts()
         if parts is None:
             parts = available_parts
@@ -365,13 +366,15 @@ class SiteBuilder:
             raise BuildError("the code part needs code_dirs in %s", ProjectConfig.CONFIG_FILE)
         if Part.DOCS in parts and not loaded_history.has_docs_dir:
             raise BuildError("no %s in %s at %s", DOCS_DIR, root.resolve(), ref)
+        # Loaded here so that a build without the packages that draw the site stops before any doc's text is read.
+        self.site_renderer = self.load_renderer(renderer_name)
         history = self.leave_out_non_utf8_docs(loaded_history)
         self.cache_fingerprint = CacheRoot.compute_fingerprint(self.config.resolver.definitions_key)
         self.docs = SiteDocs(
             history,
             parts,
             self.config,
-            self.renderer,
+            renderer_name,
             cache_dir=root / self.CACHE_DIR,
             cache_fingerprint=self.cache_fingerprint,
         )
@@ -626,6 +629,32 @@ class SiteBuilder:
         except ConfigError as error:
             raise BuildError(error.message, *error.values) from error
 
+    @staticmethod
+    def load_renderer(name: SiteRendererName) -> SiteRenderer:
+        """Return the site renderer of a name, which needs the packages of the ``site`` extra.
+
+        Docs: behavior/commands/build.md#what-the-build-does
+
+        Args:
+            name: The renderer to load.
+
+        Raises:
+            BuildError: A module of another package is not installed.
+            ModuleNotFoundError: A module of docspecsite itself is missing, or the error names no module, which is a
+                bug.
+        """
+        try:
+            return SiteRenderer.load(name)
+        except ModuleNotFoundError as error:
+            # A missing module of docspecsite itself, or an unnamed one, is a bug: installing the extra would not help.
+            if error.name is None or error.name.partition(".")[0] == __name__.partition(".")[0]:
+                raise
+            raise BuildError(
+                "the packages that draw the site are not installed (no module named %s). "
+                "Install docspecsite[site] or use the Docker image",
+                error.name,
+            ) from error
+
     def load_codebase(self, code_root: Path) -> Codebase | None:
         """Load the project's code from a directory, or return None, with a warning, when it cannot be loaded.
 
@@ -844,7 +873,7 @@ class SiteBuilder:
         """
         with self.prepare_code_root() as code_root, TemporaryDirectory(prefix="docspecsite-site-") as staging_dir:
             site = self.prepare_site(code_root, Path(staging_dir))
-            rendered_site = SiteRenderer.load(self.renderer).render(site)
+            rendered_site = self.site_renderer.render(site)
             writer = SiteWriter(out)
             refused_paths = writer.find_outside(rendered_site.files)
             for path in refused_paths:
@@ -899,9 +928,10 @@ def run_build(
 
     Raises:
         BuildError: The working tree's root ``docspecsite.toml`` cannot be read, is not valid TOML or has an invalid
-            value; with ``is_strict``, also on the first :exc:`~docspecsite.errors.DocspecsiteError` of a page, internal
-            error or warning; also when ``parts`` has the code part and the settings have no ``code_dirs``, or when the
-            docs part is built and there is no ``docs/`` at ``ref``, nor in the working tree with ``include_worktree``.
+            value; the packages that draw the site are not installed; with ``is_strict``, also on the first
+            :exc:`~docspecsite.errors.DocspecsiteError` of a page, internal error or warning; also when ``parts`` has
+            the code part and the settings have no ``code_dirs``, or when the docs part is built and there is no
+            ``docs/`` at ``ref``, nor in the working tree with ``include_worktree``.
     """
     if vendor_dir is None and os.environ.get(VENDOR_ENV):
         vendor_dir = Path(os.environ[VENDOR_ENV])

@@ -7,17 +7,22 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.14,<3.15"
 dependencies = [
-    "astroid==4.3.4",
-    "furo==2025.12.19",
     "griffelib>=2.4.1",
-    "jinja2>=3.1.6",
     "markdown-it-py==4.3.0",
     "mdit-py-plugins==0.7.0",
-    "myst-parser==5.2.0",
     "pydantic==2.14.4",
     "pydantic-settings==2.16.4",
-    "pygments>=2.21.0",
     "pyyaml>=6.0.3",
+]
+
+[project.optional-dependencies]
+# The packages that only `build` needs (docs/architecture/decisions/DSS-0013-site-packages-as-an-extra.md).
+site = [
+    "astroid==4.3.4",
+    "furo==2025.12.19",
+    "jinja2>=3.1.6",
+    "myst-parser==5.2.0",
+    "pygments>=2.21.0",
     "sphinx==9.2.0",
     "sphinx-autoapi==3.9.0",
 ]
@@ -31,6 +36,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
+    "docspecsite[site]",
     "pyrefly==1.4.0",
     "pytest>=9.2.0",
     "pytest-xdist>=3.8.0",

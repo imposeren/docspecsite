@@ -129,6 +129,8 @@ A project adds a layer of its own, such as a folder for experiments, with a `[la
 - `docs-check` and the compose services disagree: the two tags differ; set both to the same release.
 - The image fails on a repo checked out as a git worktree: the worktree's `.git` file points to the main repo's git directory, which the container does not see.
   Mount that directory too, at the same path as on the host (in `compose.yaml`, a `volumes` entry such as `- /home/me/project/.git:/home/me/project/.git`).
+- `docspecsite build` says that the packages that draw the site are not installed: `docspecsite` was installed without the image and without its `site` extra.
+  Build through the image, or install the extra from the release tag: `docspecsite[site] @ git+https://github.com/imposeren/docspecsite@vX.Y.Z`.
 - Every ADR is reported for its file name: `adr_prefix` is missing or not capital letters only.
 - `check` reports only problems on `docspecsite.toml`: a setting is invalid, and no doc is checked until it is fixed ([behavior/configuration.md](../behavior/configuration.md#what-an-invalid-setting-does)).
 - Code reference pages are missing and `code:` links do not resolve: `code_dirs` is missing or does not name the directories that hold the packages.

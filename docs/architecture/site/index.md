@@ -42,7 +42,7 @@ What the site shows is in [behavior/site.md](../../behavior/site.md); the histor
 - [Page parts, the old-version warning and the redirect notice (DSR-8, DSR-9, DSR-12)](../../behavior/site.md#rendering) and [the page's navigation (DSR-14)](../../behavior/site.md#navigation-and-indexes): [Page anatomy](#page-anatomy).
 - [Index pages, the status board and the listing for agents (DSR-15, DSR-16)](../../behavior/site.md#navigation-and-indexes): the index model of `docspecsite.indexes` ([The renderer seam](#the-renderer-seam)).
 - [The choice of renderer](../../behavior/site.md#renderers), with [`build --renderer`](../../behavior/commands/build.md#what-the-build-does) and [the `renderer` setting](../../behavior/configuration.md#site): [The renderer seam](#the-renderer-seam).
-- [Page errors stay local, `--strict`, the output directory and the summary line](../../behavior/commands/build.md#what-the-build-does): [Build front](#build-front).
+- [A build without the packages that draw the site, page errors that stay local, `--strict`, the output directory and the summary line](../../behavior/commands/build.md#what-the-build-does): [Build front](#build-front).
 - [Docs at the address of a generated page (DSR-20)](../../behavior/commands/check.md#requirements): [Output layout](#output-layout).
 - [On the site](../../behavior/doc-symlinks.md#on-the-site): [Output layout](#output-layout).
 - [The site in parts (DSR-35)](../../behavior/site.md#rendering): [Parts](#parts).
@@ -85,8 +85,14 @@ flowchart LR
 ```
 
 The front is `SiteBuilder` in `docspecsite.build`.
-It reads the settings, picks the versioning backend, resolves the ref, loads the docs, the history, the code at the ref (with the warnings of docspecsite's code layer for code that cannot be loaded) and the parts, follows the symlinks under `docs/`, leaves out doc versions that are not valid UTF-8, gathers the non-Markdown files under `docs/` to copy, and passes all of it to the renderer as one prepared input.
-It keeps an error local to its page, and with `--strict` turns every build warning into an error, for both renderers: the front hands the renderer its page guard in the prepared input, which also tells whether the build is strict, and a renderer makes each page it writes itself through it, so the guard records the per-page errors and the failed pages.
+It reads the settings, picks the versioning backend and resolves the ref.
+It loads the docs, the history, the code at the ref (with the warnings of docspecsite's code layer for code that cannot be loaded) and the parts.
+It also follows the symlinks under `docs/`, leaves out doc versions that are not valid UTF-8 and gathers the non-Markdown files under `docs/` to copy.
+The front passes all of this to the renderer as one prepared input.
+It loads the renderer before it reads any doc's text, and a build without the [packages that draw the site](../docs-tooling.md#dependencies) stops at that point ([behavior/commands/build.md](../../behavior/commands/build.md#what-the-build-does)).
+It keeps an error local to its page, and with `--strict` turns every build warning into an error, for both renderers.
+To do this, the front hands the renderer its page guard in the prepared input, which also tells whether the build is strict.
+A renderer makes each page it writes itself through the page guard, so the guard records the per-page errors and the failed pages.
 A failure inside Sphinx fails the whole build ([Errors and warnings](sphinx.md#errors-and-warnings)).
 The renderer returns a `RenderedSite`: the site's files, each an output path with the file that holds it (one staged for this build, or a working-tree file under `docs/` that is copied as it is), which of them are pages, and the counts.
 The front copies exactly that list to `--out` through `SiteWriter` and `.docspecsite-manifest`, so leftovers of an earlier build (also of the other renderer) are removed, a `--strict` build with an error writes nothing, and a build that stops in the middle leaves `--out` as it was.
@@ -124,7 +130,9 @@ What both need is decided once, in modules of the front or of the doc model, and
 - which code files are new or changed in the working tree with `--include-worktree`: the front finds them ([code-reference.md](../code-reference.md#code-at-the-built-revision)), and each renderer gives their pages no source links;
 - the build result and its counts.
 
-Only the `sphinx` renderer and its extension import Sphinx, MyST-Parser, sphinx-autoapi, astroid and furo; the front, the seam and the modules that `check`, `list` and `backlinks` use never do, so those commands do not load them.
+Only the `sphinx` renderer and its extension import Sphinx, MyST-Parser, sphinx-autoapi, astroid, furo and Pygments.
+Only the two renderers import Jinja.
+The front, the seam and the modules used by `check`, `list` and `backlinks` import no package of the `site` extra ([Dependencies](../docs-tooling.md#dependencies)), so those commands work without it, and a test guards this.
 
 ### Output layout
 

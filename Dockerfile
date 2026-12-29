@@ -59,16 +59,17 @@ FROM base AS runtime
 
 WORKDIR /opt/docspecsite
 
+# The image builds sites, so it has the `site` extra (DSS-0013).
 # Dependencies first, so a change to the source does not reinstall them.
 COPY .python-version pyproject.toml uv.lock README.md LICENSE ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-install-project
+    uv sync --frozen --no-dev --extra site --no-install-project
 
 # docspecsite itself, installed as a regular (non-editable) package: the
 # checked repo, not this source, is what gets mounted at run time.
 COPY src/ src/
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-editable \
+    uv sync --frozen --no-dev --extra site --no-editable \
     && chmod -R a+rX /opt
 
 WORKDIR /repo

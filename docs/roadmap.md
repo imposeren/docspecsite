@@ -20,7 +20,7 @@ Milestone ids (the values used in the `milestone` field) never change once used.
 | -- | -- |
 | `foundation` | **Reached.** The project's machinery works: its own docs follow the template's method, the quality gate and the development environment are in place. The template's own decisions belong to this milestone. |
 | `first-release` | **Reached with v0.1.0.** docspecsite checks, lists and renders a project's docs, and other repos use it, as the list below the table says. |
-| `hardening` | The check and the build handle the edge cases found by the deep review of November 2026, and dependency locks take only releases at least 14 days old, as the list below the table says. |
+| `hardening` | The check and the build handle the edge cases of the deep review of November 2026, and dependencies are locked and installed with more care, as the text below the table says. |
 | `web-api-reference` | The HTTP API reference: a project's committed web API schema rendered with per-version pages, and `web-api:` links resolved ([behavior/web-api-reference.md](behavior/web-api-reference.md)). |
 | `later` | Wanted or maybe wanted, for after the HTTP API reference and not prioritized yet, as the list below the table says. |
 
@@ -38,6 +38,7 @@ The `hardening` row in detail: the check and the build handle these edge cases f
 - previews of the working tree on a feature branch ([behavior/commands/build.md](behavior/commands/build.md)).
 
 Dependency locks take only releases at least 14 days old ([DSS-0008](architecture/decisions/DSS-0008-dependency-cooldown.md)).
+The check installs without the packages that draw the site ([DSS-0013](architecture/decisions/DSS-0013-site-packages-as-an-extra.md)).
 
 The `later` row in detail:
 

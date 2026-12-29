@@ -24,6 +24,7 @@ related:
   - behavior/configuration.md
   - architecture/decisions/DSS-0001-custom-per-doc-history-renderer.md
   - architecture/decisions/DSS-0009-sphinx-site-renderer.md
+  - architecture/decisions/DSS-0013-site-packages-as-an-extra.md
   - architecture/decisions/DSS-0011-pydantic-settings-for-settings.md
   - architecture/site/index.md
   - architecture/history.md
@@ -108,6 +109,8 @@ The parts with a doc of their own:
 ### Dependencies
 
 Every runtime dependency is listed here with its reason, and a new one needs an ADR ([DSR-23](../behavior/distribution.md#requirements)).
+The packages that only the `build` command needs, those that draw the site, are the extra `site` in `pyproject.toml` ([DSS-0013](decisions/DSS-0013-site-packages-as-an-extra.md)): `jinja2`, `sphinx`, `pygments`, `myst-parser`, `sphinx-autoapi`, `astroid` and `furo`.
+The other commands never import them ([the renderer seam](site/index.md#the-renderer-seam)).
 
 - Python: the version pinned in `.python-version`, installed by uv ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)).
 - `markdown-it-py` + `mdit-py-plugins` (front matter, heading anchors, tables) — the Markdown parser behind `check`'s links, headings and status notes, and the `internal` renderer's Markdown → HTML ([DSR-3](../behavior/docs-format.md#requirements)).
@@ -128,7 +131,6 @@ Every runtime dependency is listed here with its reason, and a new one needs an 
   A static asset, not a Python dependency.
 - `griffe` (the library-only `griffelib` distribution) — the code that `check --optional-checks code` looks up ([DSR-36](../behavior/commands/check.md#requirements)) and the `internal` renderer's code reference pages ([DSR-18](../behavior/code-reference.md#requirements)).
 - stdlib `tomllib`, whose `TOMLDecodeError` is caught where the settings are read, `difflib` for diffs, `importlib.metadata` entry points for finding versioning backends, `subprocess` + the `git` CLI for the git backend ([DSS-0007](decisions/DSS-0007-git-command-line.md)).
-  The Sphinx packages are always installed, also where only `check` runs (the prek hook's environment), although `check`, `list` and `backlinks` never import them ([DSS-0009](decisions/DSS-0009-sphinx-site-renderer.md)).
 - Development only: pytest, Ruff and Pyrefly ([quality-gate.md](quality-gate.md)).
 
 ### Modules

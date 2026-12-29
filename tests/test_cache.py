@@ -184,13 +184,13 @@ def test_fingerprint_counts_page_library_that_is_not_installed(monkeypatch: pyte
 
 def test_every_direct_runtime_dependency_is_page_library_or_listed_as_none():
     requirements = importlib.metadata.requires("docspecsite") or []
-    # The name at the start of each requirement (PEP 508), normalized (PEP 503); requirements of extras left out.
+    # The name at the start of each requirement (PEP 508), normalized (PEP 503). The requirements of the
+    # `site` extra count too.
     names = {
         re.sub(r"[-_.]+", "-", re.split(r"[^A-Za-z0-9._-]", requirement, maxsplit=1)[0]).lower()
         for requirement in requirements
-        if "extra ==" not in requirement
     }
-    assert names
+    assert "sphinx" in names
     listed = {*CacheRoot.RENDER_DISTRIBUTIONS, *_NON_PAGE_DISTRIBUTIONS}
     assert sorted(names - listed) == []
 

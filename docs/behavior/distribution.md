@@ -25,8 +25,7 @@ How to set this up is in [guides/using-docspecsite.md](../guides/using-docspecsi
 ## Requirements
 
 > **Changed, not built yet.** Git is the only version control, and every build needs it.
-> Every install, the hook's included, holds the packages that draw the site.
-> **Milestone:** `hardening`, `should`
+> **Milestone:** `later`, `should`
 
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 

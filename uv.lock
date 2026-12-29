@@ -152,23 +152,28 @@ name = "docspecsite"
 version = "0.12.0"
 source = { editable = "." }
 dependencies = [
-    { name = "astroid" },
-    { name = "furo" },
     { name = "griffelib" },
-    { name = "jinja2" },
     { name = "markdown-it-py" },
     { name = "mdit-py-plugins" },
-    { name = "myst-parser" },
     { name = "pydantic" },
     { name = "pydantic-settings" },
-    { name = "pygments" },
     { name = "pyyaml" },
+]
+
+[package.optional-dependencies]
+site = [
+    { name = "astroid" },
+    { name = "furo" },
+    { name = "jinja2" },
+    { name = "myst-parser" },
+    { name = "pygments" },
     { name = "sphinx" },
     { name = "sphinx-autoapi" },
 ]
 
 [package.dev-dependencies]
 dev = [
+    { name = "docspecsite", extra = ["site"] },
     { name = "pyrefly" },
     { name = "pytest" },
     { name = "pytest-xdist" },
@@ -178,23 +183,25 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "astroid", specifier = "==4.3.4" },
-    { name = "furo", specifier = "==2025.12.19" },
+    { name = "astroid", marker = "extra == 'site'", specifier = "==4.3.4" },
+    { name = "furo", marker = "extra == 'site'", specifier = "==2025.12.19" },
     { name = "griffelib", specifier = ">=2.4.1" },
-    { name = "jinja2", specifier = ">=3.1.6" },
+    { name = "jinja2", marker = "extra == 'site'", specifier = ">=3.1.6" },
     { name = "markdown-it-py", specifier = "==4.3.0" },
     { name = "mdit-py-plugins", specifier = "==0.7.0" },
-    { name = "myst-parser", specifier = "==5.2.0" },
+    { name = "myst-parser", marker = "extra == 'site'", specifier = "==5.2.0" },
     { name = "pydantic", specifier = "==2.14.4" },
     { name = "pydantic-settings", specifier = "==2.16.4" },
-    { name = "pygments", specifier = ">=2.21.0" },
+    { name = "pygments", marker = "extra == 'site'", specifier = ">=2.21.0" },
     { name = "pyyaml", specifier = ">=6.0.3" },
-    { name = "sphinx", specifier = "==9.2.0" },
-    { name = "sphinx-autoapi", specifier = "==3.9.0" },
+    { name = "sphinx", marker = "extra == 'site'", specifier = "==9.2.0" },
+    { name = "sphinx-autoapi", marker = "extra == 'site'", specifier = "==3.9.0" },
 ]
+provides-extras = ["site"]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "docspecsite", extras = ["site"] },
     { name = "pyrefly", specifier = "==1.4.0" },
     { name = "pytest", specifier = ">=9.2.0" },
     { name = "pytest-xdist", specifier = ">=3.8.0" },
