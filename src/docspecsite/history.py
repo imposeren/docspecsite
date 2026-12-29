@@ -44,6 +44,11 @@ class Version:
     """SHA hash of the doc's git blob, the key of its contents."""
 
     @property
+    def repo_path(self) -> str:
+        """The path of the doc from the repo root."""
+        return f"{DOCS_DIR}{self.path}"
+
+    @property
     def short_id(self) -> str:
         """First 12 characters of the commit's SHA hash; :attr:`WORKTREE_SHORT_ID` for the working copy."""
         return self.commit.sha[:12] if self.commit is not None else self.WORKTREE_SHORT_ID

@@ -2,10 +2,10 @@
 title: The check command
 summary: The `check` command — what it validates in a project's docs, what it reports, and what makes it fail.
 layer: behavior
-status: [implemented, changed, specified]
+status: [implemented, changed]
 milestone: first-release
 priority: must
-code: [docspecsite.cli, docspecsite.check.Checker.check_kind_conflicts]
+code: [docspecsite.cli, docspecsite.check.Checker, docspecsite.check.Checker.check_kind_conflicts, docspecsite.links.TextLinks]
 components: [checks, cli, code-reference, versioning]
 tags: [cli, checks]
 related:
@@ -39,8 +39,6 @@ The exit code says whether there were problems, or warnings at a level that the 
 ## Requirements
 
 > **Changed, not built yet.** Every `web-api:` link is reported as a problem: there is no HTTP API reference for it to resolve to.
-> The check reads no Markdown files outside `docs/`, and it does not look up an anchor in a link to one.
-> This part is due in the doc's own milestone, not in the one below.
 > **Milestone:** `web-api-reference`
 
 These requirements are part of the [DSR-n](../../meta/glossary.md#dsr-n) numbering listed in [requirements.md](../requirements.md).
@@ -86,14 +84,12 @@ How projects run the check before each commit and in CI is in [distribution.md](
 
 ## What the check reports
 
-> **Changed, not built yet.** An anchor in a link to a Markdown file outside `docs/` is not looked up, and files outside `docs/` are not read for links.
-
 Each problem is printed on its own line as `docs/<path>:<line>: <message>`, or as `<file>:<line>: <message>` for a problem outside `docs/`, such as one in a [listed outside file](#files-outside-docs) or in a `Docs:` line that the `code` check finds.
 The line number, with its colon, is left out only when the problem concerns the whole file, such as an invalid `docspecsite.toml` (`docspecsite.toml: <message>`).
 Equal problems, and equal warnings, are printed once.
 A problem may carry a hint, which says how to fix this particular problem: it is printed on its own line right under the problem, indented by two spaces and starting with `hint: `.
 The problem line always has the same form, so a script can match it, while the wording of the hint changes from case to case; `--no-hints` leaves the hint lines out, for scripts that read the output ([DSR-51](#requirements)).
-In problems and hints, every piece of exact text is in double quotes: a value, a field name, a status note text, a heading (as written in the file: with its `#` marks, or, for a heading underlined with `===` or `---`, its first line), text to write, a path to create.
+In problems and hints, every piece of exact text is in double quotes: a value, a field name, a status note text, a heading (as written in the file: with its `#` marks, or, for a heading underlined with `===` or `---`, its first line), text to write and a path to create.
 The path at the start of the line, which only says where the problem is, stays unquoted.
 
 A doc that cannot be read, or that is not valid UTF-8, is a problem on that doc, and the other docs are still checked.
@@ -112,7 +108,7 @@ A Markdown file here is one whose name ends in `.md`, also when it is a symlink 
 When the headings of the file cannot be read, a link with an anchor is a problem that names the anchor, the file and the reason, and a link without an anchor passes.
 
 A body link to `docs/` or a directory in it, written with or without a trailing `/` (`guides/` or `guides`), is a link to that directory's `index.md`, as on the site and in [backlinks](backlinks.md).
-An anchor in it, such as `guides/#setup`, must be a heading of that `index.md`, and the problem when it is not names the anchor and the `index.md`.
+An anchor in it, such as `guides/#setup`, must be a heading of that `index.md`, and when it is not, the problem names the anchor and the `index.md`.
 An anchor in a link to a directory outside `docs/` is not looked up.
 
 A heading made only of punctuation has no anchor, so a link meant for it is reported as a link to a heading that does not exist.
@@ -154,8 +150,6 @@ The problems in `docspecsite.toml` are given with each setting in [configuration
 
 ### Links to a sibling repo
 
-> **Changed, not built yet.** Only the links in docs are read.
-
 A [sibling link](../glossary.md) is a link in the text of a doc or of a [listed outside file](#files-outside-docs) whose path leads exactly one level above the checked repo's folder, then into another folder there.
 In `docs/guides/setup.md`, `../../../example-core/docs/index.md#install` is a link to the sibling repo `example-core`.
 It may name any file or folder of that repo, not only its docs, or the repo's folder itself, as `../../../example-core` does.
@@ -176,8 +170,6 @@ Any other link that leaves the repo is the same problem as a link to a repo that
 Examples are a link to the parent folder itself, such as `../../..` in `docs/guides/setup.md`, and one that leads two or more levels above the checked repo's folder.
 
 ### Files outside docs
-
-> **Not built yet.**
 
 A project can have the links checked in Markdown files outside `docs/`, such as its `CLAUDE.md`.
 It lists them by path globs in the `files_outside_docs` setting ([configuration.md](../configuration.md#check)).
@@ -217,7 +209,7 @@ What each link gives:
 - **A `code:` link** is not looked up, since no page of the site shows the file that the link is in.
 - **A link of a wrong form** is a problem: an empty link, a `code:` link with nothing after `code:`, an unknown scheme, a `web-api:` link or an absolute path.
   A `web-api:` link is one of them because there is no HTTP API reference to look it up in.
-- **A link that leaves the repo** gives what [Links to a sibling repo](#links-to-a-sibling-repo) says.
+- **A link that leaves the repo** gives what the section [Links to a sibling repo](#links-to-a-sibling-repo) says.
 - **A web link** is not looked up.
 
 The problems and warnings are printed and counted together with those of the docs, in the order that [Warnings](#warnings) gives.
@@ -233,8 +225,6 @@ The cases and the form of each problem are in [configuration.md](../configuratio
 
 ### Warnings
 
-> **Changed, not built yet.** The path of a doc is sorted without its `docs/`.
-
 A warning is something the check found that does not break a rule but deserves a look, such as an ignored value that can mislead a reader ([DSR-53](../docs-format.md#docs-without-a-build-status)) or a line that holds too many sentences.
 Every warning belongs to a warning kind and carries that kind's level ([DSR-54](../check-warnings.md#requirements)).
 The kinds, their levels and limits, and what each one reports are in [check-warnings.md](../check-warnings.md#the-warning-kinds).
@@ -246,7 +236,8 @@ The warnings come after all the problems.
 The problems, and then the warnings, are sorted by the path as printed, then line, then message, so `docs/setup.md` stands among the other paths that start with `docs/`.
 One without a line number comes before those with lines of the same path.
 The warning count counts only the printed warnings, so the warnings of a kind that is off are not in it.
-The other commands print their warnings with a plain `warning: ` before them; only `check` names the level and the kind.
+The other commands print their warnings with a plain `warning: ` before them.
+Only `check` names the level and the kind.
 
 `--fail-on <n>` sets the run's fail-on, a whole number of 0 or more, and `--strict` is a short form of it.
 The section [Levels and fail-on](../check-warnings.md#levels-and-fail-on) says which fail-on a run takes, what `--fail-on 0` and `--strict` do, and which kinds are off.

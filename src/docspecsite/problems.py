@@ -3,8 +3,9 @@
 import abc
 from dataclasses import dataclass, field
 from functools import total_ordering
+from typing import Self
 
-from .docs import DOCS_DIR, Doc
+from .docs import DOCS_DIR, Doc, derive_doc_path
 from .text import show_name_bytes
 from .warning_kinds import WarningKindName
 
@@ -47,8 +48,38 @@ class Problem:
     hint: str | None = field(default=None, compare=False)
     """How to fix this particular problem, for the user; None when there is no hint. Comparisons ignore it."""
 
+    @classmethod
+    def from_repo_path(
+        cls,
+        repo_path: str,
+        line_number: int | None,
+        message: str,
+        *,
+        kind_name: WarningKindName | None = None,
+        hint: str | None = None,
+    ) -> Self:
+        """Return a problem in a file given by its path from the repo root, whether or not it is under ``docs/``.
+
+        Args:
+            repo_path: Path of the file with the problem, from the repo root. It sets :attr:`path` and
+                :attr:`under_docs`.
+            line_number: See :attr:`line_number`.
+            message: See :attr:`message`.
+            kind_name: See :attr:`kind_name`.
+            hint: See :attr:`hint`.
+        """
+        doc_path = derive_doc_path(repo_path)
+        return cls(
+            repo_path if doc_path is None else doc_path,
+            line_number,
+            message,
+            under_docs=doc_path is not None,
+            kind_name=kind_name,
+            hint=hint,
+        )
+
     def __lt__(self, other: object) -> bool:
-        """Return whether this problem sorts before another: by path, then line, message and whether it is under docs.
+        """Return whether this problem sorts before another: by path from the repo root, then line, then message.
 
         A problem about the whole file, without a line, sorts as line 0. The kind is left out, so a problem and a
         warning at one place with one message keep their order.
@@ -103,9 +134,9 @@ class Problem:
         return show_name_bytes(report)
 
     @property
-    def _sort_key(self) -> tuple[str, int, str, bool]:
-        """The values problems are ordered by: path, line (0 without one), message and whether it is under docs."""
-        return self.path, self.line_number or 0, self.message, self.under_docs
+    def _sort_key(self) -> tuple[str, int, str]:
+        """The values problems are ordered by: path from the repo root, line (0 without one) and message."""
+        return self.repo_path, self.line_number or 0, self.message
 
     @property
     def _location(self) -> str:

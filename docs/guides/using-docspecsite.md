@@ -2,7 +2,7 @@
 title: Use docspecsite in a project
 summary: How a project adds docspecsite — its prek hook, compose services and settings — and how it upgrades to a new release.
 layer: guides
-status: [implemented, specified]
+status: implemented
 milestone: first-release
 priority: must
 components: [distribution]
@@ -126,8 +126,6 @@ A project adds a layer of its own, such as a folder for experiments, with a `[la
 3. Run `docspecsite check`, and fix what it reports.
 
 ## Checking files outside `docs/`
-
-> **Not built yet.**
 
 The check can also read the links in Markdown files outside `docs/`, such as `CLAUDE.md` ([Files outside docs](../behavior/commands/check.md#files-outside-docs)).
 

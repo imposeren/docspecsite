@@ -20,6 +20,22 @@ def test_problem_str_outside_docs() -> None:
     assert str(Problem("tools/x.py", 3, "m", under_docs=False)) == "tools/x.py:3: m"
 
 
+@pytest.mark.parametrize(
+    ("repo_path", "path", "under_docs"),
+    [
+        ("docs/meta/a.md", "meta/a.md", True),
+        ("tools/a.md", "tools/a.md", False),
+        ("docs-old/a.md", "docs-old/a.md", False),
+        ("tools/docs/a.md", "tools/docs/a.md", False),
+    ],
+)
+def test_problem_from_repo_path_knows_whether_file_is_under_docs(repo_path: str, path: str, *, under_docs: bool):
+    problem = Problem.from_repo_path(repo_path, 3, "m", kind_name=WarningKindName.SIBLING_TARGET, hint="h")
+    assert problem == Problem(path, 3, "m", under_docs=under_docs, kind_name=WarningKindName.SIBLING_TARGET)
+    assert problem.hint == "h"
+    assert problem.repo_path == repo_path
+
+
 def test_problem_with_hint() -> None:
     problem = Problem("import.md", 12, 'status note "Built." ("implemented") …', hint='set the doc\'s "status" instead')
     assert str(problem) == (
@@ -56,6 +72,14 @@ def test_problems_and_warnings_sort_by_place_and_message_only() -> None:
         (1, None, None),
         (2, None, None),
     ]
+
+
+def test_problems_sort_by_path_from_repo_root():
+    problem_in_doc = Problem("usage.md", 1, "m")
+    problem_before_docs = Problem("CLAUDE.md", 1, "m", under_docs=False)
+    problem_after_docs = Problem("tools/README.md", 1, "m", under_docs=False)
+    ordered = sorted([problem_after_docs, problem_in_doc, problem_before_docs])
+    assert ordered == [problem_before_docs, problem_in_doc, problem_after_docs]
 
 
 def test_warning_and_problem_with_one_place_and_message_differ():

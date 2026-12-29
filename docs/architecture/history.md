@@ -2,7 +2,7 @@
 title: History model
 summary: How docspecsite builds its model of the docs and their versions from the history that a versioning backend returns.
 layer: architecture
-status: changed
+status: [changed, implemented]
 code: [docspecsite.history, docspecsite.docs, docspecsite.links, docspecsite.symlinks, docspecsite.urls, docspecsite.query]
 milestone: later
 priority: should
@@ -77,8 +77,7 @@ With git commits mode the position is the commit's place in the first-parent lis
 
 ### Links to sibling repos
 
-> **Milestone:** `first-release`, `must`
-> Only the link element is not built yet: `DocLinks` classifies the links itself.
+> **Built.**
 
 The link element of `docspecsite.links` ([The link check](docs-tooling.md#the-link-check)) classifies every body link by its form alone, without the settings, so it gives a `SiblingRef` for a [sibling link](../behavior/glossary.md) whether or not the repo is listed.
 The link element, and `DocLinks` for a doc, hand these out apart from the local links, so `DocSet` and `backlinks` never see them.

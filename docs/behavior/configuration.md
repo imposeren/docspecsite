@@ -33,8 +33,6 @@ Every command reads the file as it is on disk in the checked-out files, never a 
 ## Requirements
 
 > **Changed, not built yet.** There is no `[versioning]` table: where versions come from is not a setting yet.
-> There is no `files_outside_docs` key either.
-> This part is due in the doc's own milestone, not in the one below.
 > **Milestone:** `later`, `should`
 
 This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
@@ -171,8 +169,6 @@ The problem `check` reports for an unknown component in `code_components` names 
 
 ## Check
 
-> **Changed, not built yet.** `files_outside_docs` is not read, and `check` reports it as an unknown setting.
-
 The `[check]` table holds the settings that only the check has:
 
 - The settings of its warnings: the threshold that makes a warning fail the check, and each warning kind's settings, such as its level, its limit and the paths it is off for ([check-warnings.md](check-warnings.md)).
@@ -287,8 +283,6 @@ The problems for the `[code_reference]` section, as `check` reports them and as 
 - a `code_reference` key with a value that is not a table: the problem says that `code_reference` must be a table.
 
 ## Sibling repos
-
-> **Changed, not built yet.** The table is for the links in docs only.
 
 The `[sibling_repos]` table lists the [sibling repos](glossary.md) that [sibling links](glossary.md) may lead to, each with its web address.
 It is optional, and without it, every sibling link is a problem.

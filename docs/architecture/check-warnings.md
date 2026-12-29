@@ -2,7 +2,7 @@
 title: Check warnings and their levels — design
 summary: How `docspecsite check` builds its warnings, resolves their levels and decides whether the check passes.
 layer: architecture
-status: [implemented, changed]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -64,8 +64,6 @@ Not here:
 
 ### The `[check]` table
 
-> **Changed, not built yet.** The models have no `files_outside_docs`.
-
 - [Check](../behavior/configuration.md#check): [Settings](#settings).
 
 ## Solution strategy
@@ -114,8 +112,6 @@ A warning prints with its level and kind before the problem line, as [behavior/c
 A problem has no level: no setting can turn a broken rule into a pass.
 
 ### Settings
-
-> **Changed, not built yet.** The models have no `files_outside_docs`.
 
 `CheckProjectConfigFile` holds the `[check]` table as read into the settings models:
 

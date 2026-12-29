@@ -2,7 +2,7 @@
 title: Check warnings and their levels
 summary: The warnings of `docspecsite check` — what each kind reports, and how levels and settings decide whether a warning fails the check.
 layer: behavior
-status: [implemented, changed]
+status: implemented
 milestone: hardening
 priority: must
 components: [checks, cli]
@@ -68,8 +68,6 @@ The command line comes first so that continuous integration (CI) can be stricter
 So `--fail-on 0` lets a run pass with warnings even when the settings file sets a threshold.
 
 ## Off for some paths
-
-> **Changed, not built yet.** The check reads no listed outside files.
 
 Some warning kinds do not fit every kind of doc.
 A scenario doc, for example, is a list of cases read one at a time, so its total size says little.
@@ -270,8 +268,6 @@ With the code check ([check.md](commands/check.md#what-the-check-reports)), a ro
 What its message tells is in [check.md](commands/check.md#what-the-check-reports).
 
 ## `link.sibling_target`
-
-> **Changed, not built yet.** Only the links in docs are read.
 
 A [sibling link](glossary.md) to a listed repo that is cloned gets this warning, on the line of the link, when its target is not found in that repo ([check.md](commands/check.md#links-to-a-sibling-repo)).
 The message names the sibling repo and the path in it that is not found, or, when the file is there but the heading is not, the anchor, the sibling repo and the file.

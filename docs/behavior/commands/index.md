@@ -67,8 +67,6 @@ The options of `check`:
 
 ## Input that cannot be used
 
-> **Changed, not built yet.** The check reads no listed outside files.
-
 Input that docspecsite cannot use never ends a command with an error trace.
 The cases below are the ones docspecsite handles; for text that is not UTF-8, anything else is outside what it supports ([limits.md](../limits.md#text-that-is-not-utf-8)).
 `check` gives one problem and `build` one warning, each naming the file (with the line, when there is one) and the reason; that thing is left out, and the rest goes on.

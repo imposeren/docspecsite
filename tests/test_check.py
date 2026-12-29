@@ -25,17 +25,22 @@ from docspecsite.check import Checker, CodeLinkCheck, OptionalCheck
 from docspecsite.cli import main
 from docspecsite.config import ProjectConfig
 from docspecsite.docset import DocSet
+from docspecsite.links import TextLinks
 from docspecsite.markdown import MarkdownText
 from docspecsite.problems import Problem
 from docspecsite.warning_kinds import WarningKindName
 
+# Lines of the report
 RELATED_PROBLEM = (
     'docs/scenarios/import.md:1: "related" names no behavior or ui doc with a build status that is neither deprecated '
     "nor redirect"
 )
 RELATED_HINT = '  hint: add to "related" the behavior or ui docs whose rules this doc gives cases for'
 
+# Settings files
 DRAFTS_UNLISTED_CONFIG = "[check]\nindex_must_list_drafts = false\n"
+
+OUTSIDE_FILES_CONFIG = '[check]\nfiles_outside_docs = ["CLAUDE.md", "tools/**/*.md"]\n'
 
 
 def find_link_problems(root: Path) -> list[str]:
@@ -69,6 +74,11 @@ def write_sibling_repo_config(root: Path, repo_name: str) -> None:
     write_config(root, f'[sibling_repos]\n{repo_name} = "https://example.org/core"\n')
 
 
+def write_guide_file(root: Path, repo_path: str, line_7: str) -> None:
+    """Write a Markdown file at a repo path with the headings "Guide" and "Commands" and the given text on line 7."""
+    add_files(root, {repo_path: f"# Guide\n\n## Commands\n\n\n\n{line_7}\n".encode()})
+
+
 def test_fixture_tree_is_clean(docs_tree: Path) -> None:
     assert find_link_problems(docs_tree) == []
     assert find_index_problems(docs_tree) == []
@@ -87,6 +97,14 @@ def test_check_links_missing_anchor(docs_tree: Path) -> None:
     assert 'no heading "#fake" in docs/meta/a.md' in problem
 
 
+def test_link_to_missing_heading_of_markdown_file_outside_docs_is_problem(docs_tree: Path):
+    add_files(docs_tree, {"CLAUDE.md": b"# Guide\n\n## Commands\n"})
+    add_link(docs_tree, "../CLAUDE.md#commands")
+    place = add_link(docs_tree, "../CLAUDE.md#remove")
+    problems = find_link_problems(docs_tree)
+    assert problems == [f'{place}: no heading "#remove" in CLAUDE.md']
+
+
 def test_check_links_directory_and_repo_file_targets_ok(docs_tree: Path) -> None:
     (docs_tree / "compose.yaml").write_text("services: {}\n")
     write_doc(docs_tree, "meta/a.md", "[d](../architecture/) [c](../../compose.yaml#x)\n")
@@ -95,13 +113,15 @@ def test_check_links_directory_and_repo_file_targets_ok(docs_tree: Path) -> None
 
 def test_check_links_front_matter_must_be_doc(docs_tree: Path) -> None:
     (docs_tree / "docs" / "meta" / "data.yaml").write_text("a: 1\n")
-    write_doc(docs_tree, "meta/a.md", related=["meta/missing.md", "meta/data.yaml", "meta"])
+    add_files(docs_tree, {"CLAUDE.md": b"# Guide\n"})
+    write_doc(docs_tree, "meta/a.md", related=["meta/missing.md", "meta/data.yaml", "meta", "../CLAUDE.md"])
     problems = find_link_problems(docs_tree)
-    assert len(problems) == 3
+    assert len(problems) == 4
     assert all(p.startswith("docs/meta/a.md:1: ") for p in problems)
     assert "docs/meta/missing.md does not exist" in problems[0]
     assert "must be a doc" in problems[1]
     assert "must be a doc" in problems[2]
+    assert "must be a doc" in problems[3]
 
 
 def test_check_links_line_numbers(docs_tree: Path) -> None:
@@ -220,6 +240,15 @@ def test_run_keeps_first_hint_of_repeated_problem(docs_tree: Path, hints: tuple[
     checker = Checker(docs_tree)
     checker.loading_problems.extend(Problem("meta/x.md", 1, "same", hint=hint) for hint in hints)
     assert [p.hint for p in checker.run()] == [hints[0]]
+
+
+def test_run_sorts_problems_by_path_as_printed(docs_tree: Path):
+    # Without its "docs/", "roadmap.md" would come after "docspecsite.toml".
+    write_config(docs_tree, f'{OUTSIDE_FILES_CONFIG}[code_components]\n"sample.mod" = ["nope"]\n')
+    write_guide_file(docs_tree, "CLAUDE.md", "[link](gone.md)")
+    link_place = add_link(docs_tree, "gone.md")
+    places = [str(p).split(": ")[0] for p in Checker(docs_tree).run()]
+    assert places == ["CLAUDE.md:7", link_place, "docspecsite.toml"]
 
 
 def test_run_uses_project_status_note_texts(docs_tree: Path) -> None:
@@ -955,14 +984,14 @@ def test_kind_conflict_is_reported_once_per_pair_and_option_and_check_goes_on(do
     write_doc(docs_tree, "experiments/a/log/one.md", "# One\n")
     write_doc(docs_tree, "experiments/a/log/two.md", "# Two\n", summary=None)
     assert [str(p) for p in Checker(docs_tree).run()] == [
+        # The kind defined later gives the value: the docs of log/ need an index.
+        "docs/experiments/a/log: directory has no index.md",
+        'docs/experiments/a/log/two.md:1: missing required field "summary"',
         (
             "docspecsite.toml: doc_kinds.log and doc_kinds.entry set index_entry to none and folder for "
             "docs/experiments/a/log/one.md\n"
             "  hint: change a match glob or give one kind a higher priority"
         ),
-        # The kind defined later gives the value: the docs of log/ need an index.
-        "docs/experiments/a/log: directory has no index.md",
-        'docs/experiments/a/log/two.md:1: missing required field "summary"',
     ]
 
 
@@ -1067,6 +1096,29 @@ def test_link_out_of_repo_that_names_no_sibling_repo_has_no_hint(docs_tree: Path
     assert problems == [f"{place}: link points outside the repository: {href}"]
 
 
+def test_links_of_text_outside_docs_are_checked_from_its_folder(docs_tree: Path):
+    repo_name = make_sibling_repo(docs_tree).name
+    write_sibling_repo_config(docs_tree, repo_name)
+    markdown = MarkdownText(
+        f"[ok](../docs/roadmap.md#roadmap)\n[no file](gone.md)\n[no heading](../docs/roadmap.md#gone)\n"
+        f"[ok](../../{repo_name}/docs/setup.md)\n[no file](../../{repo_name}/gone.md)\n"
+        "[unlisted](../../example-core/a.md)\n[absolute](/a.md)\n"
+    )
+    problems = Checker(docs_tree).link_check.check_text_links(TextLinks("tools/README.md", markdown, 5))
+    assert [(p.repo_path, p.line_number, p.message, p.kind_name) for p in problems] == [
+        ("tools/README.md", 11, "use a relative link instead of /a.md", None),
+        ("tools/README.md", 6, "broken link: tools/gone.md does not exist", None),
+        ("tools/README.md", 7, 'no heading "#gone" in docs/roadmap.md', None),
+        (
+            "tools/README.md",
+            9,
+            f"not found in sibling repo {repo_name}: gone.md",
+            WarningKindName.SIBLING_TARGET,
+        ),
+        ("tools/README.md", 10, "link points outside the repository: ../../example-core/a.md", None),
+    ]
+
+
 def test_link_to_file_with_space_in_sibling_repo_passes(docs_tree: Path):
     sibling_root = make_sibling_repo(docs_tree)
     (sibling_root / "docs/my setup.md").write_text("# Setup\n", encoding="utf-8")
@@ -1094,3 +1146,250 @@ def test_link_to_symlink_to_nothing_in_sibling_repo_warns(docs_tree: Path):
     assert problems == [
         f"warning(level=1): link.sibling_target: {place}: not found in sibling repo {sibling_root.name}: docs/old.md"
     ]
+
+
+@pytest.mark.parametrize(
+    ("href", "message"),
+    [
+        ("docs/gone.md", "broken link: docs/gone.md does not exist"),
+        ("docs/roadmap.md#remove", 'no heading "#remove" in docs/roadmap.md'),
+        ("tools/README.md#remove", 'no heading "#remove" in tools/README.md'),
+        ("#remove", 'no heading "#remove" in CLAUDE.md'),
+        ("docs/#remove", 'no heading "#remove" in docs/index.md'),
+        ("/docs/setup.md", "use a relative link instead of /docs/setup.md"),
+    ],
+)
+def test_broken_link_in_listed_outside_file_is_problem(docs_tree: Path, href: str, message: str):
+    write_config(docs_tree, OUTSIDE_FILES_CONFIG)
+    add_files(docs_tree, {"tools/README.md": b"# Tools\n"})
+    write_guide_file(docs_tree, "CLAUDE.md", f"[link]({href})")
+    problems = [str(p) for p in Checker(docs_tree).run()]
+    assert problems == [f"CLAUDE.md:7: {message}"]
+
+
+@pytest.mark.parametrize(
+    "line_7",
+    [
+        "[link](docs/roadmap.md)",
+        "[link](docs/roadmap.md#roadmap)",
+        "[link](#commands)",
+        "[link](tools)",
+        "[link](tools#anything)",
+        "[link](local.txt)",
+        "[link](https://example.com/gone)",
+        "[link](code:example.gone)",
+        "`docs/gone.md`",
+    ],
+)
+def test_line_without_broken_link_in_listed_outside_file_passes(git_repo: Path, line_7: str):
+    write_config(git_repo, OUTSIDE_FILES_CONFIG)
+    add_files(git_repo, {".gitignore": b"local.txt\n", "local.txt": b"", "tools/README.md": b"# Tools\n"})
+    write_guide_file(git_repo, "CLAUDE.md", line_7)
+    problems = Checker(git_repo).run()
+    assert problems == []
+
+
+def test_link_in_listed_outside_file_starts_at_folder_of_file(docs_tree: Path):
+    write_config(docs_tree, OUTSIDE_FILES_CONFIG)
+    write_guide_file(docs_tree, "tools/agents/review.md", "[link](../../docs/roadmap.md#roadmap)")
+    problems = Checker(docs_tree).run()
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    ("href", "expected_problems"),
+    [
+        (
+            "notes.md#install",
+            ['CLAUDE.md:7: cannot check heading "#install": notes.md: not valid UTF-8 (invalid start byte at byte 3)'],
+        ),
+        ("notes.md", []),
+    ],
+)
+def test_link_to_undecodable_markdown_file_outside_docs_is_problem_only_with_anchor(
+    docs_tree: Path, href: str, expected_problems: list[str]
+):
+    write_config(docs_tree, OUTSIDE_FILES_CONFIG)
+    add_files(docs_tree, {"notes.md": b"# N\xff\n"})
+    write_guide_file(docs_tree, "CLAUDE.md", f"[link]({href})")
+    problems = [str(p) for p in Checker(docs_tree).run()]
+    assert problems == expected_problems
+
+
+def test_link_to_missing_file_of_listed_sibling_repo_in_listed_outside_file_warns(docs_tree: Path):
+    repo_name = make_sibling_repo(docs_tree).name
+    write_config(docs_tree, f'{OUTSIDE_FILES_CONFIG}[sibling_repos]\n{repo_name} = "https://example.org/core"\n')
+    write_guide_file(docs_tree, "CLAUDE.md", f"[link](../{repo_name}/docs/gone.md)")
+    problems = [str(p) for p in Checker(docs_tree).run()]
+    assert problems == [
+        f"warning(level=1): link.sibling_target: CLAUDE.md:7: not found in sibling repo {repo_name}: docs/gone.md"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("href", "hint"),
+    [
+        (
+            "../example-app/README.md",
+            (
+                'to link to the sibling repo "example-app", add it with its web address to "[sibling_repos]" in '
+                '"docspecsite.toml"'
+            ),
+        ),
+        ("../../example-core", None),
+    ],
+)
+def test_link_out_of_repo_in_listed_outside_file_is_problem(docs_tree: Path, href: str, hint: str | None):
+    write_config(docs_tree, f'{OUTSIDE_FILES_CONFIG}[sibling_repos]\nexample-core = "https://example.org/core"\n')
+    write_guide_file(docs_tree, "CLAUDE.md", f"[link]({href})")
+    problems = [(p.repo_path, p.line_number, p.message, p.hint) for p in Checker(docs_tree).run()]
+    assert problems == [("CLAUDE.md", 7, f"link points outside the repository: {href}", hint)]
+
+
+def test_warning_kind_can_be_off_for_listed_outside_file(docs_tree: Path):
+    repo_name = make_sibling_repo(docs_tree).name
+    write_config(
+        docs_tree,
+        f'{OUTSIDE_FILES_CONFIG}[check.warnings.link.sibling_target]\noff_for_paths = ["CLAUDE.md"]\n'
+        f'[sibling_repos]\n{repo_name} = "https://example.org/core"\n',
+    )
+    write_guide_file(docs_tree, "CLAUDE.md", f"[link](../{repo_name}/docs/gone.md)")
+    problems = Checker(docs_tree).run()
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    ("globs_toml", "files", "place"),
+    [
+        pytest.param(
+            '["tools/**/*.md"]',
+            {".gitignore": b"local.md\n", "tools/local.md": b"[x](gone.md)"},
+            "tools/local.md:1",
+            id="ignored",
+        ),
+        pytest.param('["**/*.md"]', {".venv/lib/README.md": b"[x](gone.md)"}, ".venv/lib/README.md:1", id="venv"),
+        pytest.param('["CLAUDE.md", "*.md"]', {"CLAUDE.md": b"[x](gone.md)"}, "CLAUDE.md:1", id="two-globs"),
+        pytest.param(
+            '["CLAUDE.md"]', {"AGENTS.md": b"[x](gone.md)", "CLAUDE.md": "AGENTS.md"}, "CLAUDE.md:1", id="symlink"
+        ),
+        pytest.param(
+            '["tools/agents/*.md"]',
+            {"shared/agents/review.md": b"[x](gone.md)", "tools/agents": "../shared/agents"},
+            "tools/agents/review.md:1",
+            id="symlinked-folder",
+        ),
+    ],
+)
+def test_file_that_glob_matches_is_read_once_wherever_it_lies(
+    git_repo: Path, globs_toml: str, files: Mapping[str, bytes | str], place: str
+):
+    write_config(git_repo, f"[check]\nfiles_outside_docs = {globs_toml}\n")
+    add_files(git_repo, files)
+    places = [str(p).split(": ")[0] for p in Checker(git_repo).run()]
+    assert places == [place]
+
+
+def test_doc_that_outside_glob_matches_is_read_once_as_doc(docs_tree: Path):
+    write_config(docs_tree, '[check]\nfiles_outside_docs = ["**/*.md"]\n')
+    place = add_link(docs_tree, "gone.md")
+    checker = Checker(docs_tree)
+    outside_file_paths = checker.find_outside_file_paths()
+    problems = [str(p) for p in checker.run()]
+    assert outside_file_paths == []
+    assert problems == [f"{place}: broken link: docs/gone.md does not exist"]
+
+
+def test_links_of_listed_symlink_start_at_folder_of_symlink(docs_tree: Path):
+    write_config(docs_tree, OUTSIDE_FILES_CONFIG)
+    add_files(
+        docs_tree,
+        {
+            "shared/agents.md": b"[link](README.md)\n",
+            "tools/CLAUDE.md": "../shared/agents.md",
+            "tools/README.md": b"# Tools\n",
+        },
+    )
+    problems = Checker(docs_tree).run()
+    assert problems == []
+
+
+def test_double_star_does_not_go_into_symlinked_folder(docs_tree: Path):
+    write_config(docs_tree, OUTSIDE_FILES_CONFIG)
+    add_files(docs_tree, {"shared/agents/review.md": b"[x](gone.md)\n", "tools/agents": "../shared/agents"})
+    problems = Checker(docs_tree).run()
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        pytest.param("README.md", id="not-matched"),
+        pytest.param("tools/notes.txt", id="other-suffix"),
+        pytest.param("tools/old.md/notes.txt", id="folder-named-like-markdown-file"),
+    ],
+)
+def test_file_that_is_not_listed_markdown_file_is_not_read(docs_tree: Path, path: str):
+    write_config(docs_tree, '[check]\nfiles_outside_docs = ["tools/**"]\n')
+    add_files(docs_tree, {path: b"[x](gone.md)\n"})
+    problems = Checker(docs_tree).run()
+    assert problems == []
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root reads any folder")
+def test_unreadable_folder_is_passed_over(docs_tree: Path):
+    write_config(docs_tree, '[check]\nfiles_outside_docs = ["tools/**"]\n')
+    add_files(docs_tree, {"tools/locked/review.md": b"[x](gone.md)\n"})
+    locked_dir = docs_tree / "tools/locked"
+    locked_dir.chmod(0)
+    try:
+        problems = Checker(docs_tree).run()
+    finally:
+        locked_dir.chmod(0o755)
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    "config_text",
+    [
+        pytest.param("", id="not-set"),
+        pytest.param('[check]\nfiles_outside_docs = ["gone/**/*.md"]\n', id="no-match"),
+        pytest.param('[check]\nfiles_outside_docs = ["."]\n', id="root-folder"),
+    ],
+)
+def test_list_that_names_no_outside_file_reads_none(docs_tree: Path, config_text: str):
+    write_config(docs_tree, config_text)
+    write_guide_file(docs_tree, "CLAUDE.md", "[link](gone.md)")
+    problems = Checker(docs_tree).run()
+    assert problems == []
+
+
+@pytest.mark.parametrize(
+    ("content", "message"),
+    [
+        pytest.param(b"# T\xff\n", "not valid UTF-8 (invalid start byte at byte 3)", id="not-utf8"),
+        pytest.param("gone.md", "cannot be read: No such file or directory", id="symlink-to-nothing"),
+    ],
+)
+def test_unreadable_listed_outside_file_is_one_problem_and_others_are_checked(
+    docs_tree: Path, content: bytes | str, message: str
+):
+    write_config(docs_tree, OUTSIDE_FILES_CONFIG)
+    add_files(docs_tree, {"CLAUDE.md": content})
+    write_guide_file(docs_tree, "tools/README.md", "[link](gone.md)")
+    problems = [str(p) for p in Checker(docs_tree).run()]
+    assert problems == [f"CLAUDE.md: {message}", "tools/README.md:7: broken link: tools/gone.md does not exist"]
+
+
+def test_only_links_of_listed_outside_file_are_checked(docs_tree: Path):
+    write_config(docs_tree, OUTSIDE_FILES_CONFIG)
+    # In a doc, both would be reported: the front matter is invalid YAML, and the line is over the 800-character limit.
+    add_files(docs_tree, {"CLAUDE.md": f"---\ntitle: [\n---\n\n{'word ' * 180}\n".encode()})
+    problems = Checker(docs_tree).run()
+    assert problems == []
+
+
+def test_lines_of_listed_outside_file_count_front_matter(docs_tree: Path):
+    write_config(docs_tree, OUTSIDE_FILES_CONFIG)
+    add_files(docs_tree, {"tools/README.md": b"---\nname: tools\nkind: x\n---\n\n# Tools\n[link](gone.md)\n"})
+    problems = [str(p) for p in Checker(docs_tree).run()]
+    assert problems == ["tools/README.md:7: broken link: tools/gone.md does not exist"]

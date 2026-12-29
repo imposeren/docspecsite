@@ -10,7 +10,7 @@ from typing import ClassVar, Self, TypeGuard
 
 import yaml
 
-from .markdown import FrontMatterSplit, MarkdownText, split_source_lines
+from .markdown import FrontMatterSplit, MarkdownText
 from .rules import BUILD_TRACKED_OPTION, METHOD_RULE_SET, STATUSES_OPTION, PathRules, RuleOption, RuleSet
 from .statuses import BUILD_STATUSES, Status
 
@@ -270,6 +270,11 @@ class Doc:
     """The layer, the doc kinds and the rule set that the doc's path gives it."""
 
     @property
+    def repo_path(self) -> str:
+        """The path of the doc from the repo root."""
+        return f"{DOCS_DIR}{self.path}"
+
+    @property
     def front_matter_title(self) -> str | None:
         """The front matter's ``title`` as text; None when it has none or the front matter did not load."""
         title = (self.front_matter or {}).get("title")
@@ -345,8 +350,10 @@ class Doc:
                 :meth:`docspecsite.markdown.MarkdownText.split_front_matter` gives them, when already known (kept in
                 the body cache); the text is then not parsed as Markdown.
         """
-        source, body_line = split if split is not None else MarkdownText(text).split_front_matter()
-        body = "\n".join(split_source_lines(text)[body_line - 1 :])
+        if split is None:
+            split = MarkdownText(text).split_front_matter()
+        source, body_line = split
+        body = split.get_body(text)
         if source is None:
             return cls(
                 path,

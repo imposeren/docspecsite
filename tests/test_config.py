@@ -233,6 +233,14 @@ def test_sentence_end_that_is_no_regular_expression_is_invalid(tmp_path: Path):
     )
 
 
+@pytest.mark.parametrize("entry", ["", "/tools/*.md", "../notes/*.md"])
+def test_files_outside_docs_entry_that_is_no_relative_glob_is_invalid(tmp_path: Path, entry: str):
+    write_config(tmp_path, f'[check]\nfiles_outside_docs = ["{entry}"]\n')
+    with pytest.raises(ConfigError) as raised:
+        CheckProjectConfigFile.from_root(tmp_path)
+    assert raised.value.problems == ('check.files_outside_docs[0]: must be a non-empty relative path without ".."',)
+
+
 def test_off_for_paths_glob_outside_repo_is_invalid(tmp_path: Path):
     write_config(tmp_path, '[check.warnings.link.sibling_target]\noff_for_paths = ["docs/**", "../docs/**"]\n')
     with pytest.raises(ConfigError) as raised:

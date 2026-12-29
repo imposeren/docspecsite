@@ -1,6 +1,7 @@
 """The checks of a repository's docs.
 
 They cover front matter, links, code links, status and milestone notes, titles, indexes, names and reserved paths.
+The links of the Markdown files outside ``docs/`` that the settings list are checked too.
 
 Docs: behavior/commands/check.md#requirements
 Docs: architecture/docs-tooling.md
@@ -34,7 +35,7 @@ from .docs import (
     make_dir_index_path,
 )
 from .docset import DocSet
-from .links import OUTSIDE_REPO_MESSAGE, DocLinks, Ref, SiblingRef
+from .links import OUTSIDE_REPO_MESSAGE, DocLinks, Ref, SiblingRef, TextLinks
 from .markdown import MarkdownText, SectionNote
 from .problems import DocCheck, Problem
 from .rules import (
@@ -78,10 +79,13 @@ class DocsDirectory:
 
 
 class LinkCheck(DocCheck):
-    """The check that a doc's links resolve, with the heading anchors of the link targets read once per run.
+    """The check that the links of a doc or another Markdown text resolve.
+
+    The heading anchors of the link targets are read once per run.
 
     Docs: behavior/commands/check.md#what-the-check-reports
     Docs: behavior/commands/check.md#links-to-a-sibling-repo
+    Docs: architecture/docs-tooling.md#the-link-check
     """
 
     # Problem texts
@@ -117,12 +121,12 @@ class LinkCheck(DocCheck):
     """See :meth:`__init__`."""
 
     def __init__(self, root: Path, sibling_repos: Mapping[str, str]) -> None:
-        """Prepare the check of the links of a repository's docs.
+        """Prepare the check of the links of a repository's Markdown files.
 
         Args:
             root: Repository root under which link targets are looked up as files. The sibling repos lie beside it.
             sibling_repos: The ``[sibling_repos]`` setting, by the names of the repos' folders: the repos that the
-                text of a doc may link to.
+                text of a file may link to.
         """
         self.root = root
         self.sibling_repos = sibling_repos
@@ -132,7 +136,7 @@ class LinkCheck(DocCheck):
         """Check that the links of a doc resolve and return the problems found.
 
         Body and front-matter links count; a missing target or heading anchor is a problem. Link targets are looked
-        up as files under :attr:`root`, and anchors among the headings of the target docs, read through
+        up as files under :attr:`root`, and anchors among the headings of the target files, read through
         :meth:`read_heading_anchors`. A body link to a directory under ``docs/`` is a link to its ``index.md``.
         A body link to a sibling repo is checked by :meth:`find_sibling_problem`.
 
@@ -141,29 +145,60 @@ class LinkCheck(DocCheck):
         """
         doc_links = DocLinks(doc)
         refs, problems = doc_links.collect_outgoing_refs()
+        return [
+            *problems,
+            *self._find_target_problems(doc.repo_path, refs, doc_links.body_links.collect_sibling_refs()),
+        ]
+
+    def check_text_links(self, text_links: TextLinks) -> list[Problem]:
+        """Check that the links of a Markdown text resolve and return the problems found, as :meth:`check` does.
+
+        ``code:`` links are not looked up.
+
+        Args:
+            text_links: Links of the text of a working-tree file, which may lie outside ``docs/``.
+        """
+        return [
+            *text_links.collect_problems(),
+            *self._find_target_problems(
+                text_links.repo_path, text_links.collect_local_refs(), text_links.collect_sibling_refs()
+            ),
+        ]
+
+    def _find_target_problems(
+        self, repo_path: str, refs: Sequence[Ref], sibling_refs: Sequence[SiblingRef]
+    ) -> list[Problem]:
+        """Return what is wrong with the targets of a file's links: first the local links, then those to sibling repos.
+
+        Args:
+            repo_path: Path of the file holding the links, from the repo root.
+            refs: Local links of the file.
+            sibling_refs: Links of the file's text to sibling repos.
+        """
+        problems: list[Problem] = []
         for ref in refs:
             message = self.describe_problem(ref)
             if message is not None:
-                problems.append(Problem(doc.path, ref.line_number, message))
-        for sibling_ref in doc_links.collect_sibling_refs():
-            sibling_problem = self.find_sibling_problem(doc.path, sibling_ref)
+                problems.append(Problem.from_repo_path(repo_path, ref.line_number, message))
+        for sibling_ref in sibling_refs:
+            sibling_problem = self.find_sibling_problem(repo_path, sibling_ref)
             if sibling_problem is not None:
                 problems.append(sibling_problem)
         return problems
 
-    def find_sibling_problem(self, doc_path: str, ref: SiblingRef) -> Problem | None:
+    def find_sibling_problem(self, repo_path: str, ref: SiblingRef) -> Problem | None:
         """Return what is wrong with a link to a sibling repo, or None when nothing is.
 
         A link to a repo that the settings do not list is a problem. In a listed repo, a missing target, a missing
         heading or a file whose headings cannot be read is a warning.
 
         Args:
-            doc_path: Path of the doc holding the link, relative to ``docs/``.
-            ref: Link of the doc's text to a sibling repo.
+            repo_path: Path of the file holding the link, from the repo root.
+            ref: Link of the file's text to a sibling repo.
         """
         if ref.repo_name not in self.sibling_repos:
-            return Problem(
-                doc_path,
+            return Problem.from_repo_path(
+                repo_path,
                 ref.line_number,
                 OUTSIDE_REPO_MESSAGE.format(href=ref.href),
                 hint=self.UNLISTED_SIBLING_HINT.format(repo_name=ref.repo_name),
@@ -171,7 +206,7 @@ class LinkCheck(DocCheck):
         message = self.describe_sibling_target_problem(ref)
         if message is None:
             return None
-        return Problem(doc_path, ref.line_number, message, kind_name=WarningKindName.SIBLING_TARGET)
+        return Problem.from_repo_path(repo_path, ref.line_number, message, kind_name=WarningKindName.SIBLING_TARGET)
 
     def describe_sibling_target_problem(self, ref: SiblingRef) -> str | None:
         """Return the warning message of a link to a listed sibling repo, or None when nothing is wrong.
@@ -183,7 +218,7 @@ class LinkCheck(DocCheck):
         Docs: architecture/history.md#links-to-sibling-repos
 
         Args:
-            ref: Link of a doc's text to a sibling repo that the settings list.
+            ref: Link of a file's text to a sibling repo that the settings list.
         """
         if not (self.root / f"../{ref.repo_name}").is_dir():
             return None
@@ -206,18 +241,21 @@ class LinkCheck(DocCheck):
     def describe_problem(self, ref: Ref) -> str | None:
         """Return the problem message of a local link; None when it resolves.
 
+        The anchor is looked up in a link to a Markdown file, under ``docs/`` or not, and to a directory with an index
+        under ``docs/``.
+
         Args:
-            ref: Link of a doc, from its body or its front matter.
+            ref: Link of a file, from its text or its front matter.
         """
         target_path = self.root / ref.target
         if not target_path.exists():
             return self.MISSING_MESSAGE.format(target=ref.target)
-        is_doc_target = ref.target.startswith(DOCS_DIR) and ref.target.endswith(DOC_SUFFIX) and target_path.is_file()
-        if not ref.is_body and not is_doc_target:
+        is_markdown_target = ref.target.endswith(DOC_SUFFIX) and target_path.is_file()
+        if not ref.is_body and not (is_markdown_target and ref.target.startswith(DOCS_DIR)):
             return self.NOT_A_DOC_MESSAGE.format(kind=ref.kind, target=ref.target)
         if not ref.anchor:
             return None
-        anchor_target = ref.target if is_doc_target else self.find_dir_index(ref.target)
+        anchor_target = ref.target if is_markdown_target else self.find_dir_index(ref.target)
         if anchor_target is None:
             return None
         try:
@@ -808,7 +846,10 @@ class Checker:
 
     @cached_property
     def link_check(self) -> LinkCheck:
-        """The check of the docs' links, with the heading anchors of each target read once for all checks."""
+        """The check of the links of the docs and of the listed files outside ``docs/``.
+
+        It reads the heading anchors of each target once for all checks.
+        """
         return LinkCheck(self.root, self.config.sibling_repos)
 
     @cached_property
@@ -886,8 +927,9 @@ class Checker:
         out. Of problems that differ only in their hints, the first found is kept.
 
         The checks cover front matter, links and their heading anchors, status and milestone notes, titles, directory
-        indexes, file names, symlinks, reserved paths, links from the code, and the settings. The full list is the
-        project's requirement DSR-20. A doc whose name is not valid UTF-8 gets only the problem with its name.
+        indexes, file names, symlinks, reserved paths, links from the code, the links of the listed files outside
+        ``docs/``, and the settings. The full list is the project's requirements DSR-20 and DSR-59.
+        A doc whose name is not valid UTF-8 gets only the problem with its name.
         The references in the docstrings (``Docs:`` lines, roles and ``code:`` links) are checked only when
         ``optional_checks`` has :attr:`OptionalCheck.CODE`, by :meth:`check_code_references`.
 
@@ -915,6 +957,7 @@ class Checker:
         problems.extend(self.check_symlinks())
         problems.extend(self.check_reserved_paths())
         problems.extend(self.check_code_components())
+        problems.extend(self.check_outside_files())
         try:
             if OptionalCheck.CODE in optional_checks:
                 problems.extend(self.check_code_references())
@@ -924,7 +967,7 @@ class Checker:
         problems.extend(self.loading_problems)
         return sorted(
             dict.fromkeys(self._resolve_levels(problems, check_settings)),
-            key=lambda p: (p.is_warning, p.path, p.line_number or 0, p.message),
+            key=lambda p: (p.is_warning, p),
         )
 
     @staticmethod
@@ -1284,3 +1327,52 @@ class Checker:
             {*self.doc_set.by_path, *self.doc_set.read_errors_by_path}, frozenset(SiteRendererName)
         )
         return [Problem(path, None, RESERVED_PATH_MESSAGE % owner) for path, owner in sorted(owners_by_path.items())]
+
+    def check_outside_files(self) -> list[Problem]:
+        """Check the links of the listed files outside ``docs/`` and return the problems.
+
+        Nothing else in these files is checked, and their ``code:`` links are not looked up. A file that cannot be read
+        is one problem on it.
+
+        Docs: behavior/commands/check.md#files-outside-docs
+        Docs: architecture/docs-tooling.md#listed-outside-files
+
+        Raises:
+            ConfigError: The settings are invalid.
+        """
+        problems: list[Problem] = []
+        for repo_path in self.find_outside_file_paths():
+            try:
+                text = read_text(self.root / repo_path)
+            except UnreadableTextError as error:
+                problems.append(Problem.from_repo_path(repo_path, None, str(error)))
+                continue
+            split = MarkdownText(text).split_front_matter()
+            problems.extend(
+                self.link_check.check_text_links(
+                    TextLinks(repo_path, MarkdownText(split.get_body(text)), split.body_line)
+                )
+            )
+        return problems
+
+    def find_outside_file_paths(self) -> list[str]:
+        """Return the paths from the repo root of the Markdown files that ``files_outside_docs`` lists, sorted.
+
+        A symlink counts when it leads to a file or to nothing. Folders, other files and paths below ``docs/`` are left
+        out.
+
+        Docs: behavior/commands/check.md#files-outside-docs
+
+        Raises:
+            ConfigError: The settings are invalid.
+        """
+        root = self.root.resolve()
+        repo_paths: set[str] = set()
+        for path_glob in self.check_settings.files_outside_docs:
+            if path_glob == ".":
+                continue  # only the root folder itself, and Path.glob refuses it
+            for path in root.glob(path_glob):
+                repo_path = path.relative_to(root).as_posix()
+                if repo_path.endswith(DOC_SUFFIX) and not repo_path.startswith(DOCS_DIR) and not path.is_dir():
+                    repo_paths.add(repo_path)
+        return sorted(repo_paths)

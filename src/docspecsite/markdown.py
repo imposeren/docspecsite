@@ -136,6 +136,14 @@ class FrontMatterSplit(NamedTuple):
     body_line: int
     """Line of the file where the body starts, from 1."""
 
+    def get_body(self, text: str) -> str:
+        """Return the body of the file.
+
+        Args:
+            text: Whole text of the file that was split.
+        """
+        return "\n".join(split_source_lines(text)[self.body_line - 1 :])
+
 
 @dataclass(frozen=True)
 class Link:

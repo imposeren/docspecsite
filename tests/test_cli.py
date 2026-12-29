@@ -515,6 +515,19 @@ def test_cli_backlinks(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> N
     assert capsys.readouterr().out == "index.md\tbody\tindex\n"
 
 
+@pytest.mark.parametrize("command", [["list"], ["backlinks", "docs/roadmap.md"]])
+def test_query_commands_do_not_see_listed_outside_file(
+    docs_tree: Path, capsys: pytest.CaptureFixture[str], command: list[str]
+):
+    write_config(docs_tree, '[check]\nfiles_outside_docs = ["CLAUDE.md"]\n')
+    add_files(docs_tree, {"CLAUDE.md": b"[roadmap](docs/roadmap.md)\n"})
+    exit_code = main(["--repo", str(docs_tree), *command])
+    captured = capsys.readouterr()
+    assert exit_code == 0
+    assert "index.md" in captured.out
+    assert "CLAUDE.md" not in captured.out + captured.err
+
+
 def test_cli_build_unknown_ref_exit_2(git_repo: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--repo", str(git_repo), "build", "--ref", "nope", "--out", str(tmp_path / "site")]) == 2
     assert capsys.readouterr().err.strip() == "docspecsite build: unknown ref: nope"

@@ -600,7 +600,7 @@ class PageLinks:
         """
         if self.WEB_API_SCHEME_PATTERN.match(href):
             return ResolvedLink(None)
-        ref = parse_body_ref(self.version.path, href, 0)
+        ref = parse_body_ref(self.version.repo_path, href, 0)
         if ref is None:
             return ResolvedLink(UrlTarget(href))
         if isinstance(ref, Problem):
