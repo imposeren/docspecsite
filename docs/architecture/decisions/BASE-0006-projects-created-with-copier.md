@@ -29,7 +29,7 @@ Updates from the template are useful but optional: a project may take the templa
 
 ## Options considered
 
-1. **git fork of the template** (the previous way): updates are a `git merge`, but there are no options, no applying to an existing repo, and only one template per project.
+1. **Git fork of the template** (the previous way): updates are a `git merge`, but there are no options, no applying to an existing repo, and only one template per project.
 2. **Copier**: a template is a git repository; `copier copy` asks the template's questions, renders the files marked as templates and copies the rest unchanged, and writes an answers file with the answers and the template version.
    It applies templates to existing repos and several independent templates to one project, and `copier update` applies a newer template version as a 3-way merge with conflict markers.
 3. **Cookiecutter, with cruft for updates**: popular, but it creates new directories from one template only; cruft adds updates and has not had a release since December 2024.
@@ -43,7 +43,7 @@ Updates from the template are useful but optional: a project may take the templa
 - **Updates are optional**: `copier update` when it helps, or an agent comparing template versions; either way the project reviews the result before committing it.
 - Files a project owns after it is created are written only when they don't exist yet, so an update never overwrites the project's content.
   They also don't receive template changes, which the project adds by hand.
-  These files are its CLAUDE.md, README, compose and prek config, layer index pages, components, glossaries, roadmap, decisions index, contributor guide, and the architecture docs it extends with its own tools: dev environment, quality gate, versioning.
+  These files are its CLAUDE.md, README, compose and `prek` config, layer index pages, components, glossaries, roadmap, decisions index, contributor guide, and the architecture docs it extends with its own tools: dev environment, quality gate, and versioning.
 
 ## Consequences
 

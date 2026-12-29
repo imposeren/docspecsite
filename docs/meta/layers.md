@@ -71,10 +71,10 @@ An ADR owns one technology choice: the options, the pick, the reasons, and a sho
 What is built with the choice is architecture's.
 **Not here:**
 
-- the product's rules: an architecture doc links the rule in behavior and says where and how it is enforced;
-- per-function or per-endpoint reference (that is the reference layer);
-- a library's internals or line-level mechanics: those belong in the code's docstrings and, for an algorithm that is not obvious, in a comment where it is implemented;
-- a library's or tool's own effect, unless something here is built or chosen because of it, or it is a cost of a choice the doc states.
+- The product's rules: an architecture doc links the rule in behavior and says where and how it is enforced.
+- Per-function or per-endpoint reference (that is the reference layer).
+- A library's internals or line-level mechanics: those belong in the code's docstrings and, for an algorithm that is not obvious, in a comment where it is implemented.
+- A library's or tool's own effect, unless something here is built or chosen because of it, or it is a cost of a choice the doc states.
   Such an effect is stated with what is built or chosen, or with the choice.
 
 ## ui
@@ -104,8 +104,8 @@ Complements the short root `CLAUDE.md`, which points here.
 
 Precise lookup information. Three parts:
 
-- `reference/code/` — **generated** from the code and its docstrings (the programming interface of the code); never edited by hand;
-- `reference/web-api/` — **generated** from the committed, machine-readable schema of the web (HTTP) API; never edited by hand;
+- `reference/code/` — **generated** from the code and its docstrings (the programming interface of the code); never edited by hand.
+- `reference/web-api/` — **generated** from the committed, machine-readable schema of the web (HTTP) API; never edited by hand.
 - `reference/external/` — **hand-written** facts about third-party platforms the project depends on: what their APIs offer, limits and quotas, terms of use, quirks; one doc (or directory) per platform, with links to the platform's own documentation and the date facts were checked.
   Hand-written docs link *into* it with `code:` and `web-api:` links, and code docstrings link *back* to hand-written docs (see [linking.md](linking.md#code-links)).
 
@@ -113,14 +113,14 @@ Precise lookup information. Three parts:
 
 Ask who needs the sentence you are writing:
 
-- a non-developer needs it → **behavior**
-- a tester needs to verify it → **scenarios**
-- it explains one function's contract → **docstring** (appears in **reference**)
-- it defines a web API endpoint → the endpoint's code and schema (appears in **reference**)
-- it says how to perform a task, step by step → **guides**
-- it describes what a screen looks like or how users move between screens → **ui**
-- it is a fact about a third-party platform (API capabilities, limits, terms) → **reference** (`reference/external/`)
-- it tells an agent how to behave → **agents**
+- A non-developer needs it → **behavior**.
+- A tester needs to verify it → **scenarios**.
+- It explains one function's contract → **docstring** (appears in **reference**).
+- It defines a web API endpoint → the endpoint's code and schema (appears in **reference**).
+- It says how to perform a task, step by step → **guides**.
+- It describes what a screen looks like or how users move between screens → **ui**.
+- It is a fact about a third-party platform (API capabilities, limits, terms) → **reference** (`reference/external/`).
+- It tells an agent how to behave → **agents**.
 
 For a sentence that states a rule or a limit, two tests decide between behavior, scenarios, UI, architecture and an ADR.
 They are tests for a writer and a reviewer.

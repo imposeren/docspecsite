@@ -36,19 +36,19 @@ Read **breadth-first, summaries first**, and go deeper only when the current doc
 
 The rendered HTML site is for humans ([docspecsite](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/index.md)); read raw Markdown and use git:
 
-- **A doc's versions**: `git log --format='%h %as %s' -- docs/<path>`
-- **What changed in each version**: `git log -p -- docs/<path>`
-- **A doc as of a commit**: `git show <sha>:docs/<path>`
-- **Changes between two versions**: `git diff <old> <new> -- docs/<path>`
-- **Which docs link here (before changing or redirecting a doc)**: the docs tooling's `backlinks` query ([architecture/docs-tooling.md](../architecture/docs-tooling.md)), or, without tooling, a grep for the file name
+- **A doc's versions**: `git log --format='%h %as %s' -- docs/<path>`.
+- **What changed in each version**: `git log -p -- docs/<path>`.
+- **A doc as of a commit**: `git show <sha>:docs/<path>`.
+- **Changes between two versions**: `git diff <old> <new> -- docs/<path>`.
+- **Which docs link here (before changing or redirecting a doc)**: the docs tooling's `backlinks` query ([architecture/docs-tooling.md](../architecture/docs-tooling.md)), or, without tooling, a grep for the file name.
 
 ## Typical reading sets
 
-- **Implement a feature**: behavior doc → scenarios doc (acceptance criteria) → UI doc (if it has a UI) → architecture doc → its ADRs ([architecture decision records](../meta/glossary.md#adr))
-- **Fix a bug**: the `implemented` behavior doc (or built section) it contradicts, or the scenario whose `Feature` links such a section ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)) → architecture doc
-- **Write a new spec**: [meta/layers.md](../meta/layers.md) → [meta/authoring.md](../meta/authoring.md) → for architecture, [meta/architecture-docs.md](../meta/architecture-docs.md) → template → parent `index.md` → siblings' summaries
-- **Infra / tooling change**: architecture doc for the area → its ADRs → the guides for that area
-- **Integrate an external platform**: its `reference/external/` doc → the architecture doc of the integration
+- **Implement a feature**: behavior doc → scenarios doc (acceptance criteria) → UI doc (if it has a UI) → architecture doc → its ADRs ([architecture decision records](../meta/glossary.md#adr)).
+- **Fix a bug**: the `implemented` behavior doc (or built section) it contradicts, or the scenario whose `Feature` links such a section ([meta/lifecycle.md](../meta/lifecycle.md#scenario-docs)) → architecture doc.
+- **Write a new spec**: [meta/layers.md](../meta/layers.md) → [meta/authoring.md](../meta/authoring.md) → for architecture, [meta/architecture-docs.md](../meta/architecture-docs.md) → template → parent `index.md` → siblings' summaries.
+- **Infra / tooling change**: architecture doc for the area → its ADRs → the guides for that area.
+- **Integrate an external platform**: its `reference/external/` doc → the architecture doc of the integration.
 
 ## Don't
 

@@ -76,7 +76,7 @@ For each doc, readers can see the list of its versions (date, short revision id,
 
 ## Old versions are loud
 
-An old version must be impossible to mistake for the current spec: it carries a lasting warning that links to the latest version, as docspecsite's [DSR-9](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/site.md#rendering) specifies.
+An old version must be impossible to mistake for the current spec: it carries a lasting warning that links to the latest version, as `docspecsite`'s [DSR-9](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/site.md#rendering) specifies.
 
 ## Links in old versions
 

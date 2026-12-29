@@ -77,10 +77,10 @@ An example is one requirement of a sign-in that is otherwise not designed: "the 
 
 A draft may also hold what an agreed doc may not:
 
-- open questions;
-- options being weighed;
-- the reasoning for a requirement, and what it costs to miss it;
-- text that does not yet follow the [layer rules](layers.md) or the [writing rules](authoring.md) for agreed text.
+- Open questions.
+- Options being weighed.
+- The reasoning for a requirement, and what it costs to miss it.
+- Text that does not yet follow the [layer rules](layers.md) or the [writing rules](authoring.md) for agreed text.
 
 What a draft does state as the target is still written in present tense.
 Its draft-only content sits in sections of its own where it can, such as "Open questions" or "Options".
@@ -89,9 +89,9 @@ All draft-only content is gone before the doc is agreed: before it becomes `spec
 While any remains, the doc stays a draft.
 Where each kind goes:
 
-- an open question is answered and becomes a rule, and one that the writer cannot answer goes to the user;
-- a weighed option goes to an ADR or to "Ways not taken" ([architecture-docs.md](architecture-docs.md#ways-not-taken));
-- the reasoning stays only as far as the doc's layer owns the why ([layers.md](layers.md)).
+- An open question is answered and becomes a rule, and one that the writer cannot answer goes to the user.
+- A weighed option goes to an ADR or to "Ways not taken" ([architecture-docs.md](architecture-docs.md#ways-not-taken)).
+- The reasoning stays only as far as the doc's layer owns the why ([layers.md](layers.md)).
 
 A draft scenario doc still names an agreed behavior or UI doc in its `related` front-matter field ([below](#scenario-docs)).
 So an idea for a part without an agreed behavior or UI doc starts as a behavior or UI draft.
@@ -129,10 +129,10 @@ Such a placeholder waits for the project's scope, as a layer `index.md` or gloss
 
 Two places list a draft as navigation and not as a spec link:
 
-- The parent `index.md`, under "Docs in this folder" like any child, with the entry marked as a draft: `- [Checkout](checkout.md) — draft: …` (a project may let its indexes [leave drafts out](structure.md#every-directory-has-an-indexmd));
+- The parent `index.md`, under "Docs in this folder" like any child, with the entry marked as a draft: `- [Checkout](checkout.md) — draft: …` (a project may let its indexes [leave drafts out](structure.md#every-directory-has-an-indexmd)).
 - The roadmap's [`later` list](#the-later-milestone).
 
-A reader finds the drafts that would change a doc with the [`backlinks` command](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/commands/backlinks.md) of docspecsite, on the status board, or in the roadmap's [`later` list](#the-later-milestone).
+A reader finds the drafts that would change a doc with the [`backlinks` command](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/commands/backlinks.md) of `docspecsite`, on the status board, or in the roadmap's [`later` list](#the-later-milestone).
 
 ### A draft's moves
 
@@ -175,7 +175,7 @@ stateDiagram-v2
 `specified`, `changed` and `implemented` are the **build status** values: they say how far the code has caught up with a doc.
 These docs have no build status:
 
-- Scenario docs, the docs of the `scenarios` layer: their cases belong to rules that behavior and UI docs own, and those docs say whether the rules are built ([below](#scenario-docs));
+- Scenario docs, the docs of the `scenarios` layer: their cases belong to rules that behavior and UI docs own, and those docs say whether the rules are built ([below](#scenario-docs)).
 - Glossaries ([structure.md](structure.md#naming) says which docs they are): they define terms and ask for nothing to be built.
 
 Such a doc carries no build status in its `status`, no `milestone` or `priority` field, and no [status notes](#status-notes) or [milestone notes](#milestone-notes).
@@ -278,13 +278,13 @@ The file is named after the project and the date.
 
 The docs check enforces the status notes:
 
-- no value appears twice in the list;
-- every value after the first is the status note of at least one section;
-- no section has more than one status note;
-- no status note sits right under the title;
-- every status note's status is in the list;
-- no status note gives the first value;
-- a doc with a single status has no status notes.
+- No value appears twice in the list.
+- Every value after the first is the status note of at least one section.
+- No section has more than one status note.
+- No status note sits right under the title.
+- Every status note's status is in the list.
+- No status note gives the first value.
+- A doc with a single status has no status notes.
 
 When a section with a status note is built, its status note is removed, and a value whose last status note is gone leaves the list; a list with one value left may stay a list, and means the same as that single value.
 The first value may change as the work goes on, such as from `[specified, implemented]` to `[implemented, specified]` once most sections are built.

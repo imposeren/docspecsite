@@ -56,8 +56,8 @@ Work that touches two or more docs of one layer still gets a task brief, also wh
 
 3. Write tests from the scenarios first, then the code:
 
-   - a change to existing logic starts with a test that fails — run it and see it fail before changing the code;
-   - new code (a new function, class or module) also gets its tests first, but don't run them while they can only fail on a missing import or attribute; run them once the code exists.
+   - A change to existing logic starts with a test that fails — run it and see it fail before changing the code.
+   - New code (a new function, class or module) also gets its tests first, but don't run them while they can only fail on a missing import or attribute; run them once the code exists.
 
    Add `Docs: <path>` lines to docstrings of the main code elements, and `code:` entries to the doc.
    If the project validates the references in its code (`Docs:` lines, and references to other code in docstrings), run the code check once the implementation is done (`docker compose run --rm docs check --optional-checks code`).
@@ -72,14 +72,14 @@ Work that touches two or more docs of one layer still gets a task brief, also wh
 
 6. Run the checks — stage the change and run `prek run` (the commit hooks, on the staged files only), and the tests — then get the change reviewed before proposing a commit ([quality-gate.md](../architecture/quality-gate.md#review-before-commit)):
 
-   - the **spec review**: a review in a fresh context checks the change against the docs it implements (for a planned task, the docs the task names): does the code do what they say, are statuses honest, does nothing contradict an `implemented` doc the changed code relates to (its `Docs:` lines and `code:` entries).
+   - The **spec review**: a review in a fresh context checks the change against the docs it implements (for a planned task, the docs the task names): does the code do what they say, are statuses honest, and does nothing contradict an `implemented` doc the changed code relates to (its `Docs:` lines and `code:` entries).
      It does not judge the change against the plan, the brief or code-quality rules.
      The spec review also checks each item of the [review checklist](../architecture/review-checklist.md) that the change triggers, once the checklist's status is `implemented`.
      A `draft` or `parked-draft` checklist is not checked, even when it holds items.
-     The review may suggest a new item as a finding when the change brings a step no tool can detect, and the user decides whether it is added;
-   - the **code review**: the code itself is reviewed separately, by the project's code review (in Claude Code, `/code-review` or an equivalent review skill);
-   - a change to behavior is also checked live: run the changed command or endpoint and look at its output;
-   - fix what the review finds, and say in the summary what it found and what was left; if the review was skipped, say so and why.
+     The review may suggest a new item as a finding when the change brings a step no tool can detect, and the user decides whether it is added.
+   - The **code review**: the code itself is reviewed separately, by the project's code review (in Claude Code, `/code-review` or an equivalent review skill).
+   - A change to behavior is also checked live: run the changed command or endpoint and look at its output.
+   - Fix what the review finds, and say in the summary what it found and what was left; if the review was skipped, say so and why.
 
 ## Changing what the system does
 
@@ -164,8 +164,8 @@ A spec change to behavior, scenario or UI docs whose rules architecture docs enf
 3. A **traceability check** by a fresh agent that did not write the architecture docs takes each architecture doc that step 2 changed or whose `related:` field names a changed doc.
    It compares the doc with the behavior and UI docs its `related:` field names, and lists:
 
-   - A section of those docs with a rule that the architecture doc enforces, missing from its [Requirements fulfilled](../meta/architecture-docs.md#requirements-fulfilled) list;
-   - An entry whose places do not enforce the section's rules as that section now reads them, or whose link no longer leads to the section;
+   - A section of those docs with a rule that the architecture doc enforces, missing from its [Requirements fulfilled](../meta/architecture-docs.md#requirements-fulfilled) list.
+   - An entry whose places do not enforce the section's rules as that section now reads them, or whose link no longer leads to the section.
    - A product rule, as the thought test of [meta/layers.md](../meta/layers.md#choosing-a-layer) defines it, that the architecture doc states with no behavior or UI home.
 
    It does not list a rule that the doc only mentions while another architecture doc enforces and lists it.
@@ -193,15 +193,16 @@ Follow these steps whenever you write or edit a doc.
 
 1. Write one sentence per line, as [authoring.md](../meta/authoring.md#line-breaks) says.
 2. Split a long sentence by the patterns of [Long sentences](../meta/authoring.md#long-sentences) and [Parentheses](../meta/authoring.md#parentheses) while writing, not afterwards.
-3. Before handing over, run the docs check and read its warnings for the docs you touched.
-4. Fix every warning on a line you wrote or changed.
+3. Give the lists you write or change, and the names in sentences you write or change, the form of [List items](../meta/authoring.md#list-items) and [Names of files, packages and products](../meta/authoring.md#names-of-files-packages-and-products).
+4. Before handing over, run the docs check and read its warnings for the docs you touched.
+5. Fix every warning on a line you wrote or changed.
    For a `text.line_length` warning on a line with none of the "Long sentences" forms, try a rewrite first.
    When the line stays, say in your summary why.
    Leave the warnings on other lines as they are, and name them in your summary.
-5. When a doc you edited has a `doc.size` warning, review whether it should be split into a directory, and ask the user before splitting.
+6. When a doc you edited has a `doc.size` warning, review whether it should be split into a directory, and ask the user before splitting.
    The "Keep it small" item of [authoring.md](../meta/authoring.md#writing-for-agents-as-well-as-humans) says why the split is advice.
 
-Step 4 limits the fixes to your own lines, so that a small spec change does not turn into a rewrite of the doc.
+Only warnings on your own lines are fixed, so that a small spec change does not turn into a rewrite of the doc.
 A fix after a review follows the same rule as a change: it goes to the layer that owns the fact, and the other layers get at most a link.
 
 ## Decision records (ADRs)
@@ -211,10 +212,10 @@ It holds the choice, the reasons and the consequences at the level of the choice
 Its Consequences may say in up to five sentences how the choice is used, a rule or a setting included.
 A choice has become design work once its discussion decides more than that of what gets built with it:
 
-- rules the system follows, such as limits, retries or order;
-- data it keeps, such as records and statuses;
-- flows between parts;
-- how the chosen tool or service is called: its API calls and settings.
+- Rules the system follows, such as limits, retries or order.
+- Data it keeps, such as records and statuses.
+- Flows between parts.
+- How the chosen tool or service is called: its API calls and settings.
 
 It then continues as a design note ([designing before specifying](#designing-before-specifying)).
 What gets built with the choice goes into a design doc, and the ADR keeps the choice and names that design doc in its `related:` list.
@@ -224,9 +225,9 @@ Its ID uses this repo's prefix and the next number of that prefix ([meta/structu
 
 Agents:
 
-- **check** existing ADRs before proposing a technology or approach — don't re-litigate an `accepted` one without new information;
-- when a task needs a decision no ADR covers (new library, service, data store, protocol, infra change), **write an ADR with `decision: proposed`**, options and a recommendation, and ask the maintainer instead of deciding silently in code;
-- when an accepted ADR is implemented, set its `status: implemented`.
+- **Check** existing ADRs before proposing a technology or approach — don't re-litigate an `accepted` one without new information.
+- When a task needs a decision no ADR covers (new library, service, data store, protocol, or infra change), **write an ADR with `decision: proposed`**, options and a recommendation, and ask the maintainer instead of deciding silently in code.
+- When an accepted ADR is implemented, set its `status: implemented`.
 
 Small, easily reversible choices inside one module do not need an ADR.
 

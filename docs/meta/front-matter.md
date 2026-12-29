@@ -69,16 +69,16 @@ Field details:
     So does a partly built doc whose first status becomes `specified` or `changed`: both fields are those of that unfinished work.
   - The [`later`](lifecycle.md#the-later-milestone) milestone holds what is not prioritized.
 - `priority` values:
-  - `must`: the milestone isn't reached without it;
-  - `should`: expected, can slip to a following milestone;
+  - `must`: the milestone isn't reached without it.
+  - `should`: expected, can slip to a following milestone.
   - `could`: nice to have.
 - `redirect_kind` values:
-  - `renamed`;
-  - `moved`: to another place or layer;
-  - `became-directory`: now `<name>/index.md`;
-  - `merged`: into another doc;
-  - `split`: into several docs;
-  - `replaced`: content gone; something different now does its job;
+  - `renamed`.
+  - `moved`: to another place or layer.
+  - `became-directory`: now `<name>/index.md`.
+  - `merged`: into another doc.
+  - `split`: into several docs.
+  - `replaced`: content gone; something different now does its job.
   - `removed`: gone, nothing replaces it.
 
 Unknown fields are allowed but should be added here before use, so the schema stays discoverable.

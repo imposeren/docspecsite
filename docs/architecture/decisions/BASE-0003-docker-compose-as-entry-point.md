@@ -23,7 +23,7 @@ The project should be runnable on any machine and in CI with the same commands, 
 
 1. **Host-native tooling** (language toolchains, local databases) — fastest iteration, but drifts between machines and CI.
 2. **Dev containers** — good IDE integration, but tied to specific editors.
-3. **docker compose services** for every task — one definition used by humans, agents and CI.
+3. **Docker Compose services** for every task — one definition used by humans, agents and CI.
 
 ## Decision
 

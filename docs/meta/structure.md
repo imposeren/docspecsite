@@ -39,10 +39,10 @@ Depth is never written in front matter — it follows from the path.
 
 What each depth should contain:
 
-- **depth 0** — what this layer covers overall, a map of its parts, cross-cutting rules.
+- **Depth 0** — what this layer covers overall, a map of its parts, and cross-cutting rules.
   Readable in a couple of minutes.
-- **depth 1** — one part of the system: purpose, main concepts, boundaries, links to its sub-parts.
-- **depth 2+** — specifics: rules, edge cases, exact formats, detailed flows.
+- **Depth 1** — one part of the system: purpose, main concepts, boundaries, and links to its sub-parts.
+- **Depth 2+** — specifics: rules, edge cases, exact formats, detailed flows.
 
 A reader should get a correct (if coarse) picture from any depth without reading deeper.
 Deeper agreed docs refine their parent and never contradict it.
@@ -92,17 +92,17 @@ A part's path segments should come from the project's components (see [vocabular
 A part starts as a single file `x.md`.
 When it needs sub-docs:
 
-1. create `x/index.md` with the content of `x.md` (adjusted to be an overview);
-2. add the sub-docs under `x/`;
-3. delete `x.md`, or keep it as a **redirect doc** (`redirect_kind: became-directory`) pointing to `x/index.md` ([versioning.md](versioning.md#deleting-and-renaming)).
+1. Create `x/index.md` with the content of `x.md` (adjusted to be an overview).
+2. Add the sub-docs under `x/`.
+3. Delete `x.md`, or keep it as a **redirect doc** (`redirect_kind: became-directory`) pointing to `x/index.md` ([versioning.md](versioning.md#deleting-and-renaming)).
 
 ## Naming
 
-- lowercase, words separated by `-`: `order-sync.md`;
-- no `#`, `%` or `?` in file or directory names: they have a meaning in URLs and break links to the rendered page;
-- name the *thing*, not an action: `checkout.md`, not `add-checkout.md`;
-- a glossary is named `glossary.md`, in any directory; one that grows into a directory becomes `glossary/` ([growing a doc into a directory](#growing-a-doc-into-a-directory)).
-  Every doc named `glossary.md`, and every doc below a directory named `glossary/` at any depth, is a glossary: a doc that defines terms and has no build status ([lifecycle.md](lifecycle.md#docs-without-a-build-status));
+- Lowercase, words separated by `-`: `order-sync.md`.
+- No `#`, `%` or `?` in file or directory names: they have a meaning in URLs and break links to the rendered page.
+- Name the *thing*, not an action: `checkout.md`, not `add-checkout.md`.
+- A glossary is named `glossary.md`, in any directory; one that grows into a directory becomes `glossary/` ([growing a doc into a directory](#growing-a-doc-into-a-directory)).
+  Every doc named `glossary.md`, and every doc below a directory named `glossary/` at any depth, is a glossary: a doc that defines terms and has no build status ([lifecycle.md](lifecycle.md#docs-without-a-build-status)).
 - ADRs ([architecture decision records](glossary.md#adr)): `architecture/decisions/<PREFIX>-NNNN-<slug>.md`, see [ADR IDs](#adr-ids).
 
 ## ADR IDs

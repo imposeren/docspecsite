@@ -33,14 +33,14 @@ A project that type-checks with Pyrefly would then see Pyright's type errors whi
 
 - Option 3: the project's `.claude/settings.json` adds the `claude-pyrefly-lsp` marketplace and enables `pyrefly-lsp@claude-pyrefly-lsp`.
 - `pyrefly` on the `PATH` is the version the project pins, either:
-  - the project's own virtual environment first on the `PATH`, through a local, git-ignored direnv `.envrc` (`source_up` and `PATH_add .venv/bin`), which applies when Claude Code starts in the project directory; or
-  - a global `uv tool install pyrefly==<pinned version>`, also for sessions started elsewhere.
+  - The project's own virtual environment first on the `PATH`, through a local, git-ignored `direnv` `.envrc` (`source_up` and `PATH_add .venv/bin`), which applies when Claude Code starts in the project directory.
+  - A global `uv tool install pyrefly==<pinned version>`, also for sessions started elsewhere.
 - Pyrefly finds the project's `.venv` on its own, which gives it the installed libraries; a virtual environment elsewhere is set with `python-interpreter-path` in the project's Pyrefly config.
 - Find references works with Pyrefly's default background indexing.
 
 ## Consequences
 
 - The type errors agents see after an edit are the project's own type check's.
-- Contributors install Pyrefly, or use direnv with the project's synced `.venv`; `/.envrc` is in `.gitignore`.
+- Contributors install Pyrefly, or use `direnv` with the project's synced `.venv`; `/.envrc` is in `.gitignore`.
 - The plugin's README has the setup details.
 - This ADR comes with the template's Pyrefly option: only projects that chose Pyrefly as their Python language server hold it.

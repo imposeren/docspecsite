@@ -17,9 +17,9 @@ related:
 
 ## Docs in this folder
 
-- [<child title>](<child>.md) — <one line>
-- [<child dir title>](<child dir>/index.md) — <one line>
+- [<child title>](<child>.md) — <one line>.
+- [<child dir title>](<child dir>/index.md) — <one line>.
 
 ## See also
 
-- [<other layer counterpart>](<relative path>) — <what is there>
+- [<other layer counterpart>](<relative path>) — <what is there>.

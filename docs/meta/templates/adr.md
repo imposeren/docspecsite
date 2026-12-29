@@ -19,8 +19,8 @@ related:
 
 ## Options considered
 
-1. **<Option A>** — <trade-offs>
-2. **<Option B>** — <trade-offs>
+1. **<Option A>** — <trade-offs>.
+2. **<Option B>** — <trade-offs>.
 
 ## Decision
 

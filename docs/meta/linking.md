@@ -64,9 +64,9 @@ Every doc should let a reader move **up** (more general), **down** (more detaile
 
 These are not written by hand; the docs system ([docspecsite](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/index.md)) computes them:
 
-- **backlinks** — "linked from" lists on every page;
-- **"described in"** lists on code reference pages, from `code:` fields;
-- **version-aware links** — inside an old version of a doc, links lead to the version of the target that was current at that time (see [versioning.md](versioning.md#links-in-old-versions)).
+- **Backlinks** — "linked from" lists on every page.
+- **"described in"** lists on code reference pages, from `code:` fields.
+- **Version-aware links** — inside an old version of a doc, links lead to the version of the target that was current at that time (see [versioning.md](versioning.md#links-in-old-versions)).
 
 ## See also
 
