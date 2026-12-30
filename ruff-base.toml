@@ -5,7 +5,8 @@ line-length = 120
 
 [lint]
 extend-select = ["E", "F", "W", "I", "UP", "B", "S101", "BLE001", "PLW0603", "N", "ISC", "TID252",
-    "D1", "D205", "D212", "D417", "PLC0415", "ERA001", "TD003", "C901", "PLR0912", "PLR0915"]
+    "D1", "D205", "D212", "D417", "PLC0415", "ERA001", "TD003", "C901", "PLR0912", "PLR0915",
+    "RUF006", "ASYNC212", "ASYNC240", "ASYNC250"]
 
 [lint.per-file-ignores]
 "**/tests/**" = ["S101", "D1"]

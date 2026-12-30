@@ -63,6 +63,9 @@ The rule sets below are listed even where the default set already has some of th
 - `TD003`: a `TODO` comment links to an issue.
 - `C901`, `PLR0912`, `PLR0915`: size limits per function, at Ruff's defaults: McCabe complexity at most 10, at most 12 branches, at most 50 statements.
   A function kept over a limit carries a `# noqa: <code>` with its reason.
+- `RUF006`: a started `asyncio` task is kept in a variable or a collection, since the event loop does not keep it alive.
+- `ASYNC212`, `ASYNC240`, `ASYNC250`: no blocking `httpx` call, no blocking call of `os.path` or `pathlib.Path` and no `input()` in an `async` function.
+  The default set has the checks of other blocking calls, such as `time.sleep` and `open`.
 
 Imports come in four blank-line-separated sections: standard library, third-party, first-party (the project's own package, as the tests import it), and the package's own modules as single-dot relative imports (`from .x import …`; `from ..x` is not allowed).
 
