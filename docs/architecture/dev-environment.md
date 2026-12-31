@@ -19,7 +19,7 @@ related:
 # Development environment
 
 Everything runs through **`docker compose`**, defined in `compose.yaml` at the repo root, as in every repo started from the template ([BASE-0003](decisions/BASE-0003-docker-compose-as-entry-point.md), an [architecture decision record](../meta/glossary.md#adr)).
-The services run the `dev` target of the `Dockerfile`: the same Python and locked dependencies as the image other repos build ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)), plus the development group (`pytest` with `pytest-xdist`, Ruff, Pyrefly, and [the packages that draw the site](docs-tooling.md#dependencies)), with `docspecsite` installed editable from `/repo`, where this checkout is mounted.
+The services run the `dev` target of the `Dockerfile`: the same Python and locked dependencies as the image other repos build ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)), plus the development group (`pytest` with `pytest-xdist` and `pytest-cov`, Ruff, Pyrefly, and [the packages that draw the site](docs-tooling.md#dependencies)), with `docspecsite` installed editable from `/repo`, where this checkout is mounted.
 So every command runs the source being worked on.
 
 ## Context and scope
@@ -59,6 +59,10 @@ The `test` service in detail:
 
 - The tests are spread over one pytest-xdist worker per CPU core (`-n auto` in pytest's settings in `pyproject.toml`).
 - pytest's arguments can follow, e.g. `docker compose run --rm test -k config`, and `-n 0` runs them in one process, e.g. to stop at a breakpoint.
+- Without arguments the service runs the full suite and measures the coverage of `src/docspecsite`.
+  It writes the report to `.coverage-reports/coverage.xml`, replacing the one of the run before.
+- A run with arguments measures no coverage and leaves the report as it is, since a part of the tests would show lines as missed that other tests cover.
+  A native `uv run pytest` does not measure it either.
 
 The `docs-serve` service in detail:
 
@@ -68,7 +72,7 @@ The `docs-serve` service in detail:
 
 Conventions:
 
-- The repo is bind-mounted at `/repo`; generated output goes to gitignored paths (`site/`, `.docspecsite-cache/`, `.pytest_cache/`, `.ruff_cache/`).
+- The repo is bind-mounted at `/repo`; generated output goes to gitignored paths (`site/`, `.docspecsite-cache/`, `.pytest_cache/`, `.ruff_cache/`, `.coverage-reports/`).
 - Containers run as the host user's UID/GID (`user: "${UID:-1000}:${GID:-1000}"`), so generated files are not root-owned.
   bash and zsh do not export `UID`, and bash has no `GID`, so without them every container runs as 1000:1000.
   Set them once in `.env` (gitignored): `printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" >> .env`.

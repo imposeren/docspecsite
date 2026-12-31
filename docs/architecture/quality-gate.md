@@ -44,6 +44,7 @@ Not in a container: there they would miss git's temporary index of `git commit -
 A rebase does not run the hooks, so after one `prek run --from-ref <base> --to-ref HEAD` checks every file the branch changed.
 
 The tests are not a hook: `docker compose run --rm test` takes a while, so it runs before handing a change over for review and before every release.
+It also writes a coverage report ([dev-environment.md](dev-environment.md#services)), which no check reads: it shows whether tests ran the lines that a change adds or edits.
 
 Commits whose message starts with `wip:` (work in progress) can get lighter handling by the hooks, such as skipping slow checks.
 The project has no such check yet.
@@ -55,6 +56,20 @@ It gets no file names, so it checks the whole project and needs `always_run: tru
 
 The Ruff rules come from the template's Ruff base, which `pyproject.toml` extends with nothing of its own: [ruff-rules.md](ruff-rules.md) lists them and says what a project may change.
 In import sorting, `docspecsite` is first-party, as the tests import it.
+
+### Test groups
+
+Each new test has one of three groups by importance, so that a reviewer can read the main ones first.
+The group is a pytest marker on the test, and the tests of a group stand together in their file under its heading:
+
+| Marker | Heading in the test file | Tests of |
+| -- | -- | -- |
+| `main_case` | `# ---- Main cases ----` | Normal use, security, or an edge case whose failure does real harm. |
+| `side_case` | `# ---- Side cases ----` | What can happen in normal use, but does little harm when it fails. |
+| `rare_case` | `# ---- Rare cases ----` | What happens only when someone breaks the setup on purpose. |
+
+A test without a group is older than the groups, and gets one when a change edits it.
+A rare case is not written by default, and one that stays has a comment that says why.
 
 ### Review (before commit)
 

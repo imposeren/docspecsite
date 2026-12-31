@@ -39,6 +39,7 @@ dev = [
     "docspecsite[site]",
     "pyrefly==1.4.0",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "pytest-xdist>=3.8.0",
     "ruff==0.17.3",
     "types-docutils~=0.23",
@@ -53,11 +54,29 @@ exclude-newer = "14 days"
 testpaths = ["tests"]
 # Spread the tests over pytest-xdist workers (docs/architecture/dev-environment.md#services); `-n 0` turns it off, e.g. to debug.
 addopts = ["-n", "auto"]
+# The test groups, by importance.
+markers = [
+    "main_case: normal use, security, or an edge case whose failure does real harm",
+    "side_case: can happen in normal use, but a failure does little harm",
+    "rare_case: happens only when someone breaks the setup on purpose",
+]
 filterwarnings = [
     "error",
     # MyST-Parser 5.2.0's reference resolver reads Sphinx's deprecated `app` attribute; nothing docspecsite can change.
     "ignore:'myst_parser.sphinx_ext.myst_refs.MystReferenceResolver.app' is deprecated:sphinx.deprecation.RemovedInSphinx11Warning",
 ]
+
+# Read by the full test suite, `docker compose run --rm test` without arguments; compose.yaml turns coverage on
+# (docs/architecture/dev-environment.md#services).
+[tool.coverage.run]
+source = ["src/docspecsite"]
+# Paths from the repo root, so the report made in the container also fits the checkout on the host.
+relative_files = true
+data_file = ".coverage-reports/.coverage"
+
+[tool.coverage.report]
+# Lists files that no test imports at 0% also in folders without `__init__.py`; otherwise the report leaves them out.
+include_namespace_packages = true
 
 # Lint and type-check settings: docs/architecture/quality-gate.md (DSS-0003).
 [tool.ruff]

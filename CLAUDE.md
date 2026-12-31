@@ -69,6 +69,10 @@ prek run                                                   # commit hooks on the
 
 Commit hooks run `pyrefly` and `docspecsite check` through `uv run` on the host; `uv run <tool>` is also a faster shortcut for the commands above.
 
+- When a change edits an older test without a group, move the test into its group's section and mark it.
+  The groups are in `docs/architecture/quality-gate.md#test-groups`, and their markers are registered in `pyproject.toml`.
+- Coverage report: `.coverage-reports/coverage.xml`, written by the full suite, `docker compose run --rm test` without arguments (set in `compose.yaml` and `pyproject.toml`).
+
 Status: check, list, backlinks, build, the code reference, the Docker image and the prek hook work; the HTTP API reference is specified but not built.
 
 ## Agents and skills

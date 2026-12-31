@@ -39,6 +39,7 @@ Documentation terms (ADR, layer, status…) are in [meta/glossary.md](../meta/gl
 - **Pygments**: Python syntax highlighter that Sphinx uses for code blocks, and the `sphinx` renderer for its diff pages ([site/archive-pages.md](site/archive-pages.md)).
 - **Pyrefly**: fast Python type checker from Meta; checks type hints without running the code.
 - **pytest**: Python test runner.
+- **pytest-cov**: pytest plugin that measures which lines of the code the tests run, with coverage.py, also across pytest-xdist workers.
 - **pytest-xdist**: pytest plugin that spreads the tests over several worker processes; `-n auto` starts one per CPU core, `-n 0` runs them in one process.
 - **Python domain**: Sphinx's part for Python objects, which records each documented object with its kind and resolves roles such as `` :class:`.Name` `` to them ([code-reference.md](code-reference.md#code-reference-of-the-sphinx-renderer)).
 - **reStructuredText**: the markup format of docutils and Sphinx, with directives (`.. note::`) for blocks and roles (`` :meth:`…` ``) for inline references; sphinx-autoapi writes its code pages in it, while docspecsite's docs and docstrings are Markdown.

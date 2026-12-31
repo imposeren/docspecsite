@@ -2,6 +2,7 @@
 .git
 .venv
 .pytest_cache
+.coverage-reports
 .ruff_cache
 **/__pycache__
 .docspecsite-cache

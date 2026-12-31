@@ -108,7 +108,7 @@ The parts with a doc of their own:
 
 - **`src/docspecsite/`**: the package, with one module per concern (see [Modules](#modules)), the `internal` renderer's Jinja templates in `templates/` and its CSS and JS in `static/`, and the `sphinx` renderer's extension, templates and static files in `sphinx/` ([site/sphinx.md](site/sphinx.md)).
 - **`tests/`**: the pytest suite ([DSS-0004](decisions/DSS-0004-pytest-for-tests.md)); fixtures build throwaway docs trees and git repos.
-- **`pyproject.toml`, `uv.lock`, `.python-version`**: the one uv project and its Python pin ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)); also the Ruff, Pyrefly and pytest settings.
+- **`pyproject.toml`, `uv.lock`, `.python-version`**: the one uv project and its Python pin ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)); also the Ruff, Pyrefly, pytest and coverage settings.
 - **`Dockerfile`**: the image other repos build for listing, building and serving, and the dev image ([distribution.md](distribution.md#docker-image)).
 - **`compose.yaml`, `docker/docs-serve/`**: services for working on docspecsite itself ([dev-environment.md](dev-environment.md)).
 - **`.pre-commit-hooks.yaml`**: the `docs-check` hook other repos use ([distribution.md](distribution.md#prek-hook)).

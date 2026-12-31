@@ -25,6 +25,8 @@ services:
     <<: *dev
     profiles: [dev]
     entrypoint: ["pytest"]
+    # Only the full suite measures coverage: arguments that follow replace this command.
+    command: ["--cov", "--cov-report=xml:.coverage-reports/coverage.xml", "--cov-report="]
 
   lint:
     <<: *dev
