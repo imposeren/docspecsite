@@ -1,0 +1,9 @@
+# The review rules that this repo turns on.
+[code]
+# `test-groups`: tests grouped by importance, the markers are registered in pyproject.toml.
+# `ui`: tests of what a person sees on a page.
+extend-select = ["common", "python", "test-groups", "ui"]
+
+[design]
+# `extra`: the review rules of the docs template's method. `ui`: pages that everyone can use and understand.
+extend-select = ["common", "extra", "ui"]
