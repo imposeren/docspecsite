@@ -15,6 +15,7 @@ from conftest import (
     edit_text,
     extract_aside,
     find_page_count,
+    init_git_repo,
     make_commit,
     move_sample_package_to_root,
     read_site_file,
@@ -23,6 +24,7 @@ from conftest import (
     write_config,
     write_doc,
 )
+from pytest_work_budget import CallsOf, MeasuredWork, SubprocessRuns, work_budget, work_growth
 
 from docspecsite.build import BuildError, BuildResult, SiteBuilder, SiteWriter, run_build
 from docspecsite.code_pages import CodeReference
@@ -150,40 +152,6 @@ def test_build_old_and_latest(repo: HistoryRepo, tmp_path: Path) -> None:
     permalink = read_site_file(site_dir, f"meta/a/v/{shorten_sha(shas['c5'])}.html")
     assert "old-banner" not in permalink
     assert 'href="../../b.html"' in permalink
-
-
-def test_build_is_incremental(repo: HistoryRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    root, _ = repo
-    site_dir = tmp_path / "site"
-    first_build = run_build(root, "main", site_dir, renderer=SiteRendererName.INTERNAL)
-    assert find_page_count(first_build, PageCountLabel.RENDERED) > 0
-    assert [page_count.label for page_count in first_build.counts] == [
-        PageCountLabel.RENDERED,
-        PageCountLabel.FROM_CACHE,
-    ]
-    diff_calls: list[int] = []
-    render_diff_html = InternalSite.render_diff_html
-
-    def count_diff(old: str, new: str) -> str:
-        diff_calls.append(1)
-        return render_diff_html(old, new)
-
-    monkeypatch.setattr(InternalSite, "render_diff_html", staticmethod(count_diff))
-    second_build = run_build(root, "main", site_dir, renderer=SiteRendererName.INTERNAL)
-    assert not diff_calls
-    assert find_page_count(second_build, PageCountLabel.RENDERED) == 0
-    assert find_page_count(second_build, PageCountLabel.FROM_CACHE) == find_page_count(
-        first_build, PageCountLabel.RENDERED
-    ) + find_page_count(first_build, PageCountLabel.FROM_CACHE)
-    write_doc(root, "meta/b.md", "No links. Changed once more.\n")
-    make_commit(root, "spec: change b again", "2026-11-07T12:00:00+00:00")
-    third_build = run_build(root, "main", site_dir, renderer=SiteRendererName.INTERNAL)
-    assert find_page_count(third_build, PageCountLabel.RENDERED) == 2  # the new version's body and its diff
-    assert (
-        find_page_count(third_build, PageCountLabel.RENDERED) + find_page_count(third_build, PageCountLabel.FROM_CACHE)
-        == find_page_count(second_build, PageCountLabel.FROM_CACHE) + 2
-    )
-    assert diff_calls == [1]  # pruning kept the other diffs, so only the new one is diffed
 
 
 def test_build_relative_links_only(repo: HistoryRepo, tmp_path: Path) -> None:
@@ -1783,23 +1751,6 @@ def test_build_leaves_out_symlinks_inside_code_dir(repo: HistoryRepo, tmp_path: 
     assert not (site_dir / _make_code_page_path(renderer_name, "sample.alias")).exists()
 
 
-def test_build_reads_tree_once(
-    repo: HistoryRepo, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, renderer_name: SiteRendererName
-):
-    root, _ = repo
-    calls: list[str] = []
-    for name in ("read_tree", "list_worktree_files"):
-        original = getattr(Git, name)
-
-        def count_call(self: Git, *args: Any, _name: str = name, _original: Any = original) -> Any:
-            calls.append(_name)
-            return _original(self, *args)
-
-        monkeypatch.setattr(Git, name, count_call)
-    run_build(root, "main", tmp_path / "site", include_worktree=True, renderer=renderer_name)
-    assert sorted(calls) == ["list_worktree_files", "read_tree"]
-
-
 def test_build_worktree_reads_symlinked_image_through_link(
     repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName
 ):
@@ -1996,3 +1947,62 @@ def test_worktree_build_no_source_link_for_changed_code(
         assert "/blob/" not in read_site_file(site_dir, _make_code_page_path(renderer_name, module)), module
     base_page = read_site_file(site_dir, _make_code_page_path(renderer_name, "sample.base"))
     assert f"https://github.com/o/r/blob/{head_sha}/tools/sample/src/sample/base.py#L" in base_page
+
+
+# ---- Main cases ----
+
+
+@pytest.mark.main_case
+def test_build_is_incremental(repo: HistoryRepo, tmp_path: Path):
+    root, _ = repo
+    site_dir = tmp_path / "site"
+    first_build = run_build(root, "main", site_dir, renderer=SiteRendererName.INTERNAL)
+    assert find_page_count(first_build, PageCountLabel.RENDERED) > 0
+    assert [page_count.label for page_count in first_build.counts] == [
+        PageCountLabel.RENDERED,
+        PageCountLabel.FROM_CACHE,
+    ]
+    with work_budget(CallsOf(InternalSite.render_diff_html) <= 0):
+        second_build = run_build(root, "main", site_dir, renderer=SiteRendererName.INTERNAL)
+    assert find_page_count(second_build, PageCountLabel.RENDERED) == 0
+    assert find_page_count(second_build, PageCountLabel.FROM_CACHE) == find_page_count(
+        first_build, PageCountLabel.RENDERED
+    ) + find_page_count(first_build, PageCountLabel.FROM_CACHE)
+    write_doc(root, "meta/b.md", "No links. Changed once more.\n")
+    make_commit(root, "spec: change b again", "2026-11-07T12:00:00+00:00")
+    # pruning kept the other diffs, so only the new one is diffed
+    with work_budget(CallsOf(InternalSite.render_diff_html) <= 1):
+        third_build = run_build(root, "main", site_dir, renderer=SiteRendererName.INTERNAL)
+    assert find_page_count(third_build, PageCountLabel.RENDERED) == 2  # the new version's body and its diff
+    assert (
+        find_page_count(third_build, PageCountLabel.RENDERED) + find_page_count(third_build, PageCountLabel.FROM_CACHE)
+        == find_page_count(second_build, PageCountLabel.FROM_CACHE) + 2
+    )
+
+
+@pytest.mark.main_case
+@work_growth(input_sizes=[5, 10, 20], constant=[SubprocessRuns("git")], proportional=[CallsOf(MarkdownText.tokens)])
+def test_build_work_stays_in_proportion_as_docs_and_commits_grow(
+    input_size: int, measured_work: MeasuredWork, tmp_path: Path
+):
+    root = tmp_path / f"repo-{input_size}"
+    root.mkdir()
+    init_git_repo(root)
+    write_doc(root, "index.md", "# Docs\n")
+    for doc_number in range(input_size):
+        write_doc(root, f"meta/doc{doc_number}.md", f"# Doc {doc_number}\n")
+        # a changed doc in each commit, so that the older versions and diffs of one doc grow too
+        edit_text(root / "docs/index.md", lambda text, n=doc_number: f"{text}\n- [doc {n}](meta/doc{n}.md)\n")
+        make_commit(root, f"spec: add doc {doc_number}")
+    with measured_work:
+        run_build(root, "main", tmp_path / f"site-{input_size}", renderer=SiteRendererName.INTERNAL)
+
+
+# ---- Side cases ----
+
+
+@pytest.mark.side_case
+def test_build_reads_tree_once(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
+    root, _ = repo
+    with work_budget(CallsOf(Git.read_tree) == 1, CallsOf(Git.list_worktree_files) == 1):
+        run_build(root, "main", tmp_path / "site", include_worktree=True, renderer=renderer_name)

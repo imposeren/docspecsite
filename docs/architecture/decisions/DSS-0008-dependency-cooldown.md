@@ -74,6 +74,7 @@ How it is set up, and how a package is exempted: [dev-environment.md](../dev-env
 - The first lock after the setting is added, and any later upgrade, may move a package released in the last 14 days back to an older version.
 - Contributors need a uv at or above the floor; the image already ships one.
 - A security fix needed sooner, or a requirement only a newer version meets, is let through for its package alone, as [dev-environment.md](../dev-environment.md#dependency-cooldown) describes.
-- Git dependencies are not covered; docspecsite has none.
+- Git dependencies are not covered.
+  docspecsite has one, the development dependency `pytest-work-budget`, which is pinned to a release tag and has the same maintainer.
 - The cooldown governs resolving `uv.lock` only.
   Environments that do not install from the lock, such as the one prek builds for the `docs-check` hook in other repos, `uvx`, or `uv run --with`, are built by the consuming repo's own tooling, which docspecsite does not control; they stay outside this decision, and consumers get the cooldown through the Docker image, which installs the lock.

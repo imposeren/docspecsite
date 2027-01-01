@@ -19,7 +19,7 @@ related:
 # Development environment
 
 Everything runs through **`docker compose`**, defined in `compose.yaml` at the repo root, as in every repo started from the template ([BASE-0003](decisions/BASE-0003-docker-compose-as-entry-point.md), an [architecture decision record](../meta/glossary.md#adr)).
-The services run the `dev` target of the `Dockerfile`: the same Python and locked dependencies as the image other repos build ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)), plus the development group (`pytest` with `pytest-xdist` and `pytest-cov`, Ruff, Pyrefly, and [the packages that draw the site](docs-tooling.md#dependencies)), with `docspecsite` installed editable from `/repo`, where this checkout is mounted.
+The services run the `dev` target of the `Dockerfile`: the same Python and locked dependencies as the image other repos build ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)), plus the development group (`pytest` with the `pytest-xdist`, `pytest-cov` and `pytest-work-budget` plugins, Ruff, Pyrefly, and [the packages that draw the site](docs-tooling.md#dependencies)), with `docspecsite` installed editable from `/repo`, where this checkout is mounted.
 So every command runs the source being worked on.
 
 ## Context and scope

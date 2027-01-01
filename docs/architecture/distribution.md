@@ -47,7 +47,9 @@ The image holds the built-in backends; a project that uses a third-party backend
 A project builds it with docker compose straight from this repo's git URL at a release tag (`build: context: https://github.com/imposeren/docspecsite.git#vX.Y.Z`) and bind-mounts its own repo at `/repo`; no registry is involved.
 Only `src/` and the files uv installs from are copied into the image (`.dockerignore`).
 
-The `dev` target shares the base (Python, git, Mermaid) and installs every dependency group, with docspecsite editable from `/repo`; docspecsite's own `compose.yaml` runs its tests, lint, type check and docs from it ([dev-environment.md](dev-environment.md)).
+The `dev` target shares the base (Python, git, Mermaid) and installs every dependency group, with docspecsite editable from `/repo`.
+It also installs the CA certificates that git needs to fetch a dependency from its repo.
+docspecsite's own `compose.yaml` runs its tests, lint, type check and docs from the `dev` target ([dev-environment.md](dev-environment.md)).
 
 ### prek hook
 

@@ -40,6 +40,12 @@ RUN git config --system --add safe.directory /repo
 
 FROM base AS dev
 
+# The dev dependencies include a package from a Git URL (`[tool.uv.sources]` in
+# pyproject.toml), and git needs these certificates to fetch it over HTTPS.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
 # Every dependency group, and docspecsite installed editable: /opt/venv points
 # at /repo/src, which the bind mount replaces with the live source at run time.
 WORKDIR /repo
