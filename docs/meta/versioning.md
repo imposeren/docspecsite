@@ -14,9 +14,10 @@ related:
 
 ## A commit is a version
 
-Docs are versioned with the project's **version control** — usually git.
-The method expects git: these docs use git's commands and terms where they help, without spelling out other version control systems; a project that uses another one, or none, reads them in its own terms.
-You may edit as many times as you like; a **version** of a doc is created only when a revision (a commit) that touches it lands on the main line of history (with git: the first-parent history of the main branch).
+Docs are versioned with the project's **version control** — usually Git.
+The method expects Git: these docs use Git's commands and terms where they help, without spelling out other version control systems.
+A project that uses another one, or none, reads them in its own terms.
+You may edit as many times as you like, but a **version** of a doc is created only when a revision (a commit) that touches it lands on the main line of history (with Git: the first-parent history of the main branch).
 Every such commit is one version of that doc — there is no separate version number.
 
 The docs tooling can also build docs without version control: then each doc has only its current version, with no version list, old versions or diffs.
@@ -34,9 +35,9 @@ A rename is a delete plus an add: the doc at the new path starts a history of it
 The commit's message says why the doc was deleted or renamed.
 Links to it from the latest docs are fixed in the same commit, so the docs check passes.
 
-Instead of deleting a doc, its author may keep it as a **redirect doc**: a short page that says what happened, why, and where the content went.
+Instead of being deleted, a doc may be kept as a **redirect doc**: a short page that says what happened, why, and where the content went.
 A redirect doc is also the way a rename keeps a pointer at the old path.
-Whoever maintains the doc chooses between a delete and a redirect doc.
+The person who maintains the doc chooses between a delete and a redirect doc, and an AI agent asks when its task does not say which.
 A redirect doc does **not** forward the reader automatically, so the explanation and the doc's own history stay visible.
 
 ```markdown
@@ -55,28 +56,38 @@ reason: Checkout became part of the billing component.
 
 # Order checkout (moved)
 
-Moved to [billing/checkout.md](../billing/checkout.md): checkout became part of the billing component.
+Moved to [architecture/billing/checkout.md](../billing/checkout.md): checkout became part of the billing component.
 ```
 
-Kinds of redirect (`redirect_kind`, see [front-matter.md](front-matter.md)) say what happened to the doc: `renamed`, `moved`, `became-directory`, `merged`, `split`, `replaced`, `removed`.
+The `redirect_kind` field says what happened to the doc.
+With these values, the **same content** lives on elsewhere:
 
-- `renamed`, `moved`, `became-directory`, `merged` and `split`: the **same content** lives on elsewhere.
-- `replaced`: the content is **gone**, and something different now does its job (a new subsystem, a third-party service, a redesign); `redirect_to` points to the doc describing the replacement, and the `reason` says what replaced it and why.
-- `removed`: the content is gone and **nothing** replaces it; there is no `redirect_to`, and the `reason` says why.
+- `renamed`: under another name.
+- `moved`: in another place or layer.
+- `became-directory`: in `<name>/index.md`.
+- `merged`: in another doc.
+- `split`: in several docs.
+
+With these, the content is **gone**:
+
+- `replaced`: something different now does its job (a new subsystem, a third-party service, or a redesign).
+  The `redirect_to` field points to the doc describing the replacement, and the `reason` field says what replaced it and why.
+- `removed`: **nothing** replaces it.
+  There is no `redirect_to` field, and the `reason` field says why.
   The doc's full history stays reachable from its redirect page.
 
 A delete costs more than a redirect doc: from the deleting commit on, the deleted doc has no pages on the site, its old versions included.
 Links to it from old versions of other docs follow [Links in old versions](#links-in-old-versions).
-A path used again after a delete keeps the history from before the delete: the doc at that path, whether the old doc restored or a new one, has those older versions too.
+A path used again after a delete keeps the history from before the delete: the doc at that path, whether it is the old doc restored or a new one, has those older versions too.
 The deleting commit is no version of the doc.
 
 ## Viewing history
 
-For each doc, readers can see the list of its versions (date, short revision id, commit subject without its `spec:`/`docs:` prefix), open any old version, and see what changed relative to the previous version.
+For each doc, readers can see the list of its versions (date, short revision ID, commit subject without its `spec:`/`docs:` prefix), open any old version, and see what changed relative to the previous version.
 
 ## Old versions are loud
 
-An old version must be impossible to mistake for the current spec: it carries a lasting warning that links to the latest version, as `docspecsite`'s [DSR-9](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/site.md#rendering) specifies.
+An old version must be impossible to mistake for the current spec: it carries a lasting warning that links to the latest version, as [DSR-9](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/site.md#rendering) of `docspecsite` specifies.
 
 ## Links in old versions
 

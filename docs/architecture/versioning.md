@@ -15,7 +15,7 @@ related:
 
 # Versioning and releases
 
-A **release** is a git tag `vMAJOR.MINOR.PATCH` on `main` ([SemVer](https://semver.org/), semantic versioning), as in [BASE-0005](decisions/BASE-0005-semver-from-git-tags.md) (an [architecture decision record](../meta/glossary.md#adr)).
+A **release** is a Git tag `vMAJOR.MINOR.PATCH` on `main` ([SemVer](https://semver.org/), semantic versioning), as in [BASE-0005](decisions/BASE-0005-semver-from-git-tags.md) (an [architecture decision record](../meta/glossary.md#adr)).
 The first release is `v0.1.0` ([roadmap.md](../roadmap.md)).
 Nothing is published to a package index or a container registry: projects take docspecsite straight from this repo at a tag.
 
@@ -23,7 +23,7 @@ Nothing is published to a package index or a container registry: projects take d
 
 ### Where the version lives
 
-- The **git tag** names the release; projects pin it in `.pre-commit-config.yaml` (`rev`) and `compose.yaml` (the build context's `#vX.Y.Z`), the same in both.
+- The **Git tag** names the release; projects pin it in `.pre-commit-config.yaml` (`rev`) and `compose.yaml` (the build context's `#vX.Y.Z`), the same in both.
 - `version` in `pyproject.toml` is what `docspecsite --version` prints; the release commit sets it to the tag's version.
   Every cache of the build is also keyed by the build fingerprint ([site/index.md](site/index.md#incremental-builds)), so a change between releases never reuses stale pages.
   The image is built from a git context without `.git`, so docspecsite cannot read its version from git at run time.

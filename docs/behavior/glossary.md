@@ -13,7 +13,7 @@ related:
 
 # Glossary — docspecsite terms
 
-Documentation terms (layer, status, redirect doc, version of a doc…) are in [meta/glossary.md](../meta/glossary.md); technical terms and tools in [architecture/glossary.md](../architecture/glossary.md).
+Documentation terms (layer, status, redirect doc, version of a doc…) are in [meta/glossary.md](../meta/glossary.md), and technical terms and tools are in [architecture/glossary.md](../architecture/glossary.md).
 
 - **ADR prefix**: The letters before the number in an ADR ID, such as `BASE` in `BASE-0002`.
 - **archive page**: With the `sphinx` [site renderer](site.md#renderers), the plainer page a version of a doc has at its own address (every older version, and the latest version's lasting page) or the page of a diff.

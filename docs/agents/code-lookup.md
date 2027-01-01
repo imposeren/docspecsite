@@ -17,29 +17,32 @@ Claude Code talks to the server through a plugin and gives the agent an `LSP` to
 
 ## Which server
 
-This project's languages and their language servers, chosen when it was created from the template; the plugins are enabled in `.claude/settings.json`, so everyone working in the repo gets the same ones.
+This project's languages and their language servers, chosen when it was created from the template.
+The plugins are enabled in `.claude/settings.json`, so everyone working in the repo gets the same ones.
 How to add a plugin marketplace and enable a plugin: [Claude Code's plugin docs](https://code.claude.com/docs/en/discover-plugins).
 
 - **Python**: `pyrefly-lsp@claude-pyrefly-lsp` ([PYRF-0001](../architecture/decisions/PYRF-0001-pyrefly-language-server.md)).
 
 For a language added later, use the official `<language>-lsp` plugin for it from Anthropic's `claude-plugins-official` marketplace, if there is one, such as `pyright-lsp`, `typescript-lsp`, `gopls-lsp` or `rust-analyzer-lsp`, and enable it in `.claude/settings.json`.
-The plugin only tells Claude Code how to start the server; the server itself must be installed where the plugin's README says.
+The plugin only tells Claude Code how to start the server.
+The server itself must be installed where the plugin's README says.
 
 ## Which tool
 
-- **Where X is defined, and who uses X**: the `LSP` tool's go to definition and find references.
+- **Where X is defined, and who uses X**: the `LSP` tool's "go to definition" and "find references".
 - **Signature, types and docstring of one symbol**: the `LSP` tool's hover.
 - **Outline of one file**: the `LSP` tool's document symbols.
 - **Type errors after an edit**: reported automatically after each edit, with no command needed.
 
 ## Rules
 
-- **Use the `LSP` tool before grep** for anything a symbol answers.
+- **Use the `LSP` tool before `grep`** for anything a symbol answers.
 - **No result is not proof of absence.**
-  Some servers return nothing for workspace symbol search or for code in gitignored paths, such as installed libraries; fall back to document symbols, hover or grep instead of retrying.
+  Some servers return nothing for workspace symbol search or for code in gitignored paths, such as installed libraries.
+  Fall back to document symbols, hover or `grep` instead of retrying.
 - **The code is not the spec.**
   If a doc and the code disagree, the doc is the target and the code may lag behind ([reading-strategy.md](reading-strategy.md#dont)).
-- **Without a language server** (plugin not enabled, or the server not installed): grep the code.
+- **Without a language server** (plugin not enabled, or the server not installed): search the code with `grep`.
 
 ## See also
 

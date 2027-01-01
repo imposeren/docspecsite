@@ -7,7 +7,7 @@ components: []
 tags: []
 related: []
 redirect_kind: <renamed|moved|became-directory|merged|split|replaced|removed>
-redirect_to: <path relative to docs/>   # a list for split; omit for removed
+redirect_to: <path relative to docs/>   # a list for split, left out for removed
 reason: <One sentence on why.>
 ---
 

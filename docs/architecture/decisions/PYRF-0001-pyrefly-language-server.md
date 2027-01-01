@@ -5,7 +5,6 @@ layer: architecture
 status: implemented
 milestone: foundation
 priority: should
-decision: accepted
 date: 2026-11-19
 components: [agents]
 tags: [adr, agents, python, language-server]
@@ -27,20 +26,18 @@ A project that type-checks with Pyrefly would then see Pyright's type errors whi
 
 1. **Anthropic's `pyright-lsp`** (the default): mature, but a second type checker whose errors differ from the project's.
 2. **A community Pyrefly plugin**: the existing ones are small single-author projects with little use.
-3. **`pyrefly-lsp` from [imposeren/claude-pyrefly-lsp](https://github.com/imposeren/claude-pyrefly-lsp)**: built like Anthropic's language-server plugins; it only names the server (`pyrefly lsp`), and Pyrefly comes from the `PATH`.
+3. **`pyrefly-lsp` from [imposeren/claude-pyrefly-lsp](https://github.com/imposeren/claude-pyrefly-lsp)**: built like Anthropic's language-server plugins.
+   It only names the server (`pyrefly lsp`), and Pyrefly comes from the `PATH`.
+   It is also a small project with little use, kept by one maintainer, who maintains the template too.
 
 ## Decision
 
-- Option 3: the project's `.claude/settings.json` adds the `claude-pyrefly-lsp` marketplace and enables `pyrefly-lsp@claude-pyrefly-lsp`.
-- `pyrefly` on the `PATH` is the version the project pins, either:
-  - The project's own virtual environment first on the `PATH`, through a local, git-ignored `direnv` `.envrc` (`source_up` and `PATH_add .venv/bin`), which applies when Claude Code starts in the project directory.
-  - A global `uv tool install pyrefly==<pinned version>`, also for sessions started elsewhere.
-- Pyrefly finds the project's `.venv` on its own, which gives it the installed libraries; a virtual environment elsewhere is set with `python-interpreter-path` in the project's Pyrefly config.
-- Find references works with Pyrefly's default background indexing.
+Option 3: agents use the `pyrefly-lsp` plugin, enabled in the project's `.claude/settings.json`, with the Pyrefly version the project pins.
+It is preferred to the community plugins because the template's maintainer also maintains it, so a fix that the template needs does not wait for a third party.
 
 ## Consequences
 
-- The type errors agents see after an edit are the project's own type check's.
-- Contributors install Pyrefly, or use `direnv` with the project's synced `.venv`; `/.envrc` is in `.gitignore`.
-- The plugin's README has the setup details.
+- The type errors that agents see after an edit are those of the project's own type check.
+- Contributors who work with agents need the pinned Pyrefly on their `PATH`.
+  The setup is in [the setup guide](../../guides/contributor-setup.md#steps) and in [the plugin's README](https://github.com/imposeren/claude-pyrefly-lsp).
 - This ADR comes with the template's Pyrefly option: only projects that chose Pyrefly as their Python language server hold it.

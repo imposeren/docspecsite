@@ -1,6 +1,6 @@
 ---
 title: Development environment
-summary: How work on docspecsite runs on a developer's machine — docker compose as the entry point, and what uv on the host is for.
+summary: How work on docspecsite runs on a developer's machine — Docker Compose as the entry point, and what `uv` on the host is for.
 layer: architecture
 status: implemented
 milestone: first-release
@@ -11,6 +11,7 @@ related:
   - architecture/decisions/BASE-0003-docker-compose-as-entry-point.md
   - architecture/decisions/DSS-0002-single-python-toolchain.md
   - architecture/decisions/DSS-0008-dependency-cooldown.md
+  - architecture/decisions/COV-0001-diff-cover-for-changed-lines.md
   - architecture/docs-tooling.md
   - architecture/distribution.md
   - guides/contributor-setup.md
@@ -18,9 +19,10 @@ related:
 
 # Development environment
 
-Everything runs through **`docker compose`**, defined in `compose.yaml` at the repo root, as in every repo started from the template ([BASE-0003](decisions/BASE-0003-docker-compose-as-entry-point.md), an [architecture decision record](../meta/glossary.md#adr)).
+The project's services and tools run through **Docker Compose**, defined in `compose.yaml` at the repo root, as in every repo started from the template ([BASE-0003](decisions/BASE-0003-docker-compose-as-entry-point.md), an [architecture decision record](../meta/glossary.md#adr)).
 The services run the `dev` target of the `Dockerfile`: the same Python and locked dependencies as the image other repos build ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)), plus the development group (`pytest` with the `pytest-xdist`, `pytest-cov` and `pytest-work-budget` plugins, Ruff, Pyrefly, and [the packages that draw the site](docs-tooling.md#dependencies)), with `docspecsite` installed editable from `/repo`, where this checkout is mounted.
 So every command runs the source being worked on.
+The commit hooks run with `prek` on the host, and the [coverage check](quality-gate.md#coverage-of-changed-lines) runs there with `uvx`.
 
 ## Context and scope
 
@@ -28,15 +30,18 @@ So every command runs the source being worked on.
 
 | Tool | Required | Why |
 | -- | -- | -- |
-| Docker Engine + Compose v2 (with BuildKit) | yes | Runs everything, and builds the image other repos use ([distribution.md](distribution.md#docker-image)). |
-| git | yes | Source and doc versions. |
-| prek | yes, for contributors | Commit hooks ([quality-gate.md](quality-gate.md)). |
-| uv | yes, for contributors | Commit hooks and native runs, as the list below the table says. |
+| Docker Engine + Compose v2 (with BuildKit) | yes | Runs the [services](#services), and builds the image other repos use ([distribution.md](distribution.md#docker-image)). |
+| Git | yes | Source and doc versions. |
+| `prek` | yes, for contributors | Commit hooks ([quality-gate.md](quality-gate.md)). |
+| Pyrefly | only for agent-assisted work | The language server that agents use ([PYRF-0001](decisions/PYRF-0001-pyrefly-language-server.md)). |
+| `uv` | yes, for contributors | Commit hooks, native runs, the coverage check and a global install of Pyrefly, as the list below the table says. |
 
 The `uv` row in detail:
 
 - The `pyrefly` and `docs-check` commit hooks run with `uv run` on the host ([quality-gate.md](quality-gate.md#prek-on-commit)); every other command can also run natively with `uv run`, for speed and IDE support.
-- uv installs the same `.python-version` and `uv.lock` into `.venv/` ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)).
+- `uv` installs the same `.python-version` and `uv.lock` into `.venv/` ([DSS-0002](decisions/DSS-0002-single-python-toolchain.md)).
+- `uvx`, which comes with `uv`, runs `diff-cover` for the coverage check ([COV-0001](decisions/COV-0001-diff-cover-for-changed-lines.md)).
+- `uv` can install Pyrefly globally ([setup guide](../guides/contributor-setup.md#steps)).
 - Version 0.13.7 or later, the floor that goes with the [dependency cooldown](#dependency-cooldown).
 
 ## Building blocks
@@ -66,20 +71,22 @@ The `test` service in detail:
 
 The `docs-serve` service in detail:
 
-- The Caddy image serves `./site` with `docker/docs-serve/Caddyfile`, both from the repo mounted read-only (so Docker never creates a root-owned `./site`, and an edited Caddyfile is picked up after a restart).
+- The Caddy image serves `./site` with `docker/docs-serve/Caddyfile`, both from the repo mounted read-only (so Docker never creates a root-owned `./site`, and an edited `Caddyfile` is picked up after a restart).
 - It is published on the host as **`127.0.0.1:8071`**.
+- Before the first `docs-build` there are no pages to serve, so every address answers "not found" until `docs-build` has run.
 - Pages are sent with `Cache-Control: no-cache`, so a normal reload shows a rebuilt site.
 
 Conventions:
 
-- The repo is bind-mounted at `/repo`; generated output goes to gitignored paths (`site/`, `.docspecsite-cache/`, `.pytest_cache/`, `.ruff_cache/`, `.coverage-reports/`).
+- The repo is bind-mounted at `/repo`.
+  Generated output goes to gitignored paths (`site/`, `.docspecsite-cache/`, `.pytest_cache/`, `.ruff_cache/`, `.coverage-reports/`).
 - Containers run as the host user's UID/GID (`user: "${UID:-1000}:${GID:-1000}"`), so generated files are not root-owned.
-  bash and zsh do not export `UID`, and bash has no `GID`, so without them every container runs as 1000:1000.
-  Set them once in `.env` (gitignored): `printf 'UID=%s\nGID=%s\n' "$(id -u)" "$(id -g)" >> .env`.
-- Run-once tools use `docker compose run --rm <service>`; `docs-serve` uses `docker compose up`.
-- The commit hooks are the exception: they run through uv on the host ([quality-gate.md](quality-gate.md#prek-on-commit)).
+  `bash` and `zsh` do not export `UID`, and `bash` has no `GID`, so without them every container runs as 1000:1000.
+  [The setup guide](../guides/contributor-setup.md#steps) has the command that sets them once in `.env` (gitignored).
+- Run-once tools use `docker compose run --rm <service>`, and `docs-serve` uses `docker compose up`.
+- The commit hooks and the coverage check are the exceptions: they run on the host ([quality-gate.md](quality-gate.md#prek-on-commit)).
 - After a change to `pyproject.toml` or `uv.lock`, rebuild the dev image: `docker compose build dev`.
-- Machine-specific changes go in a `compose.override.yaml`, which compose loads automatically and git ignores.
+- Machine-specific changes go in a `compose.override.yaml`, which Docker Compose loads automatically and Git ignores.
 
 ### The runtime image
 
@@ -97,16 +104,18 @@ exclude-newer = "14 days"
 ```
 
 - `exclude-newer = "14 days"`: `uv lock` takes only package versions uploaded to the index at least 14 days before it resolves, for direct and transitive dependencies ([uv docs at tag 0.13.7, "Dependency cooldowns"](https://github.com/astral-sh/uv/blob/0.13.7/docs/concepts/resolution.md#dependency-cooldowns), checked 2026-11-26).
-  `uv.lock` records the span (`exclude-newer-span = "P14D"` under `[options]`), not a date, so `uv lock --check` stays satisfied as time passes; uv resolves again only on `--upgrade`, `--refresh` or a changed requirement.
+  `uv.lock` records the span (`exclude-newer-span = "P14D"` under `[options]`), not a date, so `uv lock --check` stays satisfied as time passes.
+  `uv` resolves again only on `--upgrade`, `--refresh` or a changed requirement.
   The image and `uv sync` install what the lock holds.
 - `required-version = ">=0.13.7"`: 0.13.7 is the version whose span support was checked.
   uv 0.9.17 up to 0.13.6 stops with uv's version error instead of locking.
   uv before 0.9.17 cannot read the span: it only warns that it cannot parse `pyproject.toml`'s settings, ignores the floor with them, and locks without the cooldown.
   A current uv's `uv lock --check`, which the `uv-lock-check` commit hook runs ([quality-gate.md](quality-gate.md#prek-on-commit)), then reports the lock as out of date (trial locks with uv 0.9.16, 0.9.17, 0.11.0, 0.12.0 and 0.13.7, 2026-11-26).
 
-A release needed sooner (a security fix, or a requirement only a newer version meets) is let through for its package alone with an `exclude-newer-package` entry under `[tool.uv]` that gives a shorter duration, e.g. `exclude-newer-package = { setuptools = "2 days" }`, not `false`, which would lift the cooldown for that package for good.
+A release needed sooner (a security fix, or a requirement only a newer version meets) is let through for its package alone with an `exclude-newer-package` entry under `[tool.uv]` that gives a shorter duration, e.g. `exclude-newer-package = { setuptools = "2 days" }`.
+The value is not `false`, which would lift the cooldown for that package for good.
 The entry is removed in the first `uv lock --upgrade` after that release is older than 14 days.
-Nothing removes it automatically; exemptions are rare enough to track by hand.
+Nothing removes it automatically, because exemptions are rare enough to track by hand.
 
 ## Settings and limits
 

@@ -17,7 +17,7 @@ docspecsite is one Python package that reads a repo's `docs/` and its history th
 ## Solution strategy
 
 - **Documentation first.**
-  Docs are the spec; code follows ([meta/](../meta/index.md)).
+  Docs are the spec, and code follows them ([meta/](../meta/index.md)).
   docspecsite's own docs follow the same method as the projects it checks.
 - **The method's rules ship as built-in definitions.**
   A project adds or changes layers and doc kinds in the `[layers.<name>]` and `[doc_kinds.<name>]` tables of `docspecsite.toml`, which set a fixed list of rule options.
@@ -43,7 +43,7 @@ docspecsite is one Python package that reads a repo's `docs/` and its history th
 - [Check warnings and their levels — design](check-warnings.md) — How the check reads the text of the files it checks, and turns what it finds into warnings and a result.
 - [Versioning backends](versioning-backends.md) — How docspecsite reads versions through a pluggable backend.
 - [Components](components.md) — The list of components (front-matter values and path segments).
-- [Development environment](dev-environment.md) — How work on docspecsite runs on a developer's machine, with docker compose as the entry point.
+- [Development environment](dev-environment.md) — How work on docspecsite runs on a developer's machine, with Docker Compose as the entry point.
 - [Quality gate](quality-gate.md) — How changes to docspecsite are checked on their way in.
 - [Ruff rules](ruff-rules.md) — The Ruff rules every Python file is checked against, and how the project adapts them.
 - [Versioning and releases](versioning.md) — How docspecsite's releases are versioned and made.

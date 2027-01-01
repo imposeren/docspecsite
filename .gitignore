@@ -15,7 +15,7 @@ __pycache__/
 .env.*
 !.env.example
 
-# Local Docker Compose overrides (machine-specific; compose loads them automatically)
+# Local Docker Compose overrides (machine-specific), which Docker Compose loads automatically
 /compose.override.yaml
 /compose.override.yml
 
@@ -30,7 +30,7 @@ __pycache__/
 # Personal Claude Code notes
 CLAUDE.local.md
 
-# Local direnv setup, such as the project's tools first on the PATH
+# Local `direnv` setup, such as the project's tools first on the `PATH`
 /.envrc
 
 # Python bytecode

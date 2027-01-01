@@ -7,7 +7,7 @@ components: [<component>]
 tags: []
 related:
   - behavior/<same/path>.md
-  - architecture/<same/path>.md
+  - architecture/<the doc that enforces these rules, if any>.md
 ---
 
 # <Capability name> — scenarios

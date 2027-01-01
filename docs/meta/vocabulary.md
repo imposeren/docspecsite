@@ -19,7 +19,7 @@ Docs list the components they are about in the `components` front-matter field, 
 
 - **The project's own components** are listed in **`architecture/components.md`**: it is part of the project's architecture, not of these rules.
 - **Every project** using this documentation system also has the components below, because they come with the documentation system itself.
-- A doc may only use components from these two lists; checks fail on unknown ones.
+- A doc may only use components from these two lists, and checks fail on unknown ones.
   Add a new component to `architecture/components.md` in the same change that first uses it.
 
 | Component | Meaning |
@@ -29,7 +29,7 @@ Docs list the components they are about in the `components` front-matter field, 
 
 ## Tags
 
-Tags are free-form keywords (lowercase, `-`-separated) for search and tag indexes.
+Tags are free-form keywords (lowercase, with words separated by `-`) for search and tag indexes.
 Prefer these conventional tags where they fit:
 
 | Tag | Use for |

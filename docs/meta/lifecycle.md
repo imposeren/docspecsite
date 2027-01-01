@@ -18,8 +18,10 @@ Docs describe **the target state** of the system, written as if it were already 
 There are no change requests or bug reports in `docs/`.
 
 Work arises from the **gap between docs and code**.
-To ask for a change, edit the spec to describe the desired state and set its `status` accordingly; the diff of that commit *is* the change request.
-A bug is code that contradicts an `implemented` doc; for a scenario doc, a case that fails while the section its `Feature` links is `implemented` ([below](#scenario-docs)).
+To ask for a change, edit the spec to describe the desired state and set its `status` field accordingly.
+The diff of that commit *is* the change request.
+A bug is code that contradicts an `implemented` doc.
+[Scenario docs](#scenario-docs) says which failing cases of a scenario doc are bugs.
 
 ## Status values
 
@@ -27,24 +29,38 @@ A bug is code that contradicts an `implemented` doc; for a scenario doc, a case 
 | -- | -- | -- |
 | `draft` | Being worked on: explorative, partial or an idea, and not agreed. Do not build from it ([Drafts](#drafts)). | Spec work |
 | `parked-draft` | Set aside and not agreed: an idea, or a partial description nobody is working on. Do not build from it ([Drafts](#drafts)). | No, until taken up |
-| `specified` | Agreed target state; not built yet. | **Yes — to do** |
-| `changed` | Agreed target state that differs from what is built; the code still does an older form of it. | **Yes — to do** |
+| `specified` | Agreed target state, not built yet. | **Yes — to do** |
+| `changed` | Agreed target state that differs from what is built, because the code still does an older form of it. | **Yes — to do** |
 | `implemented` | The code (or practice) matches the doc. | No |
-| `deprecated` | Still true, but scheduled to go away; says what replaces it. | Removal work |
-| `redirect` | Renamed, moved, merged, split, replaced or removed; see `redirect_kind`, `redirect_to`, `reason`. | No |
+| `deprecated` | Still true, but scheduled to go away. The doc says what replaces it. | Removal work |
+| `redirect` | The doc's content now lives elsewhere, or is gone. Its `redirect_kind` field says which ([versioning.md](versioning.md#deleting-and-renaming)). | No |
 
-Transitions: `draft → specified → implemented`; `implemented → changed → implemented`; any → `deprecated` → `redirect`; `parked-draft → draft` (taken up) and `draft → parked-draft` (work stops); `draft` or `parked-draft` → `redirect` (a draft that is dropped, or a `draft` that is merged).
+[ADRs](glossary.md#adr) have statuses of their own, listed under [ADRs](#adrs).
+
+A doc moves between statuses in these ways:
+
+- `draft` → `specified`, when the doc is agreed.
+- `specified` → `implemented`, when the doc is built.
+- `implemented` → `changed`, when the doc is edited to describe new behavior, and back to `implemented` when the code catches up, or when the change is called off and the text goes back to what is built.
+- `parked-draft` → `draft`, when the doc is taken up, and back to `parked-draft` when work on it stops.
+- `draft` or `parked-draft` → `redirect`, when the draft is dropped.
+- `draft` → `redirect`, when the draft is merged into other docs.
+- `specified`, `changed` or `implemented` → `redirect`, when the doc is renamed, moved, merged, split or grown into a directory, or when its content is replaced or removed.
+- `specified` → `redirect`, when the plan is dropped.
+- `implemented`, `changed` or a list of statuses → `deprecated`, when what the doc describes is scheduled to go away.
+- `deprecated` → `redirect`, when it is gone, or back to the earlier status when the removal is called off.
+
 A `parked-draft` doc is never agreed directly: it is taken up first.
 A doc's life ends as a `redirect`, or with the doc's deletion ([versioning.md](versioning.md#deleting-and-renaming)).
-When an `implemented` doc is edited to describe new behavior, it becomes `changed` until the code catches up.
-When only some of its sections change, or a doc is built in parts, it lists several statuses and marks its sections ([below](#partly-built-docs)).
+When only some of a doc's sections change, or a doc is built in parts, it lists several statuses and marks its sections ([below](#partly-built-docs)).
 For docs that describe practices rather than code (meta, agents), `implemented` means "in effect".
 
-A parent doc's status summarizes its children: if any child is `specified` or `changed`, the parent should not claim `implemented` for that part.
+A parent doc's status summarizes its children: if any child is `specified` or `changed`, the parent must not claim `implemented` for that part.
+Its section about the child gets a [status note](#status-notes), or the parent's whole `status` changes.
 
 ## Drafts
 
-A draft is a doc that is not agreed: its `status` is `draft` or `parked-draft`.
+A draft is a doc whose `status` is `draft` or `parked-draft`: it is not agreed.
 `draft` marks an **active draft**: work on it is under way.
 `parked-draft` marks a **parked draft**: it is set aside, and stays until it is taken up or dropped.
 
@@ -66,7 +82,8 @@ A parked draft is set to `draft` before it is agreed, also when that takes one s
 A draft is the place for an explorative or partial description of a part of the system, and for an idea: a feature or a change of direction that may be kept or dropped.
 A draft of a part lives at the path that its part has or will have, and an idea draft sits where [Idea drafts](#idea-drafts) says.
 A parked draft may stay on the default branch with no time limit: it stays until it is taken up or dropped.
-An **agreed doc** is one that is not a draft: a `specified`, `changed` or `implemented` doc, or a scenario doc or glossary without `status`.
+An **agreed doc** is a `specified`, `changed` or `implemented` doc, or a scenario doc or glossary without `status`.
+A `proposed`, `rejected` or `superseded` ADR is neither a draft nor an agreed doc ([ADRs](#adrs)).
 
 Nothing is built from a draft, and its open questions are not spec gaps for an implementer to fix.
 
@@ -85,8 +102,9 @@ A draft may also hold what an agreed doc may not:
 What a draft does state as the target is still written in present tense.
 Its draft-only content sits in sections of its own where it can, such as "Open questions" or "Options".
 
-All draft-only content is gone before the doc is agreed: before it becomes `specified`, or, in a scenario doc or glossary, before its `status` is removed.
+All draft-only content is gone before the doc is agreed: before it becomes `specified`, in an ADR before it becomes `proposed`, and in a scenario doc or glossary before its `status` is removed.
 While any remains, the doc stays a draft.
+An ADR keeps its options and the reasoning for them, because they are part of it ([ADRs](#adrs)): they are not draft-only content there.
 Where each kind goes:
 
 - An open question is answered and becomes a rule, and one that the writer cannot answer goes to the user.
@@ -103,7 +121,7 @@ The rules for drafts in this doc hold for both statuses, except these:
 - An agent does not change another doc on its own because of a parked draft: its related docs are not brought in line with it, and a review of other docs reports no mismatch with it.
 - An active draft's related docs are in the scope of the work on it.
   Edits made to them for the draft are part of that work.
-- What the traceability check lists for each status is in [working-from-specs.md](../agents/working-from-specs.md#reviewing-across-layers).
+- What the traceability check lists for each status is in [agents/working-from-specs.md](../agents/working-from-specs.md#reviewing-across-layers).
 
 ### Idea drafts
 
@@ -118,14 +136,13 @@ Its `related` front-matter field names every agreed doc it would change.
 One agreed doc may have several idea drafts, and each is merged on its own.
 The agreed doc does not wait for them: it changes as usual, and an idea draft is brought up to date when it is merged.
 
-An idea that is a technical choice is an ADR with `decision: proposed` ([below](#adrs)), not an idea draft.
+An idea that is a technical choice is an ADR, with the status that [ADRs](#adrs) gives, and not an idea draft.
 
 ### Links to a draft
 
-The links go one way: an agreed doc never links to a draft, in its text or in its `related` field, and a draft may link to any doc.
+The links go one way: a doc that is not a draft never links to a draft, in its text or in its `related` field, and a draft may link to any doc.
 The rule covers drafts that propose content: explorative or partial drafts and idea drafts.
-A starter placeholder shipped as a draft may be linked like any doc.
-Such a placeholder waits for the project's scope, as a layer `index.md` or glossary does, or for its first entry, as a list does.
+A [starter placeholder](#drafts) shipped as a draft may be linked like any doc.
 
 Two places list a draft as navigation and not as a spec link:
 
@@ -147,7 +164,8 @@ A reader finds the drafts that would change a doc with the [`backlinks` command]
   An `implemented` agreed doc then becomes `changed` or gets [status notes](#status-notes), and a `specified` one stays `specified`.
   The idea draft is deleted or becomes a redirect with `redirect_kind: merged`.
   The agreed docs it was merged into, and their counterparts, add the `related` links that the merged content needs.
-- A dropped draft is deleted or becomes a redirect, as any doc ([versioning.md](versioning.md#deleting-and-renaming)).
+- A dropped draft is deleted or becomes a redirect, like any doc ([versioning.md](versioning.md#deleting-and-renaming)).
+  A dropped draft ADR has [rules of its own](#adrs).
 - A draft's line in the `later` list is also removed when the draft is merged or dropped ([The `later` milestone](#the-later-milestone)).
 
 ```mermaid
@@ -180,11 +198,19 @@ These docs have no build status:
 
 Such a doc carries no build status in its `status`, no `milestone` or `priority` field, and no [status notes](#status-notes) or [milestone notes](#milestone-notes).
 The rules for [partly built docs](#partly-built-docs) do not apply to it.
-The docs tooling ignores them where they appear: it reads the doc as if they were not there.
-It may have `status: draft`, `parked-draft`, `deprecated` or `redirect`, also as a one-value list such as `status: [draft]` or `status: [parked-draft]`; these are about the doc itself, not about the code.
+A doc without a build status may have `status: draft`, `parked-draft`, `deprecated` or `redirect`, also as a one-value list such as `status: [draft]` or `status: [parked-draft]`.
+These are about the doc itself, not about the code.
 Without `status`, it is a current, agreed doc.
 
-Transitions: `draft` → no `status` (the field is removed when the user agrees to the doc) → `deprecated` → `redirect`; `parked-draft` → `draft` and back ([Drafts](#drafts)); `draft` or `parked-draft` → `redirect`.
+Such a doc moves between statuses in these ways:
+
+- `draft` → no `status`: the field is removed when the user agrees to the doc.
+- `parked-draft` → `draft` and back, as in [Drafts](#drafts).
+- `draft` or `parked-draft` → `redirect`, when the draft is dropped, or a `draft` is merged.
+- No `status` → `redirect`, when the doc is renamed, moved, merged, split or grown into a directory, or when its content is replaced or removed.
+- No `status` → `deprecated`, when the doc is scheduled to go away.
+- `deprecated` → `redirect`, when it is gone, or back to no `status` when the removal is called off.
+
 Such a doc's life, too, ends as a `redirect` or with its deletion.
 
 ```mermaid
@@ -196,6 +222,8 @@ stateDiagram-v2
   draft --> parked_draft: work stops
   draft --> current: the user agrees (status removed)
   current --> deprecated
+  current --> redirect: renamed, moved, merged, split or grown into a directory, or content replaced or removed
+  deprecated --> current: the removal is called off
   deprecated --> redirect
   draft --> redirect
   parked_draft --> redirect
@@ -203,10 +231,9 @@ stateDiagram-v2
 
 Such a doc does not return to `draft` or `parked-draft` when it is revised: for a scenario doc, the doc that owns the rules tracks the work ([below](#scenario-docs)), and a revised glossary asks for no work.
 
-The docs check gives one warning for a `status` field that holds `implemented` in such a doc.
-Nobody keeps that value true, so it can mislead a reader: in a scenario doc, once the doc that owns its rules changes, and in a glossary, once it gains a term for something not built yet.
-The other ignored values, status notes and milestone notes give neither a problem nor a warning.
-The status views of the docs tooling (`list --status`, the status board, the status badge of a page) leave such docs out, except those with `draft`, `parked-draft`, `deprecated` or `redirect`.
+Nobody would keep the value `implemented` true in such a doc, so it could mislead a reader: in a scenario doc, once the doc that owns its rules changes, and in a glossary, once it gains a term for something not built yet.
+What `docspecsite` does with a build status, field or note that such a doc holds anyway is in [its docs](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/docs-format.md#docs-without-a-build-status).
+The status views of the docs tooling (`list --status`, the status board, and the status badge of a page) leave such docs out, except those with `draft`, `parked-draft`, `deprecated` or `redirect`.
 
 ### Scenario docs
 
@@ -214,16 +241,20 @@ A scenario doc's `related` front-matter field names the behavior and UI docs it 
 Only a doc with a build status can be one that a scenario doc gives cases for, since the cases follow its status: a glossary does not count, not even one in the behavior or UI directory.
 A scenario doc without `status` or with `status: draft` or `parked-draft` names at least one such doc there: a behavior or UI doc with a build status that is neither `deprecated` nor `redirect`.
 This does not apply to an `index.md`, whose children carry the links.
-Each `Feature`'s intro links the section of the behavior or UI doc that owns its rule ([authoring.md](authoring.md#style-per-layer)).
-That section's status, the first value of its doc's `status` or its status note, says whether the `Feature`'s cases should already hold: a failing case is a bug when that section is `implemented`.
+The **owning section** of a `Feature` is the section that its intro links ([authoring.md](authoring.md#style-per-layer)).
+Its status, the first value of its doc's `status` or its status note, says whether the cases of the `Feature` should already hold: a failing case is a bug when that section is `implemented`.
+Which section owns a rule is the author's call, which a check cannot tell, so the docs check does not cover these links.
 
 When cases are added to or changed in an agreed scenario doc, it stays without `status` and is edited in place.
-When the owning section is `implemented`, it gets `> **Changed, not built yet.**` (or its doc becomes `changed`) until the code and the tests catch up, so the work shows among the `changed` docs.
-A `specified` or `changed` section keeps its status, since its cases already count as work.
-A scenario doc is deprecated when every behavior and UI doc it gives cases for is deprecated.
-While only some of them are, it stays as it is, and the `Feature`s that link a deprecated doc are removed when that doc becomes a redirect.
+What happens to the owning section depends on its status:
 
-The docs check reports a scenario doc that breaks the rule on its `related` list above, also when the list is missing or empty; it does not check the links in the `Feature` intros: which section owns a rule is the author's call, which a check cannot tell, so they are a writing rule ([authoring.md](authoring.md#style-per-layer)).
+- An `implemented` section gets `> **Changed, not built yet.**` (or its doc becomes `changed`) until the code and the tests catch up, so `docspecsite list --status changed` and the status board list the work.
+- A `specified` or `changed` section keeps its status, since its cases already count as work.
+
+A deprecated behavior or UI doc affects the scenario docs that give cases for it:
+
+- When every behavior and UI doc that a scenario doc gives cases for is deprecated, the scenario doc is deprecated too.
+- While only some of them are, the scenario doc stays as it is, and each `Feature` that links a deprecated doc is removed when that doc becomes a redirect.
 
 ## Partly built docs
 
@@ -232,8 +263,8 @@ Its `status` is then a list of distinct values from `implemented`, `specified` a
 The doc's title is its level-1 heading, right after the front matter ([authoring.md](authoring.md#page-shape)).
 The title and the [document brief](authoring.md#page-shape) under it carry no status note: the doc's whole `status` describes them, so the brief may mention built and unbuilt parts alike.
 Every other heading, at any level, starts a section of its own: the heading and its text up to the next heading of any level, so a `##` section does not include the `###` sections below it.
-The first value is the status of every section without a status note; each further value is the status note of at least one section.
-`draft`, `parked-draft`, `deprecated` and `redirect` are never combined with other statuses; each may still be written as a one-value list, such as `status: [draft]`.
+The first value is the status of every section without a status note, and each further value is the status note of at least one section.
+`draft`, `parked-draft`, `deprecated` and `redirect` are never combined with other statuses, but each may still be written as a one-value list, such as `status: [draft]`.
 
 ### Section notes
 
@@ -254,9 +285,16 @@ They are the docs tooling's defaults, and a project may set its own, for example
 
 Text may follow on the same line, such as what still works the old way: `> **Changed, not built yet.** Exports still use the old file name.`
 A status note is plain text: it reads as an ordinary note on GitHub, in editors and on the rendered site.
-A section has at most one status note.
-A status note gives the status of its own section only: the sections under deeper headings below it have the first value unless they have a status note of their own.
-A status note right under the title belongs to no section; the doc's status is set in its `status` instead.
+
+These rules hold for every status note:
+
+- A section has at most one status note.
+- A status note gives the status of its own section only: the sections under deeper headings below it have the first value unless they have a status note of their own.
+- A status note's status is in the doc's `status` list, and is not its first value.
+- A doc with a single status has no status notes.
+- The title and the brief carry none ([Partly built docs](#partly-built-docs)).
+
+Which of these rules the docs check enforces is in [`docspecsite`'s docs](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/status-notes.md#requirements).
 
 ```markdown
 ---
@@ -276,40 +314,32 @@ Exports are CSV or JSON.
 The file is named after the project and the date.
 ```
 
-The docs check enforces the status notes:
-
-- No value appears twice in the list.
-- Every value after the first is the status note of at least one section.
-- No section has more than one status note.
-- No status note sits right under the title.
-- Every status note's status is in the list.
-- No status note gives the first value.
-- A doc with a single status has no status notes.
-
-When a section with a status note is built, its status note is removed, and a value whose last status note is gone leaves the list; a list with one value left may stay a list, and means the same as that single value.
+When a section with a status note is built, its status note is removed, and a value whose last status note is gone leaves the list.
+A list with one value left may stay a list, and means the same as that single value.
 The first value may change as the work goes on, such as from `[specified, implemented]` to `[implemented, specified]` once most sections are built.
 The doc's status notes are then redone: every section whose state differs from the new first value gets its status note, and the status notes of the new first value are removed.
-`check` reports a status note left with the new first value, but it cannot tell a section without one that should now carry one, so redoing the status notes goes section by section.
+The docs check reports a status note left with the new first value, but it cannot tell a section without one that should now carry one, so redoing the status notes goes section by section.
 
 ### Milestone notes
 
 A milestone note is a section note that gives the milestone its section is due in: `` > **Milestone:** `hardening` ``.
 A section without a milestone note is due in the milestone of the doc's `milestone` field.
-The milestone id is a code span right after the label `Milestone:`, which is the same in every project.
+The milestone ID is a code span right after the label `Milestone:`, which is the same in every project.
 
 A priority may follow the milestone, after a comma and as a code span too: `` > **Milestone:** `hardening`, `should` ``.
 It is the section's priority within that milestone.
 Without it, the section has the priority of the doc's `priority` field.
 
-A milestone note is written only on a section that is not built, and only when the section's milestone or priority differs from the doc's.
-A note for another priority alone repeats the doc's milestone.
-It is written whether the section has a status note or not.
-Like a status note, it covers its own section only, not the sections under deeper headings, and the title and the brief carry none.
-When the section is built, its milestone note is removed, and its status note changes as [Status notes](#status-notes) says.
+These rules hold for every milestone note:
 
-A section has at most one milestone note, and of two, the first counts.
-A `Milestone:` line without a code span right after the label is ordinary text.
-The docs check reports a milestone that the roadmap does not list and an unknown priority, as it does for the `milestone` and `priority` fields.
+- It is written only on a section that is not built, and only when the section's milestone or priority differs from the doc's.
+- A note for another priority alone repeats the doc's milestone.
+- It is written whether the section has a status note or not.
+- Like a status note, it covers its own section only, not the sections under deeper headings, and the title and the brief carry none.
+- When the section is built, its milestone note is removed, and its status note changes as [Status notes](#status-notes) says.
+- A section has at most one milestone note, and of two, the first counts.
+- A `Milestone:` line without a code span right after the label is ordinary text.
+- The roadmap lists its milestone, and its priority is `must`, `should` or `could`, as for the `milestone` and `priority` fields.
 
 ```markdown
 ---
@@ -334,45 +364,83 @@ An export can run every night.
 
 In this doc, "Scheduled exports" is due in `hardening`, and it does not hold back `first-release`.
 
-A doc that is changed as a whole for another milestone gets that milestone in its front matter instead ([front-matter.md](front-matter.md#fields)).
-When a doc's `milestone` or `priority` changes, its milestone notes are redone: each unbuilt section that keeps the old milestone or priority gets a note that says so, and a note that now equals the doc's values is removed.
+New work that is due in another milestone than its doc, or has another priority, changes the doc's `milestone` and `priority` fields or adds a milestone note:
+
+- A doc that gets a new or changed section for another milestone, or with another priority, keeps both fields, and the section gets a milestone note.
+- A doc that is `changed` as a whole for another milestone gets that milestone, and the priority the change has there.
+- A partly built doc whose first status becomes `specified` or `changed` gets the milestone and the priority of that unfinished work.
+
+When a doc's `milestone` or `priority` field changes, its milestone notes are redone: each unbuilt section that keeps the old milestone or priority gets a note that says so, and a note that now equals the doc's values is removed.
 
 ## ADRs
 
-Architecture decision records ([ADRs](glossary.md#adr)) also carry `decision`:
+An architecture decision record ([ADR](glossary.md#adr)) has statuses of its own:
 
-- `proposed`: suggested, not yet agreed.
-- `accepted`: agreed.
-  Its `status` front-matter field then tracks whether it is built (`specified` / `implemented`).
+- `draft` and `parked-draft`: waits for its writer.
+  Options are still being researched, or the recommendation is missing.
+  The rules for [drafts](#drafts) hold for it, so an agreed doc does not link to it.
+- `proposed`: waits for the user's decision.
+  The ADR is complete, with its options and a recommendation.
+  Nothing is built from it.
+  An agreed doc may link to it, to name the decision it waits for.
+- `specified`: waits to be built.
+  The user agreed to the decision.
+- `implemented`: waits for nobody.
+  The decision is agreed and built.
+  An ADR that is built in parts lists both and marks its sections, as any [partly built doc](#partly-built-docs).
+- `rejected`: the user turned the proposal down as a whole, or the ADR was dropped as a draft that was already on the default branch.
+  The ADR stays, with its number and its text, and its "Decision" section gains a statement that the proposal was turned down or dropped, and why.
 - `superseded`: replaced by a newer ADR, which `superseded_by` points to.
-  ADR text is not rewritten.
+  The old ADR becomes `superseded` when the user agrees to the newer one, and keeps its status while the newer one is `proposed`.
 
-The ADR index (`architecture/decisions/index.md`) lists each ADR as `- [<PREFIX>-NNNN](<PREFIX>-NNNN-<slug>.md) — <decision>, <status> — <title>`, so both are visible at a glance; it groups ADRs by prefix ([structure.md](structure.md#adr-ids)).
+An ADR has no other status, except `redirect` for a file that was renamed.
 
-ADRs are the one place where history is part of the content: a superseded ADR keeps its original reasoning.
+These rules hold for the statuses of an ADR:
+
+- An ADR that is complete when it is first written starts as `proposed`.
+  A draft ADR becomes `proposed` once it is complete.
+- A draft ADR that is dropped becomes `rejected` when it is on the default branch.
+  One that is only on its own branch is deleted, and its number is free again ([ADR IDs](structure.md#adr-ids)).
+- A `proposed` ADR whose user picks another of its options is not rejected: it is rewritten to that option and becomes `specified`.
+- An agreed ADR whose decision is dropped with nothing in its place is superseded too: a new ADR records that the decision no longer holds and why.
+- A `rejected` or `superseded` ADR is closed: it never leaves that status, except for `redirect` when its file is renamed.
+  Once it is closed, its text is not rewritten, and it has no `milestone` or `priority` field.
+- When a rejected question comes up again, a new ADR is written, and its `related` field names the rejected one.
+
+The ADR index (`architecture/decisions/index.md`) lists each ADR as `- [<PREFIX>-NNNN](<PREFIX>-NNNN-<slug>.md) — <status> — <title>`, with the values of a status list separated by commas.
+A draft ADR is always listed, and in this form too: what [Links to a draft](#links-to-a-draft) says about index entries does not hold for it.
+It groups ADRs by prefix ([structure.md](structure.md#adr-ids)).
+
+ADRs are the one place where history is part of the content: a superseded or rejected ADR keeps its original reasoning.
 All other docs only ever describe the current target.
 
 ## Using status as a task list
 
-- "What is left to do?" → all docs with `specified` or `changed` anywhere in their `status` (and `draft` for spec work under way; a `parked-draft` doc is not work until it is taken up); in a partly built doc, the sections its status notes and its first value name.
+- "What is left to do?" → the items below, without the `parked-draft` docs, which are not listed until they are taken up:
+  - Build work: the docs with `specified` or `changed` anywhere in their `status` field.
+    In a partly built doc, it is the sections that are `specified` or `changed` by their status note or by the doc's first value.
+  - Spec work under way: the docs with `status: draft`.
+  - Removal work: the docs with `status: deprecated`.
+  - Decisions that wait for the user, and are no work to build: the ADRs with `status: proposed`.
 - "What is left for part X?" → the same, filtered by `components: [X]`.
 - "What is next?" → `specified` docs and sections of the earliest unfinished milestone (the project's `roadmap.md`), `must` first, then `should`, then `could`.
   Which milestone a section is due in is in [Milestone notes](#milestone-notes).
 - A [doc without a build status](#docs-without-a-build-status) shows here only as `draft` spec work or `deprecated` removal work (a `parked-draft` one does not show): the work of building a scenario doc's cases shows in the docs that own their rules, and a glossary asks for nothing to be built.
 - Tooling provides a status board and filtered listings ([docspecsite](https://github.com/imposeren/docspecsite/blob/main/docs/behavior/index.md)).
-- `milestone` says *when* a target state is due, `priority` how important it is within that milestone ([front-matter.md](front-matter.md)).
-- A milestone is reached when no doc or section with the priority `must` in it is `draft`, `parked-draft`, `specified` or `changed`.
+- The `milestone` field says *when* a target state is due, and the `priority` field how important it is within that milestone ([front-matter.md](front-matter.md)).
+- A milestone is reached when no doc or section that is due in it with the priority `must` is `draft`, `parked-draft`, `proposed`, `specified` or `changed`.
   A partly built doc counts with the first value of its `status`, and each of its sections with its own status, milestone and priority.
   So a section that is due in another milestone, or is not `must`, does not hold it back.
   A `deprecated` doc does not either, since it is still true in the code.
-- Granularity comes for free from depth: a depth-1 doc is an epic, its depth-2 children are stories.
+  A `rejected` or `superseded` ADR never does.
+- Granularity comes for free from depth: a depth-1 doc is an epic, and its depth-2 children are stories.
 
 ### The `later` milestone
 
 `later` is the last milestone of the roadmap by convention: what the project wants or maybe wants and has not prioritized.
 It is an ordinary milestone, and no label marks it.
-Its id is fixed because the agents, the `new-doc` skill and the update note find the milestone by this name, and renaming it means editing each of them.
+Its ID is fixed because the agents and the `new-doc` skill find the milestone by this name, and renaming it means editing each of them.
 The list below the roadmap table names its items: for each, a link to its doc, or one line for an item without a doc.
 A draft scenario doc or glossary is not on the list: it has no milestone, and a reader finds it from its `related` docs.
-A single section due in `later` gets no line there: its milestone note says it, and `docspecsite list --milestone later` finds its doc.
-An item leaves `later` when the user gives it another milestone, and its list line is then removed.
+A single section due in the `later` milestone gets no line there: its milestone note says it, and `docspecsite list --milestone later` finds its doc.
+An item leaves the `later` milestone when the user gives it another milestone, and its list line is then removed.

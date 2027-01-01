@@ -1,7 +1,7 @@
-# docspecsite settings for its own docs. See docs/behavior/configuration.md.
+# Settings of `docspecsite` for its own docs. See `docs/behavior/configuration.md`.
 adr_prefix = "DSS"
 # ADRs that come from the template keep their IDs.
-external_adr_prefixes = ["BASE", "PYRF", "PYCHK"]
+external_adr_prefixes = ["BASE", "PYRF", "PYCHK", "COV"]
 source_url = "https://github.com/imposeren/docspecsite"
 code_dirs = ["src"]
 
@@ -25,7 +25,7 @@ docspecsite = ["cli"]
 "docspecsite.coderef" = ["code-reference"]
 "docspecsite.codeindex" = ["code-reference"]
 
-# Warnings of this level or above fail the check (docs/behavior/check-warnings.md).
+# Warnings of this level or above fail the check (`docs/behavior/check-warnings.md`).
 [check]
 fail_on = 3
 

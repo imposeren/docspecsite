@@ -11,7 +11,7 @@ related:
 
 # Glossary — technical terms and tools
 
-Documentation terms (ADR, layer, status…) are in [meta/glossary.md](../meta/glossary.md); docspecsite's own terms in [behavior/glossary.md](../behavior/glossary.md).
+Documentation terms (ADR, layer, status…) are in [meta/glossary.md](../meta/glossary.md), and docspecsite's own terms are in [behavior/glossary.md](../behavior/glossary.md).
 
 - **archive page**: a version or diff page of the `sphinx` renderer, every page under `/v/`, in a reduced layout ([site/archive-pages.md](site/archive-pages.md)).
 - **astroid**: Python library that parses Python code into a tree without importing it; sphinx-autoapi reads the code with it.
@@ -20,9 +20,9 @@ Documentation terms (ADR, layer, status…) are in [meta/glossary.md](../meta/gl
   Every cache of the build is keyed by it ([site/index.md](site/index.md#incremental-builds)).
 - **build front**: the part of `docspecsite build` that prepares the input, hands it to the site renderer and writes its output ([site/index.md](site/index.md#build-front)).
 - **BuildKit**: Docker's default image builder; supports cache mounts that keep package caches between builds.
-- **CI**: Continuous Integration, automatic checks and builds on every push or pull request.
+- **CI**: Continuous Integration, the automatic checks and builds on every push or pull request, which docspecsite does not have yet ([quality-gate.md](quality-gate.md#ci-after-push)).
 - **content key**: a hash of a doc version's text that a versioning backend gives, which names the build's cache entries ([site/index.md](site/index.md#incremental-builds)).
-- **docker compose**: tool that defines and runs multi-container setups from `compose.yaml`; projects run docspecsite's image through it.
+- **Docker Compose**: tool that defines and runs multi-container setups from `compose.yaml`; projects run docspecsite's image through it.
 - **doctree**: docutils' document tree, a source as it was parsed before it is written as a page ([site/sphinx.md](site/sphinx.md)).
 - **docutils**: Python library that Sphinx builds on: the document tree, and the reStructuredText reader that sphinx-autoapi's pages go through.
 - **entry point**: Python packaging metadata by which an installed package offers a named object to another, in a group such as `docspecsite.versioning`.
@@ -35,7 +35,7 @@ Documentation terms (ADR, layer, status…) are in [meta/glossary.md](../meta/gl
 - **Mermaid**: JavaScript library that draws diagrams from text in `mermaid` code blocks, in the browser.
 - **MyST-Parser**: Sphinx extension that reads Markdown as Sphinx source (CommonMark plus MyST's own syntax, which docspecsite switches off); docspecsite also parses docstrings with it.
 - **napoleon**: Sphinx's reader of Google- and NumPy-style docstring sections, whose public classes docspecsite calls from its own docstring listener ([code-reference.md](code-reference.md#code-reference-of-the-sphinx-renderer)).
-- **prek**: fast drop-in replacement for `pre-commit`: runs checks as git commit hooks, and installs hooks from other repos pinned by tag.
+- **prek**: fast drop-in replacement for `pre-commit`: runs checks as Git commit hooks, and installs hooks from other repos pinned by tag.
 - **Pygments**: Python syntax highlighter that Sphinx uses for code blocks, and the `sphinx` renderer for its diff pages ([site/archive-pages.md](site/archive-pages.md)).
 - **Pyrefly**: fast Python type checker from Meta; checks type hints without running the code.
 - **pytest**: Python test runner.

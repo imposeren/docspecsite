@@ -20,4 +20,4 @@ It has no web API and depends on no external platform's API, so the template's `
 
 - [Code reference (generated)](code/index.md) — Reference pages for docspecsite's code, generated from its docstrings.
 
-How hand-written docs link here: `code:` links, see [meta/linking.md](../meta/linking.md#code-links).
+Hand-written docs link here with `code:` links, as in [meta/linking.md](../meta/linking.md#code-links).

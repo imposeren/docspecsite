@@ -17,19 +17,14 @@ Each glossary covers its own kind of term:
 - **Product terms** (what users see and talk about) — [behavior/glossary.md](../behavior/glossary.md).
 - **Technical terms and tools** — [architecture/glossary.md](../architecture/glossary.md).
 
-Rule: the **first use** of an abbreviation or project-specific term in a doc is either spelled out or linked to where the term is defined, its home or its glossary entry ([authoring.md](authoring.md#terms-and-abbreviations)).
+Rule: the **first use** of an abbreviation or project-specific term in a doc is either spelled out or linked to where the term is defined, which is its home or its glossary entry ([authoring.md](authoring.md#terms-and-abbreviations)).
 
 ## Terms
 
 ### ADR
 
-**Architecture Decision Record.**
-A short doc recording *one* technical decision: context, options considered, the decision, consequences.
-Unlike other docs, it keeps its reasoning: a changed decision gets a new ADR that *supersedes* the old one, and the text of the superseded ADR is not rewritten.
-Has a `decision` state: `proposed` → `accepted` → (`superseded`). Lives in `architecture/decisions/`. See [lifecycle.md](lifecycle.md#adrs).
-Its ID is `<PREFIX>-NNNN`: the repo's prefix and a number from that prefix's own sequence, e.g. `BASE-0002` for an ADR that comes from the template.
-IDs are unique across repos, so other repos cite an ADR by its ID.
-See [structure.md](structure.md#adr-ids).
+**Architecture decision record**: a short doc in `architecture/decisions/` that records *one* technical decision and its reasoning.
+See [lifecycle.md](lifecycle.md#adrs) for its statuses, and [structure.md](structure.md#adr-ids) for its ID, such as `BASE-0002`.
 
 ### Backlink
 
@@ -39,7 +34,7 @@ Never written by hand.
 ### Component
 
 A named part of the system (e.g. `orders`, `payments/card`), used in front matter and as path segments.
-The project's list is in `architecture/components.md`; how components work: [vocabulary.md](vocabulary.md).
+The project's list is in `architecture/components.md`, and [vocabulary.md](vocabulary.md) says how components work.
 
 ### DSR-n
 
@@ -48,18 +43,18 @@ Architecture docs cite these numbers to say which requirement a design element s
 
 ### Depth
 
-How detailed a doc is, given by its position in its layer's directory tree; `index.md` at a layer's root is depth 0.
+How detailed a doc is, given by its position in its layer's directory tree.
+The `index.md` at a layer's root is depth 0.
 See [structure.md](structure.md#depth).
 
 ### Document brief
 
-The paragraph right after a doc's title, its level-1 heading: the whole doc in 2–5 sentences, so a reader who stops there has a correct picture.
-Not the front-matter `summary`, which is one sentence for listings.
+The paragraph right after a doc's title, which gives the whole doc in 2–5 sentences.
 See [authoring.md](authoring.md#page-shape).
 
 ### Draft
 
-A doc that is not agreed: its `status` is `draft` or `parked-draft`.
+A doc whose `status` is `draft` or `parked-draft`: it is not agreed.
 An **active draft** has `status: draft`: work on it is under way.
 A **parked draft** has `status: parked-draft`: it is set aside, and no work on it is under way.
 See [lifecycle.md](lifecycle.md#drafts).
@@ -75,12 +70,13 @@ Used in the scenarios layer.
 
 ### Glossary
 
-A doc that defines terms; [structure.md](structure.md#naming) says which docs are glossaries.
+A doc that defines terms.
+[structure.md](structure.md#naming) says which docs are glossaries.
 It has no [build status](#build-status).
 
 ### Layer
 
-One parallel view of the whole system for a particular reader: `meta`, `behavior`, `scenarios`, `architecture`, `ui`, `guides`, `agents`, `reference`.
+One parallel view of the whole system for a particular reader, such as `behavior` or `architecture`.
 See [layers.md](layers.md).
 
 ### Reference layer
@@ -114,8 +110,8 @@ How important the target state of a doc or section is within its milestone: `mus
 
 ### Redirect doc
 
-What a doc may become in place of being deleted or renamed: `status: redirect` plus `redirect_kind` (what happened), `redirect_to` (where the content went) and `reason` (why).
-It is a normal page with a notice and a link, never an automatic redirect.
+A short page that a doc may become in place of being deleted or renamed.
+It says what happened, where the content went and why, and never forwards the reader automatically.
 See [versioning.md](versioning.md#deleting-and-renaming).
 
 ### Section note
@@ -127,14 +123,12 @@ See [lifecycle.md](lifecycle.md#section-notes).
 ### Spec
 
 Short for specification.
-Here: any doc in `docs/` — a description of the system's target state.
+Here: any [agreed doc](lifecycle.md#drafts) in `docs/` — a description of the system's target state.
 
 ### Status
 
-Where a doc is in its lifecycle: `draft` (being worked on), `parked-draft` (set aside), `specified` (agreed, not built — i.e. work to do), `changed` (agreed, built in an older form — also work to do), `implemented`, `deprecated`, `redirect`.
-A partly built doc lists several of `implemented`, `specified` and `changed`, and marks its sections with [status notes](#status-note).
-Scenario docs and glossaries have no [build status](#build-status).
-See [lifecycle.md](lifecycle.md).
+Where a doc is in its lifecycle, given by the `status` front-matter field.
+See [lifecycle.md](lifecycle.md#status-values).
 
 ### Build status
 
@@ -143,13 +137,11 @@ Scenario docs and [glossaries](#glossary) carry none ([lifecycle.md](lifecycle.m
 
 ### Status note
 
-The kind of [section note](#section-note), such as `> **Not built yet.**`, that gives its section, a heading and its text up to the next heading of any level, a status other than the doc's first `status` value, in a partly built doc.
-It does not cover the sections under deeper headings below it.
-A section has at most one; the doc's title and its [document brief](#document-brief) carry none, as the doc's whole `status` describes them.
+The kind of [section note](#section-note), such as `> **Not built yet.**`, that gives its section a status other than the doc's first `status` value, in a partly built doc.
 See [lifecycle.md](lifecycle.md#status-notes).
 
 ### Version (of a doc)
 
-A revision (commit) on the main line of the project's version control — usually git — that changed the doc.
+A revision (commit) on the main line of the project's version control — usually Git — that changed the doc.
 See [versioning.md](versioning.md).
 Without version control, a doc has only its current version.

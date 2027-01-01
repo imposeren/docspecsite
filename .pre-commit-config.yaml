@@ -1,10 +1,10 @@
-# Commit hooks, run by prek. See docs/architecture/quality-gate.md.
-# Ruff and mdformat run in environments prek creates; pyrefly and docs-check
-# need docspecsite's own dependencies; they run through uv on the host, not
-# in a container, so they see git's index and work in git worktrees.
-# commit-msg: for checks the project adds that skip `wip:` commits (docs/architecture/quality-gate.md).
+# Commit hooks, run by `prek`. See `docs/architecture/quality-gate.md`.
+# Ruff and `mdformat` run in environments `prek` creates. `pyrefly` and `docs-check`
+# need docspecsite's own dependencies. They run through `uv` on the host, not
+# in a container, so they see Git's index and work in Git worktrees.
+# `commit-msg`: for checks the project adds that skip `wip:` commits (`docs/architecture/quality-gate.md`).
 default_install_hook_types: [pre-commit, commit-msg]
-# Hooks without `stages` run on the commit and by hand, not again at commit-msg.
+# Hooks without `stages` run on the commit and by hand, not again at `commit-msg`.
 default_stages: [pre-commit, manual]
 repos:
   - repo: builtin
@@ -25,7 +25,7 @@ repos:
     rev: 1.0.0
     hooks:
       - id: mdformat
-        # Not docs: templates hold <placeholder> text that mdformat would escape, and a
+        # Not docs: templates hold <placeholder> text that `mdformat` would escape, and a
         # branch's working notes never reach the default branch.
         exclude: ^(docs/meta/templates|notes)/
         additional_dependencies:

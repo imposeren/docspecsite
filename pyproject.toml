@@ -84,7 +84,7 @@ include_namespace_packages = true
 
 # Lint and type-check settings: docs/architecture/quality-gate.md (DSS-0003).
 [tool.ruff]
-# Rules come from ruff-base.toml; what a project may set here: docs/architecture/ruff-rules.md.
+# Rules come from `ruff-base.toml`. What a project may set here is in `docs/architecture/ruff-rules.md`.
 extend = "ruff-base.toml"
 
 [tool.pyrefly]

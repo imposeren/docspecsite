@@ -14,7 +14,7 @@ related:
 
 Milestones in the order they are reached.
 A milestone is a target state, not a list of tasks: it is reached when nothing due in it with priority `must` is left to agree or to build ([meta/lifecycle.md](meta/lifecycle.md#using-status-as-a-task-list)).
-Milestone ids (the values used in the `milestone` field) never change once used.
+Milestone IDs (the values used in the `milestone` field) never change once used.
 
 | Id | Goal |
 | -- | -- |
@@ -42,6 +42,7 @@ The check installs without the packages that draw the site ([DSS-0013](architect
 
 The `later` row in detail:
 
+- CI, the automatic checks after every push ([BASE-0002](architecture/decisions/BASE-0002-quality-gate-no-mistakes-and-prek.md)).
 - where versions come from, including versions from tags only ([behavior/versioning-backends.md](behavior/versioning-backends.md)).
 
 What `later` means, and when an item leaves it, is in [meta/lifecycle.md](meta/lifecycle.md#the-later-milestone).

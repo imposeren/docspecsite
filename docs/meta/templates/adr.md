@@ -2,8 +2,7 @@
 title: "<PREFIX>-NNNN: <Decision title>"
 summary: <One sentence stating the decision.>
 layer: architecture
-status: specified
-decision: proposed
+status: proposed
 date: YYYY-MM-DD
 components: [<component>]
 tags: [adr]
@@ -28,4 +27,4 @@ related:
 
 ## Consequences
 
-<What becomes easier, what becomes harder, what follow-up it implies. Up to five sentences on how the choice is used; more goes to a design doc.>
+<What becomes easier, what becomes harder, and what follow-up it implies. Up to five sentences on how the choice is used, and more goes to a design doc.>

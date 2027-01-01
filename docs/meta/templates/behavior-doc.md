@@ -20,6 +20,8 @@ related:
 
 ## What it does not do
 
+<Only the limits that a reader would otherwise expect to be supported. Delete the section when there are none.>
+
 ## See also
 
 - [Scenarios](<relative path to scenarios/same/path.md>) — exact cases.

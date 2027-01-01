@@ -12,7 +12,7 @@ related:
 
 # Components
 
-The parts of docspecsite, used in docs' `components` field and as [mirrored path](../meta/structure.md#mirrored-paths) segments in every layer.
+This doc lists the parts of docspecsite, which are used in docs' `components` field and as [mirrored path](../meta/structure.md#mirrored-paths) segments in every layer.
 How components work in general, and the components every project has (`docs-system`, `agents`): [meta/vocabulary.md](../meta/vocabulary.md).
 Add a component here in the same change that first uses it.
 `docspecsite.toml` maps the package's modules to these components for the code reference ([behavior/configuration.md](../behavior/configuration.md)).

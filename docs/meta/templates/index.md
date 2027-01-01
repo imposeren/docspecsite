@@ -12,7 +12,9 @@ related:
 # Doc templates
 
 Copy a template to its target path, then replace every `<placeholder>`.
-Template files are excluded from indexes and checks for placeholder values (their `status` is `implemented` because the *template* is in use, not because its content is true).
+Leave out a `related` or "See also" line whose doc does not exist, or is a draft while this doc is not one.
+Template files are excluded from indexes and checks for placeholder values.
+The `status` field in a template holds the starting value for the new doc, and says nothing about the template itself.
 
 ## Docs in this folder
 

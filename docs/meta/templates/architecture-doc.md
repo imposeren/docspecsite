@@ -15,7 +15,7 @@ code: []
 
 <Document brief: responsibility, boundaries, key technology.>
 
-<Keep the headings below that this doc has an answer for, and delete the others. A statement that holds for the whole folder goes to the folder's index.md. The questions and the rules are in docs/meta/architecture-docs.md.>
+<Keep the headings below that this doc has an answer for, and delete the others. A statement that holds for the whole folder goes to the folder's `index.md`. The questions and the rules are in `docs/meta/architecture-docs.md`.>
 
 ## Context and scope
 
@@ -23,7 +23,7 @@ code: []
 
 ## Requirements fulfilled
 
-- [<The behavior or UI section's heading>](<link to that section>): [<the section here that enforces it>](#<anchor>)
+- [<The behavior or UI section's heading>](<link to that section>): [<the section here that enforces it>](#<anchor>).
 
 ## Solution strategy
 
@@ -43,7 +43,7 @@ code: []
 
 ## Concurrency and failure
 
-<Only what spans several things or flows: transactions, the lock order, leases, timeouts, recovery.>
+<Only what spans several things or flows: transactions, the lock order, leases, timeouts and recovery.>
 
 ## Settings and limits
 
@@ -63,7 +63,7 @@ code: []
 
 ## Interfaces
 
-<Through which calls, events or files it offers and uses that.>
+<Through which calls, events or files it offers what it offers, and uses what it relies on.>
 
 ## Operational notes
 
