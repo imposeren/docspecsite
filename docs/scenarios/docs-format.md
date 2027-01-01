@@ -9,13 +9,15 @@ related:
   - behavior/commands/check.md
   - scenarios/status-notes.md
   - behavior/layers-and-doc-kinds.md
+  - behavior/status-notes.md
+  - behavior/check-warnings.md
   - architecture/docs-tooling.md
   - architecture/statuses.md
 ---
 
 # Docs format — scenarios
 
-These scenarios pin down rules of [Docs format](../behavior/docs-format.md) and of [Layers and doc kinds](../behavior/layers-and-doc-kinds.md): where a doc's title is, what sets apart the docs without a [build status](../meta/glossary.md#build-status), and how a doc's layer and kinds choose its rules.
+These scenarios pin down rules of [Docs format](../behavior/docs-format.md) and of [Layers and doc kinds](../behavior/layers-and-doc-kinds.md): where a doc's title is, what sets apart the docs without a [build status](../meta/glossary.md#build-status), which statuses an ADR ([architecture decision record](../meta/glossary.md#adr)) may have, and how a doc's layer and kinds choose its rules.
 The problems and hints the check gives are in [check.md](../behavior/commands/check.md#what-the-check-reports).
 The other rules of the docs format are pinned down by [commands/check.md](../behavior/commands/check.md) and the tests.
 
@@ -301,6 +303,120 @@ Feature: Checking the docs a scenario doc gives cases for
       | the scenario index "scenarios/index.md"  |
       | a behavior doc                           |
       | the glossary "behavior/glossary.md"      |
+```
+
+## Statuses of ADRs
+
+These cases pin down which statuses an ADR may have ([Statuses](../behavior/status-notes.md#statuses)), when it has the `superseded_by` field ([Rules that stay fixed](../behavior/layers-and-doc-kinds.md#rules-that-stay-fixed)), and what the check says about the old `decision` field ([`front_matter.old_decision_field`](../behavior/check-warnings.md#front_matterold_decision_field)).
+Every ADR in them has a valid file name and all other fields it needs, and no `decision` field unless the case names one.
+
+```gherkin
+Feature: Checking the status of an ADR
+  As a docs author
+  I want an ADR to say in its status whether the decision is open, agreed, turned down or replaced
+  So that one field tells where the decision stands
+
+  Scenario Outline: A status that an ADR may have
+    Given an ADR with status <status> and <superseded_by>
+    When I run the check
+    Then the check reports no problem and no warning for the ADR
+
+    Examples:
+      | status       | superseded_by                                 |
+      | draft        | no "superseded_by"                            |
+      | parked-draft | no "superseded_by"                            |
+      | proposed     | no "superseded_by"                            |
+      | specified    | no "superseded_by"                            |
+      | implemented  | no "superseded_by"                            |
+      | rejected     | no "superseded_by"                            |
+      | superseded   | "superseded_by" with the path of another ADR  |
+
+  Scenario: A partly built ADR
+    Given an ADR with status [implemented, specified]
+    And one of its sections starts with "> **Not built yet.**"
+    When I run the check
+    Then the check reports no problem and no warning for the ADR
+
+  Scenario Outline: A status that an ADR may not have
+    Given an ADR with status <status>
+    When I run the check
+    Then the check reports a problem on the ADR's first line that lists the statuses an ADR may have
+
+    Examples:
+      | status     |
+      | changed    |
+      | deprecated |
+
+  Scenario Outline: A status that only an ADR may have
+    Given a behavior doc with status <status>
+    When I run the check
+    Then the check reports a problem on the doc's first line that lists the statuses the doc may have
+
+    Examples:
+      | status     |
+      | proposed   |
+      | rejected   |
+      | superseded |
+
+  Scenario: A superseded ADR names the ADR that replaced it
+    Given an ADR with status superseded and no "superseded_by"
+    When I run the check
+    Then the check reports a problem on the ADR's first line saying that "superseded_by" is missing
+
+  Scenario Outline: Only a superseded ADR has superseded_by
+    Given an ADR with status <status> and "superseded_by" with the path of another ADR
+    When I run the check
+    Then the check reports a problem on the ADR's first line saying that "superseded_by" is only for superseded ADRs
+
+    Examples:
+      | status      |
+      | proposed    |
+      | specified   |
+      | implemented |
+      | rejected    |
+
+  Scenario Outline: The old decision field gives one warning
+    Given an ADR "docs/architecture/decisions/APP-0001-a.md" with decision <decision> and status <status>
+    And the ADR has "superseded_by" with the path of another ADR only when its decision is superseded
+    When I run the check
+    Then the output for the ADR is one "front_matter.old_decision_field" warning line for "docs/architecture/decisions/APP-0001-a.md:1", at level 2
+    And the warning says to <edit>
+
+    Examples:
+      | decision   | status      | edit                                    |
+      | proposed   | specified   | write "status: proposed" in its place   |
+      | superseded | implemented | write "status: superseded" in its place |
+      | accepted   | implemented | remove the field                        |
+      | proposed   | proposed    | remove the field                        |
+      | proposed   | draft       | remove the field                        |
+      | superseded | superseded  | remove the field                        |
+
+  Scenario Outline: The old decision field of a proposed ADR without a status it may have
+    Given an ADR with decision proposed and <status>
+    When I run the check
+    Then the check reports a problem about the ADR's status
+    And it gives one "front_matter.old_decision_field" warning, which says to write "status: proposed" in its place
+
+    Examples:
+      | status         |
+      | no "status"    |
+      | status changed |
+
+  Scenario Outline: The old decision field of an ADR that is a redirect
+    Given an ADR with decision <decision> and status redirect, with the fields that a redirect needs
+    When I run the check
+    Then the output for the ADR is one "front_matter.old_decision_field" warning line
+    And the warning says to remove the field
+
+    Examples:
+      | decision   |
+      | proposed   |
+      | superseded |
+
+  Scenario: The old decision field in a doc that is not an ADR
+    Given a behavior doc with decision accepted
+    When I run the check
+    Then the check reports a problem on the doc's first line saying that "decision" is only for ADRs
 ```
 
 ## Layers and doc kinds

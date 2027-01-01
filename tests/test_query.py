@@ -182,15 +182,6 @@ def test_list_reads_doc_as_one_without_milestone_or_priority() -> None:
     assert (item["milestone"], item["priority"]) == (None, None)
 
 
-@pytest.mark.parametrize("status", ["draft", "parked-draft"])
-@pytest.mark.parametrize("path", ["scenarios/import.md", "glossary.md"])
-def test_draft_doc_without_build_status_is_listed_under_its_status(path: str, status: str):
-    docs = DocSet([make_doc(path, status=[status, "specified"])])
-    selected = docs.select(Filters(status=status), DEFAULT_CONFIG)
-    assert [d.path for d in selected] == [path]
-    assert format_list(selected, "text").split("\t")[1] == status
-
-
 def test_format_list_text_status_with_tab_or_newline_stays_one_column() -> None:
     line = format_list([make_doc("guides/p.md", status=["imple\tmented", "speci\nfied"])], "text")
     assert line.count("\n") == 1
@@ -326,3 +317,25 @@ def test_resolve_doc_path_absolute_through_symlinked_parent_of_repo(tmp_path: Pa
     assert resolve_doc_path(linked_repo, str(repo / "docs" / "meta" / "x.md")) == "meta/x.md"
     # A symlink is no doc, also when the path reaches the root through a symlink.
     assert resolve_doc_path(repo, str(linked_repo / "docs" / "alias.md")) is None
+
+
+# ---- Main cases ----
+
+
+@pytest.mark.main_case
+@pytest.mark.parametrize(
+    ("path", "written_status", "status"),
+    [
+        ("scenarios/import.md", ["draft", "specified"], "draft"),
+        ("scenarios/import.md", ["parked-draft", "specified"], "parked-draft"),
+        ("glossary.md", ["draft", "specified"], "draft"),
+        ("glossary.md", ["parked-draft", "specified"], "parked-draft"),
+        ("architecture/decisions/APP-0001-x.md", "proposed", "proposed"),
+    ],
+)
+def test_doc_is_listed_under_its_status(path: str, written_status: str | list[str], status: str):
+    docs = DocSet([make_doc("meta/a.md"), make_doc(path, status=written_status)])
+    selected = docs.select(Filters(status=status), DEFAULT_CONFIG)
+    assert [d.path for d in selected] == [path]
+    _path, shown_status, _title, _summary = format_list(selected, "text").split("\t")
+    assert shown_status == status

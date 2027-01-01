@@ -461,14 +461,14 @@ class DocStatusNotes:
         removal_hint = f'remove the status note from the section "{note.heading.first_line}"'
         added_status = status.add_value(kind.status)
         addition_hint = make_status_edit_hint(f'add "{kind.status}" to', added_status)
+        hint = f"{addition_hint}, or {removal_hint}" if is_valid_status(added_status) else removal_hint
         if status.is_single:
             message = f'{self.describe_note(kind)} in a doc with the single status "{status.values[0]}"'
-            hint = f"{addition_hint}, or {removal_hint}" if is_valid_status(added_status) else removal_hint
             self.report(message, hint, note)
             return
         if kind.status not in status.values:
             message = f'{self.describe_note(kind)} in a doc whose "status" is "{status.format_yaml()}"'
-            self.report(message, f"{addition_hint}, or {removal_hint}", note)
+            self.report(message, hint, note)
             return
         if kind.status != status.values[0]:
             return

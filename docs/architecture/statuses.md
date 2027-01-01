@@ -14,6 +14,7 @@ related:
   - behavior/site.md
   - behavior/docs-format.md
   - behavior/layers-and-doc-kinds.md
+  - behavior/check-warnings.md
   - scenarios/status-notes.md
   - scenarios/docs-format.md
   - meta/lifecycle.md
@@ -37,6 +38,7 @@ Requirements are cited as `DSR-N` (docs system requirement), defined in [behavio
 - [Docs without a build status](../behavior/docs-format.md#docs-without-a-build-status) (DSR-53): the parsed status, the scheduled statuses, the front-matter check, the milestone note check and the related check, in [Statuses and status notes](#statuses-and-status-notes).
 - [The rule options](../behavior/layers-and-doc-kinds.md#the-rule-options): the parsed status, the front-matter check, the related check and the title check, in [Statuses and status notes](#statuses-and-status-notes).
 - [Custom statuses](../behavior/layers-and-doc-kinds.md#custom-statuses): the parsed status, the front-matter check, the related check and the rendering, in [Statuses and status notes](#statuses-and-status-notes).
+- [The fields of ADRs](../behavior/layers-and-doc-kinds.md#rules-that-stay-fixed) and [the warning about the old `decision` field](../behavior/check-warnings.md#front_matterold_decision_field): the front-matter check, in [Statuses and status notes](#statuses-and-status-notes).
 - [Requirements (DSR-56)](../behavior/layers-and-doc-kinds.md#requirements): [Statuses and status notes](#statuses-and-status-notes), and the resolver in [docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options).
 - [Milestone notes](../behavior/status-notes.md#milestone-notes): the section notes and the note kinds, in [Statuses and status notes](#statuses-and-status-notes).
 - [Requirements](../behavior/commands/list.md#requirements) of `list` (DSR-17) and its [Options and output](../behavior/commands/list.md#options-and-output): the parsed status and the scheduled statuses, in [Statuses and status notes](#statuses-and-status-notes).
@@ -60,6 +62,7 @@ The checks compare them with the rules:
 Whether a doc has a build status, and which rules apply to its status, fields and related list, is decided by its rule set, which the resolver works out from the doc's path ([the resolver](docs-tooling.md#layers-doc-kinds-and-rule-options)).
 
 - **Vocabulary.** The closed vocabularies are enums: `docspecsite.statuses` holds the statuses (`Status`, in the status board's order, with the build statuses as a named subset), and `docspecsite.docs` the priorities (`Priority`, also the status board's order) and the roadmap fields (`RoadmapField`).
+  `Status` holds every status of the method, also the three that only ADRs have, so the status board, the badges and `list --status` treat those like the others.
   The layers are definitions that the resolver holds, with the method's own as built-in ones ([docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options)).
   A doc's `status` may also hold a custom status that its rule set's `statuses` option allows ([behavior/layers-and-doc-kinds.md](../behavior/layers-and-doc-kinds.md#custom-statuses)).
   A custom status is an opaque text outside `Status`.
@@ -67,6 +70,9 @@ Whether a doc has a build status, and which rules apply to its status, fields an
   The project's `status_notes` setting, held by `ProjectConfig`, replaces default texts.
 - **Docs without a build status.** `DocStatus` gives the `build_tracked` option of the doc's rule set as `is_build_tracked`, which every other reader uses.
   The scenarios layer and the `glossary` kind are [built-in definitions](../behavior/layers-and-doc-kinds.md#built-in-definitions), so another layer or kind without a build status is one more table in `docspecsite.toml`.
+- **Statuses of ADRs.** The [built-in kind `adr`](../behavior/layers-and-doc-kinds.md#built-in-definitions) is the one place that allows the ADR statuses, with its `statuses` option.
+  The method default of that option is a list of its own that leaves the ADR statuses out, so a new member of `Status` is allowed in no doc until a definition names it.
+  The status check has no rule for ADRs: it compares an ADR's status with its rule set, as for every doc.
 - **Parsed status.** `docspecsite.docs.DocStatus` is the parsed `status` with the `milestone` and `priority` fields, built once per doc from its front matter and its rule set (by `Doc`, and once per version for the site's pages), and every reader of them goes through it instead of reading the front matter: the front-matter check, the `list` filters and output, `llms.txt`, index entries, the status board and the page badges (parse, don't validate).
   This is the one place where the ignoring of [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) happens: for a doc that is not build-tracked, `DocStatus` first leaves out the build statuses, the milestone and the priority, so every reader sees the doc as if they were not written, in every version.
   For an old version, the rule set is the one of the path the doc had in that version ([docs-tooling.md](docs-tooling.md#layers-doc-kinds-and-rule-options)).
@@ -75,9 +81,12 @@ Whether a doc has a build status, and which rules apply to its status, fields an
   It formats itself for listings, for JSON and for hints.
   A `status` of the wrong shape gives no values, so the doc is left off the status board like one with an unknown status, and every reader shows it as a doc without a `status` ([DSR-47](../behavior/status-notes.md#requirements), [DSR-49](../behavior/status-notes.md#requirements)).
 - **Front-matter check.** `FrontMatterCheck` checks the `status`, the milestone and the priority from the doc's `DocStatus` ([DSR-44, DSR-46](../behavior/status-notes.md#requirements), [DSR-53](../behavior/docs-format.md#docs-without-a-build-status)).
-  The allowed statuses, the required fields and whether a front-matter block is required come from the rule set's `statuses`, `required_fields` and `front_matter` options.
+  The rule set's `statuses`, `required_fields` and `front_matter` options give the allowed statuses, the required fields and whether a front-matter block is required.
   A `status` whose values were all left out counts as not written.
-  The warning for an ignored `implemented` reads the values that `DocStatus` left out, and is a `Problem` with the warning kind `front_matter.ignored_build_status`, whose level is applied as for every kind ([check-warnings.md](check-warnings.md)).
+  The warning for an ignored `implemented` value reads the values that `DocStatus` left out, and is a `Problem` with the warning kind `front_matter.ignored_build_status`, whose level is applied as for every kind ([check-warnings.md](check-warnings.md)).
+  It also checks the fields that only ADRs have ([Rules that stay fixed](../behavior/layers-and-doc-kinds.md#rules-that-stay-fixed)), and decides by the doc's path whether the doc is an ADR.
+  Whether `superseded_by` is required follows from the `DocStatus`.
+  The old `decision` field is read only for its warning, of the kind `front_matter.old_decision_field`, for the edit that its message names, and to accept `superseded_by` next to `decision: superseded` ([behavior/check-warnings.md](../behavior/check-warnings.md#front_matterold_decision_field)).
 - **Title and sections.** `docspecsite.markdown.MarkdownText` is the one place that decides which heading is the doc's title: the first level-1 heading at the top level, in either style.
   The title check and the section notes both take the title from it, so they never disagree.
   It takes only the headings at the top level of the Markdown parser's block structure.

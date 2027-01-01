@@ -180,6 +180,11 @@ class DocStatus:
         return self.values in ((Status.DRAFT,), (Status.PARKED_DRAFT,))
 
     @property
+    def is_superseded(self) -> bool:
+        """Whether the doc is an ADR that another one replaced: its status is ``superseded`` alone."""
+        return self.values == (Status.SUPERSEDED,)
+
+    @property
     def is_retired(self) -> bool:
         """Whether the doc is ``deprecated`` or a ``redirect``: it no longer describes the system."""
         return self.is_redirect or self.values == (Status.DEPRECATED,)

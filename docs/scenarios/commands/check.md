@@ -482,7 +482,7 @@ Feature: Checking the links, the title and the text of files outside docs
 
 A warning alone is printed and does not fail the check by default ([check](../../behavior/commands/check.md#warnings)).
 The warning in this case is the one for `implemented` in a scenario doc's `status`, of the kind `front_matter.ignored_build_status` at level 2 ([DSR-53](../../behavior/docs-format.md#docs-without-a-build-status)).
-The cases for levels, `fail_on`, `--fail-on`, `--strict` and the other warning kinds are in [check-warnings.md](../check-warnings.md).
+The cases for levels, `fail_on`, `--fail-on`, `--strict` and the other warning kinds are in [check-warnings.md](../check-warnings.md), except those for the old `decision` field of an ADR, which are in [docs-format.md](../docs-format.md#statuses-of-adrs).
 
 ```gherkin
 Feature: Warnings in the check

@@ -613,22 +613,6 @@ def test_check_names_clean_tree(docs_tree: Path) -> None:
     assert Checker(docs_tree).check_names() == []
 
 
-def test_run_takes_adr_prefix_from_config(docs_tree: Path):
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr_prefix = "DSS"\nexternal_adr_prefixes = ["BASE", "PYRF"]\n')
-    for name in ("BASE-0001-a.md", "DSS-0001-b.md", "APP-0001-c.md", "PYRF-0001-d.md"):
-        write_doc(docs_tree, f"architecture/decisions/{name}", decision="accepted", date="2026-11-18")
-    found = [p for p in Checker(docs_tree).run() if "ADR file name" in p.message]
-    assert [(p.path, p.message) for p in found] == [
-        (
-            "architecture/decisions/APP-0001-c.md",
-            (
-                "ADR file name must be <PREFIX>-NNNN-<slug>.md, with a PREFIX set by adr_prefix or "
-                "external_adr_prefixes in docspecsite.toml (set now: BASE, PYRF, DSS)"
-            ),
-        )
-    ]
-
-
 @pytest.mark.parametrize(
     ("text", "messages"),
     [
@@ -1567,3 +1551,36 @@ def test_body_checks_off_for_every_doc_leaves_title_check_of_listed_outside_file
     add_files(docs_tree, {"CLAUDE.md": b"## Commands\n"})
     problems = [p.format_report(show_hint=False) for p in Checker(docs_tree).run()]
     assert problems == ["CLAUDE.md:1: the file does not start with its title heading"]
+
+
+# ---- Main cases ----
+
+
+@pytest.mark.main_case
+def test_old_decision_field_of_adr_is_printed_as_warning_of_level_2(docs_tree: Path):
+    write_config(docs_tree, 'adr_prefix = "APP"\n')
+    path = "architecture/decisions/APP-0001-a.md"
+    write_doc(docs_tree, path, "# ADR\n", status="implemented", decision="accepted", date="2026-11-18")
+    assert find_problems_at(docs_tree, path) == [
+        (
+            "warning(level=2): front_matter.old_decision_field: docs/architecture/decisions/APP-0001-a.md:1: "
+            '"decision" is no longer used: remove it'
+        )
+    ]
+
+
+@pytest.mark.main_case
+def test_run_takes_adr_prefix_from_config(docs_tree: Path):
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr_prefix = "DSS"\nexternal_adr_prefixes = ["BASE", "PYRF"]\n')
+    for name in ("BASE-0001-a.md", "DSS-0001-b.md", "APP-0001-c.md", "PYRF-0001-d.md"):
+        write_doc(docs_tree, f"architecture/decisions/{name}", date="2026-11-18")
+    found = [p for p in Checker(docs_tree).run() if "ADR file name" in p.message]
+    assert [(p.path, p.message) for p in found] == [
+        (
+            "architecture/decisions/APP-0001-c.md",
+            (
+                "ADR file name must be <PREFIX>-NNNN-<slug>.md, with a PREFIX set by adr_prefix or "
+                "external_adr_prefixes in docspecsite.toml (set now: BASE, PYRF, DSS)"
+            ),
+        )
+    ]

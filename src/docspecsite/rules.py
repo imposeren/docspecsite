@@ -20,6 +20,25 @@ from .statuses import Status
 type StatusName = Annotated[str, StringConstraints(pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
 """The name of a status: lowercase words joined by hyphens, since it becomes a ``--status`` value and a CSS class."""
 
+_BUILT_IN_KIND_PRIORITY = -1
+"""The priority of each built-in doc kind.
+
+It is below the 0 of a project kind that sets none, so such a kind wins without a conflict.
+"""
+
+_DEFAULT_STATUSES = (
+    Status.DRAFT.value,
+    Status.PARKED_DRAFT.value,
+    Status.SPECIFIED.value,
+    Status.CHANGED.value,
+    Status.IMPLEMENTED.value,
+    Status.DEPRECATED.value,
+)
+"""The statuses the method allows in a doc besides ``redirect``, the default of ``statuses``.
+
+Those that only ADRs may have are in the built-in kind ``adr``.
+"""
+
 _METHOD_REQUIRED_FIELDS = ("title", "summary", "layer", "status", "components", "tags", "related")
 """The front-matter fields the method requires of a doc, the default of ``required_fields``."""
 
@@ -107,9 +126,7 @@ class FieldDefinition(SettingsModel):
 
 
 # in the order of the design's table of rule options
-STATUSES_OPTION: RuleOption[tuple[str, ...]] = RuleOption(
-    "statuses", list[StatusName], tuple(status.value for status in Status if status is not Status.REDIRECT)
-)
+STATUSES_OPTION: RuleOption[tuple[str, ...]] = RuleOption("statuses", list[StatusName], _DEFAULT_STATUSES)
 """The values ``status`` may have besides ``redirect``."""
 
 BUILD_TRACKED_OPTION: RuleOption[bool] = RuleOption("build_tracked", bool, True)
@@ -273,10 +290,25 @@ BUILT_IN_KINDS: Mapping[str, KindTable] = MappingProxyType(
         "glossary": KindTable.model_validate(
             {
                 "match": ["**/glossary.md", "**/glossary/**"],
-                # Below the 0 of a project kind that sets none, so such a kind wins without a conflict.
-                "priority": -1,
+                "priority": _BUILT_IN_KIND_PRIORITY,
                 BUILD_TRACKED_OPTION.key: False,
                 REQUIRED_FIELDS_OPTION.key: _REQUIRED_FIELDS_WITHOUT_STATUS,
+            }
+        ),
+        "adr": KindTable.model_validate(
+            {
+                # The hyphen of an ADR's file name leaves each index.md out.
+                "match": ["architecture/decisions/**/*-*.md"],
+                "priority": _BUILT_IN_KIND_PRIORITY,
+                STATUSES_OPTION.key: [
+                    Status.DRAFT.value,
+                    Status.PARKED_DRAFT.value,
+                    Status.PROPOSED.value,
+                    Status.SPECIFIED.value,
+                    Status.IMPLEMENTED.value,
+                    Status.REJECTED.value,
+                    Status.SUPERSEDED.value,
+                ],
             }
         ),
     }

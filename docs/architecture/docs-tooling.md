@@ -220,7 +220,7 @@ The layers and doc kinds are declarative `[layers.<name>]` and `[doc_kinds.<name
   `check` reads the conflicts right after the docs are loaded, so the doc that a conflict names exists.
   An old version of a doc is read with the rule set of the path it had in that version and the current definitions.
 - **The built-in definitions.**
-  They are the method's layers and the `glossary` kind, as [built-in definitions](../behavior/layers-and-doc-kinds.md#built-in-definitions) gives them.
+  They are the method's layers and the kinds `glossary` and `adr`, as the section on [built-in definitions](../behavior/layers-and-doc-kinds.md#built-in-definitions) gives them.
   They are data validated by the same models as a project's tables, so they cannot use anything a project's file cannot say.
   Whether they are Python data or a TOML file in the package is left to the builder.
 

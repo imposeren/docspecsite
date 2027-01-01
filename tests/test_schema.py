@@ -173,72 +173,10 @@ def test_redirect_fields_need_redirect_status(field: str) -> None:
     assert_one(make_doc(**{field: "moved"}), "only allowed with status: redirect")
 
 
-def test_adr_valid() -> None:
-    assert collect_messages(make_doc(ADR, decision="accepted", date=datetime.date(2026, 11, 18))) == []
-    assert collect_messages(make_doc(ADR, decision="proposed", date="2026-11-18")) == []
-    superseded = make_doc(
-        ADR, decision="superseded", date="2026-11-18", superseded_by="architecture/decisions/DSS-0002-y.md"
-    )
-    assert collect_messages(superseded) == []
-
-
-@pytest.mark.parametrize(
-    ("front_matter", "expected"),
-    [
-        ({"date": "2026-11-18"}, 'ADR needs "decision"'),
-        ({"decision": "maybe", "date": "2026-11-18"}, '"decision" must be one of'),
-        ({"decision": "accepted"}, 'ADR needs "date"'),
-        ({"decision": "accepted", "date": "18.11.2026"}, '"date" must be'),
-        ({"decision": "accepted", "date": "2026-02-31"}, '"date" must be'),
-        ({"decision": "accepted", "date": datetime.datetime(2026, 11, 18, 10, 0)}, '"date" must be'),
-        (
-            {"decision": "accepted", "date": "2026-11-18", "superseded_by": "architecture/decisions/DSS-0002-y.md"},
-            '"superseded_by" is only for ADRs with decision: superseded',
-        ),
-        ({"decision": "superseded", "date": "2026-11-18"}, 'needs "superseded_by"'),
-    ],
-)
-def test_adr_rules(front_matter: dict[str, object], expected: str) -> None:
-    assert_one(make_doc(ADR, **front_matter), expected)
-
-
 def test_decision_only_on_adrs() -> None:
     assert_one(make_doc(decision="accepted"), '"decision" is only for ADRs')
     assert_one(make_doc(date="2026-11-18"), '"date" is only for ADRs')
     assert_one(make_doc(superseded_by="a.md"), '"superseded_by" is only for ADRs')
-
-
-@pytest.mark.parametrize("path", ["architecture/decisions/BASE-0002-y.md", "architecture/decisions/DSS-0123-a-b2.md"])
-def test_adr_names_with_known_prefixes(path: str) -> None:
-    assert collect_messages(make_doc(path, decision="accepted", date="2026-11-18")) == []
-
-
-@pytest.mark.parametrize(
-    "name",
-    [
-        "APP-0001-x.md",
-        "dss-0001-x.md",
-        "DSS-001-x.md",
-        "DSS-00001-x.md",
-        "DSS-0001.md",
-        "DSS-0001-X.md",
-        "DSS0001-x.md",
-        "notes.md",
-    ],
-)
-def test_adr_names_need_known_prefix(name: str):
-    assert_one(
-        make_doc(f"architecture/decisions/{name}", decision="accepted", date="2026-11-18"),
-        ADR_NAME_MESSAGE_TEMPLATE.format("BASE, DSS"),
-    )
-
-
-def test_adr_name_rule_covers_subdirectories() -> None:
-    assert_one(
-        make_doc("architecture/decisions/old/0001-x.md", decision="accepted", date="2026-11-18"),
-        "ADR file name must be",
-    )
-    assert collect_messages(make_doc("architecture/decisions/old/index.md")) == []
 
 
 @pytest.mark.parametrize(("prefixes", "shown"), [(ADR_PREFIXES, "BASE, DSS"), ((), "none")])
@@ -536,3 +474,194 @@ def test_declared_field_without_value_is_problem():
         '"outcome" must be one of: adopted, rejected, inconclusive, not "None"',
         '"note" must be text, not "None"',
     ]
+
+
+# ---- Main cases ----
+
+
+@pytest.mark.main_case
+@pytest.mark.parametrize(
+    "front_matter",
+    [
+        {"status": "draft", "date": "2026-11-18"},
+        {"status": "parked-draft", "date": "2026-11-18"},
+        {"status": "proposed", "date": datetime.date(2026, 11, 18)},
+        {"status": "specified", "date": "2026-11-18"},
+        {"status": "implemented", "date": "2026-11-18"},
+        {"status": "rejected", "date": "2026-11-18"},
+        {
+            "status": "superseded",
+            "date": "2026-11-18",
+            "superseded_by": "architecture/decisions/DSS-0002-y.md",
+        },
+        {"status": ["implemented", "specified"], "date": "2026-11-18"},
+    ],
+)
+def test_adr_valid(front_matter: dict[str, object]):
+    assert collect_messages(make_doc(ADR, **front_matter)) == []
+
+
+@pytest.mark.main_case
+def test_adr_status_is_refused_outside_adrs():
+    assert collect_messages(make_doc(status="proposed")) == [
+        (
+            '"status" must be one of: draft, parked-draft, specified, changed, implemented, deprecated, redirect, '
+            "or a list of distinct values from: implemented, specified, changed"
+        )
+    ]
+
+
+@pytest.mark.main_case
+@pytest.mark.parametrize(
+    ("front_matter", "messages"),
+    [
+        pytest.param(
+            {"decision": "proposed", "status": "specified"},
+            ['"decision" is no longer used: write "status: proposed" in its place'],
+            id="proposed",
+        ),
+        pytest.param(
+            {"decision": "proposed", "status": None},
+            [
+                'missing required field "status"',
+                '"decision" is no longer used: write "status: proposed" in its place',
+            ],
+            id="proposed-without-status",
+        ),
+        pytest.param(
+            {"decision": "proposed", "status": "draft"},
+            ['"decision" is no longer used: remove it'],
+            id="proposed-but-still-draft",
+        ),
+        pytest.param(
+            {"decision": "proposed", "status": "changed"},
+            [
+                (
+                    '"status" must be one of: draft, parked-draft, proposed, specified, implemented, rejected, '
+                    "superseded, redirect, or a list of distinct values from: implemented, specified"
+                ),
+                '"decision" is no longer used: write "status: proposed" in its place',
+            ],
+            id="proposed-with-status-refused-in-adr",
+        ),
+        pytest.param(
+            {"decision": "proposed", "status": "implemented"},
+            ['"decision" is no longer used: remove it'],
+            id="proposed-but-already-built",
+        ),
+        pytest.param(
+            {
+                "decision": "superseded",
+                "status": "implemented",
+                "superseded_by": "architecture/decisions/DSS-0002-y.md",
+            },
+            ['"decision" is no longer used: write "status: superseded" in its place'],
+            id="superseded",
+        ),
+        pytest.param(
+            {"decision": "superseded", "status": "implemented"},
+            ['"decision" is no longer used: write "status: superseded" in its place'],
+            id="superseded-without-superseded-by",
+        ),
+        pytest.param(
+            {
+                "decision": "superseded",
+                "status": "superseded",
+                "superseded_by": "architecture/decisions/DSS-0002-y.md",
+            },
+            ['"decision" is no longer used: remove it'],
+            id="superseded-in-both-fields",
+        ),
+        pytest.param(
+            {
+                "decision": "superseded",
+                "status": "redirect",
+                "redirect_kind": "replaced",
+                "redirect_to": "architecture/decisions/DSS-0002-y.md",
+                "reason": "Another decision holds now.",
+            },
+            ['"decision" is no longer used: remove it'],
+            id="superseded-and-redirect",
+        ),
+        pytest.param(
+            {"decision": "accepted", "status": "implemented"},
+            ['"decision" is no longer used: remove it'],
+            id="accepted",
+        ),
+        pytest.param(
+            {"decision": ["maybe"], "status": "specified"},
+            ['"decision" is no longer used: remove it'],
+            id="unknown-value",
+        ),
+    ],
+)
+def test_old_decision_field_message_names_its_edit(front_matter: dict[str, object], messages: list[str]):
+    assert collect_messages(make_doc(ADR, date="2026-11-18", **front_matter)) == messages
+
+
+@pytest.mark.main_case
+@pytest.mark.parametrize("path", ["architecture/decisions/BASE-0002-y.md", "architecture/decisions/DSS-0123-a-b2.md"])
+def test_adr_names_with_known_prefixes(path: str):
+    assert collect_messages(make_doc(path, date="2026-11-18")) == []
+
+
+# ---- Side cases ----
+
+
+@pytest.mark.side_case
+def test_adr_refuses_status_of_other_docs():
+    assert collect_messages(make_doc(ADR, status="changed", date="2026-11-18")) == [
+        (
+            '"status" must be one of: draft, parked-draft, proposed, specified, implemented, rejected, '
+            "superseded, redirect, or a list of distinct values from: implemented, specified"
+        )
+    ]
+
+
+@pytest.mark.side_case
+@pytest.mark.parametrize(
+    ("front_matter", "expected"),
+    [
+        ({}, 'ADR needs "date"'),
+        ({"date": "18.11.2026"}, '"date" must be'),
+        ({"date": "2026-02-31"}, '"date" must be'),
+        ({"date": datetime.datetime(2026, 11, 18, 10, 0)}, '"date" must be'),
+        (
+            {"date": "2026-11-18", "superseded_by": "architecture/decisions/DSS-0002-y.md"},
+            '"superseded_by" is only for ADRs with status: superseded',
+        ),
+        ({"status": "superseded", "date": "2026-11-18"}, 'status: superseded needs "superseded_by"'),
+    ],
+)
+def test_adr_rules(front_matter: dict[str, object], expected: str):
+    assert_one(make_doc(ADR, **front_matter), expected)
+
+
+@pytest.mark.side_case
+@pytest.mark.parametrize(
+    "name",
+    [
+        "APP-0001-x.md",
+        "dss-0001-x.md",
+        "DSS-001-x.md",
+        "DSS-00001-x.md",
+        "DSS-0001.md",
+        "DSS-0001-X.md",
+        "DSS0001-x.md",
+        "notes.md",
+    ],
+)
+def test_adr_names_need_known_prefix(name: str):
+    assert_one(
+        make_doc(f"architecture/decisions/{name}", date="2026-11-18"),
+        ADR_NAME_MESSAGE_TEMPLATE.format("BASE, DSS"),
+    )
+
+
+@pytest.mark.side_case
+def test_adr_name_rule_covers_subdirectories():
+    assert_one(
+        make_doc("architecture/decisions/old/0001-x.md", date="2026-11-18"),
+        "ADR file name must be",
+    )
+    assert collect_messages(make_doc("architecture/decisions/old/index.md")) == []

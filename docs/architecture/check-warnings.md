@@ -49,7 +49,7 @@ Not here:
 - The keys of `[check]` and their allowed values: [behavior/configuration.md](../behavior/configuration.md#check).
 - The printed form of a warning and the exit code: [behavior/commands/check.md](../behavior/commands/check.md#warnings).
 - The warnings of `build`, which are Python warnings with their own `--strict`: [docs-tooling.md](docs-tooling.md#errors-and-warnings).
-- How the [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) warning is detected: [statuses.md](statuses.md#statuses-and-status-notes).
+- How the [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) warning and [`front_matter.old_decision_field`](../behavior/check-warnings.md#front_matterold_decision_field) are detected: [statuses.md](statuses.md#statuses-and-status-notes).
 - How the `link.sibling_target` warning is detected: [history.md](history.md#links-to-sibling-repos).
 
 ## Requirements fulfilled
@@ -193,6 +193,7 @@ The text-check module uses only the doc model (`Doc` and the checked file), `Doc
 The check of `front_matter.summary_length` lives in the same module, because it shares the message of the length checks, and is likewise not built at level 0.
 It reads the parsed front matter and does not read `body_checks`.
 The existing [DSR-53](../behavior/docs-format.md#docs-without-a-build-status) warning keeps its detection in the front-matter check and only names its kind, `front_matter.ignored_build_status`.
+The warning `front_matter.old_decision_field` is found in the front-matter check too.
 The code check's warning on a role with several matches keeps its detection in the code reference's lookup and names its kind, `code.ambiguous_role`, where the check turns the lookup's findings into problems.
 
 The `docspecsite.markdown` module, through `MarkdownText.text_blocks`, is the one place that reads markdown-it-py tokens for these checks.

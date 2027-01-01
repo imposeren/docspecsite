@@ -1324,18 +1324,6 @@ def test_build_reads_worktree_config(
     assert 'href="https://github.com/o/worktree/blob/' in page
 
 
-def test_build_orders_adrs_by_configured_prefixes(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
-    root, _ = repo
-    edit_text(root / ProjectConfig.CONFIG_FILE, lambda text: f'external_adr_prefixes = ["PYRF"]\n{text}')
-    for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
-        write_doc(root, f"architecture/decisions/{name}", "# ADR\n", decision="accepted", date="2026-11-18")
-    make_commit(root, "add external ADR", "2026-11-07T12:00:00+00:00")
-    site_dir = tmp_path / "site"
-    run_build(root, "main", site_dir, renderer=renderer_name)
-    llms = read_site_file(site_dir, "llms.txt")
-    assert llms.index("PYRF-0001-b") < llms.index("APP-0001-a")
-
-
 def test_build_from_ref_finds_code_in_repo_root(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
     root, _ = repo
     move_sample_package_to_root(root)
@@ -1996,6 +1984,19 @@ def test_build_work_stays_in_proportion_as_docs_and_commits_grow(
         make_commit(root, f"spec: add doc {doc_number}")
     with measured_work:
         run_build(root, "main", tmp_path / f"site-{input_size}", renderer=SiteRendererName.INTERNAL)
+
+
+@pytest.mark.main_case
+def test_build_orders_adrs_by_configured_prefixes(repo: HistoryRepo, tmp_path: Path, renderer_name: SiteRendererName):
+    root, _ = repo
+    edit_text(root / ProjectConfig.CONFIG_FILE, lambda text: f'external_adr_prefixes = ["PYRF"]\n{text}')
+    for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
+        write_doc(root, f"architecture/decisions/{name}", "# ADR\n", date="2026-11-18")
+    make_commit(root, "add external ADR", "2026-11-07T12:00:00+00:00")
+    site_dir = tmp_path / "site"
+    run_build(root, "main", site_dir, renderer=renderer_name)
+    llms = read_site_file(site_dir, "llms.txt")
+    assert llms.index("PYRF-0001-b") < llms.index("APP-0001-a")
 
 
 # ---- Side cases ----

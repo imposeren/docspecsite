@@ -85,10 +85,13 @@ h1 { margin: 0.4rem 0; line-height: 1.25; }
 
 .status-draft { background: #6e7781; }
 .status-parked-draft { background: #424a53; }
+.status-proposed { background: #0f766e; }
 .status-specified { background: #bf6a02; }
 .status-changed { background: #cf222e; }
 .status-implemented { background: #1a7f37; }
 .status-deprecated { background: #8250df; }
+.status-rejected { background: #82071e; }
+.status-superseded { background: #7a4a1d; }
 .status-redirect { background: #0969da; }
 
 .versions { margin-top: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; font-size: 0.9rem; }

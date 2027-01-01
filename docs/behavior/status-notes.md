@@ -31,12 +31,22 @@ On the site, as on GitHub and in an editor, a status note reads like any other n
 
 ## Statuses
 
-A doc's `status` is one of `draft`, `parked-draft`, `specified`, `changed`, `implemented`, `deprecated` and `redirect`, unless its layer or doc kind sets other values with the `statuses` option ([custom statuses](layers-and-doc-kinds.md#custom-statuses)).
-The built-in definitions allow all of these, so a project without such settings reads statuses as listed here.
+The method has these statuses, in the order in which the site lists them: `draft`, `parked-draft`, `proposed`, `specified`, `changed`, `implemented`, `deprecated`, `rejected`, `superseded` and `redirect`.
+Which of them a doc may have depends on whether it is an ADR ([architecture decision record](../meta/glossary.md#adr)):
+
+- **An ADR** is `draft`, `parked-draft`, `proposed`, `specified`, `implemented`, `rejected`, `superseded` or `redirect`.
+- **Any other doc** is `draft`, `parked-draft`, `specified`, `changed`, `implemented`, `deprecated` or `redirect`.
+
+A project's layer or doc kind may set other values with the `statuses` option ([custom statuses](layers-and-doc-kinds.md#custom-statuses)).
+A project without such settings reads statuses as listed here.
 A status the method does not define, such as `running`, is a custom status: the check accepts it where the doc's layer or kind allows it ([DSR-44](#requirements)).
 `changed` means the doc now describes a new form of something and the code still does an older form of it.
 `draft` and `parked-draft` both mark a draft, an active one and a set-aside one ([meta/lifecycle.md](../meta/lifecycle.md#drafts)).
-docspecsite checks and lists a `parked-draft` doc as it does a `draft` one, and gives its status badge a colour of its own.
+docspecsite checks and lists a `parked-draft` doc as it does a `draft` one, and gives its status badge a color of its own.
+A `draft` ADR is still being written, and a `proposed` one is complete and waits for the user's decision.
+Once the user agrees, the ADR is `specified` and waits to be built.
+A `rejected` ADR was turned down, and a `superseded` one was replaced by a newer ADR.
+None of the three statuses `proposed`, `rejected` and `superseded` marks a draft or is a [build status](../meta/glossary.md#build-status), and each has a badge color of its own.
 These are the default status note texts, each with the status it gives its section ([DSR-45](#requirements)):
 
 - `> **Not built yet.**`: `specified`
@@ -61,10 +71,10 @@ How docspecsite reads it is [DSR-58](#requirements).
 These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering listed in [requirements.md](requirements.md):
 
 - **DSR-44** `status` is a single value that the doc's `statuses` option allows, or `redirect`, or, in a build-tracked doc, a list of distinct values from `implemented`, `specified` and `changed`.
-  Each item of a list must also be in the doc's `statuses` option.
-  A custom status is never combined with another status.
+  Each item of a list must also be in the doc's `statuses` option, so a list in an ADR holds only `implemented` and `specified`.
   A list with one value, such as `status: [specified]`, means the same as that single value and is not a problem.
-  `draft`, `parked-draft`, `deprecated` and `redirect` are never combined with other statuses: each may be written as a single value or as a one-value list (`status: [draft]`, `status: [parked-draft]`).
+  Only build statuses combine.
+  Every other status, such as `draft`, `proposed`, `redirect` or a custom status, is written as a single value or as a one-value list (`status: [draft]`, `status: [proposed]`).
   Any other `status`, such as one with an unknown value (`[implemented, done]`), a number (`5`) or an empty list (`[]`), is a problem on the doc's first line.
   The problem names the statuses the doc allows.
   It has no hint, and the doc's status notes are then not checked.
@@ -97,7 +107,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
   A hint that changes `status` names the change and the whole field as it then reads: a list, or the single value when one is left (`"status: implemented"`).
   Each case below says what the problem names and what its hint offers:
 
-  - `draft`, `parked-draft`, `deprecated` or `redirect` combined with other statuses: the problem names that value, and the hint offers to keep it as the only status, or to remove it from `status`.
+  - A status that is not a build status, such as `draft` or `proposed`, combined with other statuses: the problem names that value, and the hint offers to keep it as the only status, or to remove it from `status`.
   - A value that appears twice in the `status` list: the problem names the value, and the hint offers to remove the duplicate.
   - Each value after the first that no section's status note gives: the problem names the value and the status note that would give it.
     The hint offers to add that status note to a section, or to remove the value from `status`.
@@ -105,10 +115,12 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
     This is the only problem reported for that status note, and its status still counts as given by a status note, so the problem above is not reported for it.
   - A status note whose status is not in the doc's `status`: the problem names the status note, its status and the doc's `status`.
     The hint offers to add the status to `status`, or to remove the status note from its section.
+    When the doc may not have that status, such as `changed` in an ADR, the hint only offers removing the status note.
   - A status note that gives the doc's first status, which its section already has without it: the problem names the section and the `status` it takes that status from, and the hint offers to remove the status note.
   - Any status note in a doc with a single status: the problem names the status note, its status and the doc's single status.
     The hint offers to add the status note's status to `status`, or to remove the status note from its section.
-    When adding the status note's status would not give a valid `status`, because the doc's single status is that same status or is `draft`, `parked-draft`, `deprecated` or `redirect`, the hint only offers removing the status note.
+    When adding the status note's status would not give a valid `status`, the hint only offers removing the status note.
+    This is so when the doc's single status is that same status or is not a build status, and when the doc may not have the added status.
   - A status note right under the doc's title, which is not a section: the problem says so, and the hint offers to set the doc's `status` instead.
     This is the only problem reported for that status note.
 
@@ -121,6 +133,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 
 - **DSR-48** The status board ([DSR-15](site.md#navigation-and-indexes)) lists a doc once for each of its scheduled statuses ([DSR-58](#requirements)) that has a method status: under that status, in the group of its milestone and of its priority.
   Its status groups come in the order of the list in [Statuses](#statuses), so `parked-draft` comes right after `draft`.
+  A `proposed` ADR is listed under `proposed`, before the groups `specified` and `changed`, so an open decision shows apart from the work to build.
   Entries on the index pages (the status board, tag and component pages) show all of a doc's statuses.
   A doc without a `status` is not on the status board, and its entries on the tag and component pages show no status.
   A doc whose statuses are all custom is not on the board either, and its entries show those statuses as text.
@@ -128,7 +141,7 @@ These requirements are part of the [DSR-n](../meta/glossary.md#dsr-n) numbering 
 - **DSR-49** A doc's page shows one status badge (a label with the status name) for each of its statuses, in the doc's order.
   The status notes in its body are shown as written, like any other note.
   A doc without a `status` has no status badge.
-  A custom status has a badge in a neutral colour, in both site renderers.
+  A custom status has a badge in a neutral color, in both site renderers.
 
 - **DSR-50** A project can replace the default text of each status note in `docspecsite.toml`; the texts must differ from each other, and the default text of a status the project replaced no longer counts as a status note, while the defaults of the other statuses still do.
 

@@ -35,6 +35,7 @@ class WarningKindName(StrEnum):
     IGNORED_BUILD_STATUS = "front_matter.ignored_build_status"
     LINE_LENGTH = "text.line_length"
     NESTED_PARENTHESES = "text.nested_parentheses"
+    OLD_DECISION_FIELD = "front_matter.old_decision_field"
     SENTENCES_PER_LINE = "text.sentences_per_line"
     SIBLING_TARGET = "link.sibling_target"
     SUMMARY_LENGTH = "front_matter.summary_length"
@@ -166,6 +167,7 @@ WARNING_KINDS: Mapping[WarningKindName, WarningKind] = {
         WarningKind(WarningKindName.CODE_AMBIGUOUS_ROLE, default_level=1),
         WarningKind(WarningKindName.SIBLING_TARGET, default_level=1),
         WarningKind(WarningKindName.IGNORED_BUILD_STATUS, default_level=2),
+        WarningKind(WarningKindName.OLD_DECISION_FIELD, default_level=2),
         WarningKind(WarningKindName.LINE_LENGTH, default_level=2, default_limit=800),
         WarningKind(
             WarningKindName.SENTENCES_PER_LINE,

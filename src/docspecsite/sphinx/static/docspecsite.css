@@ -31,10 +31,13 @@ nav.site { font-size: 0.85rem; text-align: right; }
 }
 .status-draft { background: #6e7781; }
 .status-parked-draft { background: #424a53; }
+.status-proposed { background: #0f766e; }
 .status-specified { background: #bf6a02; }
 .status-changed { background: #cf222e; }
 .status-implemented { background: #1a7f37; }
 .status-deprecated { background: #8250df; }
+.status-rejected { background: #82071e; }
+.status-superseded { background: #7a4a1d; }
 .status-redirect { background: #0969da; }
 
 .redirect-notice {

@@ -16,7 +16,7 @@ related:
 
 These scenarios pin down how a warning's level and the `fail_on` threshold decide the exit code of `docspecsite check`, for which files a kind is turned off, and what the five text warning kinds and the summary length warning measure ([DSR-54, DSR-55](../behavior/check-warnings.md#requirements)).
 They use the default limits and levels unless a case says otherwise.
-Cases for the warning that the check gives for an ignored build status are in [commands/check.md](commands/check.md#warnings-in-the-check).
+Cases for the warning that the check gives for an ignored build status are in [commands/check.md](commands/check.md#warnings-in-the-check), and those for the old `decision` field of an ADR are in [docs-format.md](docs-format.md#statuses-of-adrs).
 Invalid settings and invalid options have no cases here.
 The section [The warning settings](#the-warning-settings) only shows that the other commands skip the `[check]` table.
 

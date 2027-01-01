@@ -28,7 +28,7 @@ related:
 A project can add its own layers, such as a folder for experiments, and its own kinds of doc, and say which rules apply to them.
 It does this in the `[layers.<name>]` and `[doc_kinds.<name>]` tables of `docspecsite.toml`.
 A definition chooses values for a fixed set of rule options that docspecsite implements: which statuses a doc may have, which front-matter fields it needs, whether its links to code are checked, and so on.
-The method's own layers and its glossaries ship as built-in definitions written the same way, so a project with no such tables is checked and rendered by the rules of [docs-format.md](docs-format.md) and [status-notes.md](status-notes.md).
+The method's own layers, its glossaries and its ADRs ([architecture decision records](../meta/glossary.md#adr)) ship as built-in definitions written the same way, so a project with no such tables is checked and rendered by the rules of [docs-format.md](docs-format.md) and [status-notes.md](status-notes.md).
 
 ## Requirements
 
@@ -38,7 +38,7 @@ This requirement is part of the [DSR-n](../meta/glossary.md#dsr-n) numbering lis
   Each table sets [rule options](glossary.md) from the fixed list below.
   The rules of one doc are worked out from its path alone: the options of its layer, then those of each doc kind that matches its path.
   Two kinds that give one option different values for a doc, with the same priority, are a conflict that `check` reports.
-  The method's layers and glossaries are built-in definitions in the same form, so a project with no such tables is checked and rendered by the rules of [docs-format.md](docs-format.md) and [status-notes.md](status-notes.md).
+  The method's layers, glossaries and ADRs are built-in definitions in the same form, so a project with no such tables is checked and rendered by the rules of [docs-format.md](docs-format.md) and [status-notes.md](status-notes.md).
   A wrong table is an invalid setting ([configuration.md](configuration.md#what-an-invalid-setting-does)).
 
 ## The `[layers.<name>]` and `[doc_kinds.<name>]` tables
@@ -74,7 +74,7 @@ type = "date"
   The examples write it in snake_case, as the keys around it are.
 
 - **A table with a built-in name** changes that definition key by key: a key the table leaves out keeps its built-in value.
-  The built-in names are the layers and the `glossary` kind ([Built-in definitions](#built-in-definitions)).
+  The built-in names are the layers and the kinds `glossary` and `adr` ([Built-in definitions](#built-in-definitions)).
   `match = []` on a kind turns the kind off.
 
 - **Both tables take the same rule options**, listed next.
@@ -101,6 +101,7 @@ More on the options:
 
 - `statuses`: a name is lowercase words joined by hyphens, since it becomes a `--status` value and a CSS class.
   Which values `status` may then hold is [DSR-44](status-notes.md#requirements).
+  The method's statuses `proposed`, `rejected` and `superseded` are not in the default, and the built-in kind `adr` allows them in ADRs.
   A build status in the list has no effect in a doc that is not build-tracked, where it is ignored.
 - `build_tracked`: with `false`, the doc is a [doc that is not build-tracked](glossary.md), read as [DSR-53](docs-format.md#docs-without-a-build-status) says.
   The option does not remove `status` from `required_fields`: a definition that turns it off sets `required_fields` too.
@@ -186,7 +187,7 @@ The problems that the docs give, from the rule set of each doc, are in [check.md
 
 ## Built-in definitions
 
-docspecsite ships definitions for the method's layers and for glossaries, written with the same options a project uses.
+docspecsite ships definitions for the method's layers, for glossaries and for ADRs, written with the same options a project uses.
 They are checked by the same rules as a project's tables, so they cannot use anything a project's file cannot say.
 The layers come in this order, which `llms.txt` follows ([site.md](site.md#navigation-and-indexes)).
 
@@ -211,6 +212,11 @@ match = ["**/glossary.md", "**/glossary/**"]
 priority = -1
 build_tracked = false
 required_fields = ["title", "summary", "layer", "components", "tags", "related"]
+
+[doc_kinds.adr]
+match = ["architecture/decisions/**/*-*.md"]
+priority = -1
+statuses = ["draft", "parked-draft", "proposed", "specified", "implemented", "rejected", "superseded"]
 ```
 
 How they give the method's rules:
@@ -220,10 +226,14 @@ How they give the method's rules:
 - **The docs a scenario doc gives cases for**: `related_owners` on the `scenarios` layer.
 - **Glossaries**: the two globs of the `glossary` kind.
   A project that writes its docs in another language sets `match` on `[doc_kinds.glossary]`.
+- **The statuses of ADRs** ([Statuses](status-notes.md#statuses)): `statuses` on the `adr` kind.
+  Its glob matches the ADRs, also those in subfolders, and leaves out each `index.md`.
+  A file below `architecture/decisions/` without a hyphen in its name, such as `notes.md`, is not matched either.
+  It gets the statuses of any other doc, and a problem for its file name ([DSR-33](docs-format.md#requirements)).
 
-The `glossary` kind has the priority -1, below the 0 of a project kind that sets none.
-So a project kind that matches a glossary too wins over the built-in kind without a conflict.
-With only the built-in definitions, no two kinds meet.
+The two built-in kinds have the priority -1, below the 0 of a project kind that sets none.
+So a project kind that matches a glossary or an ADR too wins over the built-in kind without a conflict.
+The built-in kinds set no option in common, so they are never in conflict with each other.
 A project table with the name of a built-in layer, such as `[layers.scenarios]` with only `build_tracked = true`, changes only the keys it sets.
 Every other key keeps its built-in value, so the `related_owners` rule still applies.
 
@@ -240,7 +250,7 @@ required_fields = ["title", "summary", "related"]
 ```
 
 With this kind, a doc needs only these three front-matter fields and has no build status.
-An option that the kind does not set keeps the value of a built-in layer, so a project with a folder `docs/scenarios/` also sets `related_owners = []` in the kind.
+An option that the kind does not set keeps the value of a built-in layer or kind, so a project with a folder `docs/scenarios/` also sets `related_owners = []` in the kind.
 The list in a folder's `index.md` still has the heading "Docs in this folder" ([Rules that stay fixed](#rules-that-stay-fixed)).
 
 ## Rules that stay fixed
@@ -253,8 +263,10 @@ No rule option changes these, each for its reason:
   A kind may still match an `index.md` to give it other options.
 - **The layer is the top-level directory.** The `layer` field must match the directory, and mirrored paths rest on it.
 - **ADRs.** Every doc below `architecture/decisions/` is an ADR, except an `index.md`.
-  The ADR file-name rule, the rules on the `decision`, `date` and `superseded_by` fields, and the order of ADR listings are the method's.
-  In any other doc, those three fields are a problem.
+  The ADR file-name rule, the rules on the `date` and `superseded_by` fields, and the order of ADR listings are the method's.
+  An ADR has a `date`, and it has `superseded_by` when its `status` is `superseded` and only then.
+  `decision` is the old field for the state of an ADR, and an ADR that has it gets a [warning](check-warnings.md#front_matterold_decision_field).
+  In any other doc, these three fields are a problem.
 - **Redirects.** `redirect` is allowed in every doc, with `redirect_kind`, `redirect_to` and `reason`, since any doc may be renamed or removed.
 - **What a method status means.** Which values are build statuses, which are drafts, that `deprecated` and `redirect` retire a doc, and that only build statuses combine in a list.
   Options choose which statuses a doc may have, never what one means.

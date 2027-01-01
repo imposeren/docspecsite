@@ -77,7 +77,7 @@ The file is read as it is, so it must be valid TOML as it stands on disk:
 ### Layers and doc kinds
 
 The `[layers.<name>]` and `[doc_kinds.<name>]` tables say which rules apply to which docs.
-Both are optional, and a project without them gets the built-in definitions of the method's layers and glossaries.
+Both are optional, and a project without them gets the built-in definitions of the method's layers, glossaries and ADRs.
 Their keys, the rule options with their defaults and the problems of a wrong table are in [layers-and-doc-kinds.md](layers-and-doc-kinds.md).
 
 ### What an invalid setting does

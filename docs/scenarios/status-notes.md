@@ -240,6 +240,12 @@ Feature: Partly built docs on the site
     Then the status board lists each doc under its status
     And it shows the groups draft, parked-draft and specified, in that order
 
+  Scenario: A proposed ADR is listed as an open decision on the status board
+    Given an ADR with status proposed, a behavior doc with status draft and a behavior doc with status specified
+    When the site is built
+    Then the status board lists the ADR under proposed and not under specified
+    And it shows the groups draft, proposed and specified, in that order
+
   Scenario: The entry of a doc without a status shows none
     Given a scenario doc without "status"
     When the site is built
@@ -378,9 +384,9 @@ Feature: Statuses a layer or doc kind allows
     Examples:
       | tables | doc | result |
       | a layer "journal" defined with statuses = [] | a doc "docs/journal/day-one.md" with status draft | a problem that names "redirect" as the only allowed status |
-      | the experiments layer | a behavior doc with status running | a problem that lists the method statuses and "redirect" |
+      | the experiments layer | a behavior doc with status running | a problem that lists the method default of "statuses" and "redirect" |
       | a layer "ideas" defined with statuses = ["draft", "specified"] | a doc "docs/ideas/idea.md" with status [specified, changed] | a problem that names "changed" and lists the allowed values |
-      | no "[layers.<name>]" and no "[doc_kinds.<name>]" table | a behavior doc with any status of the method | no problem about the doc's status |
+      | no "[layers.<name>]" and no "[doc_kinds.<name>]" table | a behavior doc with a status of the method default of "statuses" | no problem about the doc's status |
       | no "[layers.<name>]" and no "[doc_kinds.<name>]" table | a behavior doc with any other status | a problem about the doc's status |
 
   Scenario: list finds a doc by a custom status

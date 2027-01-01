@@ -193,12 +193,6 @@ def test_page_shows_badge_per_status() -> None:
     assert 'class="status' not in _render(replace(_PAGE, statuses=()))
 
 
-@pytest.mark.parametrize("status", ["draft", "parked-draft"])
-def test_draft_page_shows_badge_of_its_status(status: str):
-    html = _render(replace(_PAGE, statuses=(status,)))
-    assert f'<span class="status status-{status}">{status}</span>' in html
-
-
 def test_index_links_are_encoded() -> None:
     html = _render(replace(_PAGE, tags=("a b",), components=("p q/r",)))
     assert 'href="../tags/a%20b.html"' in html
@@ -223,3 +217,13 @@ def test_status_link_on_every_page() -> None:
     assert re.search(r'<nav class="site">.*?<a href="\.\./status\.html">Status</a>', _render(_PAGE), re.DOTALL)
     root = _render(replace(_PAGE, url="index.html"))
     assert '<a href="status.html">Status</a>' in root
+
+
+# ---- Main cases ----
+
+
+@pytest.mark.main_case
+@pytest.mark.parametrize("status", ["draft", "parked-draft", "proposed"])
+def test_page_shows_badge_of_its_status(status: str):
+    html = _render(replace(_PAGE, statuses=(status,)))
+    assert f'<span class="status status-{status}">{status}</span>' in html

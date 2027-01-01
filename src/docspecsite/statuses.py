@@ -11,10 +11,19 @@ class Status(StrEnum):
 
     DRAFT = "draft"
     PARKED_DRAFT = "parked-draft"
+    PROPOSED = "proposed"
+    """The decision of an ADR is not made yet. Only ADRs may have it."""
+
     SPECIFIED = "specified"
     CHANGED = "changed"
     IMPLEMENTED = "implemented"
     DEPRECATED = "deprecated"
+    REJECTED = "rejected"
+    """The proposal of an ADR was turned down. Only ADRs may have it."""
+
+    SUPERSEDED = "superseded"
+    """The decision of an ADR was replaced by that of another ADR. Only ADRs may have it."""
+
     REDIRECT = "redirect"
 
 

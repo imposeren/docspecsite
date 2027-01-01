@@ -403,15 +403,6 @@ def test_cli_list_status_list(docs_tree: Path, capsys: pytest.CaptureFixture[str
     assert [i["status"] for i in items if i["path"] == "meta/p.md"] == [["implemented", "specified"]]
 
 
-def test_cli_list_orders_adrs_by_configured_prefixes(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr_prefix = "APP"\nexternal_adr_prefixes = ["PYRF"]\n')
-    for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
-        write_doc(docs_tree, f"architecture/decisions/{name}", decision="accepted", date="2026-11-18")
-    assert main(["--repo", str(docs_tree), "list", "--format", "json"]) == 0
-    adr_paths = [item["path"] for item in json.loads(capsys.readouterr().out) if "/decisions/" in item["path"]]
-    assert adr_paths[:2] == ["architecture/decisions/PYRF-0001-b.md", "architecture/decisions/APP-0001-a.md"]
-
-
 @pytest.mark.parametrize(
     ("text", "options", "expected"),
     [
@@ -438,18 +429,6 @@ def test_cli_list_stops_on_invalid_config(
     captured = capsys.readouterr()
     assert captured.err.startswith(expected)
     assert captured.out == ""
-
-
-@_SHOW_DOCSPECSITE_WARNINGS
-def test_cli_list_warns_about_unknown_settings(docs_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
-    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr-prefix = "APP"\nexternal_adr_prefixes = ["PYRF"]\n')
-    for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
-        write_doc(docs_tree, f"architecture/decisions/{name}", decision="accepted", date="2026-11-18")
-    assert main(["--repo", str(docs_tree), "list", "--format", "json"]) == 0
-    captured = capsys.readouterr()
-    assert captured.err == "warning: docspecsite.toml: adr-prefix: unknown setting\n"
-    adr_paths = [item["path"] for item in json.loads(captured.out) if "/decisions/" in item["path"]]
-    assert adr_paths[:2] == ["architecture/decisions/PYRF-0001-b.md", "architecture/decisions/APP-0001-a.md"]
 
 
 @_SHOW_DOCSPECSITE_WARNINGS
@@ -751,50 +730,6 @@ def test_cli_check_optional_checks_code(code_tree: Path, capsys: pytest.CaptureF
     assert main(["--repo", str(code_tree), "check"]) == 0
     assert main(["--repo", str(code_tree), "check", "--optional-checks", "code"]) == 1
     assert 'unknown code element: ":func:`.nope`"' in capsys.readouterr().out
-
-
-@pytest.mark.parametrize(
-    ("command", "message"),
-    [
-        pytest.param(
-            ["check", "--optional-checks", "web"],
-            "unknown optional check: 'web' (available: code)",
-            id="unknown-check",
-        ),
-        pytest.param(["check", "--optional-checks", ""], "no optional checks given (available: code)", id="no-checks"),
-        pytest.param(["build", "--parts", "web"], "unknown part: 'web' (available: docs, code)", id="unknown-part"),
-        pytest.param(["build", "--parts", ""], "no parts given (available: docs, code)", id="no-parts"),
-        pytest.param(
-            ["list", "--status", "implmented"],
-            "invalid choice: 'implmented' (choose from 'draft', 'parked-draft', 'specified', 'changed', "
-            "'implemented', 'deprecated', 'redirect')",
-            id="unknown-status",
-        ),
-        pytest.param(
-            ["list", "--layer", "behaviour"],
-            "invalid choice: 'behaviour' (choose from 'root', 'meta', 'behavior', 'scenarios', 'architecture', "
-            "'ui', 'guides', 'agents', 'reference')",
-            id="unknown-layer",
-        ),
-    ],
-)
-def test_cli_bad_option_value_is_usage_error(
-    git_repo: Path,
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-    capsys: pytest.CaptureFixture[str],
-    command: list[str],
-    message: str,
-):
-    monkeypatch.chdir(tmp_path)
-    with pytest.raises(SystemExit) as exc:
-        main(["--repo", str(git_repo), *command])
-    assert exc.value.code == 2
-    out, err = capsys.readouterr()
-    assert out == ""
-    assert err.startswith(f"usage: docspecsite {command[0]} ")
-    assert err.endswith(f"docspecsite {command[0]}: error: argument {command[1]}: {message}\n")
-    assert not (tmp_path / "site").exists()
 
 
 @pytest.mark.parametrize(
@@ -1362,3 +1297,77 @@ def test_cli_build_summary_into_closed_pipe(git_repo: Path, tmp_path: Path) -> N
     assert "BrokenPipeError" not in stderr
     assert code == 0
     assert (tmp_path / "site" / "index.html").is_file()
+
+
+# ---- Main cases ----
+
+
+@pytest.mark.main_case
+def test_cli_list_orders_adrs_by_configured_prefixes(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr_prefix = "APP"\nexternal_adr_prefixes = ["PYRF"]\n')
+    for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
+        write_doc(docs_tree, f"architecture/decisions/{name}", date="2026-11-18")
+    assert main(["--repo", str(docs_tree), "list", "--format", "json"]) == 0
+    adr_paths = [item["path"] for item in json.loads(capsys.readouterr().out) if "/decisions/" in item["path"]]
+    assert adr_paths[:2] == ["architecture/decisions/PYRF-0001-b.md", "architecture/decisions/APP-0001-a.md"]
+
+
+# ---- Side cases ----
+
+
+@pytest.mark.side_case
+@_SHOW_DOCSPECSITE_WARNINGS
+def test_cli_list_warns_about_unknown_settings(docs_tree: Path, capsys: pytest.CaptureFixture[str]):
+    (docs_tree / ProjectConfig.CONFIG_FILE).write_text('adr-prefix = "APP"\nexternal_adr_prefixes = ["PYRF"]\n')
+    for name in ("APP-0001-a.md", "PYRF-0001-b.md"):
+        write_doc(docs_tree, f"architecture/decisions/{name}", date="2026-11-18")
+    assert main(["--repo", str(docs_tree), "list", "--format", "json"]) == 0
+    captured = capsys.readouterr()
+    assert captured.err == "warning: docspecsite.toml: adr-prefix: unknown setting\n"
+    adr_paths = [item["path"] for item in json.loads(captured.out) if "/decisions/" in item["path"]]
+    assert adr_paths[:2] == ["architecture/decisions/PYRF-0001-b.md", "architecture/decisions/APP-0001-a.md"]
+
+
+@pytest.mark.side_case
+@pytest.mark.parametrize(
+    ("command", "message"),
+    [
+        pytest.param(
+            ["check", "--optional-checks", "web"],
+            "unknown optional check: 'web' (available: code)",
+            id="unknown-check",
+        ),
+        pytest.param(["check", "--optional-checks", ""], "no optional checks given (available: code)", id="no-checks"),
+        pytest.param(["build", "--parts", "web"], "unknown part: 'web' (available: docs, code)", id="unknown-part"),
+        pytest.param(["build", "--parts", ""], "no parts given (available: docs, code)", id="no-parts"),
+        pytest.param(
+            ["list", "--status", "implmented"],
+            "invalid choice: 'implmented' (choose from 'draft', 'parked-draft', 'proposed', 'specified', "
+            "'changed', 'implemented', 'deprecated', 'rejected', 'superseded', 'redirect')",
+            id="unknown-status",
+        ),
+        pytest.param(
+            ["list", "--layer", "behaviour"],
+            "invalid choice: 'behaviour' (choose from 'root', 'meta', 'behavior', 'scenarios', 'architecture', "
+            "'ui', 'guides', 'agents', 'reference')",
+            id="unknown-layer",
+        ),
+    ],
+)
+def test_cli_bad_option_value_is_usage_error(
+    git_repo: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    command: list[str],
+    message: str,
+):
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(SystemExit) as exc:
+        main(["--repo", str(git_repo), *command])
+    assert exc.value.code == 2
+    out, err = capsys.readouterr()
+    assert out == ""
+    assert err.startswith(f"usage: docspecsite {command[0]} ")
+    assert err.endswith(f"docspecsite {command[0]}: error: argument {command[1]}: {message}\n")
+    assert not (tmp_path / "site").exists()

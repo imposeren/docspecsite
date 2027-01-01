@@ -11,6 +11,7 @@ from docspecsite.rules import (
     INDEX_ENTRY_OPTION,
     RELATED_OWNERS_OPTION,
     REQUIRED_FIELDS_OPTION,
+    STATUSES_OPTION,
     CodeLinksRule,
     FieldDefinition,
     IndexEntryRule,
@@ -170,27 +171,6 @@ def test_project_layers_follow_built_in_ones_in_file_order(tmp_path: Path):
     assert resolver.resolve("zeta/a.md").is_layer_defined is True
 
 
-def test_statuses_are_method_ones_then_those_definitions_add(tmp_path: Path):
-    write_config(
-        tmp_path,
-        '[doc_kinds.trial]\nmatch = ["**/trial-*.md"]\nstatuses = ["paused", "running", "concluded"]\n\n'
-        '[layers.lab]\nstatuses = ["running", "draft", "planned"]\n',
-    )
-    assert ProjectConfig.load(tmp_path).resolver.statuses == (
-        "draft",
-        "parked-draft",
-        "specified",
-        "changed",
-        "implemented",
-        "deprecated",
-        "redirect",
-        "running",
-        "planned",
-        "paused",
-        "concluded",
-    )
-
-
 def test_definitions_key_changes_only_when_set_option_differs_from_default(tmp_path: Path):
     write_config(tmp_path, "[layers.scenarios]\nbuild_tracked = false\n")
     unchanged_key = ProjectConfig.load(tmp_path).resolver.definitions_key
@@ -227,3 +207,50 @@ def test_wrong_table_is_problem_named_by_its_path(tmp_path: Path, text: str, pro
     with pytest.raises(ConfigError) as raised:
         ProjectConfig.load(tmp_path)
     assert raised.value.problems == (problem,)
+
+
+# ---- Main cases ----
+
+
+@pytest.mark.main_case
+def test_statuses_are_method_ones_then_those_definitions_add(tmp_path: Path):
+    write_config(
+        tmp_path,
+        '[doc_kinds.trial]\nmatch = ["**/trial-*.md"]\nstatuses = ["paused", "running", "concluded"]\n\n'
+        '[layers.lab]\nstatuses = ["running", "draft", "planned"]\n',
+    )
+    assert ProjectConfig.load(tmp_path).resolver.statuses == (
+        "draft",
+        "parked-draft",
+        "proposed",
+        "specified",
+        "changed",
+        "implemented",
+        "deprecated",
+        "rejected",
+        "superseded",
+        "redirect",
+        "running",
+        "planned",
+        "paused",
+        "concluded",
+    )
+
+
+@pytest.mark.main_case
+def test_built_in_adr_kind_gives_adrs_their_statuses():
+    resolver = ProjectConfig().resolver
+    for path in ("architecture/decisions/APP-0001-x.md", "architecture/decisions/old/APP-0002-y.md"):
+        rules = resolver.resolve(path)
+        assert rules.kind_names == ("adr",), path
+        assert rules.rule_set.get(STATUSES_OPTION) == (
+            "draft",
+            "parked-draft",
+            "proposed",
+            "specified",
+            "implemented",
+            "rejected",
+            "superseded",
+        ), path
+    for path in ("architecture/decisions/index.md", "architecture/decisions/old/index.md", "architecture/a-b.md"):
+        assert resolver.resolve(path).kind_names == (), path

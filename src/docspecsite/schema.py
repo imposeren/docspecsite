@@ -290,6 +290,23 @@ class FrontMatterValidator(DocCheck):
 class FrontMatterCheck:
     """One check of a doc's parsed front matter, holding the problems of the rule violations it found."""
 
+    IGNORED_IMPLEMENTED_MESSAGE: str = (
+        '"implemented" in "status" is ignored: this doc has no build status, so nobody keeps the value true and it '
+        "can mislead a reader"
+    )
+    """Message of the warning about an ``implemented`` status in a doc without a build status."""
+
+    REDIRECT_KINDS: tuple[str, ...] = (
+        "renamed",
+        "moved",
+        "became-directory",
+        "merged",
+        "split",
+        "replaced",
+        "removed",
+    )
+    """Values ``redirect_kind`` may have."""
+
     # Method fields by the type of their value
     LIST_FIELDS: tuple[str, ...] = ("components", "tags", "related")
     """Method fields whose value must be a list of strings."""
@@ -303,27 +320,6 @@ class FrontMatterCheck:
 
     TAG_PATTERN = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
     """Pattern of a valid tag: lowercase words joined by hyphens."""
-
-    # Messages
-    IGNORED_IMPLEMENTED_MESSAGE = (
-        '"implemented" in "status" is ignored: this doc has no build status, so nobody keeps the value true and it '
-        "can mislead a reader"
-    )
-
-    # Allowed values
-    DECISIONS = ("proposed", "accepted", "superseded")
-    """Values ``decision`` may have."""
-
-    REDIRECT_KINDS = (
-        "renamed",
-        "moved",
-        "became-directory",
-        "merged",
-        "split",
-        "replaced",
-        "removed",
-    )
-    """Values ``redirect_kind`` may have."""
 
     # Found so far
     problems: list[Problem]
@@ -588,9 +584,10 @@ class FrontMatterCheck:
         return True
 
     def check_adr_rules(self) -> None:
-        """Record any violations of the ADR rules for ``decision``, ``date`` and ``superseded_by``.
+        """Record any violations of the ADR rules for ``date`` and ``superseded_by``, and the old ``decision`` field.
 
-        The doc's path decides whether it is an ADR.
+        The doc's path decides whether it is an ADR. The old field is a violation in a doc that is not one, and a
+        warning in an ADR.
         """
         front_matter = self.front_matter
         if not is_adr(self.doc.path):
@@ -598,27 +595,50 @@ class FrontMatterCheck:
                 if field in front_matter:
                     self.report(f'"{field}" is only for ADRs (architecture/decisions/<PREFIX>-NNNN-<slug>.md)')
             return
-        decision = front_matter.get("decision")
-        if decision is None:
-            self.report('ADR needs "decision"')
-        elif decision not in self.DECISIONS:
-            self.report(f'"decision" must be one of: {", ".join(self.DECISIONS)}')
+        if "decision" in front_matter:
+            self.report(self._make_old_decision_message(), kind_name=WarningKindName.OLD_DECISION_FIELD)
         date = front_matter.get("date")
         if date is None:
             self.report('ADR needs "date" (YYYY-MM-DD)')
         elif not self.is_iso_date(date):
             self.report('"date" must be YYYY-MM-DD')
-        self.check_superseded_by(decision)
+        self.check_superseded_by()
 
-    def check_superseded_by(self, decision: object) -> None:
+    @property
+    def _is_superseded_in_old_field(self) -> bool:
+        """Whether the old ``decision`` field says that another ADR replaced this one."""
+        return self.front_matter.get("decision") == Status.SUPERSEDED
+
+    def _make_old_decision_message(self) -> str:
+        """Return the message of the warning about an ADR's old ``decision`` field, with the edit to make.
+
+        The edit names a new status only where the old field says something that the status does not. The edit is in
+        the message, since a warning is printed without its hint.
+
+        Docs: behavior/check-warnings.md#front_matterold_decision_field
+        """
+        status = self.doc.status
+        # Also true without any value, which is a missing status.
+        may_be_still_open = all(
+            value == Status.SPECIFIED or value not in status.allowed_values for value in status.values
+        )
+        if self.front_matter["decision"] == Status.PROPOSED and may_be_still_open:
+            edit = f'write "status: {Status.PROPOSED}" in its place'
+        elif self._is_superseded_in_old_field and not (status.is_superseded or status.is_redirect):
+            edit = f'write "status: {Status.SUPERSEDED}" in its place'
+        else:
+            edit = "remove it"
+        return f'"decision" is no longer used: {edit}'
+
+    def check_superseded_by(self) -> None:
         """Record a violation if ``superseded_by`` is missing from a superseded ADR, or present in any other.
 
-        Args:
-            decision: The ADR's ``decision`` value as YAML loaded it; None when it has none.
+        An ADR whose old ``decision`` field is ``superseded`` may have it with any status, since it is still in the old
+        form, and the warning about that field says how to change it.
         """
         superseded_by = self.front_matter.get("superseded_by")
-        if decision == "superseded":
+        if self.doc.status.is_superseded:
             if not self.is_non_blank_str(superseded_by):
-                self.report('decision: superseded needs "superseded_by"')
-        elif superseded_by is not None:
-            self.report('"superseded_by" is only for ADRs with decision: superseded')
+                self.report('status: superseded needs "superseded_by"')
+        elif superseded_by is not None and not self._is_superseded_in_old_field:
+            self.report('"superseded_by" is only for ADRs with status: superseded')

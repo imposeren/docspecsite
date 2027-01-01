@@ -286,3 +286,17 @@ def test_unknown_values_in_milestone_note_of_doc_without_build_status_are_ignore
     )
     problems = MilestoneNoteCheck(SectionNoteKinds(STATUS_NOTES), VOCAB).check(doc)
     assert problems == []
+
+
+# ---- Side cases ----
+
+
+@pytest.mark.side_case
+def test_status_note_hint_offers_no_status_that_the_doc_may_not_have():
+    body = "# I\n\n## A\n\n> **Not built yet.**\n\n## Export\n\n> **Changed, not built yet.**\n"
+    adr = make_doc("architecture/decisions/DSS-0001-x.md", body, 10, status=["implemented", "specified"])
+    [problem] = StatusNoteCheck(SectionNoteKinds(STATUS_NOTES)).check(adr)
+    assert problem.message == (
+        'status note "Changed, not built yet." ("changed") in a doc whose "status" is "[implemented, specified]"'
+    )
+    assert problem.hint == 'remove the status note from the section "## Export"'

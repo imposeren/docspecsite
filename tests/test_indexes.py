@@ -69,31 +69,6 @@ def test_index_pages_decoded_file_names_and_link_home() -> None:
     assert 'href="../../a.html"' in pages["components/p q/r.html"].body_html
 
 
-def test_status_board_order():
-    entries = [
-        _make_entry("a.md", status="implemented", milestone="foundation", priority="must"),
-        _make_entry("b.md", milestone="first-release", priority="should"),
-        _make_entry("c.md", milestone="foundation", priority="could"),
-        _make_entry("d.md"),
-        _make_entry("e.md", status="parked-draft"),
-        _make_entry("f.md", status="draft"),
-    ]
-    code = [replace(_make_entry("core", components=["core"]), is_code_module=True)]
-    page = next(
-        p
-        for p in _build_index_pages(entries, code, ("foundation", "first-release"), site_title="Docs")
-        if p.url == "status.html"
-    )
-    headings = re.findall(r"<h[234]>(.*?)</h[234]>", page.body_html)
-    assert headings == [
-        "draft", "no milestone", "none",
-        "parked-draft", "no milestone", "none",
-        "specified", "foundation", "could", "first-release", "should", "no milestone", "none",
-        "implemented", "foundation", "must",
-    ]  # fmt: skip
-    assert "core" not in page.body_html
-
-
 def test_status_board_groups_by_status_milestone_and_priority() -> None:
     a = _make_entry("a.md", status=["implemented", "specified"], milestone="foundation", priority="must")
     b = _make_entry("b.md", milestone="foundation", priority="should")
@@ -297,15 +272,57 @@ def test_project_layer_is_listed_in_llms_txt_after_built_in_ones(tmp_path: Path)
     )
 
 
-def test_listings_order_adrs_by_prefix():
+# ---- Main cases ----
+
+
+@pytest.mark.main_case
+def test_status_board_order():
+    entries = [
+        _make_entry("a.md", status="implemented", milestone="foundation", priority="must"),
+        _make_entry("b.md", milestone="first-release", priority="should"),
+        _make_entry("c.md", milestone="foundation", priority="could"),
+        _make_entry("d.md"),
+        _make_entry("e.md", status="parked-draft"),
+        _make_entry("f.md", status="draft"),
+        _make_entry("architecture/decisions/APP-0001-x.md", status="superseded"),
+        _make_entry("architecture/decisions/APP-0002-x.md", status="rejected"),
+        _make_entry("architecture/decisions/APP-0003-x.md", status="proposed", milestone="foundation", priority="must"),
+        _make_entry("g.md", status="redirect"),
+        _make_entry("h.md", status="deprecated"),
+    ]
+    code = [replace(_make_entry("core", components=["core"]), is_code_module=True)]
+    page = next(
+        p
+        for p in _build_index_pages(entries, code, ("foundation", "first-release"), site_title="Docs")
+        if p.url == "status.html"
+    )
+    headings = re.findall(r"<h[234]>(.*?)</h[234]>", page.body_html)
+    assert headings == [
+        "draft", "no milestone", "none",
+        "parked-draft", "no milestone", "none",
+        "proposed", "foundation", "must",
+        "specified", "foundation", "could", "first-release", "should", "no milestone", "none",
+        "implemented", "foundation", "must",
+        "deprecated", "no milestone", "none",
+        "rejected", "no milestone", "none",
+        "superseded", "no milestone", "none",
+        "redirect", "no milestone", "none",
+    ]  # fmt: skip
+    assert "core" not in page.body_html
+
+
+@pytest.mark.main_case
+def test_listings_order_adrs_by_prefix_and_show_their_status():
     config = ProjectConfig(adr_prefix="APP", external_adr_prefixes=["BASE", "PYRF"])
     entries = [
-        _make_entry("architecture/decisions/APP-0001-x.md", tags=["adr"], layer="architecture"),
+        _make_entry("architecture/decisions/APP-0001-x.md", status="proposed", tags=["adr"], layer="architecture"),
         _make_entry("architecture/decisions/PYRF-0001-x.md", tags=["adr"], layer="architecture"),
         _make_entry("architecture/decisions/BASE-0001-x.md", tags=["adr"], layer="architecture"),
     ]
     pages = {p.url: p for p in _build_index_pages(entries, [], (), site_title="Docs", config=config)}
-    tag = pages["tags/adr.html"].body_html
-    assert tag.index("BASE-0001") < tag.index("PYRF-0001") < tag.index("APP-0001")
-    llms = SiteIndex(entries, [], config, "Docs", _NO_VOCABULARY).make_llms_txt("All.")
-    assert llms.index("BASE-0001") < llms.index("PYRF-0001") < llms.index("APP-0001")
+    tag_html = pages["tags/adr.html"].body_html
+    assert tag_html.index("BASE-0001") < tag_html.index("PYRF-0001") < tag_html.index("APP-0001")
+    assert '<span class="status status-proposed">proposed</span>' in tag_html
+    llms_text = SiteIndex(entries, [], config, "Docs", _NO_VOCABULARY).make_llms_txt("All.")
+    assert llms_text.index("BASE-0001") < llms_text.index("PYRF-0001") < llms_text.index("APP-0001")
+    assert "(status: proposed; components: none; source: docs/architecture/decisions/APP-0001-x.md)" in llms_text

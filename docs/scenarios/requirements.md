@@ -25,6 +25,10 @@ This page lists each feature and the doc that holds it.
 - "Ignoring the build status of scenario docs and glossaries" and "Ignored values in listings and on the site" ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)): [docs-format.md](docs-format.md#docs-without-a-build-status).
 - "Checking the docs a scenario doc gives cases for" ([DSR-53](../behavior/docs-format.md#docs-without-a-build-status)): [docs-format.md](docs-format.md#the-docs-a-scenario-doc-gives-cases-for).
 
+## Statuses of ADRs
+
+- "Checking the status of an ADR" ([DSR-44](../behavior/status-notes.md#requirements)): [docs-format.md](docs-format.md#statuses-of-adrs).
+
 ## File and directory names
 
 - "Checking file and directory names" ([DSR-20](../behavior/commands/check.md#requirements)): [check.md](commands/check.md#file-and-directory-names).

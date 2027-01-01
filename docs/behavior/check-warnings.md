@@ -98,6 +98,7 @@ The area only groups the names: no setting or behavior belongs to an area.
 | `code.ambiguous_role` | 1 | none | A role in a docstring whose target matches several code elements, with the code check only. |
 | `link.sibling_target` | 1 | none | A link to a file, folder or heading that is not found in a cloned sibling repo ([DSR-57](commands/check.md#requirements)). |
 | `front_matter.ignored_build_status` | 2 | none | `implemented` in the `status` field of a doc without a build status ([DSR-53](docs-format.md#docs-without-a-build-status)). |
+| `front_matter.old_decision_field` | 2 | none | A `decision` field in an ADR ([architecture decision record](../meta/glossary.md#adr)). |
 | `text.line_length` | 2 | 800 characters | A line longer than the limit. |
 | `text.sentences_per_line` | 2 | 120 characters | A line longer than the limit that holds more than one sentence. |
 | `doc.size` | 2 | 30,000 characters | A file longer than the limit, a doc or a listed outside file. |
@@ -105,6 +106,7 @@ The area only groups the names: no setting or behavior belongs to an area.
 
 `text.sentences_per_line` is at level 2 so that a misread sentence end never fails a project whose fail-on is 3.
 `doc.size` is at level 2 for the same reason: a big file never fails there, and whether to split it stays advice.
+`front_matter.old_decision_field` is at level 2 so that a project whose fail-on is 3 passes the check while some of its ADRs still have the field.
 `link.sibling_target` is at level 1 because nobody needs a clone of the sibling repo, and a clone may be on another branch, so a miss does not have to mean that the link is wrong.
 
 How a warning is printed, with its level and kind, is in [check.md](commands/check.md#warnings).
@@ -262,6 +264,24 @@ A `summary` that is not text is a [problem](layers-and-doc-kinds.md#rules-that-s
 
 A doc without a build status gets this warning when its `status` field holds `implemented`, as [DSR-53](docs-format.md#docs-without-a-build-status) says.
 The warning is on the doc's first line, and what its message tells, the same for every doc without a build status, is in [check.md](commands/check.md#docs-without-a-build-status).
+
+## `front_matter.old_decision_field`
+
+The state of an ADR ([architecture decision record](../meta/glossary.md#adr)) is in its `status` field ([Statuses](status-notes.md#statuses)).
+An ADR that has the old field `decision` gets this warning, on its first line, whatever the field holds.
+The check reads the ADR's state from `status` alone, also when `decision` says something else.
+The message says that the field is not used and what to do with it:
+
+- **Write `status: proposed` in its place**, when `decision` is `proposed` and the `status` is `specified`, is missing or is one that an ADR may not have, such as `changed`.
+- **Write `status: superseded` in its place**, when `decision` is `superseded` and the `status` is neither `superseded` nor `redirect`.
+- **Remove it**, in every other case, such as an ADR that is a redirect.
+
+A `status` that is missing or that an ADR may not have is also a problem of its own.
+
+An ADR with `decision: superseded` may have the `superseded_by` field whatever its `status`, so the field gives no problem next to this warning.
+
+The warning is given until release v0.16.0.
+From that release on, a `decision` field in an ADR is a problem that says the same, and this warning kind and its settings do not exist.
 
 ## `code.ambiguous_role`
 
