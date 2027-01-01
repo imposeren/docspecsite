@@ -5,7 +5,6 @@ layer: architecture
 status: implemented
 milestone: first-release
 priority: must
-decision: accepted
 date: 2026-11-24
 components: [site, code-reference, distribution]
 tags: [adr, rendering, tooling]

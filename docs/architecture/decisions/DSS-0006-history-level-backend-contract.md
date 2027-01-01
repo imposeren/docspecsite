@@ -2,10 +2,9 @@
 title: "DSS-0006: History-level backend contract with a layered git backend"
 summary: A versioning backend returns the finished version history of the docs, not version-control primitives, and the git backend is built in two layers.
 layer: architecture
-status: specified
+status: proposed
 milestone: later
 priority: should
-decision: proposed
 date: 2026-11-22
 components: [versioning, site]
 tags: [adr, plugins, versioning, git]

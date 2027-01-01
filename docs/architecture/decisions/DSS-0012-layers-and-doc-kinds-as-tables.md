@@ -3,7 +3,6 @@ title: "DSS-0012: Layers and doc kinds are declarative tables with a fixed set o
 summary: A project defines layers and doc kinds as tables in `docspecsite.toml` that choose from a fixed set of rule options, in place of plugins or named presets.
 layer: architecture
 status: implemented
-decision: accepted
 date: 2026-12-18
 milestone: hardening
 priority: should

@@ -2,10 +2,9 @@
 title: "DSS-0007: git through its command line, not a git library"
 summary: The git backend runs the git program instead of using a Python git library, so it reads history exactly as the user's git does.
 layer: architecture
-status: specified
+status: proposed
 milestone: later
 priority: should
-decision: proposed
 date: 2026-11-22
 components: [versioning]
 tags: [adr, git, versioning]

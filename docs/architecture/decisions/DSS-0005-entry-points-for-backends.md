@@ -2,10 +2,9 @@
 title: "DSS-0005: Entry points for versioning backends"
 summary: Versioning backends, built-in and third-party, are found through Python entry points, or loaded from an import path without registering them.
 layer: architecture
-status: specified
+status: proposed
 milestone: later
 priority: should
-decision: proposed
 date: 2026-11-22
 components: [versioning]
 tags: [adr, plugins, versioning]

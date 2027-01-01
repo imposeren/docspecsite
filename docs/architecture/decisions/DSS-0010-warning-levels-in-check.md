@@ -3,7 +3,6 @@ title: "DSS-0010: Numeric warning levels with one fail-on, resolved in one place
 summary: Every warning of `docspecsite check` has one numeric level, and one step resolves the levels and the fail-on threshold on the parsed Markdown.
 layer: architecture
 status: implemented
-decision: accepted
 date: 2026-12-04
 milestone: hardening
 priority: must

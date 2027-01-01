@@ -5,7 +5,6 @@ layer: architecture
 status: implemented
 milestone: first-release
 priority: must
-decision: accepted
 date: 2026-11-17
 components: [dev-environment, distribution]
 tags: [adr, python, uv]
